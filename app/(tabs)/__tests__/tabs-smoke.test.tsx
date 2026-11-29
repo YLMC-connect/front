@@ -2413,6 +2413,36 @@ describe("v1 tab smoke screens", () => {
     expect(apply.mock.calls[0]?.[0]).toBe("2");
   });
 
+  it("opens the course from the route id, not a cohort with the same number", async () => {
+    const base = {
+      kind: "required" as const,
+      weekCount: 13,
+      instructorName: "박귀원",
+      summary: "",
+    };
+    jest
+      .spyOn(lifeStudyService, "fetchLifeStudyOverview")
+      .mockResolvedValueOnce({
+        path: {
+          completedRequired: 1,
+          totalRequired: 5,
+          nextRecommendation: "생명언어의 삶",
+          eligibility: "생명의 삶 이후 가능",
+        },
+        // 새로운 삶 기수 번호(2)가 생명의 삶 과정 번호(2)와 같고, 목록 앞에 있다.
+        openCourses: [
+          { ...base, id: "7", cohortId: "2", title: "새로운 삶" },
+          { ...base, id: "2", cohortId: "5", title: "생명의 삶" },
+        ],
+        courses: [],
+      });
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: "2" });
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    expect((await screen.findAllByText("생명의 삶")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("새로운 삶")).toBeNull();
+  });
+
   it("renders the my page screen", () => {
     const back = jest.fn();
     jest.mocked(useRouter).mockReturnValue({ back } as never);

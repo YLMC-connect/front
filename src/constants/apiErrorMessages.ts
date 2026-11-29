@@ -1,6 +1,7 @@
 import type { ApiErrorMessageMap } from "../lib/apiErrorMessage";
 
 export const authApiErrorMessages: ApiErrorMessageMap = {
+  AUTH002: "이용이 정지된 계정이에요. 교회에 문의해 주세요.",
   MEM001: "이미 사용 중인 아이디입니다.",
   MEM002: "이미 사용 중인 연락처입니다.",
   MEM003: "이미 사용 중인 이메일입니다.",

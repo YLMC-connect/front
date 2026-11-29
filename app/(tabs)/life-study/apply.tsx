@@ -24,6 +24,10 @@ import {
 } from "../../../src/hooks/useLifeStudyCourses";
 import { useMemberMe } from "../../../src/hooks/useMember";
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
+import {
+  findOpenCohort,
+  openCohortKey,
+} from "../../../src/lib/lifeStudyCohort";
 
 export default function LifeStudyApplyScreenRoute() {
   const router = useRouter();
@@ -38,17 +42,12 @@ export default function LifeStudyApplyScreenRoute() {
   const hasRequestedCourse = Boolean(params.cohortId || params.courseId);
   // 요청한 기수가 신청 가능 목록에 없으면 다른 기수로 대신 신청하지 않는다.
   const openCohort = hasRequestedCourse
-    ? overview?.openCourses.find(
-        (c) =>
-          (params.cohortId &&
-            (c.cohortId === params.cohortId ||
-              String(c.id) === params.cohortId)) ||
-          (params.courseId && String(c.id) === params.courseId),
-      )
+    ? findOpenCohort(overview?.openCourses, {
+        cohortId: params.cohortId,
+        courseId: params.courseId,
+      })
     : overview?.openCourses[0];
-  const cohortId = openCohort
-    ? openCohort.cohortId || String(openCohort.id)
-    : "";
+  const cohortId = openCohort ? openCohortKey(openCohort) : "";
   const courseTitle = openCohort?.title || params.courseTitle || "삶공부 과정";
   const weekCount = openCohort?.weekCount ?? 0;
   const startDate = formatMonthDay(openCohort?.lifeStudyDate);

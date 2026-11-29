@@ -4,6 +4,10 @@ import { ScrollView, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import { InfoLine } from "../../../src/components/life-study/detail/LifeStudyDetailParts";
 import {
+  findOpenCohort,
+  openCohortKey,
+} from "../../../src/lib/lifeStudyCohort";
+import {
   lifeStudyStatusLabel,
   routeId,
 } from "../../../src/components/life-study/detail/lifeStudyDetailData";
@@ -47,15 +51,14 @@ function LiveLifeStudyDetail({
 }) {
   const router = useRouter();
   const overview = useLifeStudyOverview();
-  const openCohort = overview.data?.openCourses.find(
-    (item) =>
-      (cohortIdParam && item.cohortId === cohortIdParam) ||
-      item.cohortId === id ||
-      item.id === id,
-  );
+  // 요청한 기수가 없으면 같은 과정의 열린 기수를 보여 준다. 다른 과정과 번호를 섞어 찾지 않는다.
+  const openCohort =
+    findOpenCohort(overview.data?.openCourses, { cohortId: cohortIdParam }) ??
+    findOpenCohort(overview.data?.openCourses, { courseId: id });
   const catalogCourse = overview.data?.courses.find((item) => item.id === id);
   const course = openCohort ?? catalogCourse;
-  const activeCohortId = cohortIdParam || openCohort?.cohortId;
+  const activeCohortId =
+    cohortIdParam || (openCohort ? openCohortKey(openCohort) : undefined);
   const cohortDetailQuery = useLifeStudyCohortDetail(activeCohortId);
   const cohortDetail = cohortDetailQuery.data;
   const isAlreadyApplied = Boolean(cohortDetail?.applied);
@@ -292,7 +295,7 @@ function LiveLifeStudyDetail({
                 router.push({
                   pathname: "/life-study/apply",
                   params: {
-                    cohortId: activeCohortId ?? openCohort.id,
+                    cohortId: activeCohortId ?? openCohortKey(openCohort),
                     courseId: openCohort.id,
                     courseTitle: openCohort.title,
                   },

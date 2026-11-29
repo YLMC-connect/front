@@ -2370,6 +2370,49 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByTestId("life-study-apply")).toBeNull();
   });
 
+  it("applies to the requested cohort when another course id has the same number", async () => {
+    jest.mocked(useRouter).mockReturnValue({
+      back: jest.fn(),
+      dismissTo: jest.fn(),
+    } as never);
+    const base = {
+      kind: "required" as const,
+      weekCount: 13,
+      instructorName: "박귀원",
+      summary: "",
+    };
+    jest
+      .spyOn(lifeStudyService, "fetchLifeStudyOverview")
+      .mockResolvedValueOnce({
+        path: {
+          completedRequired: 1,
+          totalRequired: 5,
+          nextRecommendation: "생명언어의 삶",
+          eligibility: "생명의 삶 이후 가능",
+        },
+        // 생명의 삶 과정 번호(2)가 새로운 삶 기수 번호(2)와 같다.
+        openCourses: [
+          { ...base, id: "2", cohortId: "5", title: "생명의 삶" },
+          { ...base, id: "7", cohortId: "2", title: "새로운 삶" },
+        ],
+        courses: [],
+      });
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ cohortId: "2", courseId: "7" });
+    const apply = jest
+      .spyOn(lifeStudyService, "applyLifeStudyCohort")
+      .mockResolvedValue(1);
+    renderWithClient(<LifeStudyApplyScreenRoute />);
+
+    expect(await screen.findByText("새로운 삶")).toBeTruthy();
+    expect(screen.queryByText("생명의 삶")).toBeNull();
+    fireEvent.press(screen.getByText("수강 약속에 동의합니다"));
+    fireEvent.press(screen.getByTestId("life-study-apply"));
+    await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
+    expect(apply.mock.calls[0]?.[0]).toBe("2");
+  });
+
   it("renders the my page screen", () => {
     const back = jest.fn();
     jest.mocked(useRouter).mockReturnValue({ back } as never);

@@ -44,6 +44,20 @@ describe("getApiErrorMessage", () => {
     ).toBe("네트워크 연결을 확인해주세요.");
   });
 
+  it("tells a suspended member to contact the church on login", () => {
+    expect(
+      getApiErrorMessage(
+        new ApiError({
+          code: "AUTH002",
+          message: "이용이 정지된 계정입니다. 교회에 문의해 주세요.",
+          status: 403,
+        }),
+        authApiErrorMessages,
+        "아이디 또는 비밀번호를 확인해주세요.",
+      ),
+    ).toBe("이용이 정지된 계정이에요. 교회에 문의해 주세요.");
+  });
+
   it("does not expose an undocumented API message", () => {
     const error = new ApiError({
       code: "AUTH999",

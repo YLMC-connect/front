@@ -39,12 +39,6 @@ export function startOfWeek(date: Date): Date {
   return addDays(date, -date.getDay());
 }
 
-/** 오늘 기준 이번 주(offset 0)·다음 주(offset 1) 일~토 범위. */
-export function weekRange(today: Date, offset = 0) {
-  const start = addDays(startOfWeek(today), offset * 7);
-  return { from: toDateKey(start), to: toDateKey(addDays(start, 6)) };
-}
-
 export interface MonthCell {
   key: string;
   day: number;

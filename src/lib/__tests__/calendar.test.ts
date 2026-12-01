@@ -5,7 +5,6 @@ import {
   formatShortDate,
   parseDateKey,
   toDateKey,
-  weekRange,
 } from "../calendar";
 
 describe("calendar", () => {
@@ -30,18 +29,6 @@ describe("calendar", () => {
       inMonth: true,
     });
     expect(cells[41]).toMatchObject({ key: "2027-01-09", inMonth: false });
-  });
-
-  it("returns this week and next week as Sunday–Saturday ranges", () => {
-    const today = new Date(2026, 11, 1); // 화요일
-    expect(weekRange(today, 0)).toEqual({
-      from: "2026-11-29",
-      to: "2026-12-05",
-    });
-    expect(weekRange(today, 1)).toEqual({
-      from: "2026-12-06",
-      to: "2026-12-12",
-    });
   });
 
   it("formats short and long Korean dates", () => {

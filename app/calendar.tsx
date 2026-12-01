@@ -50,7 +50,10 @@ export default function CalendarScreen() {
   const todayKey = toDateKey(today);
   // 홈 일정 줄에서 열면 그 날짜(?date=YYYY-MM-DD)로 연다.
   const params = useLocalSearchParams<{ date?: string }>();
-  const initial = parseDateKey(params.date) ?? today;
+  // 같은 키가 여러 번 오면(딥링크 등) 배열이 되므로 문자열일 때만 쓴다.
+  const initial =
+    parseDateKey(typeof params.date === "string" ? params.date : undefined) ??
+    today;
   const [month, setMonth] = useState({
     year: initial.getFullYear(),
     month: initial.getMonth(),
@@ -469,8 +472,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing[3],
   },
   dayRowTime: {
+    // "오후 11:30" 이 들어가는 폭. 줄마다 제목 시작 위치를 맞춘다.
     minWidth: 72,
-    paddingTop: 2,
   },
   dayRowText: {
     flex: 1,

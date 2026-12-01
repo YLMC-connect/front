@@ -245,7 +245,6 @@ export function mapCommunionDetail(
     name: mappedName,
     description: content,
     category: mappedCategory,
-    categoryLabel: groupCategoryName(mappedCategory),
     schedule: readString(data.schedule) ?? "",
     location: readString(data.location) ?? "",
     requiresApproval: data.requiresApproval === true,

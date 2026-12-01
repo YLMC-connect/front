@@ -331,7 +331,6 @@ describe("v1 tab smoke screens", () => {
       name: "토요 산악회",
       description: "함께 산을 오르며 교제해요",
       category: "HOBBY_CULTURE",
-      categoryLabel: "취미·문화",
       schedule: "",
       location: "",
       requiresApproval: false,
@@ -1220,6 +1219,19 @@ describe("v1 tab smoke screens", () => {
     );
   });
 
+  it("falls back to all groups when the category param is not a server category", async () => {
+    jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
+      { code: "PRAYER", name: "기도모임" },
+      { code: "HOBBY_CULTURE", name: "취미·문화" },
+    ]);
+    jest.mocked(useLocalSearchParams).mockReturnValue({ category: "bible" });
+    renderWithClient(<GroupScreen />);
+
+    // 예전 키(bible)는 서버 목록에 없으니 전체로 돌려 모든 모임을 보인다
+    expect(await screen.findByText("화요 새벽기도회")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("찬양 동아리")).toBeTruthy());
+  });
+
   it("updates the group segment without replacing the screen", async () => {
     const dispatch = jest.fn();
     const setParams = jest.fn();
@@ -1285,7 +1297,6 @@ describe("v1 tab smoke screens", () => {
       name: "토요 산악회",
       description: "함께 산을 오르며 교제해요",
       category: "HOBBY_CULTURE",
-      categoryLabel: "취미·문화",
       schedule: "매주 토요일 오전 8시",
       location: "교회 1층 로비",
       requiresApproval: true,
@@ -1330,7 +1341,6 @@ describe("v1 tab smoke screens", () => {
       name: "토요 산악회",
       description: "함께 산을 오르며 교제해요",
       category: "HOBBY_CULTURE",
-      categoryLabel: "취미·문화",
       schedule: "",
       location: "",
       requiresApproval: true,
@@ -1367,7 +1377,6 @@ describe("v1 tab smoke screens", () => {
       name: "토요 산악회",
       description: "",
       category: "HOBBY_CULTURE",
-      categoryLabel: "취미·문화",
       schedule: "",
       location: "",
       requiresApproval: true,
@@ -1411,7 +1420,6 @@ describe("v1 tab smoke screens", () => {
       name: "토요 산악회",
       description: "",
       category: "HOBBY_CULTURE",
-      categoryLabel: "취미·문화",
       schedule: "",
       location: "",
       requiresApproval: true,

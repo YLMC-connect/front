@@ -108,8 +108,8 @@ export interface GroupDetail {
   id: string;
   name: string;
   description: string;
+  /** 서버 카테고리 코드. 이름은 `groupCategoryName` 으로 서버 목록에서 찾는다. */
   category: GroupCategory;
-  categoryLabel: string;
   /** 없으면 빈 글자. */
   schedule: string;
   /** 없으면 빈 글자. */

@@ -1,7 +1,8 @@
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
-import { AppText, MotionPressable, TopBar } from "../../src/components/ui";
+import { Radio } from "../../src/components/ui/checkbox";
+import { AppText, TopBar } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import {
   FONT_SIZE_OPTIONS,
@@ -29,34 +30,37 @@ export default function FontSizeScreen() {
           {FONT_SIZE_OPTIONS.map((option) => {
             const selected = option.key === level;
             return (
-              <MotionPressable
+              <View
                 key={option.key}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={`글씨 크기 ${option.label}`}
-                onPress={() => setLevel(option.key)}
                 style={[styles.option, selected && styles.optionSelected]}
-                testID={`font-size-${option.key}`}
               >
-                <View style={styles.optionHeader}>
-                  <View style={[styles.radio, selected && styles.radioOn]}>
-                    {selected ? <View style={styles.radioDot} /> : null}
-                  </View>
-                  <AppText variant="body" weight="semibold">
-                    {option.label}
-                  </AppText>
-                </View>
-                {/* 미리보기는 그 단계 크기 그대로 보여 준다(지금 설정을 겹쳐 곱하지 않는다). */}
-                <AppText
-                  scaleWithSetting={false}
-                  style={{
-                    fontSize: Math.round(body.fontSize * option.scale),
-                    lineHeight: Math.round(body.lineHeight * option.scale),
-                  }}
-                >
-                  {SAMPLE}
-                </AppText>
-              </MotionPressable>
+                <Radio
+                  checked={selected}
+                  onChange={() => setLevel(option.key)}
+                  accessibilityLabel={`글씨 크기 ${option.label}`}
+                  testID={`font-size-${option.key}`}
+                  style={styles.radioRow}
+                  label={
+                    <View style={styles.optionText}>
+                      <AppText variant="body" weight="semibold">
+                        {option.label}
+                      </AppText>
+                      {/* 미리보기는 그 단계 크기 그대로 보여 준다(지금 설정을 겹쳐 곱하지 않는다). */}
+                      <AppText
+                        scaleWithSetting={false}
+                        style={{
+                          fontSize: Math.round(body.fontSize * option.scale),
+                          lineHeight: Math.round(
+                            body.lineHeight * option.scale,
+                          ),
+                        }}
+                      >
+                        {SAMPLE}
+                      </AppText>
+                    </View>
+                  }
+                />
+              </View>
             );
           })}
         </View>
@@ -74,8 +78,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing[3],
   },
   option: {
-    padding: theme.spacing[4],
-    gap: theme.spacing[3],
     borderRadius: theme.radius.md,
     borderWidth: 2,
     borderColor: theme.colors.border,
@@ -84,27 +86,10 @@ const styles = StyleSheet.create({
   optionSelected: {
     borderColor: theme.colors.primary,
   },
-  optionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
+  radioRow: {
+    padding: theme.spacing[4],
+  },
+  optionText: {
     gap: theme.spacing[2],
-  },
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: theme.colors.borderStrong,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  radioOn: {
-    borderColor: theme.colors.primary,
-  },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.colors.primary,
   },
 });

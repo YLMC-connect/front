@@ -50,6 +50,20 @@ describe("scheduleMapper", () => {
     ).toBeUndefined();
   });
 
+  it("takes the date from the same local time as the time label for zoned values", () => {
+    const value = "2026-12-04T15:00:00Z";
+    const local = new Date(value);
+    const item = mapScheduleResponse({
+      id: 1,
+      title: "기도회",
+      startAt: value,
+    });
+    const pad = (n: number) => String(n).padStart(2, "0");
+    expect(item?.startDate).toBe(
+      `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}`,
+    );
+  });
+
   it("drops items without id, title or a valid start date and sorts the rest", () => {
     const list = mapScheduleList([
       { id: 1, title: "B 일정", startAt: "2026-12-05" },

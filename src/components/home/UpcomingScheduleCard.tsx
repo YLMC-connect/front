@@ -9,6 +9,7 @@ import { isScheduleEnabled } from "../../services/scheduleService";
 import type { ScheduleItem } from "../../types/schedule";
 import { AppIcon } from "../ui/app-icon";
 import { AppText } from "../ui/app-text";
+import { Card } from "../ui/display";
 import { MotionPressable } from "../ui/motion";
 import { SegmentedTabs } from "../ui/navigation";
 import { ListSkeleton } from "../ui/skeleton";
@@ -79,7 +80,7 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
   const openCalendar = () => router.push("/calendar");
 
   return (
-    <View style={styles.card} testID="home-upcoming-schedule">
+    <Card style={styles.card} testID="home-upcoming-schedule">
       <View style={styles.header}>
         <View style={styles.headerIcon}>
           <AppIcon
@@ -171,18 +172,14 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
           ) : null}
         </View>
       )}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: theme.layout.screenX,
-    padding: theme.spacing[4],
     gap: theme.spacing[3],
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    ...theme.shadow.sm,
   },
   header: {
     flexDirection: "row",

@@ -159,7 +159,6 @@ describe("groupMapper", () => {
       id: "1",
       description: "라이브 계약 확인용 소모임입니다.",
       category: "HOBBY_CULTURE",
-      categoryLabel: "취미·문화",
       isLeader: true,
       isJoined: true,
       members: ["프론트점검"],

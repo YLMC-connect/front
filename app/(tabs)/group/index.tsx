@@ -101,7 +101,14 @@ export default function GroupScreen() {
       label: option.name,
     })),
   ];
-  const routeCategory = params.category || "all";
+  // 서버 목록에 없는 카테고리(예전 키·비활성 코드)로 들어오면 전체로 돌린다.
+  // 서버 목록을 받기 전에는 판단하지 않고 그대로 둔다.
+  const routeCategory =
+    !params.category ||
+    (categoriesQuery.isSuccess &&
+      !categoryChips.some((chip) => chip.key === params.category))
+      ? "all"
+      : params.category;
   const [section, setSection] = useMotionRouteParam<GroupSection>(
     routeSection,
     (nextSection) => {

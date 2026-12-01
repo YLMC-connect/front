@@ -50,6 +50,13 @@ describe("marketMapper", () => {
     expect(toShareItemStatus("사용감 있음")).toBe("USED");
   });
 
+  it("shows the author name instead of the id in the list (BUG-44)", () => {
+    expect(
+      mapShareOverviewItem({ ...listItem, authorName: "김선하" }, "frontprobe")
+        ?.authorName,
+    ).toBe("김선하");
+  });
+
   it("marks overview items as mine by authorId", () => {
     expect(mapShareOverviewItem(listItem, "selah")?.isMine).toBe(true);
   });

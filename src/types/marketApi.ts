@@ -5,6 +5,8 @@ export interface ShareListItemDto {
   categoryCode: string;
   itemStatus?: string;
   authorId: string;
+  /** 작성자 이름. 탈퇴 후 파기된 회원은 "탈퇴한 성도" */
+  authorName?: string | null;
   createdAt: string;
   viewCount?: number;
   /** 대표(첫 번째) 사진 경로. 사진이 없으면 null */

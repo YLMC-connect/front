@@ -266,7 +266,7 @@ describe("v1 tab smoke screens", () => {
           id: "1",
           name: "토요 산악회",
           description: "함께 산을 오르며 교제해요",
-          category: "hobby",
+          category: "HOBBY_CULTURE",
           currentMembers: 6,
           maxMembers: 12,
           status: "open",
@@ -276,7 +276,7 @@ describe("v1 tab smoke screens", () => {
           id: "2",
           name: "독서 나눔",
           description: "신앙 서적을 함께 읽어요",
-          category: "bible",
+          category: "WORSHIP_STUDY",
           currentMembers: 8,
           maxMembers: 10,
           status: "open",
@@ -286,7 +286,7 @@ describe("v1 tab smoke screens", () => {
           id: "3",
           name: "엄마들의 수다방",
           description: "육아와 신앙을 나눠요",
-          category: "cell",
+          category: "CELL",
           currentMembers: 10,
           maxMembers: 15,
           status: "open",
@@ -296,7 +296,7 @@ describe("v1 tab smoke screens", () => {
           id: "4",
           name: "화요 새벽기도회",
           description: "화요일 새벽을 깨워요",
-          category: "pray",
+          category: "PRAYER",
           currentMembers: 5,
           maxMembers: 20,
           status: "open",
@@ -306,7 +306,7 @@ describe("v1 tab smoke screens", () => {
           id: "5",
           name: "찬양 동아리",
           description: "찬양으로 하나되는 모임",
-          category: "hobby",
+          category: "HOBBY_CULTURE",
           currentMembers: 18,
           maxMembers: 24,
           status: "open",
@@ -330,6 +330,7 @@ describe("v1 tab smoke screens", () => {
       id: "1",
       name: "토요 산악회",
       description: "함께 산을 오르며 교제해요",
+      category: "HOBBY_CULTURE",
       categoryLabel: "취미·문화",
       schedule: "",
       location: "",
@@ -1100,9 +1101,9 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<GroupScreen />);
     await screen.findByTestId("group-card-1");
 
-    fireEvent.press(screen.getByTestId("group-category-pray"));
+    fireEvent.press(screen.getByTestId("group-category-PRAYER"));
     await waitFor(() =>
-      expect(setParams).toHaveBeenCalledWith({ category: "pray" }),
+      expect(setParams).toHaveBeenCalledWith({ category: "PRAYER" }),
     );
 
     // 내릴 때 숨김
@@ -1210,12 +1211,12 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<GroupScreen />);
     await screen.findByTestId("group-card-1");
 
-    fireEvent.press(screen.getByTestId("group-category-pray"));
+    fireEvent.press(screen.getByTestId("group-category-PRAYER"));
 
     expect(screen.getByText("화요 새벽기도회")).toBeTruthy();
     expect(screen.queryByText("찬양 동아리")).toBeNull();
     await waitFor(() =>
-      expect(setParams).toHaveBeenCalledWith({ category: "pray" }),
+      expect(setParams).toHaveBeenCalledWith({ category: "PRAYER" }),
     );
   });
 
@@ -1283,6 +1284,7 @@ describe("v1 tab smoke screens", () => {
       id: "1",
       name: "토요 산악회",
       description: "함께 산을 오르며 교제해요",
+      category: "HOBBY_CULTURE",
       categoryLabel: "취미·문화",
       schedule: "매주 토요일 오전 8시",
       location: "교회 1층 로비",
@@ -1327,6 +1329,7 @@ describe("v1 tab smoke screens", () => {
       id: "1",
       name: "토요 산악회",
       description: "함께 산을 오르며 교제해요",
+      category: "HOBBY_CULTURE",
       categoryLabel: "취미·문화",
       schedule: "",
       location: "",
@@ -1363,6 +1366,7 @@ describe("v1 tab smoke screens", () => {
       id: "1",
       name: "토요 산악회",
       description: "",
+      category: "HOBBY_CULTURE",
       categoryLabel: "취미·문화",
       schedule: "",
       location: "",
@@ -1406,6 +1410,7 @@ describe("v1 tab smoke screens", () => {
       id: "1",
       name: "토요 산악회",
       description: "",
+      category: "HOBBY_CULTURE",
       categoryLabel: "취미·문화",
       schedule: "",
       location: "",

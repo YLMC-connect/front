@@ -1,14 +1,11 @@
-export type GroupCategory =
-  | "all"
-  | "bible"
-  | "pray"
-  | "volunteer"
-  | "hobby"
-  | "sport"
-  | "cell"
-  | "mission"
-  | "carpool"
-  | "etc";
+/** 서버 카테고리 코드(예: `HOBBY_CULTURE`). 목록 필터에서만 "all" 을 전체로 쓴다. */
+export type GroupCategory = string;
+
+/** `GET /api/communion/categories` 의 사용 중인 카테고리. 서버가 노출 순서대로 준다. */
+export interface GroupCategoryOption {
+  code: GroupCategory;
+  name: string;
+}
 
 /** pending(승인대기)·rejected(반려)는 서버 승인 절차 상태. 소모임장이 바꿀 수 있는 건 open·closed 뿐이다. */
 export type GroupStatus = "open" | "closed" | "pending" | "rejected";
@@ -17,7 +14,7 @@ export type GroupRecruitStatus = Extract<GroupStatus, "open" | "closed">;
 export interface GroupInput {
   name: string;
   description: string;
-  category: Exclude<GroupCategory, "all">;
+  category: GroupCategory;
   maxMembers: number;
   /** 모임 일정. 선택(빈 글자 가능). */
   schedule: string;
@@ -34,7 +31,7 @@ export interface GroupUpdateInput {
   groupId: string;
   name: string;
   description: string;
-  category: Exclude<GroupCategory, "all">;
+  category: GroupCategory;
   maxMembers: number;
   schedule: string;
   location: string;
@@ -60,7 +57,7 @@ export interface GroupOverviewItem {
   id: string;
   name: string;
   description: string;
-  category: Exclude<GroupCategory, "all">;
+  category: GroupCategory;
   currentMembers: number;
   maxMembers: number;
   status: GroupStatus;
@@ -111,6 +108,7 @@ export interface GroupDetail {
   id: string;
   name: string;
   description: string;
+  category: GroupCategory;
   categoryLabel: string;
   /** 없으면 빈 글자. */
   schedule: string;

@@ -29,6 +29,7 @@ function groupDataSource(
     getOverviewPage: notUsed(),
     getDetail: notUsed(),
     getMembers: notUsed(),
+    getCategories: notUsed(),
     createGroup: notUsed(),
     updateGroup: notUsed(),
     deleteGroup: notUsed(),

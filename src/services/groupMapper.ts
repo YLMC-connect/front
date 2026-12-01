@@ -2,6 +2,7 @@ import { isRecord, readId, readString } from "../lib/parse";
 import { invalidResponse as invalid } from "../lib/reportResponseIssue";
 import type {
   GroupCategory,
+  GroupCategoryOption,
   GroupDetail,
   GroupDetailNotice,
   GroupMemberDetail,
@@ -58,33 +59,44 @@ const COMMUNION_STATUS_LABEL = {
   COMPLETED: "모집완료",
 } as const;
 
-const COMMUNION_CATEGORY_TO_DOMAIN = {
-  WORSHIP_STUDY: "bible",
-  PRAYER: "pray",
-  HOBBY_CULTURE: "hobby",
-  SPORTS_HEALTH: "sport",
-  OTHER: "etc",
-} as const satisfies Record<string, Exclude<GroupCategory, "all">>;
+// 카테고리 이름은 서버 목록(`GET /api/communion/categories`)을 쓴다.
+// 목록을 아직 받지 못했거나 받지 못했을 때만 아래 이름으로 대신한다.
+const FALLBACK_CATEGORY_NAME: Record<string, string> = {
+  WORSHIP_STUDY: "성경공부·예배",
+  PRAYER: "기도모임",
+  HOBBY_CULTURE: "취미·문화",
+  SPORTS_HEALTH: "운동·건강",
+  OTHER: "기타",
+};
 
-const DOMAIN_CATEGORY_TO_COMMUNION = {
-  bible: "WORSHIP_STUDY",
-  pray: "PRAYER",
-  hobby: "HOBBY_CULTURE",
-  sport: "SPORTS_HEALTH",
-  etc: "OTHER",
-} as const;
+export const FALLBACK_GROUP_CATEGORIES: readonly GroupCategoryOption[] =
+  Object.entries(FALLBACK_CATEGORY_NAME).map(([code, name]) => ({
+    code,
+    name,
+  }));
 
-const CATEGORY_LABEL = {
-  bible: "성경공부·예배",
-  pray: "기도모임",
-  volunteer: "봉사",
-  hobby: "취미·문화",
-  sport: "운동·건강",
-  cell: "목장",
-  mission: "선교",
-  carpool: "카풀",
-  etc: "기타",
-} as const;
+/** 카테고리 코드의 이름. 서버 목록 → 기본 이름 → "기타" 순으로 찾는다. */
+export function groupCategoryName(
+  code: string,
+  categories?: readonly GroupCategoryOption[],
+) {
+  return (
+    categories?.find((category) => category.code === code)?.name ??
+    FALLBACK_CATEGORY_NAME[code] ??
+    "기타"
+  );
+}
+
+/** 카테고리 목록 응답. 코드·이름이 없는 항목은 버린다. */
+export function readCommunionCategories(data: unknown): GroupCategoryOption[] {
+  if (!Array.isArray(data)) invalid(data);
+  return (data as unknown[]).flatMap((item) => {
+    if (!isRecord(item)) return [];
+    const code = readString(item.code);
+    const name = readString(item.name);
+    return code && name ? [{ code, name }] : [];
+  });
+}
 
 function readCount(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -106,14 +118,6 @@ export function formatCommunionCreatedLabel(
   return `${date.getFullYear()}.${date.getMonth() + 1}.${date.getDate()}`;
 }
 
-export function toCommunionCategoryCode(
-  category: Exclude<GroupCategory, "all">,
-) {
-  return DOMAIN_CATEGORY_TO_COMMUNION[
-    category as keyof typeof DOMAIN_CATEGORY_TO_COMMUNION
-  ];
-}
-
 export function toCommunionStatus(status: GroupRecruitStatus): string {
   return status === "open" ? "RECRUITING" : "COMPLETED";
 }
@@ -133,10 +137,8 @@ export function mapCommunionOverviewItem(
     COMMUNION_STATUS_TO_DOMAIN[
       readString(data.status) as keyof typeof COMMUNION_STATUS_TO_DOMAIN
     ];
-  const category =
-    COMMUNION_CATEGORY_TO_DOMAIN[
-      readString(data.categoryCode) as keyof typeof COMMUNION_CATEGORY_TO_DOMAIN
-    ];
+  // 카테고리는 서버 코드 그대로 둔다. 앱이 모르는 코드여도 모임을 버리지 않는다
+  const category = readString(data.categoryCode);
   const currentMembers = readCount(data.currentParticipants);
   const maxMembers = readCount(data.maxParticipants);
   if (
@@ -206,10 +208,8 @@ export function mapCommunionDetail(
     COMMUNION_STATUS_TO_DOMAIN[
       readString(data.status) as keyof typeof COMMUNION_STATUS_TO_DOMAIN
     ];
-  const category =
-    COMMUNION_CATEGORY_TO_DOMAIN[
-      readString(data.categoryCode) as keyof typeof COMMUNION_CATEGORY_TO_DOMAIN
-    ];
+  // 카테고리는 서버 코드 그대로 둔다. 앱이 모르는 코드여도 모임을 버리지 않는다
+  const category = readString(data.categoryCode);
   const currentMembers = readCount(data.currentParticipants);
   const maxMembers = readCount(data.maxParticipants);
   if (
@@ -230,7 +230,7 @@ export function mapCommunionDetail(
   const mappedLeaderId = leaderId as string;
   const mappedLeaderName = leaderName as string;
   const mappedStatus = status as GroupStatus;
-  const mappedCategory = category as Exclude<GroupCategory, "all">;
+  const mappedCategory = category as GroupCategory;
   const isLeader =
     data.isLeader === true ||
     Boolean(currentUserId && mappedLeaderId === currentUserId);
@@ -244,7 +244,8 @@ export function mapCommunionDetail(
     id: mappedId,
     name: mappedName,
     description: content,
-    categoryLabel: CATEGORY_LABEL[mappedCategory],
+    category: mappedCategory,
+    categoryLabel: groupCategoryName(mappedCategory),
     schedule: readString(data.schedule) ?? "",
     location: readString(data.location) ?? "",
     requiresApproval: data.requiresApproval === true,

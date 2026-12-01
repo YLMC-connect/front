@@ -27,24 +27,18 @@ import {
   MotionPressable,
   TopBar,
 } from "../../src/components/ui";
-import { GROUP_CATEGORIES } from "../../src/constants/domainOptions";
 import { theme } from "../../src/constants/theme";
 import {
   useCreateGroup,
+  useGroupCategories,
   useGroupDetail,
   useUpdateGroup,
 } from "../../src/hooks/useGroups";
-import { toCommunionCategoryCode } from "../../src/services/groupMapper";
+import {
+  FALLBACK_GROUP_CATEGORIES,
+  groupCategoryName,
+} from "../../src/services/groupMapper";
 import type { GroupDetail, GroupInput } from "../../src/types/group";
-
-// 서버 카테고리 코드가 있는 것만 고르게 한다. 없는 카테고리는 개설 요청이 거절된다.
-const categories = GROUP_CATEGORIES.filter(
-  (category) =>
-    category.key !== "all" && Boolean(toCommunionCategoryCode(category.key)),
-) as readonly {
-  key: GroupInput["category"];
-  label: string;
-}[];
 
 const SCHEDULE_PRESETS = [
   "매주 토요일",
@@ -66,7 +60,8 @@ const CAPACITY_PRESET_ITEMS = CAPACITY_PRESETS.map((preset) => ({
 
 /**
  * 입력 카드 안 고르기 칩: 회색(surface-subtle) 알약, 고르면 primary-subtle + primary-strong.
- * 한 줄로 두고 넘치면 가로로 민다. 고른 값이 목록에 없으면(직접 입력한 정원) 아무 칩도 칠하지 않는다.
+ * 기본은 한 줄로 두고 넘치면 가로로 민다. `wrap` 이면 여러 줄로 감싸 모든 칩이 보이게 한다(카테고리처럼 개수가 서버에 따라 달라지는 목록).
+ * 고른 값이 목록에 없으면(직접 입력한 정원) 아무 칩도 칠하지 않는다.
  */
 function ChoiceChips<T extends string>({
   items,
@@ -74,13 +69,42 @@ function ChoiceChips<T extends string>({
   onChange,
   style,
   testIDPrefix,
+  wrap = false,
 }: {
   items: readonly { key: T; label: string }[];
   active: string;
   onChange: (key: T) => void;
   style?: StyleProp<ViewStyle>;
   testIDPrefix: string;
+  wrap?: boolean;
 }) {
+  const chips = items.map((item) => {
+    const selected = item.key === active;
+    return (
+      <MotionPressable
+        key={item.key}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        hitSlop={CHIP_HIT_SLOP}
+        onPress={() => {
+          if (!selected) onChange(item.key);
+        }}
+        style={[styles.chip, selected ? styles.chipOn : null]}
+        testID={`${testIDPrefix}-${item.key}`}
+      >
+        <Text style={[styles.chipText, selected ? styles.chipTextOn : null]}>
+          {item.label}
+        </Text>
+      </MotionPressable>
+    );
+  });
+  if (wrap) {
+    return (
+      <View style={[styles.chipWrap, style]} testID={`${testIDPrefix}-wrap`}>
+        {chips}
+      </View>
+    );
+  }
   return (
     <ScrollView
       horizontal
@@ -89,28 +113,7 @@ function ChoiceChips<T extends string>({
       contentContainerStyle={styles.chipRow}
       testID={`${testIDPrefix}-scroll`}
     >
-      {items.map((item) => {
-        const selected = item.key === active;
-        return (
-          <MotionPressable
-            key={item.key}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            hitSlop={CHIP_HIT_SLOP}
-            onPress={() => {
-              if (!selected) onChange(item.key);
-            }}
-            style={[styles.chip, selected ? styles.chipOn : null]}
-            testID={`${testIDPrefix}-${item.key}`}
-          >
-            <Text
-              style={[styles.chipText, selected ? styles.chipTextOn : null]}
-            >
-              {item.label}
-            </Text>
-          </MotionPressable>
-        );
-      })}
+      {chips}
     </ScrollView>
   );
 }
@@ -119,7 +122,7 @@ function ChoiceChips<T extends string>({
 const CHIP_HIT_SLOP = { top: 6, bottom: 6 };
 
 const emptyValues: GroupInput = {
-  category: "etc",
+  category: "OTHER",
   name: "",
   description: "",
   maxMembers: 10,
@@ -129,14 +132,8 @@ const emptyValues: GroupInput = {
 };
 
 function toGroupInput(detail: GroupDetail): GroupInput {
-  const matchedCategory = GROUP_CATEGORIES.find(
-    (c) => c.label === detail.categoryLabel,
-  )?.key;
-  const category = (
-    matchedCategory && matchedCategory !== "all" ? matchedCategory : "etc"
-  ) as GroupInput["category"];
   return {
-    category,
+    category: detail.category || emptyValues.category,
     name: detail.name,
     description: detail.description,
     maxMembers: detail.maxMembers,
@@ -213,6 +210,25 @@ function GroupForm({
   const isPending = createGroup.isPending || updateGroupMutation.isPending;
 
   const [values, setValues] = useState(initialValues);
+  const categoriesQuery = useGroupCategories();
+  // 서버 목록을 받기 전이나 받지 못했을 때는 기본 카테고리로 고르게 한다.
+  const categoryOptions = categoriesQuery.data?.length
+    ? categoriesQuery.data
+    : FALLBACK_GROUP_CATEGORIES;
+  const categoryItems = categoryOptions.map((category) => ({
+    key: category.code,
+    label: category.name,
+  }));
+  // 수정 중인 모임의 카테고리가 지금은 쓰지 않는 것이면 그 칩도 남겨 고른 상태가 보이게 한다.
+  if (
+    values.category &&
+    !categoryItems.some((item) => item.key === values.category)
+  ) {
+    categoryItems.push({
+      key: values.category,
+      label: groupCategoryName(values.category, categoryOptions),
+    });
+  }
   const [capacity, setCapacity] = useState(String(initialValues.maxMembers));
   const [error, setError] = useState<string>();
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
@@ -308,10 +324,11 @@ function GroupForm({
 
             <Section card label="카테고리" required>
               <ChoiceChips
-                items={categories}
+                items={categoryItems}
                 active={values.category}
                 onChange={(category) => update("category", category)}
                 testIDPrefix="group-form-category"
+                wrap
               />
             </Section>
 
@@ -531,6 +548,11 @@ const styles = StyleSheet.create({
   chipRow: {
     gap: theme.spacing[2],
     paddingHorizontal: theme.spacing[4],
+  },
+  chipWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing[2],
   },
   chip: {
     height: theme.size.chipHeight,

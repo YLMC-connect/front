@@ -241,6 +241,7 @@ describe("modal smoke screens", () => {
       id: "mock-group-1",
       name: "새 소모임",
       description: "함께 말씀을 나누는 모임입니다.",
+      category: "SPORTS_HEALTH",
       categoryLabel: "운동·건강",
       schedule: "",
       location: "",
@@ -275,6 +276,39 @@ describe("modal smoke screens", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("shows every server category on wrapped lines and sends the chosen code (BUG-43)", async () => {
+    jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
+      { code: "WORSHIP_STUDY", name: "성경공부·예배" },
+      { code: "PRAYER", name: "기도모임" },
+      { code: "HOBBY_CULTURE", name: "취미·문화" },
+      { code: "SPORTS_HEALTH", name: "운동·건강" },
+      { code: "MUSIC", name: "찬양·음악" },
+      { code: "OTHER", name: "기타" },
+    ]);
+    const create = jest
+      .spyOn(groupService, "createGroup")
+      .mockRejectedValueOnce(new Error("stop"));
+    renderWithClient(<GroupNewModal />);
+
+    // 가로로 미는 한 줄이 아니라 여러 줄로 감싸 모든 칩이 보인다
+    expect(await screen.findByTestId("group-form-category-MUSIC")).toBeTruthy();
+    expect(screen.getByTestId("group-form-category-wrap")).toBeTruthy();
+    expect(screen.queryByTestId("group-form-category-scroll")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("group-form-category-MUSIC"));
+    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "찬양 모임");
+    fireEvent.changeText(
+      screen.getByLabelText("소모임 설명"),
+      "함께 찬양하는 모임입니다.",
+    );
+    fireEvent.press(screen.getAllByText("소모임 개설")[1]);
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ category: "MUSIC" }),
+      ),
+    );
+  });
+
   it("updates capacity with stepper buttons and quick preset chips", () => {
     renderWithClient(<GroupNewModal />);
 
@@ -297,6 +331,7 @@ describe("modal smoke screens", () => {
       id: "7",
       name: "수요 기도회",
       description: "수요일 저녁에 함께 기도합니다.",
+      category: "PRAYER",
       categoryLabel: "기도모임",
       schedule: "매주 수요일 저녁 8시",
       location: "본당 2층",
@@ -339,7 +374,7 @@ describe("modal smoke screens", () => {
         groupId: "7",
         name: "수요 기도회",
         description: "수요일 저녁에 함께 기도합니다.",
-        category: "pray",
+        category: "PRAYER",
         maxMembers: 12,
         schedule: "매주 수요일 저녁 8시",
         location: "본당 2층",

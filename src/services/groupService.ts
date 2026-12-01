@@ -1,5 +1,6 @@
 import { httpGroupDataSource } from "./groupHttpDataSource";
 import type {
+  GroupCategoryOption,
   GroupDetail,
   GroupMemberDetail,
   GroupNoticeInput,
@@ -30,6 +31,8 @@ export interface GroupDataSource {
   }): Promise<GroupOverviewPage>;
   getDetail(id: string): Promise<GroupDetail>;
   getMembers(id: string): Promise<GroupMemberDetail[]>;
+  /** 사용 중인 소모임 카테고리(노출 순서). */
+  getCategories(): Promise<GroupCategoryOption[]>;
   createGroup(input: GroupInput): Promise<GroupDetail>;
   updateGroup(input: GroupUpdateInput): Promise<GroupDetail>;
   deleteGroup(id: string): Promise<void>;
@@ -66,6 +69,7 @@ export function createGroupService(dataSource: GroupDataSource) {
       dataSource.getOverviewPage(params),
     fetchDetail: (id: string) => dataSource.getDetail(id),
     fetchMembers: (id: string) => dataSource.getMembers(id),
+    fetchCategories: () => dataSource.getCategories(),
     createGroup: (input: GroupInput) => {
       const normalized = {
         ...input,
@@ -162,6 +166,7 @@ const groupService = createGroupService(httpGroupDataSource);
 export const fetchGroupOverviewPage = groupService.fetchOverviewPage;
 export const fetchGroupDetail = groupService.fetchDetail;
 export const fetchGroupMembers = groupService.fetchMembers;
+export const fetchGroupCategories = groupService.fetchCategories;
 export const createGroup = groupService.createGroup;
 export const updateGroup = groupService.updateGroup;
 export const deleteGroup = groupService.deleteGroup;

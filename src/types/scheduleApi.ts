@@ -4,11 +4,8 @@
  *
  * GET /api/schedules?from=YYYY-MM-DD&to=YYYY-MM-DD → ScheduleResponse[]
  */
-export type ScheduleTypeCode = "EVENT" | "BIRTHDAY";
-
 export interface ScheduleResponse {
   id?: number | string | null;
-  type?: ScheduleTypeCode | string | null;
   title?: string | null;
   /** `YYYY-MM-DD` 또는 ISO 날짜시간 */
   startAt?: string | null;

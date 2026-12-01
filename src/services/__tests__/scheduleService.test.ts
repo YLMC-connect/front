@@ -4,16 +4,16 @@ import {
   groupSchedulesByDate,
   mapScheduleList,
   mapScheduleResponse,
+  upcomingSchedules,
 } from "../scheduleMapper";
 import { createMockScheduleDataSource } from "../scheduleMockDataSource";
 import { fetchSchedules, resolveScheduleSource } from "../scheduleService";
 
 describe("scheduleMapper", () => {
-  it("maps the proposed server item to a schedule item", () => {
+  it("maps the proposed server item to a church schedule item", () => {
     expect(
       mapScheduleResponse({
         id: 7,
-        type: "EVENT",
         title: " 신임원 모임 ",
         startAt: "2026-12-13T13:30:00",
         endAt: null,
@@ -21,7 +21,6 @@ describe("scheduleMapper", () => {
       }),
     ).toEqual({
       id: "7",
-      kind: "event",
       title: "신임원 모임",
       startDate: "2026-12-13",
       endDate: "2026-12-13",
@@ -31,15 +30,7 @@ describe("scheduleMapper", () => {
     });
   });
 
-  it("treats BIRTHDAY as a birthday, all-day items have no time", () => {
-    expect(
-      mapScheduleResponse({
-        id: "b1",
-        type: "birthday",
-        title: "진서연",
-        startAt: "2026-12-01",
-      }),
-    ).toMatchObject({ kind: "birthday", timeLabel: undefined });
+  it("has no time label for all-day items", () => {
     expect(
       mapScheduleResponse({
         id: 1,
@@ -47,6 +38,10 @@ describe("scheduleMapper", () => {
         startAt: "2026-12-01T10:00:00",
         allDay: true,
       })?.timeLabel,
+    ).toBeUndefined();
+    expect(
+      mapScheduleResponse({ id: 2, title: "세미나", startAt: "2026-12-01" })
+        ?.timeLabel,
     ).toBeUndefined();
   });
 
@@ -64,16 +59,35 @@ describe("scheduleMapper", () => {
     );
   });
 
-  it("drops items without id, title or a valid start date and sorts the rest", () => {
+  it("drops items without id, title or a valid start date and sorts by date, time, title", () => {
     const list = mapScheduleList([
-      { id: 1, title: "B 일정", startAt: "2026-12-05" },
+      { id: 1, title: "저녁 예배", startAt: "2026-12-05T19:30:00" },
       { id: 2, title: "", startAt: "2026-12-05" },
       { id: 3, title: "날짜 없음", startAt: "언젠가" },
-      { id: 4, type: "BIRTHDAY", title: "김은서", startAt: "2026-12-05" },
-      { id: 5, title: "A 일정", startAt: "2026-12-01" },
+      { id: 4, title: "아침 기도", startAt: "2026-12-05T05:30:00" },
+      { id: 5, title: "종일 행사", startAt: "2026-12-05" },
+      { id: 6, title: "첫 일정", startAt: "2026-12-01" },
     ]);
-    expect(list.map((item) => item.id)).toEqual(["5", "4", "1"]);
+    expect(list.map((item) => item.id)).toEqual(["6", "5", "4", "1"]);
     expect(mapScheduleList(null)).toEqual([]);
+  });
+
+  it("picks the next few items from today, keeping ones still running today", () => {
+    const list = mapScheduleList([
+      { id: 1, title: "지난 일정", startAt: "2026-11-28" },
+      {
+        id: 2,
+        title: "진행 중 수련회",
+        startAt: "2026-11-30",
+        endAt: "2026-12-02",
+      },
+      { id: 3, title: "다음 주 예배", startAt: "2026-12-06" },
+      { id: 4, title: "오늘 예배", startAt: "2026-12-01T19:30:00" },
+      { id: 5, title: "먼 일정", startAt: "2027-01-01" },
+    ]);
+    expect(
+      upcomingSchedules(list, "2026-12-01", 3).map((item) => item.id),
+    ).toEqual(["2", "4", "3"]);
   });
 
   it("puts multi-day items on every day inside the range", () => {
@@ -105,20 +119,19 @@ describe("schedule data sources", () => {
     );
   });
 
-  it("serves mock items relative to today, only inside the range", async () => {
+  it("serves mock church items relative to today, only inside the range", async () => {
     const source = createMockScheduleDataSource(() => new Date(2026, 11, 1));
     const items = await source.fetchSchedules({
-      from: "2026-11-29",
-      to: "2026-12-05",
+      from: "2026-12-01",
+      to: "2026-12-03",
     });
     expect(items.map((item) => item.title)).toEqual([
-      "진서연",
-      "신유민",
-      "채평강",
+      "수요 예배",
+      "금요 기도회",
     ]);
     expect(items[0]).toMatchObject({
-      kind: "birthday",
       startDate: "2026-12-01",
+      timeLabel: "오후 7:30",
     });
   });
 

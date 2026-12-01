@@ -14,8 +14,8 @@
 - 오늘의 기도는 `GET /api/prayer/weekday-topics?weekday=`(인증 없음, 1=월 … 7=일)로 기기 날짜 요일의 요일별 기도를 받아 노출 순서대로 모두 보인다. 항목마다 제목·요약, 기도 내용(`content`)이 있으면 눌러서 펼친다.
 - 세 API 는 `Promise.allSettled` 로 함께 부르고, 하나가 실패하거나 비면 그 카드만 숨긴다. 설교·큐티가 둘 다 실패해야 오류 화면.
 - 말씀요약 상세 `app/dawn.tsx`(루트 Stack): 날짜 줄 양쪽 이전·다음 버튼은 최근 목록(`GET /api/daily-qt` 30개)에서 날짜순 앞·뒤 글을 찾고, 없으면 비활성.
-- 다가오는 일정 카드(`src/components/home/UpcomingScheduleCard.tsx`): 이번 주·다음 주(일~토) 탭에 건수를 붙이고, 일정(시간·장소)·생일을 날짜순으로 최대 5줄. 넘치면 "n개 더 보기", 오른쪽 위 `캘린더 >` 는 `/calendar`.
-- 캘린더 `app/calendar.tsx`(루트 Stack): 6주 고정 달력, 칸마다 일정 막대 2개 + "+n", 고른 날의 일정 목록이 아래에 나온다. 글자 배율(시스템 × 앱)이 1.1 을 넘으면 칸 안 글자 대신 색 점으로 바꾼다.
+- 다가오는 일정 카드(`src/components/home/UpcomingScheduleCard.tsx`): 오늘 이후 교회 일정을 날짜 → 시각(종일 먼저) 순으로 4개. 진행 중인 여러 날 일정은 오늘로 보인다. 왼쪽에 날짜 칸(월·일·요일, 오늘은 진한 바탕). 줄을 누르면 그 날짜로 캘린더(`/calendar?date=`), 오른쪽 위 `캘린더 >` 는 오늘로 연다.
+- 캘린더 `app/calendar.tsx`(루트 Stack): 6주 고정 달력, 칸마다 일정 막대 2개 + "+n", 고른 날의 일정 목록(왼쪽 시각, 없으면 "종일")이 아래에 나온다. 글자 배율(시스템 × 앱)이 1.1 을 넘으면 칸 안 글자 대신 색 점으로 바꾼다.
 - `npm run test:api:contract -- home` 이 설교·큐티 OpenAPI 계약을 검사한다.
 
 ## 데이터 타입
@@ -24,7 +24,7 @@
 - `HomeDailyPrayer`: `dateLabel`·`weekdayLabel` 과 `items[]`(`id`·`title`·`summary`·`content`, 비면 빈 글자). 제목이 빈 항목은 뺀다.
 - `HomeSundaySermon`: 제목은 끝에 붙은 성경 약어를 정리(`cleanSermonTitle`), 요약은 `bibleText · preacher`, 썸네일은 `youtubeUrl` 에서 뽑은 id 의 `maxresdefault.jpg`.
 - `HomeDawnPrayer`: 제목은 `bibleText`(없으면 `title`), 본문은 HTML 을 텍스트로 정제(`stripHtmlToText`), 날짜는 `qtDate`, `href` 는 `/dawn?id=`.
-- `ScheduleItem` = `{ id, kind: "event" | "birthday", title, startDate, endDate, timeLabel?, place?, description? }`(날짜는 `YYYY-MM-DD`). 제안 DTO 는 `src/types/scheduleApi.ts`(`GET /api/schedules?from=&to=`).
+- `ScheduleItem` = `{ id, title, startDate, endDate, timeLabel?, place?, description? }` (날짜는 `YYYY-MM-DD`) — 교회 일정만 다룬다(생일 등 개인 일정은 넣지 않는다). 제안 DTO 는 `src/types/scheduleApi.ts`(`GET /api/schedules?from=&to=`).
 - DTO 는 `src/types/homeApi.ts`(`SermonResponse`, `DailyQtResponse`, `PrayerWeekdayTopicResponse`). 프로필은 overview 에 넣지 않고 `authStore.currentUser` 를 쓴다.
 
 ## 결정 사항 (지금 유효한 것만)
@@ -39,7 +39,7 @@
 - **일정은 서버 API 전까지 목업으로 화면만 먼저** — 데이터 소스를 `EXPO_PUBLIC_SCHEDULE_SOURCE`(`mock`/`http`/꺼짐)로 고른다. 기본은 꺼짐이라 배포 빌드는 카드를 숨기고 캘린더는 준비 중 안내. "실패 시 목업으로 덮지 않는다" 원칙은 그대로이고, 목업은 개발 확인용으로만 켠다. 서버가 생기면 DTO·매퍼만 맞추고 값을 `http` 로 바꾼다.
 
 ## 미결
-- 교회 일정 API 없음, 생일 공개 범위 미정 — #379
+- 교회 일정 API 없음 — #379
 
 - 오늘의 기도와 참여 중 요일 기도방 id 를 맞춰 `/prayer/[id]` 로 바로 가는 딥링크 — 매칭 기준 없음
 - 새벽기도 출석 체크 API 없음

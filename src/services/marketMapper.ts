@@ -119,6 +119,8 @@ export function mapShareOverviewItem(
   const id = readId(data.id);
   const title = readString(data.title);
   const authorId = readString(data.authorId);
+  // 작성자 이름이 없는 옛 응답만 아이디로 대신한다(상세와 같은 규칙)
+  const authorName = readString(data.authorName) ?? authorId;
   const createdAt = readString(data.createdAt);
   const status =
     SHARE_STATUS_TO_DOMAIN[
@@ -137,7 +139,7 @@ export function mapShareOverviewItem(
     thumbSeed: Number.parseInt(id, 10) || 0,
     ...(images[0] ? { thumbnailUrl: images[0] } : {}),
     title,
-    authorName: authorId,
+    authorName: authorName ?? authorId,
     createdLabel: formatShareCreatedLabel(createdAt, now),
     status,
     category,

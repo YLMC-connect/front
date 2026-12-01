@@ -56,3 +56,10 @@ export interface CommunionNoticeDto {
   createdAt: string;
   updatedAt?: string;
 }
+
+export interface CommunionCategoryDto {
+  id: number;
+  code: string;
+  name: string;
+  orderNum: number;
+}

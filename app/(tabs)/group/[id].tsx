@@ -31,6 +31,7 @@ import { communionApiErrorMessages } from "../../../src/constants/apiErrorMessag
 import { theme } from "../../../src/constants/theme";
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import {
+  groupCategoryName,
   groupStatusLabel,
   groupStatusTone,
 } from "../../../src/services/groupMapper";
@@ -38,6 +39,7 @@ import {
   useCancelGroupApplication,
   useDeleteGroup,
   useDeleteGroupNotice,
+  useGroupCategories,
   useGroupDetail,
   useJoinGroup,
   useLeaveGroup,
@@ -52,6 +54,7 @@ export default function GroupDetailScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ?? "1";
   const detail = useGroupDetail(id);
+  const categoriesQuery = useGroupCategories();
   const deleteNotice = useDeleteGroupNotice(id);
   const deleteGroupMutation = useDeleteGroup(id);
   const updateStatusMutation = useUpdateGroupStatus(id);
@@ -197,7 +200,9 @@ export default function GroupDetailScreen() {
                 ) : (
                   statusBadge
                 )}
-                <Badge tone="info">{group.categoryLabel}</Badge>
+                <Badge tone="info">
+                  {groupCategoryName(group.category, categoriesQuery.data)}
+                </Badge>
               </View>
 
               <AppText variant="title">{group.name}</AppText>

@@ -5,7 +5,8 @@ import {
   mapCommunionNotice,
   mapCommunionOverviewItem,
   mapCommunionServiceItem,
-  toCommunionCategoryCode,
+  groupCategoryName,
+  readCommunionCategories,
 } from "../groupMapper";
 
 const listItem = {
@@ -26,23 +27,37 @@ describe("groupMapper", () => {
       id: "1",
       name: "프론트 점검 소모임",
       description: "",
-      category: "hobby",
+      category: "HOBBY_CULTURE",
       currentMembers: 1,
       maxMembers: 5,
       status: "open",
       isJoined: true,
     });
-    expect(toCommunionCategoryCode("hobby")).toBe("HOBBY_CULTURE");
-    expect(toCommunionCategoryCode("cell")).toBeUndefined();
   });
 
-  it("drops list items whose category or status was not observed", () => {
+  it("keeps a category code the app does not know (BUG-43)", () => {
     expect(
       mapCommunionOverviewItem(
         { ...listItem, categoryCode: "MUSIC" },
         new Set(),
-      ),
-    ).toBeNull();
+      )?.category,
+    ).toBe("MUSIC");
+  });
+
+  it("reads the server category list and names a code from it", () => {
+    const categories = readCommunionCategories([
+      { id: 2, code: "MUSIC", name: "찬양·음악", orderNum: 1 },
+      { id: 1, code: "OTHER", name: "기타", orderNum: 2 },
+      { id: 3, code: "", name: "빈 코드" },
+    ]);
+    expect(categories).toEqual([
+      { code: "MUSIC", name: "찬양·음악" },
+      { code: "OTHER", name: "기타" },
+    ]);
+    expect(groupCategoryName("MUSIC", categories)).toBe("찬양·음악");
+    // 서버 목록이 없을 때는 기본 이름, 그것도 없으면 "기타"
+    expect(groupCategoryName("PRAYER")).toBe("기도모임");
+    expect(groupCategoryName("UNKNOWN")).toBe("기타");
   });
 
   it("maps approval statuses PENDING and REJECTED", () => {
@@ -143,6 +158,7 @@ describe("groupMapper", () => {
     ).toMatchObject({
       id: "1",
       description: "라이브 계약 확인용 소모임입니다.",
+      category: "HOBBY_CULTURE",
       categoryLabel: "취미·문화",
       isLeader: true,
       isJoined: true,

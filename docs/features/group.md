@@ -20,7 +20,7 @@
 
 - 화면 모델: `GroupOverview`(groups · services · myGroups), `GroupDetail`, `GroupMemberDetail`, `GroupDetailNotice`(수정 폼용 전체 `content`). 쓰기 입력은 `GroupInput` / `GroupUpdateInput` / `GroupStatusUpdateInput` / `GroupKickMemberInput` / `GroupTransferLeaderInput`(`newLeaderUserId`) / `GroupNotice*Input`.
 - DTO: `src/types/groupApi.ts` 의 `Communion*Dto`.
-- 매핑: 상태 `RECRUITING`→open(모집중), `COMPLETED`→closed(모집완료), `PENDING`→pending(승인대기), `REJECTED`→rejected(반려). 상태 변경은 open·closed 만 보내고 closed 를 `COMPLETED` 로 보낸다(서버 명세에 `CLOSED` 는 없다). `CANCELED` 는 매핑하지 않는다. 카테고리 `WORSHIP_STUDY`/`PRAYER`/`HOBBY_CULTURE`/`SPORTS_HEALTH`/`OTHER` ↔ bible/pray/hobby/sport/etc.
+- 매핑: 상태 `RECRUITING`→open(모집중), `COMPLETED`→closed(모집완료), `PENDING`→pending(승인대기), `REJECTED`→rejected(반려). 상태 변경은 open·closed 만 보내고 closed 를 `COMPLETED` 로 보낸다(서버 명세에 `CLOSED` 는 없다). `CANCELED` 는 매핑하지 않는다. 카테고리는 서버 코드(`categoryCode`)를 그대로 쓰고, 이름은 `GET /api/communion/categories`(사용 중인 카테고리만, 노출 순서대로 `id`·`code`·`name`·`orderNum`)에서 찾는다.
 - 목록 응답에 본문이 없어 카드 `description` 은 빈 문자열, 봉사 카드 `schedule` 은 목록의 `schedule`(없으면 빈 글자). 봉사 항목은 `linkedGroupId`(자기 id)로 상세에 연결.
 - 개설·수정 입력(`GroupInput`·`GroupUpdateInput`)과 상세(`GroupDetail`)에 `schedule`·`location`(선택, 없으면 빈 글자)·`requiresApproval` 이 있다. 개설은 빈 일정·장소를 보내지 않고, 수정은 지운 값을 반영하려고 빈 글자로 보낸다.
 - 멤버(`GroupMemberDetail.status`): `PENDING`/`APPROVED`/`REJECTED` → pending/approved/rejected, 값이 없으면 approved. 상세 `members`·참여 여부는 approved 만, 승인 대기는 `pendingMembers`(서버가 소모임장에게만 준다).
@@ -29,7 +29,8 @@
 
 ## 결정 사항 (지금 유효한 것만)
 
-- **서버에 있는 값만 매핑한다** — 서버에 없는 화면 카테고리(목장·선교·카풀·봉사)는 OTHER 로 추측해 보내지 않고 개설·수정을 거절한다. 폼은 서버 코드가 있는 5개만 보인다. (#313)
+- **카테고리는 서버 목록이 기준이다** — 목록 필터 칩·개설/수정 선택지를 서버 카테고리 목록으로 그린다. 관리자가 추가·이름 변경·비활성하면 앱 수정 없이 반영된다. 앱이 모르는 코드의 모임도 버리지 않는다. 목록을 아직 받지 못했거나 실패하면 기본 5개(`WORSHIP_STUDY`/`PRAYER`/`HOBBY_CULTURE`/`SPORTS_HEALTH`/`OTHER`)로 대신한다.
+- **개설 화면 카테고리 칩은 여러 줄로 감싼다** — 개수가 서버에 따라 달라져 한 줄 가로 스크롤이면 잘려 보인다(BUG-43). 수정 중인 모임의 카테고리가 지금 쓰지 않는 것이면 그 칩도 남겨 고른 상태를 보인다.
 - **일정·장소는 선택 입력** — 서버가 선택 필드라 비워도 개설된다. 빠른 선택 칩(일정 4개·장소 3개)을 두고, 상세에는 값이 있을 때만 보인다. (#301)
 - **동행에는 사진이 없다** — communion API 에 이미지 필드가 없고 앞으로도 두지 않는다. 목록 카드는 썸네일 자리 없이(`ListRow thumbnail={false}`), 상세는 대표 사진 영역 없이 일반 상단 바로 그린다. 개설 폼에도 사진 입력이 없다. 공지 목록 화면이 없어 공지 `전체보기` 는 두지 않는다.
 - **승인대기·반려 모임은 내 모임에서만 보인다** — 공개 소모임 목록에서는 빼고, 내 모임에 배지(승인대기 warning·반려 danger)로 보인다. 승인 전·반려된 내 봉사도 봉사 목록에 없으므로 내 모임에 붙인다. 상세에서는 참여와 소모임장의 모집 상태 변경을 막는다.
@@ -45,7 +46,7 @@
 ## 미결
 
 - 소모임 삭제 시 다른 멤버 참여 기록이 남아 있으면 서버 400 (#318)
-- 카테고리 목록 하드코딩, 서버 목록 필터 없음 (#313)
+- 목록 카테고리 필터가 받은 페이지 안에서만 걸린다. 서버 목록 API 에 `categoryCode` 조건이 필요하다 (#313)
 
 ## 코드 위치
 

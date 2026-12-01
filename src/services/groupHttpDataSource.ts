@@ -9,7 +9,7 @@ import {
   isApprovedGroupStatus,
   mapCommunionOverviewItem,
   mapCommunionServiceItem,
-  toCommunionCategoryCode,
+  readCommunionCategories,
   toCommunionStatus,
   toNoticePreview,
 } from "./groupMapper";
@@ -154,10 +154,15 @@ export function createHttpGroupDataSource({
     getDetail,
     getMembers,
 
+    async getCategories() {
+      const data = await client.request<unknown>("/api/communion/categories");
+      return readCommunionCategories(data);
+    },
+
     async createGroup(input) {
-      const categoryCode = toCommunionCategoryCode(input.category);
+      const categoryCode = input.category.trim();
       if (!categoryCode) {
-        throw new Error("이 카테고리는 아직 서버에 없습니다.");
+        throw new Error("카테고리를 골라주세요.");
       }
       const createdId = await client.request<number>("/api/communion", {
         method: "POST",
@@ -180,9 +185,9 @@ export function createHttpGroupDataSource({
     },
 
     async updateGroup(input) {
-      const categoryCode = toCommunionCategoryCode(input.category);
+      const categoryCode = input.category.trim();
       if (!categoryCode) {
-        throw new Error("이 카테고리는 아직 서버에 없습니다.");
+        throw new Error("카테고리를 골라주세요.");
       }
       await client.request(`/api/communion/${input.groupId}`, {
         method: "PUT",

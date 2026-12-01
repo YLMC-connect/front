@@ -78,7 +78,11 @@ describe("httpGroupDataSource", () => {
 
     await expect(dataSource.getOverviewPage()).resolves.toMatchObject({
       groups: [
-        expect.objectContaining({ id: "1", isJoined: true, category: "hobby" }),
+        expect.objectContaining({
+          id: "1",
+          isJoined: true,
+          category: "HOBBY_CULTURE",
+        }),
       ],
       services: [
         expect.objectContaining({ id: "2", linkedGroupId: "2", schedule: "" }),
@@ -188,7 +192,7 @@ describe("httpGroupDataSource", () => {
       dataSource.createGroup({
         name: "프론트 점검 소모임",
         description: "라이브 계약 확인용 소모임입니다.",
-        category: "hobby",
+        category: "HOBBY_CULTURE",
         maxMembers: 5,
         schedule: "매주 토요일 오후 2시",
         location: "비전센터 3층 카페",
@@ -226,7 +230,7 @@ describe("httpGroupDataSource", () => {
     await dataSource.createGroup({
       name: "주차 봉사",
       description: "주일 주차 안내 봉사입니다.",
-      category: "etc",
+      category: "OTHER",
       maxMembers: 5,
       schedule: "",
       location: "",
@@ -339,19 +343,30 @@ describe("httpGroupDataSource", () => {
     );
   });
 
-  it("rejects unmapped create categories instead of guessing", async () => {
+  it("asks for a category instead of sending an empty code", async () => {
     const { dataSource } = setup();
     await expect(
       dataSource.createGroup({
         name: "카풀",
         description: "주일 카풀 모임입니다.",
-        category: "carpool",
+        category: " ",
         maxMembers: 4,
         schedule: "",
         location: "",
         requiresApproval: false,
       }),
-    ).rejects.toThrow("이 카테고리는 아직 서버에 없습니다.");
+    ).rejects.toThrow("카테고리를 골라주세요.");
+  });
+
+  it("loads the user category list", async () => {
+    const { request, dataSource } = setup();
+    request.mockResolvedValueOnce([
+      { id: 1, code: "HOBBY_CULTURE", name: "취미·문화", orderNum: 1 },
+    ]);
+    await expect(dataSource.getCategories()).resolves.toEqual([
+      { code: "HOBBY_CULTURE", name: "취미·문화" },
+    ]);
+    expect(request).toHaveBeenCalledWith("/api/communion/categories");
   });
 
   it("updates communion with PUT /api/communion/{id}", async () => {
@@ -395,7 +410,7 @@ describe("httpGroupDataSource", () => {
       groupId: "1",
       name: "수정된 소모임",
       description: "수정된 설명입니다.",
-      category: "hobby",
+      category: "HOBBY_CULTURE",
       maxMembers: 10,
       schedule: "",
       location: "교회 로비",

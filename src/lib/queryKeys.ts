@@ -17,6 +17,7 @@ export const queryKeys = {
   group: {
     all: ["group"] as const,
     overview: () => [...queryKeys.group.all, "overview"] as const,
+    categories: () => [...queryKeys.group.all, "categories"] as const,
     detail: (id: string) => [...queryKeys.group.all, "detail", id] as const,
     members: (id: string) =>
       [...queryKeys.group.detail(id), "members"] as const,

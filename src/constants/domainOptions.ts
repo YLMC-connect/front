@@ -16,19 +16,6 @@ export const MARKET_REPORT_REASONS = [
   { key: "other", label: "기타" },
 ] as const;
 
-export const GROUP_CATEGORIES = [
-  { key: "all", label: "전체" },
-  { key: "bible", label: "성경공부·예배" },
-  { key: "pray", label: "기도모임" },
-  { key: "volunteer", label: "봉사" },
-  { key: "hobby", label: "취미·문화" },
-  { key: "sport", label: "운동·건강" },
-  { key: "cell", label: "목장" },
-  { key: "mission", label: "선교" },
-  { key: "carpool", label: "카풀" },
-  { key: "etc", label: "기타" },
-] as const;
-
 export const GROUP_STATUS_TABS = [
   { key: "all", label: "전체" },
   { key: "open", label: "모집중" },

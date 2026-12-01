@@ -62,6 +62,7 @@ function detail(overrides: Partial<GroupDetail> = {}): GroupDetail {
     id: "7",
     name: "성경 읽기",
     description: "설명",
+    category: "OTHER",
     categoryLabel: "성경",
     schedule: "",
     location: "",

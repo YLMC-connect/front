@@ -11,6 +11,7 @@ import {
   createGroupNotice,
   deleteGroup,
   deleteGroupNotice,
+  fetchGroupCategories,
   fetchGroupDetail,
   fetchGroupMembers,
   fetchGroupOverviewPage,
@@ -83,6 +84,15 @@ export function useCreateGroup() {
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
     },
+  });
+}
+
+/** 사용 중인 소모임 카테고리. 관리자가 바꿀 때만 달라져 자주 다시 받지 않는다. */
+export function useGroupCategories() {
+  return useQuery({
+    queryKey: queryKeys.group.categories(),
+    queryFn: fetchGroupCategories,
+    staleTime: 30 * 60 * 1000,
   });
 }
 

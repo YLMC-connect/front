@@ -24,11 +24,15 @@ import {
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import {
+  FALLBACK_GROUP_CATEGORIES,
+  groupCategoryName,
   groupStatusLabel,
   groupStatusTone,
 } from "../../../src/services/groupMapper";
-import { GROUP_CATEGORIES } from "../../../src/constants/domainOptions";
-import { useGroupOverview } from "../../../src/hooks/useGroups";
+import {
+  useGroupCategories,
+  useGroupOverview,
+} from "../../../src/hooks/useGroups";
 import { useMotionRouteParam } from "../../../src/hooks/useMotionRouteParam";
 import { useTabReselect } from "../../../src/hooks/useTabReselect";
 import type {
@@ -85,8 +89,19 @@ export default function GroupScreen() {
       : params.section === "mine"
         ? "mine"
         : "groups";
-  const routeCategory =
-    GROUP_CATEGORIES.find((item) => item.key === params.category)?.key ?? "all";
+  const categoriesQuery = useGroupCategories();
+  const categoryOptions = categoriesQuery.data?.length
+    ? categoriesQuery.data
+    : FALLBACK_GROUP_CATEGORIES;
+  // 필터 칩: 전체 + 서버가 주는 사용 중인 카테고리(노출 순서)
+  const categoryChips = [
+    { key: "all", label: "전체" },
+    ...categoryOptions.map((option) => ({
+      key: option.code,
+      label: option.name,
+    })),
+  ];
+  const routeCategory = params.category || "all";
   const [section, setSection] = useMotionRouteParam<GroupSection>(
     routeSection,
     (nextSection) => {
@@ -211,7 +226,7 @@ export default function GroupScreen() {
           />
           {hasCategoryFilter ? (
             <FilterChips
-              items={GROUP_CATEGORIES}
+              items={categoryChips}
               active={category}
               onChange={setCategory}
               style={[styles.categoryScroll, { height: scaleForFont(44) }]}
@@ -292,6 +307,10 @@ export default function GroupScreen() {
                   <CompanionCard
                     kind="group"
                     item={group}
+                    categoryName={groupCategoryName(
+                      group.category,
+                      categoryOptions,
+                    )}
                     onPress={() => openGroupDetail(group.id)}
                   />
                 </StaggerItem>
@@ -311,6 +330,10 @@ export default function GroupScreen() {
                 <CompanionCard
                   kind="group"
                   item={group}
+                  categoryName={groupCategoryName(
+                    group.category,
+                    categoryOptions,
+                  )}
                   onPress={() => openGroupDetail(group.id)}
                 />
               </StaggerItem>
@@ -343,6 +366,8 @@ function CompanionCard(
     | {
         kind: "group";
         item: GroupOverviewItem;
+        /** 서버 카테고리 목록에서 찾은 이름 */
+        categoryName: string;
         onPress: () => void;
       }
     | {
@@ -367,9 +392,7 @@ function CompanionCard(
     : props.kind === "service" && props.item.statusLabel === "모집중"
       ? "success"
       : "neutral";
-  const metaLabel = isService
-    ? props.item.schedule
-    : categoryOf(props.item.category);
+  const metaLabel = isService ? props.item.schedule : props.categoryName;
 
   return (
     <ListRow
@@ -396,12 +419,6 @@ function CompanionCard(
         </View>
       </View>
     </ListRow>
-  );
-}
-
-function categoryOf(key: string) {
-  return (
-    GROUP_CATEGORIES.find((category) => category.key === key)?.label ?? "기타"
   );
 }
 

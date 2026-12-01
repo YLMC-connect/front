@@ -14,6 +14,7 @@ import { Avatar, Card, ConfirmDialog, TopBar } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useAuth } from "../../src/hooks/useAuth";
 import { useMemberMe } from "../../src/hooks/useMember";
+import { fontSizeLabel, useFontSizeStore } from "../../src/store/fontSizeStore";
 
 type IconName = ComponentProps<typeof AppIcon>["name"];
 
@@ -24,6 +25,8 @@ type MenuItem = {
   meta?: string;
   href?: Href;
   action?: "logout";
+  /** 오른쪽 보조 글자를 지금 설정 값으로 채울 항목. */
+  dynamicMeta?: "font-size";
 };
 
 const menuGroups: readonly { title: string; items: MenuItem[] }[] = [
@@ -45,6 +48,17 @@ const menuGroups: readonly { title: string; items: MenuItem[] }[] = [
         label: "삶공부 수강 내역",
         icon: "menu-book",
         href: "/mypage/life-study-history",
+      },
+    ],
+  },
+  {
+    title: "화면",
+    items: [
+      {
+        label: "글씨 크기",
+        icon: "text-size",
+        href: "/mypage/font-size",
+        dynamicMeta: "font-size",
       },
     ],
   },
@@ -74,6 +88,7 @@ export default function MyPageScreen() {
   const memberQuery = useMemberMe();
   const member = memberQuery.data;
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const fontSizeLevel = useFontSizeStore((state) => state.level);
 
   const memberName = member?.name || "사용자";
   const churchLabel = member?.department
@@ -148,7 +163,11 @@ export default function MyPageScreen() {
             <MenuSection
               key={group.title}
               title={group.title}
-              items={group.items}
+              items={group.items.map((item) =>
+                item.dynamicMeta === "font-size"
+                  ? { ...item, meta: fontSizeLabel(fontSizeLevel) }
+                  : item,
+              )}
               onPress={handleMenuPress}
             />
           ))}

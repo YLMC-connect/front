@@ -15,7 +15,7 @@ describe("CommentBubble", () => {
     expect(screen.getByText("아직 나눔 가능한가요?")).toBeTruthy();
     expect(
       StyleSheet.flatten(screen.getByText("3분 전").props.style),
-    ).toMatchObject({ fontSize: 12, color: theme.colors.textMuted });
+    ).toMatchObject({ fontSize: 13, color: theme.colors.textMuted });
     const row = StyleSheet.flatten(screen.getByTestId("comment").props.style);
     expect(row).toMatchObject({ marginBottom: 20 });
     expect(row.backgroundColor).toBeUndefined();

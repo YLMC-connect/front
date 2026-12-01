@@ -29,7 +29,7 @@ describe("Checkbox", () => {
     expect(
       StyleSheet.flatten(screen.getByText("아이디 저장").props.style),
     ).toMatchObject({
-      fontSize: 16,
+      fontSize: 17,
       fontFamily: "Pretendard-Regular",
       color: theme.colors.text,
     });
@@ -133,11 +133,11 @@ describe("RadioRow", () => {
     expect(flat("day-mon-selected-layer")).toMatchObject({ opacity: 0 });
     expect(
       StyleSheet.flatten(screen.getByText("월요일").props.style),
-    ).toMatchObject({ fontSize: 16, fontFamily: "Pretendard-Medium" });
+    ).toMatchObject({ fontSize: 17, fontFamily: "Pretendard-Medium" });
     expect(
       StyleSheet.flatten(screen.getByText("저녁 7시").props.style),
     ).toMatchObject({
-      fontSize: 14,
+      fontSize: 15,
       fontFamily: "Pretendard-Regular",
       color: theme.colors.textMuted,
     });

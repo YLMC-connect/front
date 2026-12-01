@@ -1,5 +1,11 @@
 import { useCallback } from "react";
-import { useWindowDimensions } from "react-native";
+import {
+  StyleSheet,
+  useWindowDimensions,
+  type StyleProp,
+  type TextStyle,
+} from "react-native";
+import { fontScaleForLevel, useFontSizeStore } from "../store/fontSizeStore";
 
 /**
  * 글자 크기 설정이 기본보다 크면 고정 높이를 그 비율만큼 키운다.
@@ -10,11 +16,42 @@ export function scaleHeightForFont(height: number, fontScale: number) {
   return Math.round(height * Math.max(1, fontScale));
 }
 
-/** 현재 글자 크기 설정으로 고정 높이를 키우는 함수를 돌려준다. */
-export function useScaleHeightForFont() {
+/** 앱 안 글씨 크기 설정 배율(기본 1). 글자에는 시스템 배율과 따로 곱한다. */
+export function useAppFontScale() {
+  const level = useFontSizeStore((state) => state.level);
+  return fontScaleForLevel(level);
+}
+
+/** 화면에 실제로 보이는 글자 배율 = 아이폰 설정 배율 × 앱 설정 배율. */
+export function useEffectiveFontScale() {
   const { fontScale } = useWindowDimensions();
+  return fontScale * useAppFontScale();
+}
+
+/** 현재 글자 크기 설정(시스템 × 앱)으로 고정 높이를 키우는 함수를 돌려준다. */
+export function useScaleHeightForFont() {
+  const scale = useEffectiveFontScale();
   return useCallback(
-    (height: number) => scaleHeightForFont(height, fontScale),
-    [fontScale],
+    (height: number) => scaleHeightForFont(height, scale),
+    [scale],
   );
+}
+
+/**
+ * 글자 스타일의 fontSize·lineHeight 에 앱 배율을 곱한 덮어쓰기 스타일.
+ * 배율이 1이거나 크기가 없으면 null(그대로 둔다).
+ */
+export function scaledTextOverride(
+  style: StyleProp<TextStyle>,
+  scale: number,
+): TextStyle | null {
+  if (scale === 1) return null;
+  const flat = StyleSheet.flatten(style);
+  if (!flat?.fontSize) return null;
+  return {
+    fontSize: Math.round(flat.fontSize * scale),
+    ...(flat.lineHeight
+      ? { lineHeight: Math.round(flat.lineHeight * scale) }
+      : null),
+  };
 }

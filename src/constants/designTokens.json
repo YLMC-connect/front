@@ -101,32 +101,32 @@
   },
   "typography": {
     "display": {
-      "fontSize": 28,
-      "lineHeight": 36,
+      "fontSize": 30,
+      "lineHeight": 38,
       "fontWeight": "700"
     },
     "title": {
-      "fontSize": 22,
-      "lineHeight": 30,
+      "fontSize": 24,
+      "lineHeight": 32,
       "fontWeight": "700"
     },
     "heading": {
-      "fontSize": 18,
-      "lineHeight": 26,
+      "fontSize": 20,
+      "lineHeight": 28,
       "fontWeight": "700"
     },
     "body": {
-      "fontSize": 16,
-      "lineHeight": 24,
+      "fontSize": 17,
+      "lineHeight": 26,
       "fontWeight": "400"
     },
     "label": {
-      "fontSize": 14,
-      "lineHeight": 20,
+      "fontSize": 15,
+      "lineHeight": 22,
       "fontWeight": "500"
     },
     "caption": {
-      "fontSize": 12,
+      "fontSize": 13,
       "lineHeight": 18,
       "fontWeight": "500"
     }

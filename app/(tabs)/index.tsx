@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
+import { UpcomingScheduleCard } from "../../src/components/home/UpcomingScheduleCard";
 import { StickyHeaderScreen } from "../../src/components/layout/StickyHeaderScreen";
 import {
   AppText,
@@ -93,6 +94,8 @@ export default function HomeScreen() {
             />
           </MotionPressable>
         </View>
+
+        <UpcomingScheduleCard />
 
         {overview.isPending ? (
           <View style={styles.loading}>

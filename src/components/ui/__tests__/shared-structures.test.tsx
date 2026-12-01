@@ -92,7 +92,7 @@ describe("shared maintenance UI", () => {
     });
     expect(
       StyleSheet.flatten(screen.getByText("기도제목 작성").props.style),
-    ).toMatchObject({ fontSize: 12 });
+    ).toMatchObject({ fontSize: 13 });
     expect(screen.getByText("기도제목 작성")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("기도제목 작성"));
     expect(onPress).toHaveBeenCalledTimes(1);

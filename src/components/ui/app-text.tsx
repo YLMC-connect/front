@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { fontFamilyForWeight } from "../../constants/fonts";
 import { theme } from "../../constants/theme";
+import { scaledTextOverride, useAppFontScale } from "../../lib/fontScale";
 
 export type AppTextVariant = keyof typeof theme.typography;
 export type AppTextTone =
@@ -35,6 +36,7 @@ export function AppText({
   tone = "primary",
   weight,
   style,
+  scaleWithSetting = true,
   ...textProps
 }: TextProps & {
   children?: ReactNode;
@@ -43,9 +45,12 @@ export function AppText({
   /** 역할의 기본 굵기를 바꿀 때. 카드 제목은 `variant="body" weight="semibold"`. */
   weight?: keyof typeof theme.fontWeight;
   style?: StyleProp<TextStyle>;
+  /** false 면 마이페이지 글씨 크기 설정을 곱하지 않는다(설정 화면의 크기 미리보기용). */
+  scaleWithSetting?: boolean;
 }) {
   const role = theme.typography[variant];
   const flatStyle = StyleSheet.flatten(style);
+  const appScale = useAppFontScale();
   const resolvedWeight =
     flatStyle?.fontWeight ??
     (weight ? theme.fontWeight[weight] : role.fontWeight);
@@ -69,6 +74,8 @@ export function AppText({
         flatStyle?.fontWeight
           ? { fontFamily: fontFamilyForWeight(flatStyle.fontWeight) }
           : null,
+        // 마이페이지 글씨 크기 설정 배율(기본이면 null).
+        scaleWithSetting ? scaledTextOverride([role, style], appScale) : null,
       ]}
     >
       {children}

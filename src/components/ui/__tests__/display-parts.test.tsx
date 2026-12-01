@@ -102,10 +102,10 @@ describe("display parts (design system v2)", () => {
       opacity: 0.5,
     });
     expect(flat(screen.getByText("청년 소모임"))).toMatchObject({
-      fontSize: 16,
+      fontSize: 17,
     });
     expect(flat(screen.getByText("12명 · 토요일"))).toMatchObject({
-      fontSize: 12,
+      fontSize: 13,
       color: theme.colors.textMuted,
     });
     fireEvent.press(screen.getByText("청년 소모임"));

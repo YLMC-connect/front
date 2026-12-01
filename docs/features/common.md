@@ -37,6 +37,8 @@
 - **탭 IA 는 홈/나눔/동행/기도/삶공부** — MY 는 홈에서 진입. 보고 있는 탭을 다시 누르면 이동하지 않고 맨 위로 스크롤하고, 나눔·동행은 세그먼트·카테고리 필터도 기본값(나눔중·전체 / 소모임·전체)으로 되돌린다(`useTabReselect`). 상세 화면에서 누르면 먼저 목록으로 돌아가고, 한 번 더 누르면 초기화된다. 다른 탭은 떠날 때 상태 그대로 연다 (#136).
 - **디자인 토큰은 디자인 시스템 v2 (ADR 0007)** — `design-system/tokens.json` 을 고치고 `node scripts/sync-design-tokens.mjs` 로 `src/constants/designTokens.json` 을 만든다(`test:scripts` 가 어긋남을 잡음). 색은 `theme.colors` v2 이름만, 글자는 `theme.typography` 6단계(display/title/heading/body/label/caption)만, 그림자는 `sm`·`md`·`lg`·`sheet`(+ Fab 전용 `fab`)만. 옛 이름 별칭은 없다.
 - **화면 코드에 색을 직접 쓰지 않는다** — hex/rgba 를 쓰면 `no-raw-colors` 테스트가 실패한다. 토큰이 없는 반투명 오버레이만 사유와 개수를 적어 허용 목록에 둔다.
+- **글자 크기는 본문 17 기준** — 6단계 display 30 · title 24 · heading 20 · body 17 · label 15 · caption 13. 노약자 사용자가 많아 iOS 본문 기준(17)에 맞췄다. 달력 칸처럼 폭이 아주 좁은 곳만 11 을 쓴다.
+- **글씨 크기 설정은 시스템 배율 위에 앱 배율을 곱한다** — 마이페이지 → 글씨 크기(기본 1 · 크게 1.15 · 아주 크게 1.3, `fontSizeStore`, AsyncStorage 저장). 아이폰 설정 글씨 크기는 RN 이 따로 곱한다. 앱 배율은 `AppText`·`Text`·`TextInput` 이 fontSize·lineHeight 에 곱하므로 이 셋만 쓰면 자동 적용된다. 고정 높이는 `useScaleHeightForFont`(시스템 × 앱)를 거친다. 설정 화면 미리보기만 `scaleWithSetting={false}`.
 - **글꼴·아이콘은 공통 컴포넌트가 고른다** — 글자는 `AppText` 나 `@/components/ui/text` 의 `Text`·`TextInput` 으로 그려야 굵기에 맞는 Pretendard 파일이 쓰인다(react-native `Text` 를 바로 쓰면 시스템 글꼴). 한국어 줄바꿈은 `AppText` 기본값 `lineBreakStrategyIOS="hangul-word"`. 아이콘은 `AppIcon`(Lucide).
 - **스타일은 React Native StyleSheet + `theme` 단일 표준 (ADR 0006)** — Gluestack UI·NativeWind 는 쓰지 않는다. 공통 UI 는 `src/components/ui` 에 있고 `index.tsx` 가 barrel export 한다.
 - **끝난 항목은 일부러 흐리게 둔다** — 모집완료 카드는 `theme.opacity.disabled`(0.5), 나눔완료는 `theme.opacity.soft`(0.8). 대비가 4.5:1 아래로 내려가는 것은 접근성 점검(#237)에서 확인 후 의도적으로 유지했고, 배지 글자로 상태를 함께 알린다.

@@ -23,7 +23,7 @@ describe("ShareCard", () => {
     expect(screen.getByLabelText("댓글 4개")).toBeTruthy();
     expect(
       StyleSheet.flatten(screen.getByText("가구").props.style),
-    ).toMatchObject({ fontSize: 12, color: theme.colors.primaryStrong });
+    ).toMatchObject({ fontSize: 13, color: theme.colors.primaryStrong });
     expect(
       StyleSheet.flatten(screen.getByTestId("card").props.style),
     ).toMatchObject({

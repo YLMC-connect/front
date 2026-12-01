@@ -4,6 +4,11 @@ export const queryKeys = {
     overview: () => [...queryKeys.home.all, "overview", "http-v6"] as const,
     dawn: () => [...queryKeys.home.all, "dawn", "http-v6"] as const,
   },
+  schedule: {
+    all: ["schedule"] as const,
+    range: (from: string, to: string) =>
+      [...queryKeys.schedule.all, "range", from, to] as const,
+  },
   market: {
     all: ["market"] as const,
     overview: () => [...queryKeys.market.all, "overview"] as const,

@@ -30,7 +30,7 @@ describe("InputSurface (TextField · Textarea · ModalFormTextInput · AuthInput
         borderRadius: theme.radius.sm,
       });
       expect(flat(id)).toMatchObject({
-        fontSize: 16,
+        fontSize: 17,
         color: theme.colors.text,
       });
     }
@@ -77,7 +77,7 @@ describe("InputSurface (TextField · Textarea · ModalFormTextInput · AuthInput
     const message = screen.getByText("이메일 형식을 확인해주세요.");
     expect(message.props.accessibilityRole).toBe("alert");
     expect(StyleSheet.flatten(message.props.style)).toMatchObject({
-      fontSize: 12,
+      fontSize: 13,
       fontFamily: "Pretendard-Medium",
       color: theme.colors.dangerText,
     });

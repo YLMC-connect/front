@@ -1,10 +1,7 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import {
-  ScheduleKindIcon,
-  scheduleMeta,
-} from "../src/components/home/UpcomingScheduleCard";
+import { scheduleMeta } from "../src/components/home/UpcomingScheduleCard";
 import { Screen } from "../src/components/layout/Screen";
 import { AppIcon } from "../src/components/ui/app-icon";
 import {
@@ -21,6 +18,7 @@ import {
   WEEKDAY_LABELS,
   buildMonthGrid,
   formatLongDate,
+  parseDateKey,
   toDateKey,
   type MonthCell,
 } from "../src/lib/calendar";
@@ -28,6 +26,13 @@ import { useEffectiveFontScale } from "../src/lib/fontScale";
 import { groupSchedulesByDate } from "../src/services/scheduleMapper";
 import { isScheduleEnabled } from "../src/services/scheduleService";
 import type { ScheduleItem } from "../src/types/schedule";
+
+/** 칸 안 일정 막대 색(한 가지). */
+const CHIP = {
+  bg: theme.colors.infoSubtle,
+  bar: theme.colors.infoIcon,
+  fg: theme.colors.infoText,
+};
 
 /** 칸 안 일정 막대 최대 개수. 넘치면 "+n". */
 const MAX_CHIPS = 2;
@@ -40,28 +45,17 @@ function weekdayTone(weekday: number) {
   return theme.colors.text;
 }
 
-function chipColors(kind: ScheduleItem["kind"]) {
-  return kind === "birthday"
-    ? {
-        bg: theme.colors.dangerSubtle,
-        bar: theme.colors.dangerIcon,
-        fg: theme.colors.dangerText,
-      }
-    : {
-        bg: theme.colors.infoSubtle,
-        bar: theme.colors.infoIcon,
-        fg: theme.colors.infoText,
-      };
-}
-
 export default function CalendarScreen() {
   const today = new Date();
   const todayKey = toDateKey(today);
+  // 홈 일정 줄에서 열면 그 날짜(?date=YYYY-MM-DD)로 연다.
+  const params = useLocalSearchParams<{ date?: string }>();
+  const initial = parseDateKey(params.date) ?? today;
   const [month, setMonth] = useState({
-    year: today.getFullYear(),
-    month: today.getMonth(),
+    year: initial.getFullYear(),
+    month: initial.getMonth(),
   });
-  const [selectedKey, setSelectedKey] = useState(todayKey);
+  const [selectedKey, setSelectedKey] = useState(toDateKey(initial));
   const dotMode = useEffectiveFontScale() > DOT_MODE_SCALE;
 
   const cells = useMemo(
@@ -238,14 +232,18 @@ export default function CalendarScreen() {
                   style={styles.dayRow}
                   testID={`calendar-day-row-${item.id}`}
                 >
-                  <ScheduleKindIcon kind={item.kind} size={40} />
+                  <View style={styles.dayRowTime}>
+                    <AppText variant="label" weight="semibold" tone="brand">
+                      {item.timeLabel ?? "종일"}
+                    </AppText>
+                  </View>
                   <View style={styles.dayRowText}>
                     <AppText variant="body" weight="semibold">
                       {item.title}
                     </AppText>
-                    {scheduleMeta(item) ? (
+                    {dayRowMeta(item) ? (
                       <AppText variant="label" tone="muted">
-                        {scheduleMeta(item)}
+                        {dayRowMeta(item)}
                       </AppText>
                     ) : null}
                     {item.description ? (
@@ -260,6 +258,11 @@ export default function CalendarScreen() {
       )}
     </Screen>
   );
+}
+
+/** 날짜별 목록 보조 글자: 시각은 왼쪽에 따로 보이므로 기간·장소만. */
+function dayRowMeta(item: ScheduleItem) {
+  return scheduleMeta({ ...item, timeLabel: undefined });
 }
 
 function DayCell({
@@ -316,16 +319,13 @@ function DayCell({
           {shown.map((item, index) => (
             <View
               key={`${item.id}-${index}`}
-              style={[
-                styles.dot,
-                { backgroundColor: chipColors(item.kind).bar },
-              ]}
+              style={[styles.dot, { backgroundColor: CHIP.bar }]}
             />
           ))}
         </View>
       ) : (
         shown.map((item, index) => {
-          const colors = chipColors(item.kind);
+          const colors = CHIP;
           return (
             <View
               key={`${item.id}-${index}`}
@@ -467,6 +467,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: theme.spacing[3],
+  },
+  dayRowTime: {
+    minWidth: 72,
+    paddingTop: 2,
   },
   dayRowText: {
     flex: 1,

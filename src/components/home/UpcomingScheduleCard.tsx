@@ -1,94 +1,91 @@
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import { useSchedules } from "../../hooks/useSchedules";
-import { formatShortDate, weekRange } from "../../lib/calendar";
-import { filterSchedulesInRange } from "../../services/scheduleMapper";
+import {
+  WEEKDAY_LABELS,
+  addDays,
+  formatShortDate,
+  parseDateKey,
+  toDateKey,
+} from "../../lib/calendar";
+import { upcomingSchedules } from "../../services/scheduleMapper";
 import { isScheduleEnabled } from "../../services/scheduleService";
 import type { ScheduleItem } from "../../types/schedule";
 import { AppIcon } from "../ui/app-icon";
 import { AppText } from "../ui/app-text";
 import { Card } from "../ui/display";
 import { MotionPressable } from "../ui/motion";
-import { SegmentedTabs } from "../ui/navigation";
 import { ListSkeleton } from "../ui/skeleton";
 
-type WeekKey = "this" | "next";
+/** 홈 카드에 보일 일정 수. 나머지는 캘린더에서 본다. */
+export const UPCOMING_LIMIT = 4;
+/** 다가오는 일정을 찾는 범위(오늘부터 며칠). */
+const LOOKAHEAD_DAYS = 60;
 
-/** 카드에 보일 최대 줄 수. 넘치면 "n개 더 보기"로 캘린더를 연다. */
-const MAX_ROWS = 5;
+/** 일정 줄 보조 글자: 여러 날이면 기간, 그다음 시간·장소. */
+export function scheduleMeta(item: ScheduleItem): string {
+  const period =
+    item.endDate !== item.startDate
+      ? `${formatShortDate(item.startDate)} ~ ${formatShortDate(item.endDate)}`
+      : undefined;
+  return [period, item.timeLabel, item.place].filter(Boolean).join(" · ");
+}
 
-export function ScheduleKindIcon({
-  kind,
-  size = 32,
+/** 왼쪽 날짜 칸: 월 · 일 · 요일. 일요일은 빨강, 토요일은 파랑, 오늘은 진한 바탕. */
+export function ScheduleDateBadge({
+  dateKey,
+  isToday = false,
 }: {
-  kind: ScheduleItem["kind"];
-  size?: number;
+  dateKey: string;
+  isToday?: boolean;
 }) {
-  const birthday = kind === "birthday";
+  const date = parseDateKey(dateKey);
+  if (!date) return null;
+  const weekday = date.getDay();
+  const dayColor = isToday
+    ? theme.colors.onPrimary
+    : weekday === 0
+      ? theme.colors.dangerText
+      : weekday === 6
+        ? theme.colors.infoText
+        : theme.colors.text;
+  const subColor = isToday ? theme.colors.onPrimary : theme.colors.textMuted;
+
   return (
-    <View
-      style={[
-        styles.kindIcon,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: birthday
-            ? theme.colors.dangerSubtle
-            : theme.colors.infoSubtle,
-        },
-      ]}
-    >
-      <AppIcon
-        name={birthday ? "cake" : "calendar"}
-        size={Math.round(size * 0.5)}
-        color={birthday ? theme.colors.dangerIcon : theme.colors.infoIcon}
-      />
+    <View style={[styles.dateBadge, isToday && styles.dateBadgeToday]}>
+      <AppText variant="caption" style={{ color: subColor }}>
+        {date.getMonth() + 1}월
+      </AppText>
+      <AppText variant="heading" style={{ color: dayColor }}>
+        {date.getDate()}
+      </AppText>
+      <AppText variant="caption" style={{ color: subColor }}>
+        {isToday ? "오늘" : WEEKDAY_LABELS[weekday]}
+      </AppText>
     </View>
   );
 }
 
-/** 생일은 "생일", 일정은 시간·장소. */
-export function scheduleMeta(item: ScheduleItem): string {
-  if (item.kind === "birthday") return "생일";
-  return [item.timeLabel, item.place].filter(Boolean).join(" · ");
-}
-
 export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
   const router = useRouter();
-  const [week, setWeek] = useState<WeekKey>("this");
-  const thisWeek = weekRange(today, 0);
-  const nextWeek = weekRange(today, 1);
-  const query = useSchedules({ from: thisWeek.from, to: nextWeek.to });
-
-  const byWeek = useMemo(() => {
-    const items = query.data ?? [];
-    return {
-      this: filterSchedulesInRange(items, thisWeek),
-      next: filterSchedulesInRange(items, nextWeek),
-    };
-    // 주 범위는 날짜 문자열로만 바뀐다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.data, thisWeek.from, nextWeek.from]);
+  const todayKey = toDateKey(today);
+  const query = useSchedules({
+    from: todayKey,
+    to: toDateKey(addDays(today, LOOKAHEAD_DAYS)),
+  });
+  const items = useMemo(
+    () => upcomingSchedules(query.data ?? [], todayKey, UPCOMING_LIMIT),
+    [query.data, todayKey],
+  );
 
   // 서버 연결 전(꺼짐)이거나 불러오지 못하면 홈의 다른 카드처럼 숨긴다.
   if (!isScheduleEnabled() || query.isError) return null;
 
-  const rows = byWeek[week];
-  const openCalendar = () => router.push("/calendar");
-
   return (
     <Card style={styles.card} testID="home-upcoming-schedule">
       <View style={styles.header}>
-        <View style={styles.headerIcon}>
-          <AppIcon
-            name="calendar"
-            size={20}
-            color={theme.colors.primaryStrong}
-          />
-        </View>
         <AppText variant="heading" style={styles.headerTitle}>
           다가오는 일정
         </AppText>
@@ -96,7 +93,7 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
           accessibilityRole="button"
           accessibilityLabel="캘린더 열기"
           hitSlop={8}
-          onPress={openCalendar}
+          onPress={() => router.push("/calendar")}
           style={styles.headerLink}
           testID="home-schedule-open-calendar"
         >
@@ -111,65 +108,55 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
         </MotionPressable>
       </View>
 
-      <SegmentedTabs
-        items={[
-          { key: "this", label: `이번 주 ${byWeek.this.length}` },
-          { key: "next", label: `다음 주 ${byWeek.next.length}` },
-        ]}
-        active={week}
-        onChange={setWeek}
-        testIDPrefix="home-schedule-tab"
-      />
-
       {query.isPending ? (
         <ListSkeleton rows={2} />
-      ) : rows.length === 0 ? (
+      ) : items.length === 0 ? (
         <AppText
           variant="body"
           tone="muted"
           style={styles.empty}
           testID="home-schedule-empty"
         >
-          {week === "this" ? "이번 주" : "다음 주"} 일정이 없어요.
+          다가오는 일정이 없어요.
         </AppText>
       ) : (
         <View>
-          {rows.slice(0, MAX_ROWS).map((item, index) => (
-            <View
-              key={`${item.id}-${index}`}
-              style={[styles.row, index > 0 && styles.rowDivider]}
-              testID={`home-schedule-row-${item.id}`}
-            >
-              <ScheduleKindIcon kind={item.kind} />
-              <View style={styles.rowText}>
-                <AppText variant="body" weight="semibold" numberOfLines={2}>
-                  {item.title}
-                </AppText>
-                {scheduleMeta(item) ? (
-                  <AppText variant="label" tone="muted" numberOfLines={1}>
-                    {scheduleMeta(item)}
+          {items.map((item, index) => {
+            const meta = scheduleMeta(item);
+            // 오늘 진행 중인 여러 날 일정은 오늘로 보인다.
+            const shownDate =
+              item.startDate < todayKey ? todayKey : item.startDate;
+            return (
+              <MotionPressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${formatShortDate(shownDate)} ${item.title}${meta ? `, ${meta}` : ""}`}
+                onPress={() =>
+                  router.push({
+                    pathname: "/calendar",
+                    params: { date: shownDate },
+                  })
+                }
+                style={[styles.row, index > 0 && styles.rowDivider]}
+                testID={`home-schedule-row-${item.id}`}
+              >
+                <ScheduleDateBadge
+                  dateKey={shownDate}
+                  isToday={shownDate === todayKey}
+                />
+                <View style={styles.rowText}>
+                  <AppText variant="body" weight="semibold" numberOfLines={2}>
+                    {item.title}
                   </AppText>
-                ) : null}
-              </View>
-              <View style={styles.dateChip}>
-                <AppText variant="label" weight="semibold">
-                  {formatShortDate(item.startDate)}
-                </AppText>
-              </View>
-            </View>
-          ))}
-          {rows.length > MAX_ROWS ? (
-            <MotionPressable
-              accessibilityRole="button"
-              onPress={openCalendar}
-              style={styles.more}
-              testID="home-schedule-more"
-            >
-              <AppText variant="label" weight="semibold" tone="brand">
-                {rows.length - MAX_ROWS}개 더 보기
-              </AppText>
-            </MotionPressable>
-          ) : null}
+                  {meta ? (
+                    <AppText variant="label" tone="muted" numberOfLines={2}>
+                      {meta}
+                    </AppText>
+                  ) : null}
+                </View>
+              </MotionPressable>
+            );
+          })}
         </View>
       )}
     </Card>
@@ -179,20 +166,12 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: theme.layout.screenX,
-    gap: theme.spacing[3],
+    gap: theme.spacing[2],
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[3],
-  },
-  headerIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.primarySubtle,
   },
   headerTitle: {
     flex: 1,
@@ -210,7 +189,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[3],
+    gap: theme.spacing[4],
     paddingVertical: theme.spacing[3],
   },
   rowDivider: {
@@ -222,21 +201,15 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
-  dateChip: {
-    paddingHorizontal: theme.spacing[3],
+  dateBadge: {
+    minWidth: 52,
     paddingVertical: theme.spacing[1],
+    paddingHorizontal: theme.spacing[2],
     borderRadius: theme.radius.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+    alignItems: "center",
     backgroundColor: theme.colors.bg,
   },
-  more: {
-    minHeight: theme.layout.touchTarget,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  kindIcon: {
-    alignItems: "center",
-    justifyContent: "center",
+  dateBadgeToday: {
+    backgroundColor: theme.colors.primary,
   },
 });

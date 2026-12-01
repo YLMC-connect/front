@@ -3,11 +3,8 @@
  * 서버 API 가 아직 없어 화면은 목업 데이터 소스로 먼저 그린다.
  * 서버 계약이 확정되면 `scheduleApi.ts`(DTO)와 매퍼만 맞추면 된다.
  */
-export type ScheduleKind = "event" | "birthday";
-
 export interface ScheduleItem {
   id: string;
-  kind: ScheduleKind;
   title: string;
   /** 시작일 `YYYY-MM-DD`(기기 시간대 기준 날짜). */
   startDate: string;

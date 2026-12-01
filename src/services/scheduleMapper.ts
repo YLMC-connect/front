@@ -1,15 +1,9 @@
 import { eachDateKey, parseDateKey, toDateKey } from "../lib/calendar";
-import type { ScheduleItem, ScheduleKind } from "../types/schedule";
+import type { ScheduleItem } from "../types/schedule";
 import type { ScheduleResponse } from "../types/scheduleApi";
 
 function readText(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
-}
-
-function toKind(type: unknown): ScheduleKind {
-  return typeof type === "string" && type.toUpperCase() === "BIRTHDAY"
-    ? "birthday"
-    : "event";
 }
 
 /** ISO 날짜시간에 시각이 있으면 "오후 2:00" 처럼. 날짜만 있으면 빈 값. */
@@ -57,7 +51,6 @@ export function mapScheduleResponse(
 
   return {
     id,
-    kind: toKind(dto.type),
     title,
     startDate,
     endDate,
@@ -76,13 +69,33 @@ export function mapScheduleList(data: unknown): ScheduleItem[] {
   );
 }
 
-/** 날짜 → 생일 먼저 → 제목 순. */
+/** 시각을 비교용 분(0~1439)으로. 종일(시각 없음)은 그날 맨 앞. */
+function timeOrder(label: string | undefined): number {
+  const match = /(오전|오후) (\d{1,2}):(\d{2})/.exec(label ?? "");
+  if (!match) return -1;
+  const hour = (Number(match[2]) % 12) + (match[1] === "오후" ? 12 : 0);
+  return hour * 60 + Number(match[3]);
+}
+
+/** 날짜 → 시각(종일 먼저) → 제목 순. */
 export function sortSchedules(items: ScheduleItem[]): ScheduleItem[] {
   return [...items].sort(
     (a, b) =>
       a.startDate.localeCompare(b.startDate) ||
-      (a.kind === b.kind ? 0 : a.kind === "birthday" ? -1 : 1) ||
+      timeOrder(a.timeLabel) - timeOrder(b.timeLabel) ||
       a.title.localeCompare(b.title, "ko"),
+  );
+}
+
+/** 오늘 이후(오늘 진행 중인 여러 날 일정 포함) 일정을 순서대로 앞에서 limit 개. */
+export function upcomingSchedules(
+  items: ScheduleItem[],
+  todayKey: string,
+  limit: number,
+): ScheduleItem[] {
+  return sortSchedules(items.filter((item) => item.endDate >= todayKey)).slice(
+    0,
+    limit,
   );
 }
 

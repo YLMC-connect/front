@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react-native";
-import { addDays, startOfWeek, toDateKey } from "../../src/lib/calendar";
+import { useLocalSearchParams } from "expo-router";
+import { addDays, toDateKey } from "../../src/lib/calendar";
 import { renderWithClient } from "../../src/test/renderWithClient";
 import CalendarScreen from "../calendar";
 
@@ -25,15 +26,25 @@ describe("CalendarScreen", () => {
       screen.getByText(`${today.getFullYear()}년 ${today.getMonth() + 1}월`),
     ).toBeTruthy();
 
-    // 목업: 이번 주 일요일 + 5일에 생일 2건
-    const key = toDateKey(addDays(startOfWeek(today), 5));
+    // 목업: 오늘 + 5일에 신임원 모임
+    const key = toDateKey(addDays(today, 5));
     const inThisMonth = Number(key.slice(5, 7)) === today.getMonth() + 1;
     if (!inThisMonth)
       fireEvent.press(screen.getByTestId("calendar-next-month"));
     fireEvent.press(await screen.findByTestId(`calendar-day-${key}`));
 
-    expect(await screen.findByTestId("calendar-day-row-mock-1")).toBeTruthy();
-    expect(screen.getByTestId("calendar-day-row-mock-2")).toBeTruthy();
+    expect(await screen.findByTestId("calendar-day-row-mock-4")).toBeTruthy();
+    expect(screen.getByText("오후 1:30")).toBeTruthy();
+    expect(screen.getByText("비전홀")).toBeTruthy();
+  });
+
+  it("opens on the date passed from the home card", async () => {
+    process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "mock";
+    jest.mocked(useLocalSearchParams).mockReturnValue({ date: "2027-03-15" });
+    renderWithClient(<CalendarScreen />);
+    expect(screen.getByText("2027년 3월")).toBeTruthy();
+    expect(screen.getByText("3월 15일 월요일")).toBeTruthy();
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
   it("moves between months and back to today", () => {

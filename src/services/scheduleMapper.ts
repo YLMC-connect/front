@@ -27,6 +27,20 @@ function toTimeLabel(
   return `${period} ${hour12}:${minutes}`;
 }
 
+/**
+ * 시각이 붙은 ISO 값은 기기 시간대로 바꾼 뒤 날짜를 잡는다(시간대가 붙은 값에서
+ * 날짜와 시각이 서로 다른 날을 가리키지 않게). 날짜만 있으면 그 날짜 그대로.
+ */
+function toLocalDate(value: string | undefined): Date | null {
+  if (value && /T\d{2}:\d{2}/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+  }
+  return parseDateKey(value);
+}
+
 /** 서버 일정 1건 → 화면 모델. id·제목·시작일이 없으면 버린다. */
 export function mapScheduleResponse(
   dto: ScheduleResponse,
@@ -34,10 +48,10 @@ export function mapScheduleResponse(
   const id = dto.id == null ? undefined : String(dto.id);
   const title = readText(dto.title);
   const startText = readText(dto.startAt);
-  const start = parseDateKey(startText);
+  const start = toLocalDate(startText);
   if (!id || !title || !start) return null;
 
-  const end = parseDateKey(readText(dto.endAt));
+  const end = toLocalDate(readText(dto.endAt));
   const startDate = toDateKey(start);
   const endDate = end && end >= start ? toDateKey(end) : startDate;
 

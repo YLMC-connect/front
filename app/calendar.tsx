@@ -9,6 +9,7 @@ import { Screen } from "../src/components/layout/Screen";
 import { AppIcon } from "../src/components/ui/app-icon";
 import {
   AppText,
+  Card,
   Empty,
   ErrorState,
   MotionPressable,
@@ -232,7 +233,7 @@ export default function CalendarScreen() {
               </AppText>
             ) : (
               selectedItems.map((item) => (
-                <View
+                <Card
                   key={item.id}
                   style={styles.dayRow}
                   testID={`calendar-day-row-${item.id}`}
@@ -251,7 +252,7 @@ export default function CalendarScreen() {
                       <AppText variant="label">{item.description}</AppText>
                     ) : null}
                   </View>
-                </View>
+                </Card>
               ))
             )}
           </View>
@@ -466,10 +467,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: theme.spacing[3],
-    padding: theme.spacing[4],
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    ...theme.shadow.sm,
   },
   dayRowText: {
     flex: 1,

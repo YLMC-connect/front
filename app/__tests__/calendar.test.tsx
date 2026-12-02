@@ -50,6 +50,19 @@ describe("CalendarScreen", () => {
     ).toBeTruthy();
   });
 
+  it("shows a multi-day schedule once in the list view", async () => {
+    const today = new Date();
+    // 목업: 오늘 + 12일부터 이틀짜리 세미나
+    const start = addDays(today, 12);
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ date: toDateKey(start) });
+    renderWithClient(<CalendarScreen />);
+    fireEvent.press(screen.getByTestId("calendar-mode-list"));
+    expect(await screen.findByTestId("calendar-list")).toBeTruthy();
+    expect(screen.getAllByText("교회학교 교육목회 세미나")).toHaveLength(1);
+  });
+
   it("starts in the list view with large text", async () => {
     useFontSizeStore.setState({ level: "xlarge" });
     renderWithClient(<CalendarScreen />);

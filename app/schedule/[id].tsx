@@ -11,6 +11,7 @@ import { AppIcon } from "../../src/components/ui/app-icon";
 import {
   AppText,
   Card,
+  Empty,
   ErrorState,
   ListSkeleton,
   TopBar,
@@ -18,6 +19,7 @@ import {
 import { theme } from "../../src/constants/theme";
 import { useMonthSchedules } from "../../src/hooks/useSchedules";
 import { formatLongDate, parseDateKey } from "../../src/lib/calendar";
+import { isScheduleEnabled } from "../../src/services/scheduleService";
 
 function firstParam(value: string | string[] | undefined) {
   return typeof value === "string" ? value : undefined;
@@ -45,7 +47,16 @@ export default function ScheduleDetailScreen() {
   return (
     <Screen scroll={false} padded={false} testID="screen-schedule-detail">
       <TopBar title="일정" back onBack={goBack} />
-      {query.isPending ? (
+      {!isScheduleEnabled() ? (
+        // 꺼짐이면 쿼리가 돌지 않아 로딩이 끝나지 않으므로 먼저 안내한다.
+        <Empty
+          icon="calendar"
+          title="교회 일정을 준비하고 있어요"
+          description="일정이 등록되면 여기에서 볼 수 있어요."
+          style={styles.state}
+          testID="schedule-detail-not-ready"
+        />
+      ) : query.isPending ? (
         <View style={styles.state}>
           <ListSkeleton rows={3} />
         </View>

@@ -13,6 +13,7 @@ import {
 import { AppIcon } from "../src/components/ui/app-icon";
 import {
   AppText,
+  Badge,
   Card,
   Empty,
   ErrorState,
@@ -32,7 +33,10 @@ import {
   type MonthCell,
 } from "../src/lib/calendar";
 import { useEffectiveFontScale } from "../src/lib/fontScale";
-import { groupSchedulesByDate } from "../src/services/scheduleMapper";
+import {
+  groupSchedulesByDate,
+  sortSchedules,
+} from "../src/services/scheduleMapper";
 import { isScheduleEnabled } from "../src/services/scheduleService";
 import type { ScheduleItem } from "../src/types/schedule";
 
@@ -80,7 +84,20 @@ export default function CalendarScreen() {
     [query.data, monthRange],
   );
   const selectedItems = byDate[selectedKey] ?? [];
-  const listDates = Object.keys(byDate).sort();
+  // 목록 보기: 여러 날 일정은 시작일(이전 달에 시작했으면 이달 1일)에 한 번만 두고 기간 글자로 알린다.
+  const listByDate = useMemo(() => {
+    const grouped: Record<string, ScheduleItem[]> = {};
+    for (const item of sortSchedules(query.data ?? [])) {
+      if (item.endDate < monthRange.from || item.startDate > monthRange.to) {
+        continue;
+      }
+      const key =
+        item.startDate < monthRange.from ? monthRange.from : item.startDate;
+      (grouped[key] ??= []).push(item);
+    }
+    return grouped;
+  }, [query.data, monthRange]);
+  const listDates = Object.keys(listByDate).sort();
 
   const moveMonth = (delta: number) => {
     const next = new Date(month.year, month.month + delta, 1);
@@ -234,15 +251,9 @@ export default function CalendarScreen() {
                       >
                         {formatLongDate(dateKey)}
                       </AppText>
-                      {dateKey === todayKey ? (
-                        <View style={styles.todayTag}>
-                          <AppText variant="caption" tone="inverse">
-                            오늘
-                          </AppText>
-                        </View>
-                      ) : null}
+                      {dateKey === todayKey ? <Badge solid>오늘</Badge> : null}
                     </View>
-                    {byDate[dateKey].map((item) => (
+                    {listByDate[dateKey].map((item) => (
                       <ScheduleRow
                         key={`${dateKey}-${item.id}`}
                         item={item}
@@ -580,12 +591,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
-  },
-  todayTag: {
-    paddingHorizontal: theme.spacing[2],
-    paddingVertical: 2,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primary,
   },
   row: {
     flexDirection: "row",

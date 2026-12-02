@@ -31,6 +31,15 @@ describe("ScheduleDetailScreen", () => {
     ).toContain("점심 식사 후");
   });
 
+  it("shows a not-ready message instead of loading forever when off", () => {
+    process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "off";
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ id: "1", date: "2026-12-01" });
+    renderWithClient(<ScheduleDetailScreen />);
+    expect(screen.getByTestId("schedule-detail-not-ready")).toBeTruthy();
+  });
+
   it("says it cannot find a schedule that is not in that month", async () => {
     jest
       .mocked(useLocalSearchParams)

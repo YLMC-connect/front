@@ -98,7 +98,7 @@ export function mapScheduleList(data: unknown): ScheduleItem[] {
 }
 
 /** 시각을 비교용 분(0~1439)으로. 종일(시각 없음)은 그날 맨 앞. */
-function timeOrder(label: string | undefined): number {
+export function timeLabelToMinutes(label: string | undefined): number {
   const match = /(오전|오후) (\d{1,2}):(\d{2})/.exec(label ?? "");
   if (!match) return -1;
   const hour = (Number(match[2]) % 12) + (match[1] === "오후" ? 12 : 0);
@@ -110,7 +110,7 @@ export function sortSchedules(items: ScheduleItem[]): ScheduleItem[] {
   return [...items].sort(
     (a, b) =>
       a.startDate.localeCompare(b.startDate) ||
-      timeOrder(a.timeLabel) - timeOrder(b.timeLabel) ||
+      timeLabelToMinutes(a.timeLabel) - timeLabelToMinutes(b.timeLabel) ||
       a.title.localeCompare(b.title, "ko"),
   );
 }

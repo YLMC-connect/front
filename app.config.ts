@@ -54,6 +54,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-status-bar",
       ["expo-dev-client", { toolsButton: false }],
       [
+        "expo-calendar",
+        {
+          // 일정 상세 "내 캘린더에 추가"는 휴대폰 기본 새 일정 화면만 띄운다(쓰기 전용).
+          writeOnlyAccess: true,
+          writeOnlyCalendarPermission:
+            "교회 일정을 내 캘린더에 추가하려고 사용해요.",
+          calendarPermission: "교회 일정을 내 캘린더에 추가하려고 사용해요.",
+          remindersPermission: "미리 알림은 사용하지 않아요.",
+        },
+      ],
+      [
         "@sentry/react-native/expo",
         {
           // 배포 빌드에서 소스맵·디버그 심볼을 이 Sentry 프로젝트로 올린다.

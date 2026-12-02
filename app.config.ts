@@ -37,6 +37,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: bundleIds[resolvedVariant],
+      // expo-calendar 플러그인이 넣는 캘린더 권한을 막는다. 일정 추가는 시스템 화면(Intent)만 써서 권한이 필요 없다.
+      blockedPermissions: [
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+      ],
     },
     web: {
       bundler: "metro",
@@ -61,7 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           writeOnlyCalendarPermission:
             "교회 일정을 내 캘린더에 추가하려고 사용해요.",
           calendarPermission: "교회 일정을 내 캘린더에 추가하려고 사용해요.",
-          remindersPermission: "미리 알림은 사용하지 않아요.",
+          remindersPermission: "교회 일정을 휴대폰에 저장하려고 사용해요.",
         },
       ],
       [

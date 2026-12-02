@@ -347,7 +347,7 @@ export default function CalendarScreen() {
   );
 }
 
-/** 날짜별 일정 한 줄: 왼쪽 색 막대 · 시각 · 제목 · 기간 · 부서. 누르면 상세. */
+/** 날짜별 일정 한 줄: 시각 · 제목 · 기간 · 부서(색 점). 누르면 상세. */
 function ScheduleRow({
   item,
   onPress,
@@ -365,7 +365,6 @@ function ScheduleRow({
       style={styles.row}
       testID={testID}
     >
-      <View style={[styles.rowBar, { backgroundColor: scheduleColor(item) }]} />
       <View style={styles.rowText}>
         <AppText variant="label" weight="semibold" tone="brand">
           {scheduleTimeText(item)}
@@ -486,9 +485,7 @@ function DayCell({
               style={[
                 styles.bar,
                 { backgroundColor: scheduleTint(item) },
-                starts
-                  ? [styles.barStart, { borderLeftColor: scheduleColor(item) }]
-                  : styles.barJoinLeft,
+                starts ? styles.barStart : styles.barJoinLeft,
                 ends ? styles.barEnd : styles.barJoinRight,
               ]}
             >
@@ -536,7 +533,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing[3],
+    // 달력 카드와 좌우 끝을 맞춘다.
+    paddingHorizontal: theme.layout.screenX,
     paddingVertical: theme.spacing[2],
   },
   monthArrow: {
@@ -617,8 +615,7 @@ const styles = StyleSheet.create({
   },
   barStart: {
     marginLeft: 2,
-    paddingLeft: 3,
-    borderLeftWidth: 3,
+    paddingLeft: 4,
     borderTopLeftRadius: 4,
     borderBottomLeftRadius: 4,
   },
@@ -682,11 +679,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[3],
-  },
-  rowBar: {
-    alignSelf: "stretch",
-    width: 4,
-    borderRadius: 2,
   },
   rowText: {
     flex: 1,

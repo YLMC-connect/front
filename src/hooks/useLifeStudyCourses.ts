@@ -33,12 +33,17 @@ export function useMyLifeStudies() {
   });
 }
 
+/**
+ * 기수 상세. 내 신청 여부(`applied`)는 관리자가 명단에서 빼면 서버에서 바로 바뀌므로
+ * 화면에 들어올 때마다 다시 받는다(staleTime 0).
+ */
 export function useLifeStudyCohortDetail(cohortId?: string) {
   return useQuery({
     queryKey: queryKeys.lifeStudy.cohortDetail(cohortId ?? ""),
     queryFn: () =>
       cohortId ? fetchLifeStudyCohortDetail(cohortId) : Promise.resolve(null),
     enabled: Boolean(cohortId),
+    staleTime: 0,
   });
 }
 

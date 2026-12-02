@@ -1,62 +1,66 @@
 import { fireEvent, screen } from "@testing-library/react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { addDays, toDateKey } from "../../src/lib/calendar";
+import { useFontSizeStore } from "../../src/store/fontSizeStore";
 import { renderWithClient } from "../../src/test/renderWithClient";
 import CalendarScreen from "../calendar";
 
 const ORIGINAL = process.env.EXPO_PUBLIC_SCHEDULE_SOURCE;
 
 describe("CalendarScreen", () => {
+  beforeEach(() => {
+    useFontSizeStore.setState({ level: "normal" });
+    process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "mock";
+  });
   afterEach(() => {
     process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = ORIGINAL;
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
-  it("shows a not-ready message while the schedule source is off", () => {
-    delete process.env.EXPO_PUBLIC_SCHEDULE_SOURCE;
+  it("shows a not-ready message when the schedule source is off", () => {
+    process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "off";
     renderWithClient(<CalendarScreen />);
     expect(screen.getByTestId("calendar-not-ready")).toBeTruthy();
   });
 
-  it("draws the month and lists the tapped day's items", async () => {
-    process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "mock";
+  it("opens the tapped day's schedule in the detail screen", async () => {
     const today = new Date();
+    const key = toDateKey(addDays(today, 5));
+    jest.mocked(useLocalSearchParams).mockReturnValue({ date: key });
     renderWithClient(<CalendarScreen />);
 
-    expect(
-      screen.getByText(`${today.getFullYear()}년 ${today.getMonth() + 1}월`),
-    ).toBeTruthy();
-
-    // 목업: 오늘 + 5일에 신임원 모임
-    const key = toDateKey(addDays(today, 5));
-    const inThisMonth = Number(key.slice(5, 7)) === today.getMonth() + 1;
-    if (!inThisMonth)
-      fireEvent.press(screen.getByTestId("calendar-next-month"));
     fireEvent.press(await screen.findByTestId(`calendar-day-${key}`));
-
-    expect(await screen.findByTestId("calendar-day-row-mock-4")).toBeTruthy();
-    expect(screen.getByText("오후 1:30")).toBeTruthy();
-    expect(screen.getByText("비전홀")).toBeTruthy();
+    const row = await screen.findByTestId("calendar-day-row-mock-3");
+    // 달력 칸 막대와 아래 목록에 함께 보인다.
+    expect(screen.getAllByText("청년부 임원 모임")).toHaveLength(2);
+    fireEvent.press(row);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/schedule/[id]",
+      params: { id: "mock-3", date: key },
+    });
   });
 
-  it("opens on the date passed from the home card", async () => {
-    process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "mock";
+  it("switches to the list view grouped by date", async () => {
+    const today = new Date();
+    renderWithClient(<CalendarScreen />);
+    fireEvent.press(screen.getByTestId("calendar-mode-list"));
+    expect(await screen.findByTestId("calendar-list")).toBeTruthy();
+    expect(
+      screen.getByTestId(`calendar-list-row-${toDateKey(today)}-mock-1`),
+    ).toBeTruthy();
+  });
+
+  it("starts in the list view with large text", async () => {
+    useFontSizeStore.setState({ level: "xlarge" });
+    renderWithClient(<CalendarScreen />);
+    expect(await screen.findByTestId("calendar-list")).toBeTruthy();
+  });
+
+  it("opens on the date passed in and moves back to today", () => {
+    const today = new Date();
     jest.mocked(useLocalSearchParams).mockReturnValue({ date: "2027-03-15" });
     renderWithClient(<CalendarScreen />);
     expect(screen.getByText("2027년 3월")).toBeTruthy();
-    expect(screen.getByText("3월 15일 월요일")).toBeTruthy();
-    jest.mocked(useLocalSearchParams).mockReturnValue({});
-  });
-
-  it("moves between months and back to today", () => {
-    process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "mock";
-    const today = new Date();
-    const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    renderWithClient(<CalendarScreen />);
-
-    fireEvent.press(screen.getByTestId("calendar-next-month"));
-    expect(
-      screen.getByText(`${next.getFullYear()}년 ${next.getMonth() + 1}월`),
-    ).toBeTruthy();
     fireEvent.press(screen.getByTestId("calendar-today"));
     expect(
       screen.getByText(`${today.getFullYear()}년 ${today.getMonth() + 1}월`),

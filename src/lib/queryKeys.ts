@@ -6,8 +6,10 @@ export const queryKeys = {
   },
   schedule: {
     all: ["schedule"] as const,
-    range: (from: string, to: string) =>
-      [...queryKeys.schedule.all, "range", from, to] as const,
+    upcoming: (size: number) =>
+      [...queryKeys.schedule.all, "upcoming", size] as const,
+    month: (year: number, month: number) =>
+      [...queryKeys.schedule.all, "month", year, month] as const,
   },
   market: {
     all: ["market"] as const,

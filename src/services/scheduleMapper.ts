@@ -6,33 +6,44 @@ function readText(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
-/** ISO 날짜시간에 시각이 있으면 "오후 2:00" 처럼. 날짜만 있으면 빈 값. */
-function toTimeLabel(
-  value: string | undefined,
-  allDay: boolean,
-): string | undefined {
-  if (allDay || !value || !/T\d{2}:\d{2}/.test(value)) return undefined;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return undefined;
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const period = hours < 12 ? "오전" : "오후";
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  return `${period} ${hour12}:${minutes}`;
-}
+type LocalDateTime = { date: Date; hour?: number; minute?: number };
 
 /**
- * 시각이 붙은 ISO 값은 기기 시간대로 바꾼 뒤 날짜를 잡는다(시간대가 붙은 값에서
- * 날짜와 시각이 서로 다른 날을 가리키지 않게). 날짜만 있으면 그 날짜 그대로.
+ * 서버 날짜시간을 한국 시각 그대로 읽는다. 시간대가 없는 값(`2026-12-05T13:30:00`)은
+ * 숫자를 그대로 쓰고(기기 시간대로 바꾸지 않는다), `Z`·`+09:00` 이 붙은 값만 기기 시간대로 바꾼다.
  */
-function toLocalDate(value: string | undefined): Date | null {
-  if (value && /T\d{2}:\d{2}/.test(value)) {
-    const date = new Date(value);
-    if (!Number.isNaN(date.getTime())) {
-      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    }
+function readLocalDateTime(value: string | undefined): LocalDateTime | null {
+  if (!value) return null;
+  const zoned = /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(
+    value,
+  );
+  if (zoned) {
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return {
+      date: new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()),
+      hour: parsed.getHours(),
+      minute: parsed.getMinutes(),
+    };
   }
-  return parseDateKey(value);
+  const date = parseDateKey(value);
+  if (!date) return null;
+  const time = /T(\d{2}):(\d{2})/.exec(value);
+  return time
+    ? { date, hour: Number(time[1]), minute: Number(time[2]) }
+    : { date };
+}
+
+function toTimeLabel(hour: number, minute: number): string {
+  const period = hour < 12 ? "오전" : "오후";
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${period} ${hour12}:${String(minute).padStart(2, "0")}`;
+}
+
+function readColor(value: unknown): string | undefined {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim())
+    ? value.trim()
+    : undefined;
 }
 
 /** 서버 일정 1건 → 화면 모델. id·제목·시작일이 없으면 버린다. */
@@ -41,22 +52,39 @@ export function mapScheduleResponse(
 ): ScheduleItem | null {
   const id = dto.id == null ? undefined : String(dto.id);
   const title = readText(dto.title);
-  const startText = readText(dto.startAt);
-  const start = toLocalDate(startText);
+  const start = readLocalDateTime(readText(dto.startAt));
   if (!id || !title || !start) return null;
 
-  const end = toLocalDate(readText(dto.endAt));
-  const startDate = toDateKey(start);
-  const endDate = end && end >= start ? toDateKey(end) : startDate;
+  const rawEnd = readLocalDateTime(readText(dto.endAt));
+  const end = rawEnd && rawEnd.date >= start.date ? rawEnd : null;
+  const startMinutes = (start.hour ?? 0) * 60 + (start.minute ?? 0);
+  const endMinutes = end
+    ? (end.hour ?? 23) * 60 + (end.minute ?? 59)
+    : 23 * 60 + 59;
+  // 서버 규칙: 종일 일정은 00:00:00 ~ 23:59:59. 시각이 아예 없으면 종일로 본다.
+  const allDay =
+    start.hour == null || (startMinutes === 0 && endMinutes === 23 * 60 + 59);
+
+  const startLabel =
+    !allDay && start.hour != null
+      ? toTimeLabel(start.hour, start.minute ?? 0)
+      : undefined;
+  const endLabel =
+    !allDay && end?.hour != null
+      ? toTimeLabel(end.hour, end.minute ?? 0)
+      : undefined;
 
   return {
     id,
     title,
-    startDate,
-    endDate,
-    timeLabel: toTimeLabel(startText, dto.allDay === true),
-    place: readText(dto.location),
-    description: readText(dto.description),
+    startDate: toDateKey(start.date),
+    endDate: toDateKey(end?.date ?? start.date),
+    allDay,
+    timeLabel: startLabel,
+    endTimeLabel: endLabel && endLabel !== startLabel ? endLabel : undefined,
+    partName: readText(dto.partName),
+    description: readText(dto.content),
+    color: readColor(dto.color),
   };
 }
 

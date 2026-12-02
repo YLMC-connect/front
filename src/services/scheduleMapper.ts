@@ -153,3 +153,33 @@ export function filterSchedulesInRange(
     ),
   );
 }
+
+/**
+ * 달력 칸 안 일정 막대의 줄 자리(0부터). 여러 날 일정이 날마다 같은 줄에 놓여 이어진 막대로 보이게 한다.
+ * 시작이 빠른 순, 같으면 긴 일정 먼저. 비어 있는 가장 위 줄을 쓴다. 범위 밖 날짜는 보지 않는다.
+ */
+export function assignScheduleLanes(
+  items: ScheduleItem[],
+  range: { from: string; to: string },
+): Record<string, number> {
+  const ordered = [...items]
+    .filter((item) => item.endDate >= range.from && item.startDate <= range.to)
+    .sort(
+      (a, b) =>
+        a.startDate.localeCompare(b.startDate) ||
+        b.endDate.localeCompare(a.endDate) ||
+        timeLabelToMinutes(a.timeLabel) - timeLabelToMinutes(b.timeLabel) ||
+        a.title.localeCompare(b.title, "ko"),
+    );
+  /** 줄마다 마지막으로 차지한 날짜. */
+  const laneEnds: string[] = [];
+  const lanes: Record<string, number> = {};
+  for (const item of ordered) {
+    const start = item.startDate < range.from ? range.from : item.startDate;
+    let lane = laneEnds.findIndex((end) => end < start);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = item.endDate;
+    lanes[item.id] = lane;
+  }
+  return lanes;
+}

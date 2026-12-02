@@ -152,6 +152,7 @@ function PostRow({ post, last }: { post: MyPageActivityPost; last: boolean }) {
     <ListRow
       title={post.title}
       meta={post.date}
+      thumbnailUri={post.thumbnailUri}
       thumbnailSeed={post.thumb}
       divider={!last}
     >

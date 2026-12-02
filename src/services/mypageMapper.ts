@@ -205,6 +205,7 @@ export function mapMyPagePostRow(post: MyPagePostDto): MyPageActivityPost {
   return {
     id: String(post.id),
     thumb: post.id,
+    thumbnailUri: post.thumbnailUrl,
     title: post.title,
     status: post.statusName,
     tone: POST_TONE[post.status],

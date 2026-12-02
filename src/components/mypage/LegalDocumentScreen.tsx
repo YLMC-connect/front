@@ -41,7 +41,6 @@ function formatEnforcedAt(dateStr?: string) {
   return `시행일 ${d.getFullYear()}.${mm}.${dd}`;
 }
 
-/** 약관 · 정책: 이용약관과 개인정보 처리방침을 탭으로 오간다. */
 /**
  * 서버 약관 본문의 빈 줄을 정리한다. 관리자 편집기에서 온 글은 문단 사이에 빈 줄(공백만 있는 줄 포함)이
  * 여러 개 겹쳐 화면에 큰 빈칸이 생기므로, 연달아 있는 빈 줄은 하나로 줄인다.
@@ -56,6 +55,7 @@ export function tidyLegalText(content: string): string {
     .trim();
 }
 
+/** 약관 · 정책: 이용약관과 개인정보 처리방침을 탭으로 오간다. */
 export function LegalDocumentScreen({
   initialTab = "terms",
 }: {

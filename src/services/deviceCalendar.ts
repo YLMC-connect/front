@@ -6,14 +6,23 @@ import { timeLabelToMinutes } from "./scheduleMapper";
 /** 교회 일정 시각은 한국 시각이다. */
 const CHURCH_TIME_ZONE = "Asia/Seoul";
 
-function atMinutes(dateKey: string, minutes: number): Date {
+/** 그 날짜의 0시(기기 시간대). 종일 일정은 시간대와 상관없이 날짜만 맞으면 된다. */
+function localMidnight(dateKey: string): Date {
+  const date = parseDateKey(dateKey) ?? new Date();
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/** 한국 시각(UTC+9, 일광절약 없음) 기준 그 날짜·분의 순간. 해외 기기에서도 한국 시각으로 저장된다. */
+function koreaInstant(dateKey: string, minutes: number): Date {
   const date = parseDateKey(dateKey) ?? new Date();
   return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    Math.floor(minutes / 60),
-    minutes % 60,
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      Math.floor(minutes / 60) - 9,
+      minutes % 60,
+    ),
   );
 }
 
@@ -26,17 +35,17 @@ export function toDeviceCalendarEvent(item: ScheduleItem) {
       title: item.title,
       notes: item.description,
       allDay: true,
-      startDate: atMinutes(item.startDate, 0),
+      startDate: localMidnight(item.startDate),
       // 종일 일정 끝은 마지막 날 다음 날 0시(캘린더 앱 규칙).
-      endDate: addDays(atMinutes(item.endDate, 0), 1),
+      endDate: addDays(localMidnight(item.endDate), 1),
       timeZone: CHURCH_TIME_ZONE,
     };
   }
   const end = timeLabelToMinutes(item.endTimeLabel);
-  const startDate = atMinutes(item.startDate, start);
+  const startDate = koreaInstant(item.startDate, start);
   const endDate =
     end >= 0
-      ? atMinutes(item.endDate, end)
+      ? koreaInstant(item.endDate, end)
       : new Date(startDate.getTime() + 60 * 60 * 1000);
   return {
     title: item.title,

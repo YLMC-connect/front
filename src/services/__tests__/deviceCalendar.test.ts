@@ -29,13 +29,14 @@ describe("deviceCalendar", () => {
       allDay: false,
       timeZone: "Asia/Seoul",
     });
-    expect(event.startDate).toEqual(new Date(2026, 11, 2, 19, 30));
-    expect(event.endDate).toEqual(new Date(2026, 11, 2, 21, 0));
+    // 한국 19:30 = UTC 10:30 (기기 시간대와 상관없이)
+    expect(event.startDate).toEqual(new Date(Date.UTC(2026, 11, 2, 10, 30)));
+    expect(event.endDate).toEqual(new Date(Date.UTC(2026, 11, 2, 12, 0)));
   });
 
   it("makes a one-hour event when there is no end time", () => {
     const event = toDeviceCalendarEvent({ ...base, endTimeLabel: undefined });
-    expect(event.endDate).toEqual(new Date(2026, 11, 2, 20, 30));
+    expect(event.endDate).toEqual(new Date(Date.UTC(2026, 11, 2, 11, 30)));
   });
 
   it("ends an all-day multi-day event at midnight after the last day", () => {

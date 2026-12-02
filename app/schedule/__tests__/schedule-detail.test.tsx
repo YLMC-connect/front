@@ -34,6 +34,7 @@ describe("ScheduleDetailScreen", () => {
     expect(
       screen.getByTestId("schedule-detail-content").props.children,
     ).toContain("점심 식사 후");
+    expect(screen.getByTestId("schedule-font-size")).toBeTruthy();
   });
 
   it("adds the schedule to the phone calendar and says it was saved", async () => {

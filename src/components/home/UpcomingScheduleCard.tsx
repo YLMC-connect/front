@@ -3,14 +3,17 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import { useUpcomingSchedules } from "../../hooks/useSchedules";
-import { formatShortDate, parseDateKey, toDateKey } from "../../lib/calendar";
+import { formatShortDate, toDateKey } from "../../lib/calendar";
+import { useScaleHeightForFont } from "../../lib/fontScale";
 import { isScheduleEnabled } from "../../services/scheduleService";
 import type { ScheduleItem } from "../../types/schedule";
 import {
+  SCHEDULE_DOT_SIZE,
+  ScheduleDot,
   isOnDate,
-  scheduleColor,
   scheduleHref,
   scheduleTimeText,
+  weekdayColor,
 } from "../schedule/ScheduleParts";
 import { AppIcon } from "../ui/app-icon";
 import { AppText } from "../ui/app-text";
@@ -22,6 +25,8 @@ import { ListSkeleton } from "../ui/skeleton";
 export const UPCOMING_LIMIT = 3;
 /** 오늘 일정 강조에 보일 최대 수. */
 const TODAY_LIMIT = 2;
+/** 기본 글씨에서 날짜 칸 폭(label 15 기준 "12.16 (수)" + 여유). */
+const DATE_WIDTH = 84;
 /** 서버에서 받을 개수(오늘 일정 + 다가오는 일정). */
 const FETCH_SIZE = UPCOMING_LIMIT + TODAY_LIMIT + 2;
 
@@ -35,17 +40,20 @@ export function splitTodaySchedules(items: ScheduleItem[], todayKey: string) {
   };
 }
 
-/** "12.06" + 요일. 일요일은 빨강, 토요일은 파랑. */
+/** "12.06 (토)". 일요일은 빨강, 토요일은 파랑. 폭을 고정해 색 점·제목 시작 위치를 맞춘다. */
 function ShortDate({ dateKey }: { dateKey: string }) {
-  const weekday = parseDateKey(dateKey)?.getDay() ?? 1;
-  const color =
-    weekday === 0
-      ? theme.colors.dangerText
-      : weekday === 6
-        ? theme.colors.infoText
-        : theme.colors.text;
+  // "12.16 (수)" 가 들어가는 폭. 글씨 크기 설정(시스템 × 앱)만큼 늘린다.
+  const scale = useScaleHeightForFont();
   return (
-    <AppText variant="label" weight="semibold" style={[styles.date, { color }]}>
+    <AppText
+      variant="label"
+      weight="semibold"
+      numberOfLines={1}
+      style={[
+        styles.date,
+        { width: scale(DATE_WIDTH), color: weekdayColor(dateKey) },
+      ]}
+    >
       {formatShortDate(dateKey)}
     </AppText>
   );
@@ -168,12 +176,7 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
                     <ShortDate dateKey={item.startDate} />
                     <View style={styles.rowText}>
                       <View style={styles.titleLine}>
-                        <View
-                          style={[
-                            styles.dot,
-                            { backgroundColor: scheduleColor(item) },
-                          ]}
-                        />
+                        <ScheduleDot item={item} />
                         <AppText
                           variant="body"
                           weight="semibold"
@@ -204,8 +207,6 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
     </Card>
   );
 }
-
-const DOT = 8;
 
 const styles = StyleSheet.create({
   card: {
@@ -273,16 +274,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.spacing[2],
   },
-  dot: {
-    width: DOT,
-    height: DOT,
-    borderRadius: DOT / 2,
-  },
   title: {
     flex: 1,
   },
   meta: {
     // 색 점 뒤 제목 시작 위치에 맞춘다.
-    marginLeft: DOT + theme.spacing[2],
+    marginLeft: SCHEDULE_DOT_SIZE + theme.spacing[2],
   },
 });

@@ -505,9 +505,10 @@ function DayCell({
           );
         })
       )}
-      {!dotMode && hidden > 0 ? (
+      {/* 막대 모드는 줄 밖으로 밀린 일정 수, 점 모드는 점 3개를 넘는 일정 수. */}
+      {(dotMode ? items.length - dots.length : hidden) > 0 ? (
         <AppText variant="caption" tone="muted" style={styles.more}>
-          +{hidden}
+          +{dotMode ? items.length - dots.length : hidden}
         </AppText>
       ) : null}
     </MotionPressable>

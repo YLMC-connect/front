@@ -109,9 +109,7 @@ export function SchedulePart({ item }: { item: ScheduleItem }) {
   if (!item.partName) return null;
   return (
     <View style={styles.part}>
-      <View
-        style={[styles.partDot, { backgroundColor: scheduleColor(item) }]}
-      />
+      <ScheduleDot item={item} />
       <AppText variant="label" tone="muted" numberOfLines={1}>
         {item.partName}
       </AppText>

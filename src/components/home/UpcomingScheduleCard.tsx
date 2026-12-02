@@ -4,11 +4,9 @@ import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import { useUpcomingSchedules } from "../../hooks/useSchedules";
 import { formatShortDate, toDateKey } from "../../lib/calendar";
-import { useScaleHeightForFont } from "../../lib/fontScale";
 import { isScheduleEnabled } from "../../services/scheduleService";
 import type { ScheduleItem } from "../../types/schedule";
 import {
-  SCHEDULE_DOT_SIZE,
   ScheduleDot,
   isOnDate,
   scheduleHref,
@@ -25,8 +23,6 @@ import { ListSkeleton } from "../ui/skeleton";
 export const UPCOMING_LIMIT = 3;
 /** 오늘 일정 강조에 보일 최대 수. */
 const TODAY_LIMIT = 2;
-/** 기본 글씨에서 날짜 칸 폭(label 15 기준 "12.16 (수)" + 여유). */
-const DATE_WIDTH = 84;
 /** 서버에서 받을 개수(오늘 일정 + 다가오는 일정). */
 const FETCH_SIZE = UPCOMING_LIMIT + TODAY_LIMIT + 2;
 
@@ -40,36 +36,43 @@ export function splitTodaySchedules(items: ScheduleItem[], todayKey: string) {
   };
 }
 
-/** "12.06 (토)". 일요일은 빨강, 토요일은 파랑. 폭을 고정해 색 점·제목 시작 위치를 맞춘다. */
-function ShortDate({ dateKey }: { dateKey: string }) {
-  // "12.16 (수)" 가 들어가는 폭. 글씨 크기 설정(시스템 × 앱)만큼 늘린다.
-  const scale = useScaleHeightForFont();
-  return (
-    <AppText
-      variant="label"
-      weight="semibold"
-      numberOfLines={1}
-      style={[
-        styles.date,
-        { width: scale(DATE_WIDTH), color: weekdayColor(dateKey) },
-      ]}
-    >
-      {formatShortDate(dateKey)}
-    </AppText>
-  );
+/** 날짜 줄 앞부분: "12.07 (월) ~ 12.19 (토)" + 종일이 아니면 시각. 잘리지 않는다. */
+export function scheduleDateText(item: ScheduleItem): string {
+  const period =
+    item.endDate !== item.startDate
+      ? `${formatShortDate(item.startDate)} ~ ${formatShortDate(item.endDate)}`
+      : formatShortDate(item.startDate);
+  return item.allDay ? period : `${period} ${scheduleTimeText(item)}`;
 }
 
-/** 둘째 줄: 부서 · 끝 날짜(여러 날) · 시각(종일 아니면). */
-export function compactMeta(item: ScheduleItem): string {
-  return [
-    item.partName,
-    item.endDate !== item.startDate
-      ? `~ ${formatShortDate(item.endDate)}`
-      : undefined,
-    item.allDay ? undefined : scheduleTimeText(item),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+/**
+ * 첫 줄: 날짜(기간·시각) · 부서. 날짜는 다 보이고, 부서는 남는 자리만큼만 보이다 넘치면 "…".
+ * 일요일 시작은 빨강, 토요일은 파랑.
+ */
+function DateLine({ item }: { item: ScheduleItem }) {
+  return (
+    <View style={styles.dateLine}>
+      <AppText
+        variant="label"
+        weight="semibold"
+        style={[styles.dateText, { color: weekdayColor(item.startDate) }]}
+      >
+        {scheduleDateText(item)}
+      </AppText>
+      {item.partName ? (
+        <AppText
+          variant="label"
+          tone="muted"
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          style={styles.partText}
+          testID={`home-schedule-part-${item.id}`}
+        >
+          {` · ${item.partName}`}
+        </AppText>
+      ) : null}
+    </View>
+  );
 }
 
 export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
@@ -162,44 +165,29 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
 
           {groups.later.length > 0 ? (
             <View>
-              {groups.later.map((item, index) => {
-                const meta = compactMeta(item);
-                return (
-                  <MotionPressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${formatShortDate(item.startDate)} ${item.title}${meta ? `, ${meta}` : ""}`}
-                    onPress={() => router.push(scheduleHref(item))}
-                    style={[styles.row, index > 0 && styles.rowDivider]}
-                    testID={`home-schedule-row-${item.id}`}
-                  >
-                    <ShortDate dateKey={item.startDate} />
-                    <View style={styles.rowText}>
-                      <View style={styles.titleLine}>
-                        <ScheduleDot item={item} />
-                        <AppText
-                          variant="body"
-                          weight="semibold"
-                          numberOfLines={1}
-                          style={styles.title}
-                        >
-                          {item.title}
-                        </AppText>
-                      </View>
-                      {meta ? (
-                        <AppText
-                          variant="caption"
-                          tone="muted"
-                          numberOfLines={1}
-                          style={styles.meta}
-                        >
-                          {meta}
-                        </AppText>
-                      ) : null}
-                    </View>
-                  </MotionPressable>
-                );
-              })}
+              {groups.later.map((item, index) => (
+                <MotionPressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${scheduleDateText(item)} ${item.title}${item.partName ? `, ${item.partName}` : ""}`}
+                  onPress={() => router.push(scheduleHref(item))}
+                  style={[styles.row, index > 0 && styles.rowDivider]}
+                  testID={`home-schedule-row-${item.id}`}
+                >
+                  <DateLine item={item} />
+                  <View style={styles.titleLine}>
+                    <ScheduleDot item={item} />
+                    <AppText
+                      variant="body"
+                      weight="semibold"
+                      numberOfLines={1}
+                      style={styles.title}
+                    >
+                      {item.title}
+                    </AppText>
+                  </View>
+                </MotionPressable>
+              ))}
             </View>
           ) : null}
         </>
@@ -250,24 +238,25 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   row: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.spacing[3],
+    gap: 2,
     paddingVertical: theme.spacing[2],
   },
   rowDivider: {
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
   },
-  date: {
-    // 제목 첫 줄과 높이를 맞춘다(본문 줄 높이 − 라벨 줄 높이의 절반).
-    paddingTop:
-      (theme.typography.body.lineHeight - theme.typography.label.lineHeight) /
-      2,
+  dateLine: {
+    flexDirection: "row",
+    alignItems: "center",
   },
-  rowText: {
-    flex: 1,
-    minWidth: 0,
+  dateText: {
+    // 날짜는 줄이지 않는다. 큰 글씨에서 한 줄을 넘으면 카드 안에서 다음 줄로 내려간다.
+    flexShrink: 0,
+    maxWidth: "100%",
+  },
+  partText: {
+    // 남는 폭만 쓰고 넘치면 "…".
+    flexShrink: 1,
   },
   titleLine: {
     flexDirection: "row",
@@ -276,9 +265,5 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-  },
-  meta: {
-    // 색 점 뒤 제목 시작 위치에 맞춘다.
-    marginLeft: SCHEDULE_DOT_SIZE + theme.spacing[2],
   },
 });

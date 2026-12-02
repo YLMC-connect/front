@@ -23,12 +23,6 @@ export function fontScaleForLevel(level: FontSizeLevel | undefined): number {
   return FONT_SIZE_OPTIONS.find((option) => option.key === level)?.scale ?? 1;
 }
 
-export function fontSizeLabel(level: FontSizeLevel | undefined): string {
-  return (
-    FONT_SIZE_OPTIONS.find((option) => option.key === level)?.label ?? "기본"
-  );
-}
-
 type FontSizeState = {
   level: FontSizeLevel;
   setLevel: (level: FontSizeLevel) => void;

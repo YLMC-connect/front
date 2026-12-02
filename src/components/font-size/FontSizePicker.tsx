@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
-import { AppText } from "../ui";
+import { StyleSheet, View, type ViewStyle } from "react-native";
+import { AppText, MotionPressable } from "../ui";
 import { theme } from "../../constants/theme";
 import {
   FONT_SIZE_OPTIONS,
@@ -31,7 +31,7 @@ export function FontSizePicker({
       {FONT_SIZE_OPTIONS.map((option) => {
         const selected = option.key === level;
         return (
-          <Pressable
+          <MotionPressable
             key={option.key}
             accessibilityRole="radio"
             accessibilityLabel={`글씨 크기 ${option.label}`}
@@ -69,7 +69,7 @@ export function FontSizePicker({
             >
               {option.label}
             </AppText>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primarySubtle,
   },
   cellPressed: {
-    opacity: 0.8,
+    opacity: theme.opacity.soft,
   },
   sampleBox: {
     minHeight: Math.round(SAMPLE_BASE * 1.3 * 1.3),

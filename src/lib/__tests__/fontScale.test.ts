@@ -1,4 +1,4 @@
-import { fontScaleForLevel, fontSizeLabel } from "../../store/fontSizeStore";
+import { fontScaleForLevel } from "../../store/fontSizeStore";
 import { scaleHeightForFont, scaledTextOverride } from "../fontScale";
 
 describe("scaleHeightForFont", () => {
@@ -37,7 +37,6 @@ describe("font size setting", () => {
     expect(fontScaleForLevel("normal")).toBe(1);
     expect(fontScaleForLevel("large")).toBe(1.15);
     expect(fontScaleForLevel("xlarge")).toBe(1.3);
-    expect(fontSizeLabel("xlarge")).toBe("아주 크게");
     expect(fontScaleForLevel(undefined)).toBe(1);
   });
 });

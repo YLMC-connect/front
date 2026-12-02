@@ -609,6 +609,7 @@ describe("v1 tab smoke screens", () => {
         {
           id: "post-1",
           thumb: 0,
+          thumbnailUri: null,
           title: "유아용 카시트 나눔해요",
           status: "나눔중",
           tone: "primary",

@@ -4,6 +4,8 @@ export type MyPageActivityTone = "mute" | "primary" | "warn";
 export interface MyPageActivityPost {
   id: string;
   thumb: number;
+  /** 나눔 첫 사진. 없으면 thumb 색 칸. */
+  thumbnailUri: string | null;
   title: string;
   status: string;
   tone: MyPageActivityTone;

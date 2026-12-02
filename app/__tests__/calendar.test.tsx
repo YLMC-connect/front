@@ -63,6 +63,29 @@ describe("CalendarScreen", () => {
     expect(screen.getAllByText("교회학교 교육목회 세미나")).toHaveLength(1);
   });
 
+  it("draws a multi-day schedule as one joined bar with the title only at the start", async () => {
+    const today = new Date();
+    // 목업: 오늘 + 12일부터 이틀짜리 세미나
+    const start = addDays(today, 12);
+    const next = addDays(today, 13);
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ date: toDateKey(start) });
+    renderWithClient(<CalendarScreen />);
+
+    const first = await screen.findByTestId(
+      `calendar-bar-${toDateKey(start)}-mock-5`,
+    );
+    expect(first).toBeTruthy();
+    // 둘째 날이 같은 달이고 일요일이 아니면 제목 없이 막대만 이어진다.
+    if (next.getMonth() === start.getMonth() && next.getDay() !== 0) {
+      const second = screen.getByTestId(
+        `calendar-bar-${toDateKey(next)}-mock-5`,
+      );
+      expect(second.props.children).toBeFalsy();
+    }
+  });
+
   it("starts in the list view with large text", async () => {
     useFontSizeStore.setState({ level: "xlarge" });
     renderWithClient(<CalendarScreen />);

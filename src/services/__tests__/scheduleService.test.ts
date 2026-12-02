@@ -1,5 +1,6 @@
 import { createHttpScheduleDataSource } from "../scheduleHttpDataSource";
 import {
+  assignScheduleLanes,
   filterSchedulesInRange,
   groupSchedulesByDate,
   mapScheduleList,
@@ -227,5 +228,44 @@ describe("schedule data sources", () => {
     expect(resolveScheduleSource("off")).toBe("off");
     await expect(fetchUpcomingSchedules(4, "off")).resolves.toEqual([]);
     await expect(fetchMonthSchedules(2026, 12, "off")).resolves.toEqual([]);
+  });
+});
+
+describe("assignScheduleLanes", () => {
+  it("keeps a multi-day schedule on the same lane and reuses free lanes", () => {
+    const items = mapScheduleList([
+      {
+        id: 1,
+        title: "앱 테스트",
+        startAt: "2026-12-07T00:00:00",
+        endAt: "2026-12-19T23:59:59",
+      },
+      {
+        id: 2,
+        title: "QA 취합",
+        startAt: "2026-12-16T00:00:00",
+        endAt: "2026-12-18T23:59:59",
+      },
+      {
+        id: 3,
+        title: "설명회",
+        startAt: "2026-12-06T00:00:00",
+        endAt: "2026-12-06T23:59:59",
+      },
+      {
+        id: 4,
+        title: "송년회",
+        startAt: "2026-12-20T00:00:00",
+        endAt: "2026-12-20T23:59:59",
+      },
+    ]);
+    expect(
+      assignScheduleLanes(items, { from: "2026-12-01", to: "2026-12-31" }),
+    ).toEqual({
+      "3": 0,
+      "1": 0,
+      "2": 1,
+      "4": 0,
+    });
   });
 });

@@ -34,6 +34,7 @@ import {
 } from "../src/lib/calendar";
 import { useEffectiveFontScale } from "../src/lib/fontScale";
 import {
+  assignScheduleLanes,
   groupSchedulesByDate,
   sortSchedules,
 } from "../src/services/scheduleMapper";
@@ -81,6 +82,10 @@ export default function CalendarScreen() {
   // 서버는 그 달에 걸치는 일정만 준다. 앞뒤 달 칸은 흐리게 비워 둔다.
   const byDate = useMemo(
     () => groupSchedulesByDate(query.data ?? [], monthRange),
+    [query.data, monthRange],
+  );
+  const lanes = useMemo(
+    () => assignScheduleLanes(query.data ?? [], monthRange),
     [query.data, monthRange],
   );
   const selectedItems = byDate[selectedKey] ?? [];
@@ -188,8 +193,8 @@ export default function CalendarScreen() {
             >
               <AppIcon
                 name="chevron-left"
-                size={26}
-                color={theme.colors.textMuted}
+                size={22}
+                color={theme.colors.text}
               />
             </MotionPressable>
             <AppText variant="title" testID="calendar-month-label">
@@ -205,8 +210,8 @@ export default function CalendarScreen() {
             >
               <AppIcon
                 name="chevron-right"
-                size={26}
-                color={theme.colors.textMuted}
+                size={22}
+                color={theme.colors.text}
               />
             </MotionPressable>
           </View>
@@ -267,28 +272,32 @@ export default function CalendarScreen() {
             </View>
           ) : (
             <>
-              <View style={styles.weekdayRow}>
-                {WEEKDAY_LABELS.map((label, weekday) => (
-                  <View key={label} style={styles.weekdayCell}>
-                    <AppText
-                      variant="label"
-                      weight="semibold"
-                      style={{ color: weekdayTone(weekday) }}
-                    >
-                      {label}
-                    </AppText>
-                  </View>
-                ))}
-              </View>
-
-              <View style={styles.grid}>
-                {rows.map((week) => (
-                  <View key={week[0].key} style={styles.gridRow}>
+              <View style={styles.gridCard} testID="calendar-grid">
+                <View style={styles.weekdayRow}>
+                  {WEEKDAY_LABELS.map((label, weekday) => (
+                    <View key={label} style={styles.weekdayCell}>
+                      <AppText
+                        variant="caption"
+                        weight="semibold"
+                        style={{ color: weekdayTone(weekday) }}
+                      >
+                        {label}
+                      </AppText>
+                    </View>
+                  ))}
+                </View>
+                {rows.map((week, rowIndex) => (
+                  <View
+                    key={week[0].key}
+                    style={[styles.gridRow, rowIndex > 0 && styles.gridRowLine]}
+                  >
                     {week.map((cell) => (
                       <DayCell
                         key={cell.key}
                         cell={cell}
                         items={byDate[cell.key] ?? []}
+                        lanes={lanes}
+                        monthRange={monthRange}
                         isToday={cell.key === todayKey}
                         isSelected={cell.key === selectedKey}
                         dotMode={largeText}
@@ -300,9 +309,16 @@ export default function CalendarScreen() {
               </View>
 
               <View style={styles.dayList} testID="calendar-day-list">
-                <AppText variant="heading">
-                  {formatLongDate(selectedKey)}
-                </AppText>
+                <View style={styles.dayListHeader}>
+                  <AppText variant="heading">
+                    {formatLongDate(selectedKey)}
+                  </AppText>
+                  {selectedItems.length > 0 ? (
+                    <AppText variant="label" tone="muted">
+                      일정 {selectedItems.length}개
+                    </AppText>
+                  ) : null}
+                </View>
                 {selectedItems.length === 0 ? (
                   <AppText
                     variant="body"
@@ -373,9 +389,14 @@ function ScheduleRow({
   );
 }
 
+/** 칸 안 막대 높이. 빈 줄도 같은 높이로 비워 두어 여러 날 막대가 줄 맞춰 이어진다. */
+const BAR_HEIGHT = 18;
+
 function DayCell({
   cell,
   items,
+  lanes,
+  monthRange,
   isToday,
   isSelected,
   dotMode,
@@ -383,14 +404,32 @@ function DayCell({
 }: {
   cell: MonthCell;
   items: ScheduleItem[];
+  lanes: Record<string, number>;
+  monthRange: { from: string; to: string };
   isToday: boolean;
   isSelected: boolean;
   dotMode: boolean;
   onPress: () => void;
 }) {
   const label = `${formatLongDate(cell.key)}${items.length ? `, 일정 ${items.length}개` : ""}`;
-  const shown = items.slice(0, dotMode ? 3 : MAX_CHIPS);
-  const rest = items.length - shown.length;
+  const laneOf = (item: ScheduleItem) =>
+    lanes[item.id] ?? Number.MAX_SAFE_INTEGER;
+  const slots = Array.from({ length: MAX_CHIPS }, (_, lane) =>
+    items.find((item) => laneOf(item) === lane),
+  );
+  // 마지막으로 찬 줄까지만 자리를 둔다(아래쪽 빈 줄은 그리지 않는다).
+  const usedSlots = slots.slice(
+    0,
+    slots.reduce((last, slot, index) => (slot ? index + 1 : last), 0),
+  );
+  const hidden = items.filter((item) => laneOf(item) >= MAX_CHIPS).length;
+  const dots = items.slice(0, 3);
+
+  const numberColor = isToday
+    ? theme.colors.onPrimary
+    : isSelected
+      ? theme.colors.primaryStrong
+      : weekdayTone(cell.weekday);
 
   return (
     <MotionPressable
@@ -398,25 +437,21 @@ function DayCell({
       accessibilityLabel={label}
       accessibilityState={isSelected ? { selected: true } : {}}
       onPress={onPress}
-      style={[
-        styles.cell,
-        dotMode ? styles.cellDot : styles.cellChip,
-        isSelected && styles.cellSelected,
-        !cell.inMonth && styles.cellOutside,
-      ]}
+      style={[styles.cell, dotMode ? styles.cellDot : styles.cellChip]}
       testID={`calendar-day-${cell.key}`}
     >
-      <View style={[styles.dayNumber, isToday && styles.dayNumberToday]}>
+      <View
+        style={[
+          styles.dayNumber,
+          isSelected && styles.dayNumberSelected,
+          isToday && styles.dayNumberToday,
+          !cell.inMonth && styles.outside,
+        ]}
+      >
         <AppText
           variant="label"
           weight="semibold"
-          style={{
-            color: isToday
-              ? theme.colors.onPrimary
-              : cell.inMonth
-                ? weekdayTone(cell.weekday)
-                : theme.colors.textDisabled,
-          }}
+          style={{ color: numberColor }}
         >
           {cell.day}
         </AppText>
@@ -424,7 +459,7 @@ function DayCell({
 
       {dotMode ? (
         <View style={styles.dots}>
-          {shown.map((item) => (
+          {dots.map((item) => (
             <View
               key={item.id}
               style={[styles.dot, { backgroundColor: scheduleColor(item) }]}
@@ -432,30 +467,47 @@ function DayCell({
           ))}
         </View>
       ) : (
-        shown.map((item) => (
-          <View
-            key={item.id}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: scheduleTint(item),
-                borderLeftColor: scheduleColor(item),
-              },
-            ]}
-          >
-            <AppText
-              numberOfLines={1}
-              variant="caption"
-              style={styles.chipText}
+        usedSlots.map((item, lane) => {
+          if (!item)
+            return <View key={`empty-${lane}`} style={styles.barSpace} />;
+          // 시작일·주 첫날(일요일)·이달 1일에서 막대가 시작하고 제목을 쓴다.
+          const starts =
+            item.startDate === cell.key ||
+            cell.weekday === 0 ||
+            cell.key === monthRange.from;
+          const ends =
+            item.endDate === cell.key ||
+            cell.weekday === 6 ||
+            cell.key === monthRange.to;
+          return (
+            <View
+              key={item.id}
+              testID={`calendar-bar-${cell.key}-${item.id}`}
+              style={[
+                styles.bar,
+                { backgroundColor: scheduleTint(item) },
+                starts
+                  ? [styles.barStart, { borderLeftColor: scheduleColor(item) }]
+                  : styles.barJoinLeft,
+                ends ? styles.barEnd : styles.barJoinRight,
+              ]}
             >
-              {item.title}
-            </AppText>
-          </View>
-        ))
+              {starts ? (
+                <AppText
+                  numberOfLines={1}
+                  variant="caption"
+                  style={styles.barText}
+                >
+                  {item.title}
+                </AppText>
+              ) : null}
+            </View>
+          );
+        })
       )}
-      {rest > 0 ? (
+      {!dotMode && hidden > 0 ? (
         <AppText variant="caption" tone="muted" style={styles.more}>
-          +{rest}
+          +{hidden}
         </AppText>
       ) : null}
     </MotionPressable>
@@ -489,6 +541,10 @@ const styles = StyleSheet.create({
   monthArrow: {
     width: theme.layout.touchTarget,
     height: theme.layout.touchTarget,
+    borderRadius: theme.radius.full,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -498,65 +554,88 @@ const styles = StyleSheet.create({
   },
   weekdayRow: {
     flexDirection: "row",
-    paddingBottom: theme.spacing[2],
+    paddingVertical: theme.spacing[2],
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
   weekdayCell: {
     flex: 1,
     alignItems: "center",
   },
-  grid: {
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+  gridCard: {
+    marginHorizontal: theme.layout.screenX,
+    borderRadius: theme.radius.md,
     backgroundColor: theme.colors.surface,
+    overflow: "hidden",
+    ...theme.shadow.sm,
   },
   gridRow: {
     flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+  },
+  gridRowLine: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
   },
   cell: {
     flex: 1,
     minWidth: 0,
     paddingTop: theme.spacing[1],
-    paddingHorizontal: 2,
     paddingBottom: theme.spacing[1],
     alignItems: "center",
-    gap: 3,
+    gap: 2,
   },
   cellChip: {
-    minHeight: 84,
+    minHeight: 76,
   },
   cellDot: {
     minHeight: 64,
   },
-  cellSelected: {
-    backgroundColor: theme.colors.primarySubtle,
-  },
-  cellOutside: {
-    opacity: 0.5,
-  },
   dayNumber: {
-    minWidth: 28,
-    height: 28,
-    paddingHorizontal: 4,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
+  },
+  dayNumberSelected: {
+    backgroundColor: theme.colors.primarySubtle,
   },
   dayNumberToday: {
     backgroundColor: theme.colors.primary,
   },
-  chip: {
-    alignSelf: "stretch",
-    paddingVertical: 2,
-    paddingHorizontal: 3,
-    borderLeftWidth: 3,
-    borderRadius: 4,
+  outside: {
+    opacity: theme.opacity.disabled,
   },
-  chipText: {
-    // 칸 폭이 좁아(약 55pt) 칸 안 글자만 한 단계 작게 둔다. 큰 글씨 설정이면 점으로 바뀐다.
+  bar: {
+    alignSelf: "stretch",
+    height: BAR_HEIGHT,
+    justifyContent: "center",
+  },
+  barSpace: {
+    height: BAR_HEIGHT,
+  },
+  barStart: {
+    marginLeft: 2,
+    paddingLeft: 3,
+    borderLeftWidth: 3,
+    borderTopLeftRadius: 4,
+    borderBottomLeftRadius: 4,
+  },
+  barJoinLeft: {
+    marginLeft: 0,
+  },
+  barEnd: {
+    marginRight: 2,
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
+  },
+  barJoinRight: {
+    marginRight: 0,
+  },
+  barText: {
+    // 칸 폭이 좁아(약 50pt) 막대 글자만 한 단계 작게 둔다. 큰 글씨 설정이면 점으로 바뀐다.
     fontSize: 11,
-    lineHeight: 15,
+    lineHeight: 14,
     color: theme.colors.text,
   },
   dots: {
@@ -574,8 +653,14 @@ const styles = StyleSheet.create({
   },
   dayList: {
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[5],
+    paddingTop: theme.spacing[6],
     gap: theme.spacing[3],
+  },
+  dayListHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: theme.spacing[2],
   },
   dayEmpty: {
     paddingVertical: theme.spacing[3],

@@ -66,7 +66,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           writeOnlyCalendarPermission:
             "교회 일정을 내 캘린더에 추가하려고 사용해요.",
           calendarPermission: "교회 일정을 내 캘린더에 추가하려고 사용해요.",
-          remindersPermission: "교회 일정을 휴대폰에 저장하려고 사용해요.",
+          // 미리 알림은 쓰지 않아 권한 문구를 넣지 않는다(false 면 Info.plist 에서 지운다).
+          remindersPermission: false,
         },
       ],
       [

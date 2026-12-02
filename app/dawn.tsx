@@ -8,6 +8,7 @@ import {
   ListSkeleton,
   TopBar,
 } from "../src/components/ui";
+import { FontSizeButton } from "../src/components/font-size";
 import { theme } from "../src/constants/theme";
 import {
   useDawnPrayerDetail,
@@ -47,6 +48,7 @@ export default function DawnPrayerScreen() {
           }
           router.replace("/");
         }}
+        right={<FontSizeButton testID="dawn-font-size" />}
       />
       {detail.isPending ? (
         <View style={styles.loading}>

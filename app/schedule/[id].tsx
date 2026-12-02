@@ -18,6 +18,7 @@ import {
   ListSkeleton,
   TopBar,
 } from "../../src/components/ui";
+import { FontSizeButton } from "../../src/components/font-size";
 import { theme } from "../../src/constants/theme";
 import { useMonthSchedules } from "../../src/hooks/useSchedules";
 import { formatLongDate, parseDateKey } from "../../src/lib/calendar";
@@ -69,7 +70,12 @@ export default function ScheduleDetailScreen() {
 
   return (
     <Screen scroll={false} padded={false} testID="screen-schedule-detail">
-      <TopBar title="일정" back onBack={goBack} />
+      <TopBar
+        title="일정"
+        back
+        onBack={goBack}
+        right={<FontSizeButton testID="schedule-font-size" />}
+      />
       {!isScheduleEnabled() ? (
         // 꺼짐이면 쿼리가 돌지 않아 로딩이 끝나지 않으므로 먼저 안내한다.
         <Empty

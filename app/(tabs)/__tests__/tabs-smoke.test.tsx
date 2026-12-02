@@ -2496,6 +2496,9 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("약관 · 정책")).toBeTruthy();
     expect(screen.queryByText("회원탈퇴")).toBeNull();
     expect(screen.queryByText("차단 사용자")).toBeNull();
+    // 글씨 크기는 메뉴가 아니라 맨 위 3칸에서 바로 고른다.
+    expect(screen.getByTestId("mypage-font-size")).toBeTruthy();
+    expect(screen.getByTestId("mypage-font-size-large")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("뒤로"));
     expect(back).toHaveBeenCalledTimes(1);
   });

@@ -2196,6 +2196,30 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("생명의 삶")).toBeNull();
   });
 
+  it("기수 ID 로 들어오면 기수 상세를 받을 때까지 과정 정보로 반쯤 그리지 않는다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-course-1",
+      cohortId: "77",
+    });
+    jest
+      .spyOn(lifeStudyService, "fetchLifeStudyCohortDetail")
+      .mockReturnValue(new Promise(() => {}));
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    await waitFor(() =>
+      expect(lifeStudyService.fetchLifeStudyCohortDetail).toHaveBeenCalledWith(
+        "77",
+      ),
+    );
+    // 과정 목록(개요)은 다 받은 뒤에도 기수 상세를 기다린다
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(lifeStudyService.fetchLifeStudyOverview).toHaveBeenCalled();
+    expect(screen.getByTestId("life-study-detail-skeleton")).toBeTruthy();
+    expect(screen.queryByText("지금 모집 중인 기수가 없어요")).toBeNull();
+  });
+
   it("shows an error instead of an empty curriculum when the cohort detail fails", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({
       id: "life-overview-open-1",
@@ -2242,6 +2266,11 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("새가족의 삶")).toBeTruthy();
     expect(screen.getByText("3기 · 07.08 개강")).toBeTruthy();
     expect(screen.getByText("1기 · 2026-02-15 수료")).toBeTruthy();
+
+    // 신청이 끝난 기수도 강사·장소·정원을 보이도록 기수 ID 를 함께 넘긴다
+    jest.mocked(router.push).mockClear();
+    fireEvent.press(screen.getByText("새가족의 삶"));
+    expect(router.push).toHaveBeenCalledWith("/life-study/4?cohortId=9");
   });
 
   it("shows two open cohorts of the same course without a duplicate key warning", async () => {

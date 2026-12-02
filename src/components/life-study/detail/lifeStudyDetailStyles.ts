@@ -51,6 +51,23 @@ export const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  /** 정원 값 + 오른쪽 출석체크 버튼 */
+  capacityValue: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing[2],
+  },
+  attendanceButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[1],
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[1],
+    borderRadius: theme.radius.full,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
   notice: {
     marginTop: theme.spacing[5],
   },

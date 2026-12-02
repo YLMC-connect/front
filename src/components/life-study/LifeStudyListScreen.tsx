@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import {
   useLifeStudyOverview,
+  useManagedLifeStudyCohorts,
   useMyLifeStudies,
 } from "../../hooks/useLifeStudyCourses";
 import { useMotionRouteParam } from "../../hooks/useMotionRouteParam";
@@ -26,6 +27,7 @@ import {
 import {
   buildMyLifeStudySections,
   courseKindLabel,
+  courseScheduleLabel,
   formatMonthDay,
   joinParts,
 } from "./lifeStudyFormat";
@@ -49,6 +51,7 @@ export function LifeStudyListScreen() {
   const params = useLocalSearchParams<{ segment?: string }>();
   const overview = useLifeStudyOverview();
   const mine = useMyLifeStudies();
+  const managed = useManagedLifeStudyCohorts();
   const [segment, setSegment] = useMotionRouteParam<LifeStudySegment>(
     routeSegment(params.segment),
     (next) => {
@@ -66,7 +69,10 @@ export function LifeStudyListScreen() {
       title="삶공부"
       subtitle="말씀으로 배우고 삶으로 자라가요"
       refreshing={current.isRefetching}
-      onRefresh={() => void current.refetch()}
+      onRefresh={() => {
+        void current.refetch();
+        if (segment === "mine") void managed.refetch();
+      }}
       stickyControls={
         <SegmentedTabs
           items={segments}
@@ -81,7 +87,7 @@ export function LifeStudyListScreen() {
       contentContainerStyle={styles.body}
     >
       {segment === "mine" ? (
-        <MyCourses query={mine} />
+        <MyCourses query={mine} managed={managed.data ?? []} />
       ) : overview.isPending ? (
         <ListSkeleton rows={4} thumbnail={false} testID="life-study-skeleton" />
       ) : overview.isError || !overview.data ? (
@@ -256,7 +262,65 @@ function CourseRow({
   );
 }
 
-function MyCourses({ query }: { query: ReturnType<typeof useMyLifeStudies> }) {
+/**
+ * 담당 기수(내가 팀장인 진행 중 기수). 없으면 아무것도 그리지 않는다.
+ * 줄을 누르면 기수 상세로 가고, 상세의 정원 줄 오른쪽에서 출석체크로 들어간다.
+ */
+function ManagedCohorts({
+  cohorts,
+}: {
+  cohorts: readonly LifeStudyOverviewCourse[];
+}) {
+  if (cohorts.length === 0) return null;
+  return (
+    <View style={styles.mineSection} testID="life-study-managed-list">
+      <AppText variant="label" weight="semibold" style={styles.mineTitle}>
+        담당 기수{" "}
+        <AppText variant="label" weight="semibold" tone="brand">
+          {cohorts.length}
+        </AppText>
+      </AppText>
+      {cohorts.map((course) => (
+        <MotionPressable
+          key={course.cohortId ?? course.id}
+          accessibilityRole="button"
+          onPress={() =>
+            router.push(
+              `/life-study/${course.id}?cohortId=${course.cohortId ?? ""}`,
+            )
+          }
+          style={styles.row}
+          testID={`life-study-managed-${course.cohortId ?? course.id}`}
+        >
+          <AppText variant="body" weight="semibold" numberOfLines={2}>
+            {joinParts([
+              course.title,
+              course.cohortNumber != null
+                ? `${course.cohortNumber}기`
+                : undefined,
+            ])}
+          </AppText>
+          <AppText variant="label" tone="muted" numberOfLines={1}>
+            {joinParts([
+              courseScheduleLabel(course),
+              course.enrolledCount != null
+                ? `수강생 ${course.enrolledCount}명`
+                : undefined,
+            ])}
+          </AppText>
+        </MotionPressable>
+      ))}
+    </View>
+  );
+}
+
+function MyCourses({
+  query,
+  managed,
+}: {
+  query: ReturnType<typeof useMyLifeStudies>;
+  managed: readonly LifeStudyOverviewCourse[];
+}) {
   if (query.isPending) {
     return (
       <ListSkeleton rows={3} thumbnail={false} testID="life-study-skeleton" />
@@ -271,7 +335,7 @@ function MyCourses({ query }: { query: ReturnType<typeof useMyLifeStudies> }) {
     );
   }
   const sections = buildMyLifeStudySections(query.data);
-  if (sections.length === 0) {
+  if (sections.length === 0 && managed.length === 0) {
     return (
       <Empty
         icon="book-open-page-variant-outline"
@@ -283,6 +347,7 @@ function MyCourses({ query }: { query: ReturnType<typeof useMyLifeStudies> }) {
   }
   return (
     <View testID="life-study-mine-list">
+      <ManagedCohorts cohorts={managed} />
       {sections.map((section) => (
         <View key={section.key} style={styles.mineSection}>
           <AppText variant="label" weight="semibold" style={styles.mineTitle}>
@@ -298,7 +363,11 @@ function MyCourses({ query }: { query: ReturnType<typeof useMyLifeStudies> }) {
               disabled={!row.courseId}
               onPress={() =>
                 row.courseId
-                  ? router.push(`/life-study/${row.courseId}`)
+                  ? router.push(
+                      row.cohortId
+                        ? `/life-study/${row.courseId}?cohortId=${row.cohortId}`
+                        : `/life-study/${row.courseId}`,
+                    )
                   : undefined
               }
               style={styles.row}

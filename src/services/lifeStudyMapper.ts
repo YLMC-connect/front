@@ -20,6 +20,9 @@ import type {
   LifeStudyPathOverview,
 } from "../types/lifeStudy";
 import type {
+  LifeStudyAttendanceRosterDto,
+  LifeStudyAttendanceStudentDto,
+  LifeStudyClassDto,
   LifeStudyCohortDetailDto,
   LifeStudyCohortDto,
   LifeStudyDto,
@@ -216,7 +219,121 @@ export function tryReadLifeStudyCohortDetail(
   return {
     ...base,
     applied: typeof data.applied === "boolean" ? data.applied : false,
+    canManageAttendance: data.canManageAttendance === true,
     lessons: readLessons(data.lessons),
+  };
+}
+
+/** 기수 한 건을 목록·상세가 쓰는 과정 모델로 바꾼다. 신청 가능·담당 기수가 같이 쓴다. */
+export function overviewCourseFromCohort(
+  cohort: LifeStudyCohortDto,
+): LifeStudyOverviewCourse {
+  const appPeriod =
+    cohort.startDate && cohort.endDate
+      ? `${cohort.startDate} ~ ${cohort.endDate}`
+      : undefined;
+  return {
+    id: String(cohort.lifeStudyId),
+    cohortId: String(cohort.id),
+    cohortNumber: cohort.cohortNumber ?? undefined,
+    title: cohort.lifeStudyName,
+    kind: cohort.required ? "required" : "optional",
+    weekCount: cohort.weekCount ?? 0,
+    instructorName: cohort.instructor ?? cohort.teamLeaderName ?? "",
+    teamLeaderName: cohort.teamLeaderName ?? undefined,
+    bookName: cohort.bookName ?? undefined,
+    summary: cohort.studyContent ?? "",
+    applicationPeriod: appPeriod,
+    applicationEndDate: cohort.endDate ?? undefined,
+    yoil: cohort.yoil ?? undefined,
+    lifeStudyDate: cohort.lifeStudyDate ?? undefined,
+    studyPlace: cohort.studyPlace ?? undefined,
+    eligibility: cohort.eligibility ?? undefined,
+    capacity: cohort.userNum ?? undefined,
+    enrolledCount:
+      cohort.appliedCount != null ? Number(cohort.appliedCount) : undefined,
+    target: cohort.studyTarget ?? undefined,
+  };
+}
+
+/** 담당 기수 목록 (`GET /api/life-study/cohorts/managed`). */
+export function buildManagedCohorts(data: unknown): LifeStudyOverviewCourse[] {
+  return tryReadLifeStudyCohortList(data).map(overviewCourseFromCohort);
+}
+
+/** 기수 수업일 목록. 형식이 틀린 항목은 버린다. */
+export function readLifeStudyClasses(data: unknown): LifeStudyClassDto[] {
+  if (!isRecord(data) || !Array.isArray(data.classes)) {
+    reportResponseIssue({
+      source: "lifeStudy.classes",
+      reason: "classes 배열 없음",
+    });
+    return [];
+  }
+  const result: LifeStudyClassDto[] = [];
+  for (const [index, item] of data.classes.entries()) {
+    if (
+      !isRecord(item) ||
+      typeof item.id !== "number" ||
+      typeof item.classDate !== "string"
+    ) {
+      reportResponseIssue({
+        source: `lifeStudy.classes[${index}]`,
+        reason: "id·classDate 형식 오류",
+      });
+      continue;
+    }
+    result.push({
+      id: item.id,
+      classNum: typeof item.classNum === "number" ? item.classNum : null,
+      classDate: item.classDate,
+      classStatus: typeof item.classStatus === "number" ? item.classStatus : 1,
+      attendCount: typeof item.attendCount === "number" ? item.attendCount : 0,
+    });
+  }
+  return result;
+}
+
+/** 수업일 출석부. 기본 형식이 틀리면 null. */
+export function readLifeStudyAttendanceRoster(
+  data: unknown,
+): LifeStudyAttendanceRosterDto | null {
+  if (
+    !isRecord(data) ||
+    typeof data.classId !== "number" ||
+    !Array.isArray(data.students)
+  ) {
+    reportResponseIssue({
+      source: "lifeStudy.attendance",
+      reason: "classId·students 형식 오류",
+    });
+    return null;
+  }
+  const students: LifeStudyAttendanceStudentDto[] = [];
+  for (const [index, item] of data.students.entries()) {
+    if (!isRecord(item) || typeof item.userId !== "string") {
+      reportResponseIssue({
+        source: `lifeStudy.attendance.students[${index}]`,
+        reason: "userId 형식 오류",
+      });
+      continue;
+    }
+    students.push({
+      userId: item.userId,
+      userName: typeof item.userName === "string" ? item.userName : "",
+      attended: item.attended === true,
+      attendCount: typeof item.attendCount === "number" ? item.attendCount : 0,
+    });
+  }
+  return {
+    classId: data.classId,
+    cohortId: typeof data.cohortId === "number" ? data.cohortId : 0,
+    classNum: typeof data.classNum === "number" ? data.classNum : null,
+    classDate: typeof data.classDate === "string" ? data.classDate : "",
+    classStatus: typeof data.classStatus === "number" ? data.classStatus : 1,
+    totalClassCount:
+      typeof data.totalClassCount === "number" ? data.totalClassCount : 0,
+    students,
   };
 }
 
@@ -286,35 +403,10 @@ export function buildLifeStudyOverview(
   const lifeStudies = tryReadLifeStudyList(lifeStudiesRaw);
   const cohorts = tryReadLifeStudyCohortList(cohortsRaw);
 
-  const openCourses: LifeStudyOverviewCourse[] = cohorts.map((cohort) => {
-    const appPeriod =
-      cohort.startDate && cohort.endDate
-        ? `${cohort.startDate} ~ ${cohort.endDate}`
-        : undefined;
-    return {
-      id: String(cohort.lifeStudyId),
-      cohortId: String(cohort.id),
-      cohortNumber: cohort.cohortNumber ?? undefined,
-      title: cohort.lifeStudyName,
-      kind: cohort.required ? "required" : "optional",
-      weekCount: cohort.weekCount ?? 0,
-      instructorName: cohort.instructor ?? cohort.teamLeaderName ?? "",
-      teamLeaderName: cohort.teamLeaderName ?? undefined,
-      bookName: cohort.bookName ?? undefined,
-      summary: cohort.studyContent ?? "",
-      applicationPeriod: appPeriod,
-      applicationEndDate: cohort.endDate ?? undefined,
-      yoil: cohort.yoil ?? undefined,
-      lifeStudyDate: cohort.lifeStudyDate ?? undefined,
-      studyPlace: cohort.studyPlace ?? undefined,
-      eligibility: cohort.eligibility ?? undefined,
-      capacity: cohort.userNum ?? undefined,
-      enrolledCount:
-        cohort.appliedCount != null ? Number(cohort.appliedCount) : undefined,
-      status: "recommended",
-      target: cohort.studyTarget ?? undefined,
-    };
-  });
+  const openCourses: LifeStudyOverviewCourse[] = cohorts.map((cohort) => ({
+    ...overviewCourseFromCohort(cohort),
+    status: "recommended",
+  }));
 
   let courses: LifeStudyOverviewCourse[];
   if (lifeStudies.length > 0) {

@@ -39,6 +39,13 @@ export const queryKeys = {
     list: (filter?: unknown) =>
       [...queryKeys.lifeStudy.lists(), filter ?? "all"] as const,
     myCompletions: () => [...queryKeys.lifeStudy.all, "myCompletions"] as const,
+    managedCohorts: () =>
+      [...queryKeys.lifeStudy.all, "managedCohorts"] as const,
+    classes: (cohortId: string) =>
+      [...queryKeys.lifeStudy.all, "classes", cohortId] as const,
+    attendanceAll: () => [...queryKeys.lifeStudy.all, "attendance"] as const,
+    attendance: (classId: string) =>
+      [...queryKeys.lifeStudy.attendanceAll(), classId] as const,
   },
   prayer: {
     all: ["prayer"] as const,

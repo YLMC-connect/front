@@ -24,6 +24,27 @@ type FilterChipLayout = {
 const FILTER_CHIP_HEIGHT = theme.size.chipHeight;
 /** 32 칩 + 위아래 6 → 누르는 곳 44. */
 const FILTER_CHIP_HIT_SLOP = 6;
+const CONTENT_PADDING_X = theme.layout.screenX;
+
+/**
+ * 고른 칩이 보이는 영역 밖에 있으면 보이게 할 스크롤 위치. 이미 다 보이면 null.
+ * x 는 칩 줄(track) 기준이라 앞쪽 여백을 더해 계산한다.
+ */
+export function scrollOffsetToReveal(
+  chip: FilterChipLayout,
+  viewportWidth: number,
+  currentOffset: number,
+): number | null {
+  const left = CONTENT_PADDING_X + chip.x;
+  const right = left + chip.width;
+  if (left - CONTENT_PADDING_X < currentOffset) {
+    return Math.max(0, left - CONTENT_PADDING_X);
+  }
+  if (right + CONTENT_PADDING_X > currentOffset + viewportWidth) {
+    return right + CONTENT_PADDING_X - viewportWidth;
+  }
+  return null;
+}
 
 export function FilterChips<T extends string>({
   items,
@@ -49,6 +70,10 @@ export function FilterChips<T extends string>({
   const indicatorWidth = useSharedValue(0);
   const didPlaceIndicator = useRef(false);
   const previousActive = useRef(active);
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollOffset = useRef(0);
+  const revealedActive = useRef<T | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(0);
   const ready =
     items.length > 0 && items.every((item) => layouts[item.key] !== undefined);
 
@@ -71,6 +96,27 @@ export function FilterChips<T extends string>({
     didPlaceIndicator.current = true;
     previousActive.current = active;
   }, [active, indicatorWidth, indicatorX, layouts, ready, reduceMotion]);
+
+  // 처음 열 때나 고른 칩이 바뀔 때, 그 칩이 화면 밖이면 보이도록 가로로 민다.
+  // (예: 13주 과정 10주차가 기본 선택이면 칩 줄이 1주차 쪽에 머물러 안 보인다)
+  useEffect(() => {
+    const activeLayout = layouts[active];
+    if (wrap || !ready || !activeLayout || viewportWidth <= 0) return;
+    if (revealedActive.current === active) return;
+    const isFirst = revealedActive.current === null;
+    revealedActive.current = active;
+    const offset = scrollOffsetToReveal(
+      activeLayout,
+      viewportWidth,
+      scrollOffset.current,
+    );
+    if (offset == null) return;
+    scrollOffset.current = offset;
+    scrollRef.current?.scrollTo({
+      x: offset,
+      animated: !isFirst && !reduceMotion,
+    });
+  }, [active, layouts, ready, reduceMotion, viewportWidth, wrap]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
     opacity: ready ? 1 : 0,
@@ -123,8 +169,17 @@ export function FilterChips<T extends string>({
 
   return (
     <ScrollView
+      ref={scrollRef}
       contentContainerStyle={styles.content}
       horizontal
+      onLayout={(event) => {
+        const { width } = event.nativeEvent.layout;
+        if (Number.isFinite(width) && width > 0) setViewportWidth(width);
+      }}
+      onScroll={(event) => {
+        scrollOffset.current = event.nativeEvent.contentOffset.x;
+      }}
+      scrollEventThrottle={16}
       showsHorizontalScrollIndicator={false}
       style={style}
       testID={testIDPrefix ? `${testIDPrefix}-scroll` : undefined}
@@ -212,7 +267,7 @@ export function FilterChips<T extends string>({
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: theme.layout.screenX,
+    paddingHorizontal: CONTENT_PADDING_X,
   },
   track: {
     position: "relative",

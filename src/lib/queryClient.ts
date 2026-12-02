@@ -66,7 +66,10 @@ export const NON_PERSISTED_QUERY_KEY_PREFIXES: readonly (readonly string[])[] =
     ["group", "detail"], // 소모임 상세·회원 목록: 회원 실명, 내 가입 여부
     ["prayer", "overview"], // 내 기도방·내 기도 신청 내용
     ["lifeStudy", "overview"], // 내 수료 현황
-    ["lifeStudy", "cohort"], // 기수 상세: 내 신청 여부
+    ["lifeStudy", "cohort"], // 기수 상세: 내 신청 여부·출석 관리 권한
+    ["lifeStudy", "managedCohorts"], // 내가 담당하는 기수
+    ["lifeStudy", "classes"], // 수업일 목록(담당자만 조회)
+    ["lifeStudy", "attendance"], // 출석부: 수강생 실명·출석 여부
   ];
 
 function startsWithKey(

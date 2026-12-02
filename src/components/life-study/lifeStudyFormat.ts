@@ -49,6 +49,8 @@ export function courseKindLabel(kind: LifeStudyOverviewCourse["kind"]) {
 export type MyLifeStudyRow = {
   key: string;
   courseId?: string;
+  /** 상세 화면이 강사·장소·정원을 기수 상세로 채우도록 함께 넘긴다 */
+  cohortId?: string;
   name: string;
   meta: string;
 };
@@ -85,6 +87,7 @@ export function buildMyLifeStudySections(
         return {
           key: `applications-${textOf(item.cohortId) ?? index}`,
           courseId: textOf(item.lifeStudyId),
+          cohortId: textOf(item.cohortId),
           name: textOf(item.name) ?? "이름 없는 과정",
           meta: joinParts([
             cohortLabel(item.cohortNumber),
@@ -99,6 +102,7 @@ export function buildMyLifeStudySections(
       rows: data.ongoing.map((item, index) => ({
         key: `ongoing-${textOf(item.cohortId) ?? index}`,
         courseId: textOf(item.lifeStudyId),
+        cohortId: textOf(item.cohortId),
         name: textOf(item.name) ?? "이름 없는 과정",
         meta: joinParts([cohortLabel(item.cohortNumber), textOf(item.period)]),
       })),
@@ -111,6 +115,7 @@ export function buildMyLifeStudySections(
         return {
           key: `completed-${textOf(item.cohortId) ?? index}`,
           courseId: textOf(item.lifeStudyId),
+          cohortId: textOf(item.cohortId),
           name: textOf(item.name) ?? "이름 없는 과정",
           meta: joinParts([
             cohortLabel(item.cohortNumber),

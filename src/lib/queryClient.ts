@@ -66,6 +66,7 @@ export const NON_PERSISTED_QUERY_KEY_PREFIXES: readonly (readonly string[])[] =
     ["group", "detail"], // 소모임 상세·회원 목록: 회원 실명, 내 가입 여부
     ["prayer", "overview"], // 내 기도방·내 기도 신청 내용
     ["lifeStudy", "overview"], // 내 수료 현황
+    ["lifeStudy", "cohort"], // 기수 상세: 내 신청 여부
   ];
 
 function startsWithKey(
@@ -91,7 +92,7 @@ export async function clearQueryCache() {
 persistQueryClient({
   queryClient,
   persister,
-  buster: "private-excluded-v2",
+  buster: "private-excluded-v3",
   maxAge: 1000 * 60 * 60 * 24,
   dehydrateOptions: {
     shouldDehydrateQuery: shouldPersistQuery,

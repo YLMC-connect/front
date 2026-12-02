@@ -85,6 +85,7 @@ describe("shouldPersistQuery", () => {
     ["group.members", queryKeys.group.members("1")],
     ["prayer.overview", queryKeys.prayer.overview()],
     ["lifeStudy.overview", queryKeys.lifeStudy.overview()],
+    ["lifeStudy.cohortDetail", queryKeys.lifeStudy.cohortDetail("1")],
   ])("does not persist personal query %s", (_, queryKey) => {
     expect(shouldPersistQuery(successQuery(queryKey))).toBe(false);
   });

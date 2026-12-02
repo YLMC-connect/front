@@ -1,13 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../lib/queryKeys";
-import { fetchSchedules, isScheduleEnabled } from "../services/scheduleService";
-import type { ScheduleRange } from "../types/schedule";
+import {
+  fetchMonthSchedules,
+  fetchUpcomingSchedules,
+  isScheduleEnabled,
+} from "../services/scheduleService";
 
-export function useSchedules(range: ScheduleRange) {
+const STALE_MS = 5 * 60 * 1000;
+
+/** 홈 "다가오는 일정". */
+export function useUpcomingSchedules(size: number) {
   return useQuery({
-    queryKey: queryKeys.schedule.range(range.from, range.to),
-    queryFn: () => fetchSchedules(range),
+    queryKey: queryKeys.schedule.upcoming(size),
+    queryFn: () => fetchUpcomingSchedules(size),
     enabled: isScheduleEnabled(),
-    staleTime: 5 * 60 * 1000,
+    staleTime: STALE_MS,
+  });
+}
+
+/** 캘린더·일정 상세. month 는 1~12. */
+export function useMonthSchedules(year: number, month: number) {
+  return useQuery({
+    queryKey: queryKeys.schedule.month(year, month),
+    queryFn: () => fetchMonthSchedules(year, month),
+    enabled: isScheduleEnabled(),
+    staleTime: STALE_MS,
   });
 }

@@ -11,36 +11,36 @@ describe("UpcomingScheduleCard", () => {
     process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = ORIGINAL;
   });
 
-  it("is hidden while the schedule source is off (no server API yet)", () => {
-    delete process.env.EXPO_PUBLIC_SCHEDULE_SOURCE;
+  it("is hidden when the schedule source is off", () => {
+    process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "off";
     renderWithClient(<UpcomingScheduleCard />);
     expect(screen.queryByTestId("home-upcoming-schedule")).toBeNull();
   });
 
-  it("lists the next church schedules in order without week tabs", async () => {
+  it("puts today's schedule on top in large text, then the next ones in order", async () => {
     process.env.EXPO_PUBLIC_SCHEDULE_SOURCE = "mock";
     const push = jest.fn();
     jest.mocked(useRouter).mockReturnValue({ push } as never);
-    // 목업은 실제 오늘 기준이라 카드에도 같은 오늘을 준다.
     const today = new Date();
     renderWithClient(<UpcomingScheduleCard today={today} />);
 
-    expect(await screen.findByText("수요 예배")).toBeTruthy();
-    expect(screen.getByText("오늘")).toBeTruthy();
-    expect(screen.getByText("금요 기도회")).toBeTruthy();
-    expect(screen.getByText("신임원 모임")).toBeTruthy();
-    expect(screen.getByText("성탄 찬양 연습")).toBeTruthy();
-    // 지난 일정과 4개를 넘는 일정은 보이지 않는다.
-    expect(screen.queryByText("구역장 모임")).toBeNull();
-    expect(screen.queryByText("교회학교 교육목회 세미나")).toBeNull();
-    expect(screen.queryByText(/이번 주/)).toBeNull();
+    expect(await screen.findByTestId("home-schedule-today")).toBeTruthy();
+    expect(screen.getByText("오늘 · 오후 7:30 ~ 오후 9:00")).toBeTruthy();
+    expect(screen.getByText("수요 예배")).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId("home-schedule-row-mock-2"));
-    expect(push).toHaveBeenCalledWith({
-      pathname: "/calendar",
-      params: { date: toDateKey(today) },
+    expect(screen.getByText("금요 기도회")).toBeTruthy();
+    expect(screen.getByText("청년부 임원 모임")).toBeTruthy();
+    expect(screen.getByText("교회학교 교육목회 세미나")).toBeTruthy();
+    // 지난 일정과 4개를 넘는 일정은 보이지 않는다.
+    expect(screen.queryByText("추수감사 예배")).toBeNull();
+    expect(screen.queryByText("성탄 감사 예배")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("home-schedule-today-mock-1"));
+    expect(push).toHaveBeenLastCalledWith({
+      pathname: "/schedule/[id]",
+      params: { id: "mock-1", date: toDateKey(today) },
     });
     fireEvent.press(screen.getByTestId("home-schedule-open-calendar"));
-    expect(push).toHaveBeenCalledWith("/calendar");
+    expect(push).toHaveBeenLastCalledWith("/calendar");
   });
 });

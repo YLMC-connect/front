@@ -76,6 +76,24 @@ export default function HomeScreen() {
             </AppText>
           </View>
           <MotionPressable
+            accessibilityHint="글씨 크기를 바꾸는 화면으로 이동합니다"
+            accessibilityLabel="글씨 크기"
+            accessibilityRole="button"
+            hitSlop={6}
+            onPress={() => router.push("/mypage/font-size")}
+            style={styles.fontButton}
+            testID="home-open-font-size"
+          >
+            <AppIcon
+              name="text-size"
+              size={18}
+              color={theme.colors.primaryStrong}
+            />
+            <AppText variant="caption" tone="brand" style={styles.profileLabel}>
+              글씨 크기
+            </AppText>
+          </MotionPressable>
+          <MotionPressable
             accessibilityHint="마이페이지로 이동합니다"
             accessibilityLabel="내 정보"
             accessibilityRole="button"
@@ -312,6 +330,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
+  },
+  fontButton: {
+    minHeight: theme.layout.touchTarget,
+    paddingHorizontal: theme.spacing[3],
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[1],
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.primarySubtle,
   },
   profileLabel: {
     fontWeight: theme.fontWeight.semibold,

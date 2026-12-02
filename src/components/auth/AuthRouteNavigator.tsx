@@ -35,6 +35,10 @@ export function AuthRouteNavigator() {
           options={{ animation: "slide_from_right" }}
         />
         <Stack.Screen
+          name="schedule/[id]"
+          options={{ animation: "slide_from_right" }}
+        />
+        <Stack.Screen
           name="mypage"
           options={{ animation: "slide_from_right" }}
         />

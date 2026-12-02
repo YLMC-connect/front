@@ -3,15 +3,13 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import { useUpcomingSchedules } from "../../hooks/useSchedules";
-import { formatShortDate, toDateKey } from "../../lib/calendar";
+import { formatShortDate, parseDateKey, toDateKey } from "../../lib/calendar";
 import { isScheduleEnabled } from "../../services/scheduleService";
 import type { ScheduleItem } from "../../types/schedule";
 import {
-  ScheduleDateBadge,
-  SchedulePart,
   isOnDate,
+  scheduleColor,
   scheduleHref,
-  scheduleMeta,
   scheduleTimeText,
 } from "../schedule/ScheduleParts";
 import { AppIcon } from "../ui/app-icon";
@@ -21,7 +19,7 @@ import { MotionPressable } from "../ui/motion";
 import { ListSkeleton } from "../ui/skeleton";
 
 /** 오늘 일정 아래에 보일 다가오는 일정 수. */
-export const UPCOMING_LIMIT = 4;
+export const UPCOMING_LIMIT = 3;
 /** 오늘 일정 강조에 보일 최대 수. */
 const TODAY_LIMIT = 2;
 /** 서버에서 받을 개수(오늘 일정 + 다가오는 일정). */
@@ -35,6 +33,35 @@ export function splitTodaySchedules(items: ScheduleItem[], todayKey: string) {
     todayMore: Math.max(today.length - TODAY_LIMIT, 0),
     later: later.slice(0, UPCOMING_LIMIT),
   };
+}
+
+/** "12.06" + 요일. 일요일은 빨강, 토요일은 파랑. */
+function ShortDate({ dateKey }: { dateKey: string }) {
+  const weekday = parseDateKey(dateKey)?.getDay() ?? 1;
+  const color =
+    weekday === 0
+      ? theme.colors.dangerText
+      : weekday === 6
+        ? theme.colors.infoText
+        : theme.colors.text;
+  return (
+    <AppText variant="label" weight="semibold" style={[styles.date, { color }]}>
+      {formatShortDate(dateKey)}
+    </AppText>
+  );
+}
+
+/** 둘째 줄: 부서 · 끝 날짜(여러 날) · 시각(종일 아니면). */
+export function compactMeta(item: ScheduleItem): string {
+  return [
+    item.partName,
+    item.endDate !== item.startDate
+      ? `~ ${formatShortDate(item.endDate)}`
+      : undefined,
+    item.allDay ? undefined : scheduleTimeText(item),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
@@ -80,7 +107,7 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
         <ListSkeleton rows={2} />
       ) : empty ? (
         <AppText
-          variant="body"
+          variant="label"
           tone="muted"
           style={styles.empty}
           testID="home-schedule-empty"
@@ -101,30 +128,21 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
                   testID={`home-schedule-today-${item.id}`}
                 >
                   <AppText
-                    variant="label"
-                    weight="semibold"
+                    variant="caption"
                     tone="inverse"
                     style={styles.todayLabel}
                   >
                     오늘 · {scheduleTimeText(item)}
+                    {item.partName ? ` · ${item.partName}` : ""}
                   </AppText>
-                  <AppText variant="title" tone="inverse" numberOfLines={2}>
+                  <AppText variant="heading" tone="inverse" numberOfLines={1}>
                     {item.title}
                   </AppText>
-                  {item.partName ? (
-                    <AppText
-                      variant="label"
-                      tone="inverse"
-                      style={styles.todayLabel}
-                    >
-                      {item.partName}
-                    </AppText>
-                  ) : null}
                 </MotionPressable>
               ))}
               {groups.todayMore > 0 ? (
                 <AppText
-                  variant="label"
+                  variant="caption"
                   tone="inverse"
                   style={styles.todayLabel}
                 >
@@ -134,42 +152,66 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
             </View>
           ) : null}
 
-          {groups.later.map((item, index) => {
-            const meta = scheduleMeta(item);
-            return (
-              <MotionPressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${formatShortDate(item.startDate)} ${item.title}${meta ? `, ${meta}` : ""}`}
-                onPress={() => router.push(scheduleHref(item))}
-                style={[styles.row, index > 0 && styles.rowDivider]}
-                testID={`home-schedule-row-${item.id}`}
-              >
-                <ScheduleDateBadge dateKey={item.startDate} />
-                <View style={styles.rowText}>
-                  <AppText variant="body" weight="semibold" numberOfLines={2}>
-                    {item.title}
-                  </AppText>
-                  {item.endDate !== item.startDate || !item.allDay ? (
-                    <AppText variant="label" tone="muted" numberOfLines={2}>
-                      {scheduleMeta({ ...item, partName: undefined })}
-                    </AppText>
-                  ) : null}
-                  <SchedulePart item={item} />
-                </View>
-              </MotionPressable>
-            );
-          })}
+          {groups.later.length > 0 ? (
+            <View>
+              {groups.later.map((item, index) => {
+                const meta = compactMeta(item);
+                return (
+                  <MotionPressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${formatShortDate(item.startDate)} ${item.title}${meta ? `, ${meta}` : ""}`}
+                    onPress={() => router.push(scheduleHref(item))}
+                    style={[styles.row, index > 0 && styles.rowDivider]}
+                    testID={`home-schedule-row-${item.id}`}
+                  >
+                    <ShortDate dateKey={item.startDate} />
+                    <View style={styles.rowText}>
+                      <View style={styles.titleLine}>
+                        <View
+                          style={[
+                            styles.dot,
+                            { backgroundColor: scheduleColor(item) },
+                          ]}
+                        />
+                        <AppText
+                          variant="body"
+                          weight="semibold"
+                          numberOfLines={1}
+                          style={styles.title}
+                        >
+                          {item.title}
+                        </AppText>
+                      </View>
+                      {meta ? (
+                        <AppText
+                          variant="caption"
+                          tone="muted"
+                          numberOfLines={1}
+                          style={styles.meta}
+                        >
+                          {meta}
+                        </AppText>
+                      ) : null}
+                    </View>
+                  </MotionPressable>
+                );
+              })}
+            </View>
+          ) : null}
         </>
       )}
     </Card>
   );
 }
 
+const DOT = 8;
+
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: theme.layout.screenX,
-    gap: theme.spacing[2],
+    paddingVertical: theme.spacing[3],
+    gap: theme.spacing[1],
   },
   header: {
     flexDirection: "row",
@@ -186,20 +228,20 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   empty: {
-    paddingVertical: theme.spacing[4],
-    textAlign: "center",
+    paddingVertical: theme.spacing[2],
   },
   todayBox: {
-    padding: theme.spacing[4],
-    gap: theme.spacing[3],
-    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+    gap: theme.spacing[2],
+    borderRadius: theme.radius.sm,
     backgroundColor: theme.colors.primary,
   },
   todayRow: {
-    gap: theme.spacing[1],
+    gap: 2,
   },
   todayDivider: {
-    paddingTop: theme.spacing[3],
+    paddingTop: theme.spacing[2],
     borderTopWidth: 1,
     borderTopColor: theme.colors.primaryStrong,
   },
@@ -208,17 +250,39 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[4],
-    paddingVertical: theme.spacing[3],
+    alignItems: "flex-start",
+    gap: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
   },
   rowDivider: {
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
   },
+  date: {
+    // 제목 첫 줄과 높이를 맞춘다(본문 줄 높이 − 라벨 줄 높이의 절반).
+    paddingTop:
+      (theme.typography.body.lineHeight - theme.typography.label.lineHeight) /
+      2,
+  },
   rowText: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+  },
+  titleLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+  },
+  dot: {
+    width: DOT,
+    height: DOT,
+    borderRadius: DOT / 2,
+  },
+  title: {
+    flex: 1,
+  },
+  meta: {
+    // 색 점 뒤 제목 시작 위치에 맞춘다.
+    marginLeft: DOT + theme.spacing[2],
   },
 });

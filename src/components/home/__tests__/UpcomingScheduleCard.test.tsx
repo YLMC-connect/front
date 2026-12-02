@@ -25,13 +25,18 @@ describe("UpcomingScheduleCard", () => {
     renderWithClient(<UpcomingScheduleCard today={today} />);
 
     expect(await screen.findByTestId("home-schedule-today")).toBeTruthy();
-    expect(screen.getByText("오늘 · 오후 7:30 ~ 오후 9:00")).toBeTruthy();
+    expect(
+      screen.getByText("오늘 · 오후 7:30 ~ 오후 9:00 · 열린문교회"),
+    ).toBeTruthy();
     expect(screen.getByText("수요 예배")).toBeTruthy();
 
     expect(screen.getByText("금요 기도회")).toBeTruthy();
     expect(screen.getByText("청년부 임원 모임")).toBeTruthy();
-    expect(screen.getByText("교회학교 교육목회 세미나")).toBeTruthy();
-    // 지난 일정과 4개를 넘는 일정은 보이지 않는다.
+    expect(screen.getByText("성탄 찬양 연습")).toBeTruthy();
+    // 부서·시각을 둘째 줄 한 줄로 보인다.
+    expect(screen.getByText("청년부 · 오후 1:30")).toBeTruthy();
+    // 지난 일정과 3개를 넘는 일정은 보이지 않는다.
+    expect(screen.queryByText("교회학교 교육목회 세미나")).toBeNull();
     expect(screen.queryByText("추수감사 예배")).toBeNull();
     expect(screen.queryByText("성탄 감사 예배")).toBeNull();
 

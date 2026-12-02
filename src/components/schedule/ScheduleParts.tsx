@@ -57,6 +57,24 @@ export function scheduleHref(item: ScheduleItem, dateKey = item.startDate) {
   };
 }
 
+/** 요일 글자색: 일요일 빨강, 토요일 파랑, 그 외 기본. */
+export function weekdayColor(dateKey: string): string {
+  const weekday = parseDateKey(dateKey)?.getDay();
+  if (weekday === 0) return theme.colors.dangerText;
+  if (weekday === 6) return theme.colors.infoText;
+  return theme.colors.text;
+}
+
+/** 일정 색 점(부서·일정 줄 공용). */
+export function ScheduleDot({ item }: { item: Pick<ScheduleItem, "color"> }) {
+  return (
+    <View style={[styles.partDot, { backgroundColor: scheduleColor(item) }]} />
+  );
+}
+
+/** 색 점 지름. 점 뒤 글자 들여쓰기 계산에 쓴다. */
+export const SCHEDULE_DOT_SIZE = 8;
+
 /** 왼쪽 날짜 칸: 월 · 일 · 요일. 일요일은 빨강, 토요일은 파랑, 오늘은 진한 바탕. */
 export function ScheduleDateBadge({
   dateKey,
@@ -68,13 +86,7 @@ export function ScheduleDateBadge({
   const date = parseDateKey(dateKey);
   if (!date) return null;
   const weekday = date.getDay();
-  const dayColor = isToday
-    ? theme.colors.onPrimary
-    : weekday === 0
-      ? theme.colors.dangerText
-      : weekday === 6
-        ? theme.colors.infoText
-        : theme.colors.text;
+  const dayColor = isToday ? theme.colors.onPrimary : weekdayColor(dateKey);
   const subColor = isToday ? theme.colors.onPrimary : theme.colors.textMuted;
 
   return (
@@ -125,8 +137,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing[1],
   },
   partDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: SCHEDULE_DOT_SIZE,
+    height: SCHEDULE_DOT_SIZE,
+    borderRadius: SCHEDULE_DOT_SIZE / 2,
   },
 });

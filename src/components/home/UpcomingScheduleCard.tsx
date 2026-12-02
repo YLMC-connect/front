@@ -10,6 +10,7 @@ import {
   ScheduleDot,
   isOnDate,
   scheduleHref,
+  schedulePeriodText,
   scheduleTimeText,
   weekdayColor,
 } from "../schedule/ScheduleParts";
@@ -38,10 +39,7 @@ export function splitTodaySchedules(items: ScheduleItem[], todayKey: string) {
 
 /** 날짜 줄 앞부분: "12.07 (월) ~ 12.19 (토)" + 종일이 아니면 시각. 잘리지 않는다. */
 export function scheduleDateText(item: ScheduleItem): string {
-  const period =
-    item.endDate !== item.startDate
-      ? `${formatShortDate(item.startDate)} ~ ${formatShortDate(item.endDate)}`
-      : formatShortDate(item.startDate);
+  const period = schedulePeriodText(item) ?? formatShortDate(item.startDate);
   return item.allDay ? period : `${period} ${scheduleTimeText(item)}`;
 }
 

@@ -308,6 +308,33 @@ describe("modal smoke screens", () => {
     );
   });
 
+  it("starts a new group on the server's 기타 and shows it only once", async () => {
+    jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
+      { code: "PRAYER", name: "기도모임" },
+      { code: "ETC", name: "기타" },
+    ]);
+    const create = jest
+      .spyOn(groupService, "createGroup")
+      .mockRejectedValueOnce(new Error("stop"));
+    renderWithClient(<GroupNewModal />);
+
+    expect(await screen.findByTestId("group-form-category-ETC")).toBeTruthy();
+    expect(screen.getAllByText("기타")).toHaveLength(1);
+    expect(screen.queryByTestId("group-form-category-OTHER")).toBeNull();
+
+    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "새 모임");
+    fireEvent.changeText(
+      screen.getByLabelText("소모임 설명"),
+      "함께하는 모임입니다.",
+    );
+    fireEvent.press(screen.getAllByText("소모임 개설")[1]);
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ category: "ETC" }),
+      ),
+    );
+  });
+
   it("updates capacity with stepper buttons and quick preset chips", () => {
     renderWithClient(<GroupNewModal />);
 

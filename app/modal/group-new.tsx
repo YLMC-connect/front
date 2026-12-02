@@ -219,11 +219,20 @@ function GroupForm({
     key: category.code,
     label: category.name,
   }));
+  const categoryInList = categoryItems.some(
+    (item) => item.key === values.category,
+  );
+  // 새로 만들 때 앱 기본값(OTHER)이 서버 목록에 없으면 서버의 "기타"(없으면 마지막 칸)를
+  // 고른 것으로 본다. 목록에 없는 기본값을 칩으로 하나 더 붙이면 "기타"가 두 번 보인다.
+  const defaultCategory =
+    (
+      categoryOptions.find((category) => category.name.trim() === "기타") ??
+      categoryOptions[categoryOptions.length - 1]
+    )?.code ?? values.category;
+  const selectedCategory =
+    !isEdit && !categoryInList ? defaultCategory : values.category;
   // 수정 중인 모임의 카테고리가 지금은 쓰지 않는 것이면 그 칩도 남겨 고른 상태가 보이게 한다.
-  if (
-    values.category &&
-    !categoryItems.some((item) => item.key === values.category)
-  ) {
+  if (isEdit && values.category && !categoryInList) {
     categoryItems.push({
       key: values.category,
       label: groupCategoryName(values.category, categoryOptions),
@@ -279,7 +288,11 @@ function GroupForm({
         // 상세에서 연 수정 창이므로 닫으면 상세로 돌아간다
         router.back();
       } else {
-        const created = await createGroup.mutateAsync({ ...values, kind });
+        const created = await createGroup.mutateAsync({
+          ...values,
+          category: selectedCategory,
+          kind,
+        });
         // 창을 닫고 목록 위에 상세를 쌓아야 뒤로가기가 목록으로 간다
         router.back();
         router.push(`/group/${created.id}`);
@@ -325,7 +338,7 @@ function GroupForm({
             <Section card label="카테고리" required>
               <ChoiceChips
                 items={categoryItems}
-                active={values.category}
+                active={selectedCategory}
                 onChange={(category) => update("category", category)}
                 testIDPrefix="group-form-category"
                 wrap

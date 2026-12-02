@@ -15,7 +15,7 @@
 - 세 API 는 `Promise.allSettled` 로 함께 부르고, 하나가 실패하거나 비면 그 카드만 숨긴다. 설교·큐티가 둘 다 실패해야 오류 화면.
 - 말씀요약 상세 `app/dawn.tsx`(루트 Stack): 날짜 줄 양쪽 이전·다음 버튼은 최근 목록(`GET /api/daily-qt` 30개)에서 날짜순 앞·뒤 글을 찾고, 없으면 비활성.
 - 다가오는 일정 카드(`src/components/home/UpcomingScheduleCard.tsx`): `GET /api/schedules/upcoming?size=8`. 오늘 걸친 일정은 맨 위 진한 상자에 "오늘 · 시각"과 큰 제목으로 최대 2개, 그 아래 다가오는 일정을 순서대로 4개(왼쪽 날짜 칸·기간/시각·부서 색 점). 줄을 누르면 일정 상세, `캘린더 >` 는 캘린더.
-- 일정 상세 `app/schedule/[id].tsx`(루트 Stack, `?date=`): 상세 API 가 없어 그 날짜가 속한 달 목록(`GET /api/schedules?year=&month=`)에서 id 로 찾는다. 부서(일정 색 점)·큰 제목·날짜(여러 날이면 "부터/까지")·시간(종일)·내용.
+- 일정 상세 `app/schedule/[id].tsx`(루트 Stack, `?date=`): 상세 API 가 없어 그 날짜가 속한 달 목록(`GET /api/schedules?year=&month=`)에서 id 로 찾는다. 부서(일정 색 점)·큰 제목·날짜(여러 날이면 "부터/까지")·시간(종일)·내용. 아래 `내 캘린더에 추가` 는 휴대폰 기본 새 일정 화면(`expo-calendar/legacy` `createEventInCalendarAsync`)을 띄운다.
 - 인사 줄에 `글씨 크기` 버튼 → `/mypage/font-size`.
 - 캘린더 `app/calendar.tsx`(루트 Stack, `?date=`): 그 달 일정(`GET /api/schedules?year=&month=`)을 "달력 / 목록"으로 본다. 달력은 6주 고정, 칸마다 일정 색 막대 2개 + "+n", 고른 날 목록이 아래. 목록은 날짜별 묶음. 글자 배율(시스템 × 앱)이 1.1 을 넘으면 처음 보기가 목록이고 달력 칸은 색 점. 앞뒤 달 칸은 비워 둔다(서버가 그 달 일정만 준다).
 - `npm run test:api:contract -- home` 이 설교·큐티 OpenAPI 계약을 검사한다.
@@ -39,6 +39,7 @@
 - **오늘의 기도는 관리자가 등록한 요일별 기도만** — 오늘 요일 항목이 없거나 불러오지 못하면 카드를 숨긴다(고정 문구로 채우지 않는다). 다른 화면으로 이동하지 않는다.
 
 - **일정 시각은 서버 숫자 그대로 읽는다** — `startAt` 은 시간대 없는 한국 시각이라 `Date` 로 바꾸지 않고 날짜·시각을 문자열에서 읽는다(기기 시간대가 달라도 하루 밀리지 않게). `Z`·`+09:00` 이 붙은 값만 기기 시간대로 바꾼다.
+- **휴대폰 캘린더 추가는 시스템 새 일정 화면만** — 캘린더 읽기 권한을 받지 않으려고 `writeOnlyAccess` 로 설정하고 OS 화면을 띄운다. 시각은 한국 시간(`Asia/Seoul`), 끝 시각이 없으면 1시간, 종일은 마지막 날 다음 날 0시까지.
 - **일정 색은 관리자가 고른 `color`** — 종류(category) 필드 대신 서버 색과 부서 이름으로 구분한다. 형식이 `#RRGGBB` 가 아니면 기본 파랑.
 - **데이터 소스는 `EXPO_PUBLIC_SCHEDULE_SOURCE`** — 비우면 서버, `mock` 은 개발용 목업, `off` 는 꺼짐(카드 숨김).
 

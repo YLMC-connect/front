@@ -1,8 +1,13 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { createEventInCalendarAsync } from "expo-calendar/legacy";
 import { useLocalSearchParams } from "expo-router";
 import { addDays, formatLongDate, toDateKey } from "../../../src/lib/calendar";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import ScheduleDetailScreen from "../[id]";
+
+jest.mock("expo-calendar/legacy", () => ({
+  createEventInCalendarAsync: jest.fn(),
+}));
 
 const ORIGINAL = process.env.EXPO_PUBLIC_SCHEDULE_SOURCE;
 
@@ -29,6 +34,26 @@ describe("ScheduleDetailScreen", () => {
     expect(
       screen.getByTestId("schedule-detail-content").props.children,
     ).toContain("점심 식사 후");
+  });
+
+  it("adds the schedule to the phone calendar and says it was saved", async () => {
+    jest.mocked(createEventInCalendarAsync).mockResolvedValue({
+      action: "saved",
+      id: "e1",
+    } as never);
+    const key = toDateKey(addDays(new Date(), 5));
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ id: "mock-3", date: key });
+    renderWithClient(<ScheduleDetailScreen />);
+
+    fireEvent.press(await screen.findByTestId("schedule-detail-add-calendar"));
+    await waitFor(() =>
+      expect(screen.getByText("내 캘린더에 저장했어요")).toBeTruthy(),
+    );
+    expect(createEventInCalendarAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "청년부 임원 모임", allDay: false }),
+    );
   });
 
   it("shows a not-ready message instead of loading forever when off", () => {

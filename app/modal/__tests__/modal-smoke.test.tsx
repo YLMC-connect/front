@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Keyboard, StyleSheet } from "react-native";
@@ -331,6 +331,38 @@ describe("modal smoke screens", () => {
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({ category: "ETC" }),
+      ),
+    );
+  });
+
+  it("keeps a category the person picked even if the server list lacks it", async () => {
+    let resolve: (v: { code: string; name: string }[]) => void = () => {};
+    jest
+      .spyOn(groupService, "fetchGroupCategories")
+      .mockReturnValue(new Promise((r) => (resolve = r)));
+    const create = jest
+      .spyOn(groupService, "createGroup")
+      .mockRejectedValueOnce(new Error("stop"));
+    renderWithClient(<GroupNewModal />);
+
+    // 서버 목록이 오기 전 기본 칩에서 고른다
+    fireEvent.press(
+      await screen.findByTestId("group-form-category-HOBBY_CULTURE"),
+    );
+    await act(async () => resolve([{ code: "ETC", name: "기타" }]));
+
+    expect(
+      screen.getByTestId("group-form-category-HOBBY_CULTURE"),
+    ).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "새 모임");
+    fireEvent.changeText(
+      screen.getByLabelText("소모임 설명"),
+      "함께하는 모임입니다.",
+    );
+    fireEvent.press(screen.getAllByText("소모임 개설")[1]);
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ category: "HOBBY_CULTURE" }),
       ),
     );
   });

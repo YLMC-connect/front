@@ -229,10 +229,13 @@ function GroupForm({
       categoryOptions.find((category) => category.name.trim() === "기타") ??
       categoryOptions[categoryOptions.length - 1]
     )?.code ?? values.category;
+  // 아직 앱 기본값 그대로일 때만 바꾼다. 사람이 직접 고른 값은 덮어쓰지 않는다.
+  const usesAppDefault = !isEdit && values.category === emptyValues.category;
   const selectedCategory =
-    !isEdit && !categoryInList ? defaultCategory : values.category;
-  // 수정 중인 모임의 카테고리가 지금은 쓰지 않는 것이면 그 칩도 남겨 고른 상태가 보이게 한다.
-  if (isEdit && values.category && !categoryInList) {
+    usesAppDefault && !categoryInList ? defaultCategory : values.category;
+  // 목록에 없는 값을 고른 상태(수정 중인 모임의 옛 카테고리, 서버 목록이 늦게 와 기본 칩에서 고른 값)면
+  // 그 칩도 남겨 고른 상태가 보이게 한다.
+  if (values.category && !categoryInList && !usesAppDefault) {
     categoryItems.push({
       key: values.category,
       label: groupCategoryName(values.category, categoryOptions),

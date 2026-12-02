@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   scheduleColor,
@@ -10,6 +11,7 @@ import {
 import { AppIcon } from "../../src/components/ui/app-icon";
 import {
   AppText,
+  Button,
   Card,
   Empty,
   ErrorState,
@@ -19,6 +21,7 @@ import {
 import { theme } from "../../src/constants/theme";
 import { useMonthSchedules } from "../../src/hooks/useSchedules";
 import { formatLongDate, parseDateKey } from "../../src/lib/calendar";
+import { addScheduleToDeviceCalendar } from "../../src/services/deviceCalendar";
 import { isScheduleEnabled } from "../../src/services/scheduleService";
 
 function firstParam(value: string | string[] | undefined) {
@@ -35,6 +38,26 @@ export default function ScheduleDetailScreen() {
   const date = parseDateKey(firstParam(params.date)) ?? new Date();
   const query = useMonthSchedules(date.getFullYear(), date.getMonth() + 1);
   const item = query.data?.find((schedule) => schedule.id === id);
+
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const addToCalendar = async () => {
+    if (!item || saving) return;
+    setSaving(true);
+    try {
+      const action = await addScheduleToDeviceCalendar(item);
+      // iOS 는 저장했을 때만 saved, Android 는 결과를 알 수 없어 done.
+      if (action === "saved") setSaved(true);
+    } catch {
+      Alert.alert(
+        "캘린더를 열지 못했어요",
+        "잠시 후 다시 시도해 주세요. 계속 안 되면 휴대폰 캘린더 앱을 확인해 주세요.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const goBack = () => {
     if (router.canGoBack()) {
@@ -122,6 +145,18 @@ export default function ScheduleDetailScreen() {
               </AppText>
             </Card>
           ) : null}
+
+          <Button
+            icon="calendar"
+            size="lg"
+            variant={saved ? "secondary" : "primary"}
+            loading={saving}
+            onPress={() => void addToCalendar()}
+            accessibilityLabel="내 캘린더에 추가"
+            testID="schedule-detail-add-calendar"
+          >
+            {saved ? "내 캘린더에 저장했어요" : "내 캘린더에 추가"}
+          </Button>
         </ScrollView>
       )}
     </Screen>

@@ -16,6 +16,9 @@
 - 상세는 구분선으로 나눈 정보 줄(강사 · 일정 · 장소 · 정원 · 교재)과 안내 상자(신청 기간 · 대상 · 조건), `N주차` 커리큘럼을 그린다. 일정은 개강일(`lifeStudyDate`)과 수업 요일(`yoil`, 0=일 ~ 6=토)로 만든다. 기수 상세 `GET /api/life-study/cohorts/{id}` 로 신청 여부(`applied`)를, 과정 상세 `GET /api/life-study/{id}` 의 `lessons[]` 로 커리큘럼을 그린다. 과정이 없거나 커리큘럼이 비면 공통 `<Empty />` 를 보여준다.
 - 모집 중인 기수가 있을 때만 하단 `[수강 신청하기]` 가 보이고, 그 위에 `MM.DD 마감 · N자리 남았어요`(신청 종료일 `endDate`, 정원 − 신청 인원)를 적는다. 이미 신청했으면 비활성 상태로 "이미 수강 신청한 과정이에요" 를 보여준다.
 - 수강 신청(`/life-study/apply`)은 `POST /api/life-study/cohorts/{cohortId}/attend` 에 빈 바디 `{}` 를 보낸다. 서버에서 `userYear`·`userFaithYears`·`userPart` 가 선택 항목이 되어 앱은 이 입력을 받지 않는다. 화면은 안내 상자 · 과정 요약 · 신청자(회원 정보, 바꾸려면 프로필 수정) · 수강 약속 동의 카드이며 미동의로 시작한다. 신청에 성공하면 상세로 돌아가 "수강 신청했어요" 토스트를 보인다.
+- 내 수강 맨 위에는 내가 팀장인 진행 중 기수를 `담당 기수` 로 묶어 보인다(`GET /api/life-study/cohorts/managed`). 없으면 묶음이 없다. 줄을 누르면 `?cohortId=` 를 붙여 상세로 간다.
+- 상세는 기수 상세의 `canManageAttendance` 가 true 면 정원 줄 오른쪽에 `출석체크` 버튼을 보인다. 신청 기간이 끝난 기수도 `cohortId` 로 들어오면 기수 상세로 강사·일정·정원을 채운다.
+- 출석체크(`/life-study/attendance?cohortId=`)는 수업일 목록 `GET /api/life-study/cohorts/{cohortId}/classes` 로 오늘까지 진행한 정규 수업만 주차 칩으로 보이고, 처음에는 가장 최근 수업을 고른다. 출석부 `GET /api/life-study/classes/{classId}/attendance` 의 수강생마다 오른쪽 `출석`/`출석함` 버튼을 누르면 `PUT .../attendance/user` 로 한 명씩 출석·취소하고, 응답 출석부로 화면을 바꾼다. 첫 수업 전이면 "아직 수업 전이에요" 만 보인다.
 - 내 수료 기록은 마이페이지 `/mypage/life-study-history`(mypage 도메인)에서 본다. 비어 있으면 `과정 보기` 로 삶공부 탭에 간다.
 
 ## 데이터 타입
@@ -25,6 +28,7 @@
 - 학습경로 `path` 는 `required: true` 과정 수와 그중 수료한 수로 계산하고, 다음 추천은 아직 수료하지 않은 첫 필수 과정이다. 전체 과정 응답이 없으면 비운다.
 - 기수 → 과정 매핑: 신청 가능 과정의 `id` 는 기수의 `lifeStudyId`, `cohortId` 는 기수 `id`. 정원은 `userNum`, 신청 인원은 `appliedCount`, 신청 기간은 `startDate ~ endDate`(마감일 `applicationEndDate` = `endDate`), 개강일은 `lifeStudyDate`, 수업 요일은 `yoil`.
 - `totalClassCount` 는 휴강을 뺀 정규 수업 횟수라 주 수(`weekCount`)로 쓰지 않는다. `attendCount` 는 출석 횟수라 현재 회차·수강 회차로 쓰지 않는다.
+- 출석: 수업일 `LifeStudyClassDto`(`classNum` 은 정규 수업만 1..N, 휴강 null · `classStatus` 1 정규 / 2 휴강), 출석부 `LifeStudyAttendanceRosterDto`(`students[]` 의 `attended`·`attendCount`, `totalClassCount`). 담당 기수는 신청 가능 기수와 같은 `LifeStudyCohortDto` 를 `overviewCourseFromCohort` 로 바꿔 쓴다.
 - API DTO 는 `src/types/lifeStudyApi.ts`, 화면 모델은 `src/types/lifeStudy.ts`.
 
 ## 결정 사항 (지금 유효한 것만)
@@ -32,8 +36,12 @@
 - **신청은 '지금 신청 가능한 과정'에서만 시작한다** — 과정 구분 없이 신청 화면으로 가던 플로팅 버튼은 없앴다. 요청한 기수가 신청 가능 목록에 없으면 다른 기수로 대신 신청하지 않고 "신청할 수 없는 과정이에요" 를 보인다.
 - **신청 폼에 동기 입력란이 없다** — API 에 신청 동기 필드가 없어서다.
 - **커리큘럼은 과정 단위 API 로 그린다** — 모집 중인 기수가 없어도 보이도록 `GET /api/life-study/{id}` 의 `lessons[]` 를 쓴다. 주차별 날짜·완료 여부는 API 에 없어 그리지 않는다. (#199)
-- **API 에 없는 값은 지어내지 않는다** — 수업일 `classes[]` 원소, 출석부 하위 필드, 수료증 발급 여부는 계약에 없어 화면·타입에 두지 않는다.
-- **출석·수료 관리 API 는 연결하지 않는다** — 출석부·수료 명단 조회·수정 API(`team_leader`, `MANAGER_LIFESTUDY`, `ADMIN`)는 쓰는 화면이 없어 프런트 코드에 두지 않는다. 연결할 때 권한 오류(`LST013`·`LST017` 등)는 서버가 판단한 그대로 전달하고 클라이언트 역할로 미리 거르지 않는다.
+- **API 에 없는 값은 지어내지 않는다** — 수료증 발급 여부는 계약에 없어 화면·타입에 두지 않는다.
+- **출석은 앱에서, 수료는 관리자에서** — 팀장이 수업 현장에서 바로 출석할 수 있게 출석 API 만 연결한다. 수료 명단 API 는 쓰는 화면이 없어 두지 않는다.
+- **출석 권한은 서버가 판단한다** — 버튼 노출은 기수 상세 `canManageAttendance` 만 보고, 클라이언트 역할로 거르지 않는다. 권한·미래 수업·휴강 오류(`LST012`·`LST013`·`LST016`)는 서버 메시지 코드대로 보인다.
+- **출석 주차는 "오늘까지의 가장 최근 정규 수업"** — 12/1 1주차·12/8 2주차면 12/1~12/7 은 1주차, 12/8 부터 2주차. 날짜를 +7 로 계산하지 않고 수업일 목록으로 고른다(휴강·보강으로 간격이 바뀐다). 지난 주차는 칩으로 골라 고칠 수 있고, 아직 안 한 수업은 칩에 없다.
+- **담당 기수는 4번째 세그먼트가 아니라 내 수강 안의 묶음** — 팀장은 소수라 모두에게 빈 탭을 보이지 않고, 사람마다 탭 수가 달라지지 않게 한다. 서버는 마지막 수업일 + 14일까지 목록에 남긴다(늦은 출석 정정).
+- **출석부에 연락처를 보이지 않는다** — 응답에 `userPhone` 이 있지만 출석에 필요 없어 읽지 않는다.
 - **내 신청 여부는 캐시로 믿지 않는다** — 관리자가 명단에서 빼면 서버의 `applied` 가 바로 바뀌므로 기수 상세는 화면에 들어올 때마다 다시 받고(`staleTime: 0`), 기기에도 저장하지 않는다. 예전 캐시 때문에 로그아웃해야 다시 신청할 수 있던 문제를 막는다.
 - **모바일은 사용자용 화면만 둔다** — `/api/admin` 은 호출하지 않는다. (#128)
 - **상세는 서버 데이터만** — route id 가 없거나 맞는 과정이 없으면 "과정 정보를 찾을 수 없어요" 빈 상태를 그린다. 고정 시안 문구는 두지 않는다.
@@ -45,11 +53,12 @@
 
 ## 미결
 
-- (없음) — 열린 `life-study` Issue 없음. 수업일 원소·출석부 하위 필드·신청 승인·수료증은 사용자 계약에 없어 서버 계약이 생기면 다시 본다.
+- (없음) — 신청 승인·수료증은 사용자 계약에 없어 서버 계약이 생기면 다시 본다.
 
 ## 코드 위치
 
-- 화면: `app/(tabs)/life-study/`
+- 화면: `app/(tabs)/life-study/` (출석체크 `attendance.tsx`)
+- 출석 주차 고르기: `src/lib/lifeStudyAttendance.ts`
 - 목록: `src/components/life-study/LifeStudyListScreen.tsx`, 표시 도우미: `lifeStudyFormat.ts`, 상세 부품: `src/components/life-study/detail/`
 - 데이터: `src/services/lifeStudy*`, `src/hooks/useLifeStudyCourses.ts`, `src/types/lifeStudy*`
 - 계약 검사: `scripts/api-contract/life-study.mjs`

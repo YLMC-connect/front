@@ -68,6 +68,7 @@ describe("lifeStudyFormat", () => {
           {
             key: "ongoing-3",
             courseId: "2",
+            cohortId: "3",
             name: "새가족의 삶",
             meta: "5기 · 06.01 ~ 08.31",
           },

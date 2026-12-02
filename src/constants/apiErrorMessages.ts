@@ -24,11 +24,11 @@ export const communionApiErrorMessages: ApiErrorMessageMap = {
 
 export const lifeStudyApiErrorMessages: ApiErrorMessageMap = {
   LST001: "삶공부 과정을 찾을 수 없습니다.",
-  LST006: "출석 정보를 찾을 수 없습니다.",
-  LST012: "수업 일정을 확인할 수 없습니다.",
-  LST013: "출석 저장 권한이 없습니다.",
-  LST014: "수강생 정보를 확인할 수 없습니다.",
-  LST016: "출석 처리 중 오류가 발생했습니다.",
+  LST006: "수업 정보를 찾을 수 없습니다.",
+  LST012: "출석을 관리할 권한이 없습니다.",
+  LST013: "아직 진행되지 않은 수업은 출석할 수 없습니다.",
+  LST014: "이 기수의 수강생이 아닙니다.",
+  LST016: "휴강한 수업은 출석할 수 없습니다.",
   LST017: "수료 처리 권한이 없습니다.",
 };
 

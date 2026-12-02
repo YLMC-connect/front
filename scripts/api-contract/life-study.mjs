@@ -109,6 +109,34 @@ export function check({
     "LST001",
   ]);
 
+  const cohortDetail = "/api/life-study/cohorts/{id}";
+  const managedCohorts = "/api/life-study/cohorts/managed";
+
+  requireSuccessDataProperties("기수 상세", cohortDetail, "get", [
+    "applied",
+    "canManageAttendance",
+    "lessons",
+  ]);
+
+  requireOperation("담당 기수 목록", managedCohorts, "get");
+  requireDataArrayItemProperties("담당 기수 목록", managedCohorts, "get", [
+    "id",
+    "lifeStudyId",
+    "lifeStudyName",
+    "cohortNumber",
+    "userNum",
+    "appliedCount",
+    "lifeStudyDate",
+    "yoil",
+  ]);
+
+  requireNestedItemProperties("출석부 조회", attendance, "get", "students", [
+    "userId",
+    "userName",
+    "attended",
+    "attendCount",
+  ]);
+
   requireOperation("내 수료 목록", myCompletions, "get");
   requireDataArrayItemProperties("내 수료 목록", myCompletions, "get", [
     "lifeStudyId",

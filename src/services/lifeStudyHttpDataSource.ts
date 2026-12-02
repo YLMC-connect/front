@@ -2,10 +2,13 @@ import { apiClient, type ApiRequestOptions } from "../lib/apiClient";
 import type { LifeStudyStatus } from "../types/lifeStudy";
 import type { LifeStudyAttendRequest } from "../types/lifeStudyApi";
 import {
+  buildManagedCohorts,
   buildLifeStudyCourses,
   buildLifeStudyHistories,
   buildLifeStudyOverview,
   tryReadLifeStudyCohortDetail,
+  readLifeStudyAttendanceRoster,
+  readLifeStudyClasses,
   tryReadLifeStudyCourseLessons,
 } from "./lifeStudyMapper";
 
@@ -73,6 +76,46 @@ export function createHttpLifeStudyDataSource({
     async getCourseLessons(courseId: string | number) {
       const data = await client.request<unknown>(`/api/life-study/${courseId}`);
       return tryReadLifeStudyCourseLessons(data);
+    },
+
+    /** 내가 팀장인 진행 중 기수 */
+    async getManagedCohorts() {
+      const data = await client.request<unknown>(
+        "/api/life-study/cohorts/managed",
+      );
+      return buildManagedCohorts(data);
+    },
+
+    /** 기수 수업일 목록 (출석 관리 권한 필요, LST012) */
+    async getClasses(cohortId: string | number) {
+      const data = await client.request<unknown>(
+        `/api/life-study/cohorts/${cohortId}/classes`,
+      );
+      return readLifeStudyClasses(data);
+    },
+
+    /** 수업일 출석부 */
+    async getAttendanceRoster(classId: string | number) {
+      const data = await client.request<unknown>(
+        `/api/life-study/classes/${classId}/attendance`,
+      );
+      return readLifeStudyAttendanceRoster(data);
+    },
+
+    /** 한 명 출석/출석 취소. 서버가 바뀐 출석부 전체를 돌려준다. */
+    async setAttendance(
+      classId: string | number,
+      input: { userId: string; attended: boolean },
+    ) {
+      const data = await client.request<unknown>(
+        `/api/life-study/classes/${classId}/attendance/user`,
+        { method: "PUT", body: JSON.stringify(input) },
+      );
+      const roster = readLifeStudyAttendanceRoster(data);
+      if (!roster) {
+        throw new Error("출석 처리 결과를 확인할 수 없습니다.");
+      }
+      return roster;
     },
 
     async applyCohort(

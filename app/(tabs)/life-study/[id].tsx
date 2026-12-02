@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ScrollView, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
+import { AppIcon } from "../../../src/components/ui/app-icon";
+import { theme } from "../../../src/constants/theme";
 import { InfoLine } from "../../../src/components/life-study/detail/LifeStudyDetailParts";
 import {
   findOpenCohort,
@@ -21,6 +23,7 @@ import {
   seatsLeft,
 } from "../../../src/components/life-study/lifeStudyFormat";
 import { InfoBox } from "@/components/ui/info-box";
+import { overviewCourseFromCohort } from "../../../src/services/lifeStudyMapper";
 import {
   AppText,
   Badge,
@@ -28,6 +31,7 @@ import {
   Empty,
   ErrorState,
   FloatingBottomBar,
+  MotionPressable,
   Skeleton,
   Toast,
   TopBar,
@@ -56,12 +60,28 @@ function LiveLifeStudyDetail({
     findOpenCohort(overview.data?.openCourses, { cohortId: cohortIdParam }) ??
     findOpenCohort(overview.data?.openCourses, { courseId: id });
   const catalogCourse = overview.data?.courses.find((item) => item.id === id);
-  const course = openCohort ?? catalogCourse;
   const activeCohortId =
     cohortIdParam || (openCohort ? openCohortKey(openCohort) : undefined);
   const cohortDetailQuery = useLifeStudyCohortDetail(activeCohortId);
   const cohortDetail = cohortDetailQuery.data;
+  // 신청 기간이 끝난 기수(담당 기수 등)는 기수 상세로 정보를 채운다. 수료 상태는 과정 목록 것을 쓴다.
+  const cohortCourse =
+    !openCohort && cohortDetail && String(cohortDetail.lifeStudyId) === id
+      ? {
+          ...overviewCourseFromCohort(cohortDetail),
+          status: catalogCourse?.status,
+        }
+      : undefined;
+  // 기수 ID 로 들어왔는데 기수 상세를 아직 받는 중이면, 과정 정보만으로 반쯤 그리지 않고 로딩을 보인다
+  const waitingCohort =
+    Boolean(cohortIdParam) && !openCohort && cohortDetailQuery.isPending;
+  const course = waitingCohort
+    ? undefined
+    : (openCohort ?? cohortCourse ?? catalogCourse);
   const isAlreadyApplied = Boolean(cohortDetail?.applied);
+  const canManageAttendance = Boolean(
+    activeCohortId && cohortDetail?.canManageAttendance,
+  );
   // 커리큘럼은 과정 단위 API 로 받는다. 모집 중인 기수가 없어도 보인다.
   const courseLessonsQuery = useLifeStudyCourseLessons(course?.id);
   const lessons = courseLessonsQuery.data ?? cohortDetail?.lessons ?? [];
@@ -112,7 +132,7 @@ function LiveLifeStudyDetail({
             !openCohort ? styles.bodyNoBottomBar : null,
           ]}
         >
-          {overview.isPending ? (
+          {overview.isPending || waitingCohort ? (
             <View style={styles.skeleton} testID="life-study-detail-skeleton">
               <Skeleton width={120} height={24} />
               <Skeleton width="70%" height={30} />
@@ -126,7 +146,7 @@ function LiveLifeStudyDetail({
               onRetry={() => void overview.refetch()}
             />
           ) : null}
-          {overview.isSuccess && !course ? (
+          {overview.isSuccess && !waitingCohort && !course ? (
             <Empty
               icon="book-open-page-variant-outline"
               title="등록된 삶공부 과정이 없어요"
@@ -173,12 +193,54 @@ function LiveLifeStudyDetail({
                     icon="groups"
                     label="정원"
                     value={
-                      <AppText variant="label" weight="semibold">
-                        <AppText variant="label" weight="semibold" tone="brand">
-                          {course.enrolledCount ?? 0}
-                        </AppText>{" "}
-                        / {course.capacity}명
-                      </AppText>
+                      <View style={styles.capacityValue}>
+                        <AppText variant="label" weight="semibold">
+                          <AppText
+                            variant="label"
+                            weight="semibold"
+                            tone="brand"
+                          >
+                            {course.enrolledCount ?? 0}
+                          </AppText>{" "}
+                          / {course.capacity}명
+                        </AppText>
+                        {canManageAttendance ? (
+                          <MotionPressable
+                            accessibilityRole="button"
+                            accessibilityLabel="출석체크"
+                            hitSlop={8}
+                            onPress={() =>
+                              router.push({
+                                pathname: "/life-study/attendance",
+                                params: {
+                                  cohortId: activeCohortId,
+                                  title: joinParts([
+                                    course.title,
+                                    cohortDetail?.cohortNumber != null
+                                      ? `${cohortDetail.cohortNumber}기`
+                                      : undefined,
+                                  ]),
+                                },
+                              })
+                            }
+                            style={styles.attendanceButton}
+                            testID="life-study-detail-attendance"
+                          >
+                            <AppIcon
+                              name="check-circle"
+                              size={16}
+                              color={theme.colors.primary}
+                            />
+                            <AppText
+                              variant="caption"
+                              weight="semibold"
+                              tone="brand"
+                            >
+                              출석체크
+                            </AppText>
+                          </MotionPressable>
+                        ) : null}
+                      </View>
                     }
                   />
                 ) : null}
@@ -191,7 +253,8 @@ function LiveLifeStudyDetail({
                 ) : null}
               </View>
 
-              {openCohort ? (
+              {/* 진행 중 기수(담당 기수 등)로 들어왔으면 "모집 중인 기수가 없어요" 대신 안내만 */}
+              {openCohort || cohortCourse ? (
                 notice ? (
                   <InfoBox description={notice} style={styles.notice} />
                 ) : null

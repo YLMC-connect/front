@@ -22,10 +22,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name:
-      resolvedVariant === "production"
-        ? "YLMC Connect"
-        : `YLMC (${resolvedVariant})`,
+    // 홈 화면에 보이는 앱 이름. 개발·미리보기 빌드는 뒤에 표시를 붙여 배포 앱과 구분한다.
+    name: {
+      production: "열린문커넥트",
+      preview: "열린문커넥트 (preview)",
+      development: "열린문커넥트 (dev)",
+    }[resolvedVariant],
     slug: "ylmc-connect",
     scheme: "ylmc-connect",
     version: "0.1.0",

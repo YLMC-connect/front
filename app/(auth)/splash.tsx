@@ -58,6 +58,8 @@ const styles = StyleSheet.create({
   },
   logoShadow: {
     borderRadius: 25,
+    // Android elevation 그림자는 바탕색이 있어야 보인다.
+    backgroundColor: theme.colors.surface,
     ...theme.shadow.md,
   },
   logo: {

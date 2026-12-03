@@ -1,4 +1,6 @@
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
+import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -148,9 +150,11 @@ export default function PrayerDetailScreen() {
         onError: (err) => {
           Alert.alert(
             "기도 완료 실패",
-            err instanceof Error
-              ? err.message
-              : "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
+            getApiErrorMessage(
+              err,
+              prayerApiErrorMessages,
+              "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
+            ),
           );
         },
       });

@@ -1,4 +1,6 @@
 import { router } from "expo-router";
+import { prayerApiErrorMessages } from "../../constants/apiErrorMessages";
+import { getApiErrorMessage } from "../../lib/apiErrorMessage";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import type {
@@ -240,9 +242,11 @@ function FocusRoomCard({ room }: { room: PrayerOverviewRoom }) {
       onError: (err) => {
         Alert.alert(
           "기도 완료 실패",
-          err instanceof Error
-            ? err.message
-            : "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
+          getApiErrorMessage(
+            err,
+            prayerApiErrorMessages,
+            "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
+          ),
         );
       },
     });
@@ -314,9 +318,11 @@ function PrayerApplySegment({ overview }: { overview: PrayerOverview }) {
       onError: (err) => {
         Alert.alert(
           "신청 취소 실패",
-          err instanceof Error
-            ? err.message
-            : "참여 신청을 취소하지 못했어요. 다시 시도해주세요.",
+          getApiErrorMessage(
+            err,
+            prayerApiErrorMessages,
+            "참여 신청을 취소하지 못했어요. 다시 시도해주세요.",
+          ),
         );
       },
     });

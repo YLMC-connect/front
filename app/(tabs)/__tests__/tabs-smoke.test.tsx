@@ -2203,6 +2203,26 @@ describe("v1 tab smoke screens", () => {
     );
   });
 
+  it("shows the prayer error message for the server code when completion fails", async () => {
+    jest.spyOn(prayerService, "completePrayerCohort").mockRejectedValueOnce(
+      new ApiError({
+        code: "PRY011",
+        message: "server raw message",
+        status: 409,
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, "alert");
+    renderWithClient(<PrayerScreen />);
+
+    fireEvent.press(await screen.findByTestId("prayer-room-complete"));
+    await waitFor(() =>
+      expect(alertSpy).toHaveBeenCalledWith(
+        "기도 완료 실패",
+        "이번 주 기도 완료는 이미 처리되었어요.",
+      ),
+    );
+  });
+
   it("opens prayer cards and application actions", async () => {
     jest.mocked(router.push).mockClear();
     jest.spyOn(prayerService, "fetchPrayerOpenCohorts").mockResolvedValue([

@@ -1,4 +1,6 @@
 import { RadioRow } from "@/components/ui/checkbox";
+import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
+import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -102,9 +104,11 @@ export default function PrayerApplyScreenRoute() {
         onError: (err) => {
           Alert.alert(
             "신청 실패",
-            err instanceof Error
-              ? err.message
-              : "기도방 참여를 신청하지 못했어요. 다시 시도해주세요.",
+            getApiErrorMessage(
+              err,
+              prayerApiErrorMessages,
+              "기도방 참여를 신청하지 못했어요. 다시 시도해주세요.",
+            ),
           );
         },
       },

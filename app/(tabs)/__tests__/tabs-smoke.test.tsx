@@ -653,7 +653,11 @@ describe("v1 tab smoke screens", () => {
           id: "group-1",
           name: "토요 산악회",
           members: 6,
-          joined: "2026.10.21 가입",
+          maxMembers: 10,
+          status: "open",
+          categoryCode: "HOBBY",
+          isVolunteer: false,
+          joined: "2026.10.21",
           seed: 0,
         },
       ],
@@ -3105,7 +3109,12 @@ describe("v1 tab smoke screens", () => {
     expect(push).toHaveBeenCalledWith("/market/post-1");
 
     fireEvent.press(screen.getByText("소모임"));
-    fireEvent.press(await screen.findByTestId("activity-group-group-1"));
+    // 동행 탭과 같은 카드: 상태·카테고리 배지, 가입일, 인원 막대
+    const groupCard = await screen.findByTestId("activity-group-group-1");
+    expect(within(groupCard).getByText("모집중")).toBeTruthy();
+    expect(within(groupCard).getByText("2026.10.21 가입")).toBeTruthy();
+    expect(groupCard.props.accessibilityLabel).toContain("6 / 10명");
+    fireEvent.press(groupCard);
     expect(push).toHaveBeenCalledWith("/group/group-1");
   });
 

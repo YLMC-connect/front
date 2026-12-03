@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
@@ -9,6 +9,7 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import { theme } from "../../constants/theme";
 
@@ -21,6 +22,30 @@ const SHIMMER_COLORS = [
   theme.colors.surface,
   theme.colors.surfaceSubtle,
 ] as const;
+
+/** 묶음(ListSkeleton) 안 상자들이 같이 쓰는 빛 진행값(0→1 반복). */
+const ShimmerContext = createContext<SharedValue<number> | null>(null);
+
+/** 빛 진행값 시계. enabled 일 때만 0→1 을 반복하고, 꺼지면 0 에 멈춘다. */
+function useShimmerClock(enabled: boolean) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    cancelAnimation(progress);
+    progress.set(0);
+    if (!enabled) return;
+    progress.set(
+      withRepeat(
+        withTiming(1, { duration: SHIMMER_DURATION, easing: Easing.linear }),
+        -1,
+        false,
+      ),
+    );
+    return () => cancelAnimation(progress);
+  }, [enabled, progress]);
+
+  return progress;
+}
 
 /**
  * 불러오는 중 자리 상자. 회색(surface-subtle) 위로 밝은 빛 띠가 왼쪽에서 오른쪽으로
@@ -41,25 +66,13 @@ export function Skeleton({
 }) {
   const reduceMotion = useReducedMotion();
   const [boxWidth, setBoxWidth] = useState(0);
-  const progress = useSharedValue(0);
+  // ListSkeleton 안이면 묶음이 내려준 시계 하나를 같이 써서 빛이 함께 지나간다.
+  const groupProgress = useContext(ShimmerContext);
+  const ownProgress = useShimmerClock(
+    !reduceMotion && !groupProgress && boxWidth > 0,
+  );
+  const progress = groupProgress ?? ownProgress;
   const band = boxWidth * SHIMMER_BAND_RATIO;
-
-  useEffect(() => {
-    if (reduceMotion || boxWidth <= 0) {
-      cancelAnimation(progress);
-      progress.set(0);
-      return;
-    }
-    progress.set(0);
-    progress.set(
-      withRepeat(
-        withTiming(1, { duration: SHIMMER_DURATION, easing: Easing.linear }),
-        -1,
-        false,
-      ),
-    );
-    return () => cancelAnimation(progress);
-  }, [boxWidth, progress, reduceMotion]);
 
   const shimmerStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: -band + progress.value * (boxWidth + band) }],
@@ -108,35 +121,41 @@ export function ListSkeleton({
   thumbnail?: boolean;
   testID?: string;
 }) {
+  const reduceMotion = useReducedMotion();
+  // 상자마다 따로 돌리지 않고 시계 하나로 모든 상자의 빛을 맞춰 보낸다.
+  const progress = useShimmerClock(!reduceMotion);
+
   return (
-    <View
-      accessibilityLabel="콘텐츠 불러오는 중"
-      accessibilityRole="progressbar"
-      testID={testID}
-      style={styles.list}
-    >
-      {Array.from({ length: rows }, (_, index) => (
-        <View
-          key={index}
-          style={[styles.row, index < rows - 1 ? styles.divider : null]}
-          testID={`${testID}-row`}
-        >
-          {thumbnail ? (
-            <Skeleton
-              width={theme.layout.listThumb}
-              height={theme.layout.listThumb}
-              radius={theme.radius.md}
-              testID={`${testID}-thumb`}
-            />
-          ) : null}
-          <View style={styles.lines}>
-            <Skeleton width="100%" height={TITLE_BAR} />
-            <Skeleton width="64%" height={TITLE_BAR} />
-            <Skeleton width="40%" height={META_BAR} style={styles.meta} />
+    <ShimmerContext.Provider value={progress}>
+      <View
+        accessibilityLabel="콘텐츠 불러오는 중"
+        accessibilityRole="progressbar"
+        testID={testID}
+        style={styles.list}
+      >
+        {Array.from({ length: rows }, (_, index) => (
+          <View
+            key={index}
+            style={[styles.row, index < rows - 1 ? styles.divider : null]}
+            testID={`${testID}-row`}
+          >
+            {thumbnail ? (
+              <Skeleton
+                width={theme.layout.listThumb}
+                height={theme.layout.listThumb}
+                radius={theme.radius.md}
+                testID={`${testID}-thumb`}
+              />
+            ) : null}
+            <View style={styles.lines}>
+              <Skeleton width="100%" height={TITLE_BAR} />
+              <Skeleton width="64%" height={TITLE_BAR} />
+              <Skeleton width="40%" height={META_BAR} style={styles.meta} />
+            </View>
           </View>
-        </View>
-      ))}
-    </View>
+        ))}
+      </View>
+    </ShimmerContext.Provider>
   );
 }
 

@@ -16,7 +16,7 @@ const layout = (width: number) => ({
 
 describe("Empty / ErrorState sizes", () => {
   afterEach(() => {
-    onlineManager.setOnline(true);
+    act(() => onlineManager.setOnline(true));
   });
 
   it("draws the section empty as a gray one-line box with a text action", () => {
@@ -154,6 +154,18 @@ describe("ListSkeleton", () => {
     expect(
       screen.queryByTestId("list-skeleton-thumb-shimmer", HIDDEN),
     ).toBeNull();
+  });
+
+  it("runs one shimmer clock for the whole list so every bar sweeps together", () => {
+    const withRepeat = jest.spyOn(Reanimated, "withRepeat");
+    render(<ListSkeleton rows={3} />);
+    for (const thumb of screen.getAllByTestId("list-skeleton-thumb", HIDDEN)) {
+      fireEvent(thumb, "layout", layout(88));
+    }
+
+    // 상자 12개(행 3 × 썸네일·막대 4)여도 반복 애니메이션은 묶음 시계 하나뿐.
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+    withRepeat.mockRestore();
   });
 });
 

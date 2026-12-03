@@ -58,6 +58,7 @@ const PULL_REFRESH_MIN_MS = 800;
 
 export function StickyHeaderScreen({
   title,
+  titleContent,
   subtitle,
   right,
   compact = false,
@@ -84,6 +85,8 @@ export function StickyHeaderScreen({
   onEndReachedThreshold,
 }: {
   title: string;
+  /** 머리줄에서 제목 글자 대신 보여 줄 것. ScreenHeader 참고. */
+  titleContent?: ReactNode;
   subtitle?: string;
   right?: ReactNode;
   compact?: boolean;
@@ -361,6 +364,7 @@ export function StickyHeaderScreen({
           right={right}
           subtitle={subtitle}
           title={title}
+          titleContent={titleContent}
           topInset={topInset}
         />
         {overlay ? (

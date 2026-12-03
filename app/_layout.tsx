@@ -11,6 +11,7 @@ import { AuthRouteNavigator } from "../src/components/auth/AuthRouteNavigator";
 import { appFontAssets } from "../src/constants/fonts";
 import { theme } from "../src/constants/theme";
 import { queryClient } from "../src/lib/queryClient";
+import { reportTouchEnd, reportTouchMove } from "../src/lib/touchGaze";
 import { initSentry, wrapWithSentry } from "../src/lib/sentry";
 import { restoreAuthSession } from "../src/services/authService";
 import { useAuthStore } from "../src/store/authStore";
@@ -28,7 +29,14 @@ function RootLayout() {
   const hideSplash = useCallback(() => setSplashDone(true), []);
 
   return (
-    <View style={styles.root}>
+    // 터치를 지켜보기만 하고(응답자를 가로채지 않음) 로고 눈이 누른 곳을 보게 넘긴다.
+    <View
+      style={styles.root}
+      onTouchStart={reportTouchMove}
+      onTouchMove={reportTouchMove}
+      onTouchEnd={reportTouchEnd}
+      onTouchCancel={reportTouchEnd}
+    >
       {fontsLoaded ? (
         <GestureHandlerRootView style={styles.root}>
           <QueryClientProvider client={queryClient}>

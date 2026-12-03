@@ -24,6 +24,7 @@ export function useScreenHeaderHeight(compact = false) {
 
 export function ScreenHeader({
   title,
+  titleContent,
   subtitle,
   right,
   blurTarget,
@@ -33,6 +34,8 @@ export function ScreenHeader({
   testID = "screen-header",
 }: {
   title: string;
+  /** 제목 글자 대신 보여 줄 것(홈의 로고). 읽어 주기는 title 로 한다. */
+  titleContent?: ReactNode;
   subtitle?: string;
   right?: ReactNode;
   blurTarget?: RefObject<View | null>;
@@ -74,7 +77,18 @@ export function ScreenHeader({
         />
       ) : null}
       <View style={[styles.text, right ? styles.textWithAction : null]}>
-        <AppText variant="title">{title}</AppText>
+        {titleContent ? (
+          <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={title}
+            style={styles.titleContent}
+          >
+            {titleContent}
+          </View>
+        ) : (
+          <AppText variant="title">{title}</AppText>
+        )}
         {subtitle ? (
           <AppText variant="caption" tone="muted" style={styles.subtitle}>
             {subtitle}
@@ -118,6 +132,10 @@ const styles = StyleSheet.create({
   textWithAction: {
     // Room for home "내 정보" chip (avatar + label), not icon-only 44px.
     paddingRight: 120,
+  },
+  titleContent: {
+    flexDirection: "row",
+    alignItems: "center",
   },
   subtitle: {
     marginTop: 2,

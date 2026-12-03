@@ -666,7 +666,8 @@ describe("v1 tab smoke screens", () => {
   it("renders the home screen", async () => {
     renderWithClient(<HomeScreen />);
 
-    expect(screen.getByText("열린문커넥트")).toBeTruthy();
+    // 머리줄은 글자 대신 로고를 보여 주고, 읽어 주기로 앱 이름을 알린다.
+    expect(screen.getByLabelText("열린문커넥트")).toBeTruthy();
     expect(screen.queryByText("홈")).toBeNull();
     expect(screen.getByLabelText(/내 정보/)).toBeTruthy();
     expect(screen.getByTestId("home-open-mypage")).toBeTruthy();

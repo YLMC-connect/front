@@ -127,14 +127,66 @@ describe("authSessionService", () => {
     expect(adapter.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("clears tokens and authentication when refresh fails", async () => {
+  it("clears tokens and authentication when the server rejects the refresh token", async () => {
     const { adapter, tokenStore, state, manager } = setup();
-    adapter.refresh.mockRejectedValue(new Error("expired refresh token"));
+    adapter.refresh.mockRejectedValue({ status: 401 });
 
-    await expect(manager.refresh()).rejects.toThrow("expired refresh token");
+    await expect(manager.refresh()).rejects.toEqual({ status: 401 });
 
     expect(tokenStore.clear).toHaveBeenCalledTimes(1);
     expect(state.setAnonymous).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends the session when no refresh token is stored", async () => {
+    const { tokenStore, state, manager } = setup();
+    tokenStore.getRefreshToken.mockResolvedValue(null);
+
+    await expect(manager.refresh()).rejects.toThrow("refresh token");
+
+    expect(tokenStore.clear).toHaveBeenCalledTimes(1);
+    expect(state.setAnonymous).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a network error", { status: 0 }],
+    ["a server error", { status: 503 }],
+    ["an unknown error", new Error("timeout")],
+  ])("keeps stored tokens when refresh fails with %s", async (_, error) => {
+    const { adapter, tokenStore, state, clearUserData, manager } = setup();
+    adapter.refresh.mockRejectedValue(error);
+
+    await expect(manager.refresh()).rejects.toBe(error);
+
+    expect(tokenStore.clear).not.toHaveBeenCalled();
+    expect(state.setAnonymous).not.toHaveBeenCalled();
+    expect(clearUserData).not.toHaveBeenCalled();
+  });
+
+  it("marks restore unavailable and keeps tokens when refresh cannot reach the server", async () => {
+    const { adapter, tokenStore, state, manager } = setup();
+    adapter.getCurrentMember.mockRejectedValue({ status: 401 });
+    adapter.refresh.mockRejectedValue({ status: 0 });
+
+    await expect(manager.restore()).rejects.toEqual({ status: 0 });
+
+    expect(tokenStore.clear).not.toHaveBeenCalled();
+    expect(state.setUnavailable).toHaveBeenCalledTimes(1);
+    expect(state.setAnonymous).not.toHaveBeenCalled();
+  });
+
+  it("becomes anonymous, not unavailable, when restore's refresh is rejected", async () => {
+    const { adapter, tokenStore, state, manager } = setup();
+    tokenStore.getTokens.mockResolvedValue({
+      accessToken: null,
+      refreshToken: "refresh-token",
+    });
+    adapter.refresh.mockRejectedValue({ status: 401 });
+
+    await expect(manager.restore()).rejects.toEqual({ status: 401 });
+
+    expect(tokenStore.clear).toHaveBeenCalledTimes(1);
+    expect(state.setAnonymous).toHaveBeenCalledTimes(1);
+    expect(state.setUnavailable).not.toHaveBeenCalled();
   });
 
   it("keeps stored tokens when session restore fails for a non-auth reason", async () => {
@@ -179,11 +231,11 @@ describe("authSessionService", () => {
     expect(clearUserData).toHaveBeenCalledTimes(1);
   });
 
-  it("clears user data when refresh fails and the session ends", async () => {
+  it("clears user data when refresh is rejected and the session ends", async () => {
     const { adapter, clearUserData, manager } = setup();
-    adapter.refresh.mockRejectedValue(new Error("expired refresh token"));
+    adapter.refresh.mockRejectedValue({ status: 401 });
 
-    await expect(manager.refresh()).rejects.toThrow("expired refresh token");
+    await expect(manager.refresh()).rejects.toEqual({ status: 401 });
 
     expect(clearUserData).toHaveBeenCalledTimes(1);
   });

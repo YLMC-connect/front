@@ -27,6 +27,25 @@ type AuthSessionManagerOptions = {
   clearUserData: () => Promise<void>;
 };
 
+/**
+ * 서버가 refresh token 을 분명히 거절했는지. 서버는 만료·불일치·정지 계정을 모두 401 로 돌려준다.
+ * 네트워크 오류(status 0)·서버 오류(5xx)·알 수 없는 응답은 거절이 아니므로 저장된 로그인을 지우지 않는다.
+ */
+function isRefreshRejected(error: unknown) {
+  if (typeof error !== "object" || error === null || !("status" in error)) {
+    return false;
+  }
+  const { status } = error as { status: unknown };
+  return typeof status === "number" && status >= 400 && status < 500;
+}
+
+class MissingRefreshTokenError extends Error {
+  constructor() {
+    super("저장된 refresh token이 없습니다.");
+    this.name = "MissingRefreshTokenError";
+  }
+}
+
 function isUnauthorized(error: unknown) {
   return (
     typeof error === "object" &&
@@ -76,14 +95,18 @@ export function createAuthSessionManager({
       refreshPromise = (async () => {
         try {
           const refreshToken = await tokenStore.getRefreshToken();
-          if (!refreshToken) {
-            throw new Error("저장된 refresh token이 없습니다.");
-          }
+          if (!refreshToken) throw new MissingRefreshTokenError();
 
           const session = await adapter.refresh(refreshToken);
           return await persistSession(session);
         } catch (error) {
-          await logout().catch(() => undefined);
+          // 서버가 거절했을 때만 로그인을 끝낸다. 연결이 잠깐 끊긴 것만으로 로그인이 풀리지 않게 한다.
+          if (
+            error instanceof MissingRefreshTokenError ||
+            isRefreshRejected(error)
+          ) {
+            await logout().catch(() => undefined);
+          }
           throw error;
         }
       })().finally(() => {
@@ -120,14 +143,21 @@ export function createAuthSessionManager({
         return null;
       }
 
-      if (!accessToken) return refresh();
+      // 재발급이 거절되면 refresh 가 익명으로 바꾼다. 그 밖의 실패는 토큰을 둔 채 연결 불가로 둔다.
+      const restoreByRefresh = () =>
+        refresh().catch((error: unknown) => {
+          if (!isRefreshRejected(error)) state.setUnavailable();
+          throw error;
+        });
+
+      if (!accessToken) return restoreByRefresh();
 
       try {
         const member = await adapter.getCurrentMember();
         state.setAuthenticated(member);
         return member;
       } catch (error) {
-        if (isUnauthorized(error)) return refresh();
+        if (isUnauthorized(error)) return restoreByRefresh();
         state.setUnavailable();
         throw error;
       }

@@ -81,14 +81,18 @@ export function createHttpAuthAdapter(
     },
 
     async refresh(refreshToken) {
-      const data = await client.request<AuthTokenResponse>(
-        "/api/auth/refresh",
-        {
-          method: "POST",
-          auth: false,
-          body: JSON.stringify({ refreshToken }),
-        },
-      );
+      // 서버의 /api/auth/refresh 는 공통 envelope 없이 토큰 본문을 그대로 돌려준다(login 만 envelope).
+      // envelope 로 바뀌어도 읽히도록 두 모양을 모두 받는다.
+      const body = await client.request<
+        AuthTokenResponse | { data: AuthTokenResponse }
+      >("/api/auth/refresh", {
+        method: "POST",
+        auth: false,
+        format: "json",
+        body: JSON.stringify({ refreshToken }),
+      });
+      const data =
+        body && typeof body === "object" && "data" in body ? body.data : body;
       return mapAuthSession(data);
     },
 

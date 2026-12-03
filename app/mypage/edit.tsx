@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -29,6 +28,7 @@ import {
 import { ModalFormTextInput } from "../../src/components/ui/modal-form-layout";
 import { theme } from "../../src/constants/theme";
 import { useMemberMe, useUpdateMemberMe } from "../../src/hooks/useMember";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 const PHONE_DUP_MESSAGE = "이미 사용 중인 연락처예요";
 
@@ -80,7 +80,7 @@ export default function EditProfileScreen() {
         style={styles.root}
       >
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             {...glass.scrollProps}
@@ -140,7 +140,7 @@ export default function EditProfileScreen() {
                 </Pressable>
               </View>
             </Pressable>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title="프로필 수정"

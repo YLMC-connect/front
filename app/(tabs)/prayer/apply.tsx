@@ -5,7 +5,7 @@ import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useRef } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
@@ -18,6 +18,7 @@ import { theme } from "../../../src/constants/theme";
 import { useMemberMe } from "../../../src/hooks/useMember";
 import { useCreatePrayerApplication } from "../../../src/hooks/usePrayers";
 import type { PrayerPeriod, PrayerWeekday } from "../../../src/types/prayer";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 const days = ["월", "화", "수", "목", "금", "토"] as const;
 type Day = (typeof days)[number];
@@ -123,7 +124,7 @@ export default function PrayerApplyScreenRoute() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
           >
@@ -164,7 +165,7 @@ export default function PrayerApplyScreenRoute() {
                 </View>
               </View>
             </View>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title="기도방 참여 신청"

@@ -2,7 +2,7 @@ import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter } from "expo-router";
 import { useState, useRef } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
 import {
@@ -16,6 +16,7 @@ import {
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useWithdrawMember } from "../../src/hooks/useMember";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 // 서버는 탈퇴 후 30일 동안 계정을 보관하고(복구용) 그 뒤 개인정보를 파기한다 (개인정보 처리방침 4번)
 const cautions = [
@@ -49,7 +50,7 @@ export default function WithdrawScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
           >
@@ -92,7 +93,7 @@ export default function WithdrawScreen() {
                 testID="withdraw-agree"
               />
             </Card>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title="회원 탈퇴"

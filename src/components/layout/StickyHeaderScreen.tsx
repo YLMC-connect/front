@@ -43,6 +43,7 @@ import { OfflineBanner } from "../ui/offline-banner";
 import { RefreshIndicator } from "../ui/spinner";
 import { theme } from "../../constants/theme";
 import { Screen } from "./Screen";
+import { PageScrollView } from "../ui/no-scroll-edge";
 
 const HIDE_SCROLL_DISTANCE = 12;
 const SHOW_SCROLL_DISTANCE = 4;
@@ -301,7 +302,7 @@ export function StickyHeaderScreen({
     <Screen applyTopInset={false} scroll={false} padded={false} testID={testID}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.target}>
-          <ScrollView
+          <PageScrollView
             ref={effectiveScrollRef}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
@@ -348,7 +349,7 @@ export function StickyHeaderScreen({
               <OfflineBanner testID={`${testID}-offline-banner`} />
               {children}
             </Pressable>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         {onRefresh ? (
           <PullRefreshLayer

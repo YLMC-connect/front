@@ -8,7 +8,6 @@ import {
   Keyboard,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -36,6 +35,7 @@ import {
   useGroupDetail,
   useUpdateGroupNotice,
 } from "../../../src/hooks/useGroups";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 /**
  * `/group/notices?id=` 는 지난 공지 목록, `&mode=write` 는 새 공지 쓰기,
@@ -83,7 +83,7 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
               />
             </View>
           ) : (
-            <ScrollView
+            <PageScrollView
               {...glass.scrollProps}
               contentContainerStyle={[styles.listBody, glass.contentStyle]}
               refreshControl={
@@ -181,7 +181,7 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
                   })}
                 </FadeInList>
               )}
-            </ScrollView>
+            </PageScrollView>
           )}
         </BlurTargetView>
         <GlassTopBar
@@ -253,7 +253,7 @@ function GroupNoticeForm({
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             {...glass.scrollProps}
@@ -305,7 +305,7 @@ function GroupNoticeForm({
                 <Text style={styles.error}>공지를 저장하지 못했어요.</Text>
               ) : null}
             </Pressable>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title={isEdit ? "공지 수정" : "공지 작성"}

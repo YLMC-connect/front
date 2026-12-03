@@ -14,6 +14,7 @@ import { Text } from "@/components/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../constants/theme";
 import { SCREEN_HEADER_VERTICAL_PADDING } from "../ui/screen-header";
+import { PageScrollView } from "../ui/no-scroll-edge";
 
 const rootTabPaths = new Set([
   "/",
@@ -88,7 +89,7 @@ export function Screen({
       ]}
     >
       {scroll ? (
-        <ScrollView
+        <PageScrollView
           ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -115,7 +116,7 @@ export function Screen({
           >
             {children}
           </Pressable>
-        </ScrollView>
+        </PageScrollView>
       ) : (
         <View style={[styles.fill, padded ? styles.padded : null]}>
           {children}

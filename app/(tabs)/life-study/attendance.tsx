@@ -1,12 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import { routeId } from "../../../src/components/life-study/detail/lifeStudyDetailData";
 import { formatMonthDay } from "../../../src/components/life-study/lifeStudyFormat";
@@ -41,6 +35,7 @@ import {
   sortStudentsByName,
 } from "../../../src/lib/lifeStudyAttendance";
 import type { LifeStudyAttendanceStudentDto } from "../../../src/types/lifeStudyApi";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 /**
  * 삶공부 출석체크 (팀장·삶공부 담당·관리자).
@@ -223,7 +218,10 @@ function Roster({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.body} testID="attendance-roster">
+    <PageScrollView
+      contentContainerStyle={styles.body}
+      testID="attendance-roster"
+    >
       <Card variant="accent" style={styles.summary} testID="attendance-summary">
         <AppText variant="label" tone="muted">
           {date ? `${classLabel} · ${date}` : classLabel}
@@ -261,7 +259,7 @@ function Roster({
           />
         ))
       )}
-    </ScrollView>
+    </PageScrollView>
   );
 }
 

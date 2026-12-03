@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { BlurTargetView } from "expo-blur";
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   cohortLabel,
@@ -22,6 +22,7 @@ import {
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useMyLifeStudies } from "../../src/hooks/useLifeStudyCourses";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 type CourseRow = {
   key: string;
@@ -63,7 +64,7 @@ export default function LifeStudyHistoryScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
           >
@@ -112,7 +113,7 @@ export default function LifeStudyHistoryScreen() {
                 />
               </FadeInList>
             ) : null}
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title="삶공부 수강 내역"

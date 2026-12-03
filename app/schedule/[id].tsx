@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, useRef } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   scheduleColor,
@@ -29,6 +29,7 @@ import { parseDateKey, toDateKey } from "../../src/lib/calendar";
 import { addScheduleToDeviceCalendar } from "../../src/services/deviceCalendar";
 import { isScheduleEnabled } from "../../src/services/scheduleService";
 import type { ScheduleItem } from "../../src/types/schedule";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 function firstParam(value: string | string[] | undefined) {
   return typeof value === "string" ? value : undefined;
@@ -110,7 +111,7 @@ export default function ScheduleDetailScreen() {
             />
           </View>
         ) : (
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
           >
@@ -159,7 +160,7 @@ export default function ScheduleDetailScreen() {
             >
               {saved ? "내 캘린더에 저장했어요" : "내 캘린더에 추가"}
             </Button>
-          </ScrollView>
+          </PageScrollView>
         )}
       </BlurTargetView>
       <GlassTopBar

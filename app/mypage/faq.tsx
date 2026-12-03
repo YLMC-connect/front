@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { useMemo, useState, useRef } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import { FaqItem } from "../../src/components/mypage/FaqItem";
 import {
@@ -16,6 +16,7 @@ import {
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useFaqs } from "../../src/hooks/useSiteContent";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 export default function FaqScreen() {
   const router = useRouter();
@@ -71,7 +72,7 @@ export default function FaqScreen() {
           </View>
         ) : (
           <BlurTargetView ref={blurTarget} style={styles.root}>
-            <ScrollView
+            <PageScrollView
               {...glass.scrollProps}
               contentContainerStyle={[styles.body, glass.contentStyle]}
             >
@@ -120,7 +121,7 @@ export default function FaqScreen() {
                   궁금한 점은 교회 사무실에 물어봐 주세요.
                 </AppText>
               </Card>
-            </ScrollView>
+            </PageScrollView>
           </BlurTargetView>
         )}
         <GlassTopBar

@@ -3,7 +3,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useRef } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
 import {
@@ -29,6 +29,7 @@ import {
   fetchMyPageActivityGroups,
   fetchMyPageActivityPosts,
 } from "../../src/services/mypageService";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 type ActivityTab = "posts" | "comments" | "groups";
 
@@ -90,7 +91,7 @@ export default function ActivityScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
           >
@@ -163,7 +164,7 @@ export default function ActivityScreen() {
                 ))}
               </FadeInList>
             )}
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         {/* 탭 줄은 상단바와 함께 유리 안에 고정하고, 목록이 그 아래로 지나간다. */}
         <GlassTopBar

@@ -17,6 +17,7 @@ import {
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { usePrayerAnswers } from "../../../src/hooks/usePrayers";
+import { NoScrollEdge } from "../../../src/components/ui/no-scroll-edge";
 
 /** 응답완료된 기도제목 전체(최신순). 기도방 상세 응답 탭의 "응답 전체 보기" 에서 연다. */
 export default function PrayerAnswersScreen() {
@@ -45,52 +46,54 @@ export default function PrayerAnswersScreen() {
       />
     </View>
   ) : (
-    <FlatList
-      testID="prayer-answers-list"
-      data={answers.items}
-      keyExtractor={(topic) => String(topic.id)}
-      renderItem={({ item }) => <AnswerItem item={toAnswerItem(item)} />}
-      {...glass.scrollProps}
-      contentContainerStyle={[styles.list, glass.contentStyle]}
-      refreshControl={
-        <RefreshControl
-          refreshing={answers.isRefetching && !answers.isFetchingNextPage}
-          onRefresh={() => void answers.refetch()}
-          tintColor={theme.colors.primary}
-          progressViewOffset={glass.progressViewOffset}
-        />
-      }
-      onEndReachedThreshold={0.4}
-      onEndReached={() => {
-        if (answers.hasNextPage && !answers.isFetchingNextPage) {
-          void answers.fetchNextPage();
-        }
-      }}
-      ListEmptyComponent={
-        <EmptyMessage
-          icon="check-circle"
-          title="응답완료된 기도제목이 없어요"
-          desc="응답완료된 기도제목이 최신순으로 여기에 보여요."
-        />
-      }
-      ListFooterComponent={
-        answers.items.length > 0 ? (
-          <LoadMoreFooter
-            state={
-              answers.isFetchingNextPage
-                ? "loading"
-                : answers.isFetchNextPageError
-                  ? "error"
-                  : answers.hasNextPage
-                    ? "idle"
-                    : "end"
-            }
-            onRetry={() => void answers.fetchNextPage()}
-            testID="prayer-answers-load-more"
+    <NoScrollEdge>
+      <FlatList
+        testID="prayer-answers-list"
+        data={answers.items}
+        keyExtractor={(topic) => String(topic.id)}
+        renderItem={({ item }) => <AnswerItem item={toAnswerItem(item)} />}
+        {...glass.scrollProps}
+        contentContainerStyle={[styles.list, glass.contentStyle]}
+        refreshControl={
+          <RefreshControl
+            refreshing={answers.isRefetching && !answers.isFetchingNextPage}
+            onRefresh={() => void answers.refetch()}
+            tintColor={theme.colors.primary}
+            progressViewOffset={glass.progressViewOffset}
           />
-        ) : null
-      }
-    />
+        }
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (answers.hasNextPage && !answers.isFetchingNextPage) {
+            void answers.fetchNextPage();
+          }
+        }}
+        ListEmptyComponent={
+          <EmptyMessage
+            icon="check-circle"
+            title="응답완료된 기도제목이 없어요"
+            desc="응답완료된 기도제목이 최신순으로 여기에 보여요."
+          />
+        }
+        ListFooterComponent={
+          answers.items.length > 0 ? (
+            <LoadMoreFooter
+              state={
+                answers.isFetchingNextPage
+                  ? "loading"
+                  : answers.isFetchNextPageError
+                    ? "error"
+                    : answers.hasNextPage
+                      ? "idle"
+                      : "end"
+              }
+              onRetry={() => void answers.fetchNextPage()}
+              testID="prayer-answers-load-more"
+            />
+          ) : null
+        }
+      />
+    </NoScrollEdge>
   );
 
   return (

@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -27,6 +26,7 @@ import {
 import { ModalFormTextInput } from "../../src/components/ui/modal-form-layout";
 import { theme } from "../../src/constants/theme";
 import { useChangePassword } from "../../src/hooks/useMember";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 /** 가입과 같은 규칙: 8자 이상 + 영문·숫자 조합. */
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
@@ -122,7 +122,7 @@ export default function PasswordChangeScreen() {
         style={styles.root}
       >
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             {...glass.scrollProps}
@@ -179,7 +179,7 @@ export default function PasswordChangeScreen() {
                 />
               </Card>
             </Pressable>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title="비밀번호 변경"

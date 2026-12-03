@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, useRef } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import { InfoCell } from "../../../src/components/life-study/detail/LifeStudyDetailParts";
 import {
@@ -43,6 +43,7 @@ import {
   useLifeStudyCourseLessons,
   useLifeStudyOverview,
 } from "../../../src/hooks/useLifeStudyCourses";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 const TOAST_MS = 2400;
 /** 커리큘럼은 처음에 3주까지만 보이고 나머지는 "전체 보기" 로 편다. */
@@ -151,7 +152,7 @@ function LiveLifeStudyDetail({
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[
               styles.body,
@@ -348,7 +349,7 @@ function LiveLifeStudyDetail({
                 </View>
               </View>
             ) : null}
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title="삶공부"

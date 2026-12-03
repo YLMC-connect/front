@@ -4,7 +4,7 @@ import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, RefreshControl, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
@@ -36,6 +36,7 @@ import {
   type TabKey,
 } from "../../../src/components/prayer/detail/PrayerDetailParts";
 import { styles } from "../../../src/components/prayer/detail/prayerDetailStyles";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 const tabs: readonly { key: TabKey; label: string }[] = [
   { key: "pray", label: "기도" },
@@ -170,7 +171,7 @@ export default function PrayerDetailScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         {/* 요약 카드는 함께 올라가고, 탭 줄(자식 1번)만 위에 고정한다 (BUG-32) */}
-        <ScrollView
+        <PageScrollView
           {...glass.scrollProps}
           style={glass.belowBarStyle}
           stickyHeaderIndices={[1]}
@@ -267,7 +268,7 @@ export default function PrayerDetailScreen() {
               />
             )}
           </View>
-        </ScrollView>
+        </PageScrollView>
 
         {/* 이번 주 기도 완료는 여기서만 누른다(기도 탭 첫 화면에는 없음). 기도제목이 없어도 완료할 수 있다 */}
         {activeTab === "pray" && room ? (

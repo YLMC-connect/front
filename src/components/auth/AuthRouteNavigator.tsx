@@ -4,6 +4,7 @@ import { theme } from "../../constants/theme";
 import { useStackAnimation } from "../../hooks/useStackAnimation";
 import { useAuthStore } from "../../store/authStore";
 import { FirstFontSizePrompt } from "../font-size/FirstFontSizePrompt";
+import { NO_SCROLL_EDGE_EFFECTS } from "../../constants/scrollEdge";
 
 export function AuthRouteNavigator() {
   const status = useAuthStore((state) => state.status);
@@ -25,6 +26,7 @@ export function AuthRouteNavigator() {
         initialRouteName={isAuthenticated ? "(tabs)" : "(auth)"}
         screenOptions={{
           headerShown: false,
+          scrollEdgeEffects: NO_SCROLL_EDGE_EFFECTS,
           contentStyle: { backgroundColor: theme.colors.bg },
         }}
       >

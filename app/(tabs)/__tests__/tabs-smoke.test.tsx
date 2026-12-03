@@ -1696,11 +1696,9 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<PrayerDetailScreen />);
 
     fireEvent.press(screen.getByRole("tab", { name: "현황" }));
-    expect(
-      await screen.findByText(
-        "기도 현황을 불러오지 못했어요. 다시 시도해주세요.",
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByTestId("prayer-status-error")).toBeTruthy();
+    expect(screen.getByText("불러오지 못했어요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
     expect(screen.queryByText("기도 완료 현황이 없어요")).toBeNull();
   });
 
@@ -2232,9 +2230,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<LifeStudyDetailScreen />);
 
     expect(
-      await screen.findByText(
-        "커리큘럼을 불러오지 못했어요. 다시 시도해주세요.",
-      ),
+      await screen.findByTestId("life-study-curriculum-error"),
     ).toBeTruthy();
     expect(screen.queryByText("등록된 커리큘럼이 없어요")).toBeNull();
   });

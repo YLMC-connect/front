@@ -88,14 +88,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: theme.layout.screenX,
     gap: theme.spacing[3],
   },
-  stackEmpty: {
-    flex: 1,
-    justifyContent: "center",
-  },
-  inlineEmpty: {
-    paddingTop: 28,
-    paddingBottom: 32,
-  },
   roomCard: {
     borderRadius: theme.radius.md,
     backgroundColor: theme.colors.surface,

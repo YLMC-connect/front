@@ -175,7 +175,7 @@ describe("shared maintenance UI", () => {
     expect(
       StyleSheet.flatten(screen.getByLabelText("뒤로").props.style),
     ).toMatchObject({
-      height: theme.layout.touchTarget,
+      minHeight: theme.layout.touchTarget,
       justifyContent: "flex-start",
     });
 

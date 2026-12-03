@@ -122,7 +122,11 @@ export default function GroupMembersScreenRoute() {
               <ActivityIndicator color={theme.colors.primary} />
             </View>
           ) : membersQuery.isError ? (
-            <ErrorState message="멤버 정보를 다시 불러와주세요." />
+            <ErrorState
+              message="멤버 정보를 다시 불러와주세요."
+              error={membersQuery.error}
+              onRetry={() => void membersQuery.refetch()}
+            />
           ) : isTransfer ? (
             <InfoBox
               tone="warning"

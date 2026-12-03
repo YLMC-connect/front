@@ -10,7 +10,6 @@ import {
   scheduleTimeText,
   scheduleTint,
 } from "../src/components/schedule/ScheduleParts";
-import { AppIcon } from "../src/components/ui/app-icon";
 import {
   AppText,
   Badge,
@@ -21,6 +20,7 @@ import {
   MotionPressable,
   SegmentedTabs,
   TopBar,
+  PeriodStepper,
 } from "../src/components/ui";
 import { theme } from "../src/constants/theme";
 import { useMonthSchedules } from "../src/hooks/useSchedules";
@@ -183,39 +183,19 @@ export default function CalendarScreen() {
           }
         >
           {/* "‹ 2026년 12월 ›" 를 가운데에 한 묶음으로 둔다. 화살표가 화면 끝(상단 '뒤로' 아래)에 붙지 않게. */}
-          <View style={styles.monthHeader} testID="calendar-month-header">
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityLabel="이전 달"
-              hitSlop={8}
-              onPress={() => moveMonth(-1)}
-              style={styles.monthArrow}
-              testID="calendar-prev-month"
-            >
-              <AppIcon
-                name="chevron-left"
-                size={22}
-                color={theme.colors.text}
-              />
-            </MotionPressable>
-            <AppText variant="title" testID="calendar-month-label">
-              {month.year}년 {month.month + 1}월
-            </AppText>
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityLabel="다음 달"
-              hitSlop={8}
-              onPress={() => moveMonth(1)}
-              style={styles.monthArrow}
-              testID="calendar-next-month"
-            >
-              <AppIcon
-                name="chevron-right"
-                size={22}
-                color={theme.colors.text}
-              />
-            </MotionPressable>
-          </View>
+          <PeriodStepper
+            label={`${month.year}년 ${month.month + 1}월`}
+            labelVariant="title"
+            onPrev={() => moveMonth(-1)}
+            onNext={() => moveMonth(1)}
+            prevLabel="이전 달"
+            nextLabel="다음 달"
+            style={styles.monthHeader}
+            testID="calendar-month-header"
+            prevTestID="calendar-prev-month"
+            nextTestID="calendar-next-month"
+            labelTestID="calendar-month-label"
+          />
 
           <SegmentedTabs
             items={[
@@ -522,22 +502,8 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing[12],
   },
   monthHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing[3],
     paddingHorizontal: theme.layout.screenX,
     paddingVertical: theme.spacing[2],
-  },
-  monthArrow: {
-    width: theme.layout.touchTarget,
-    height: theme.layout.touchTarget,
-    borderRadius: theme.radius.full,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
   },
   modeTabs: {
     marginHorizontal: theme.layout.screenX,

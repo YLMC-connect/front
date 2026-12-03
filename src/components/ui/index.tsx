@@ -79,6 +79,7 @@ export { ShareCard, type ShareCardState, ShareList } from "./share-card";
 export { CommentBubble } from "./comment-bubble";
 export { PHOTO_TILE_SIZE, PhotoTile, type PhotoTileProps } from "./photo-tile";
 export { HorizontalChips, SegmentedTabs, TopBar } from "./navigation";
+export { PeriodStepper } from "./period-stepper";
 export { GlassTopBar, useGlassTopBarInset } from "./glass-top-bar";
 export { BottomSheet, ConfirmDialog, RadioSheet } from "./dialog";
 export {

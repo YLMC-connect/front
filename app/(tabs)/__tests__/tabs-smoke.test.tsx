@@ -59,6 +59,7 @@ describe("v1 tab smoke screens", () => {
 
     jest.spyOn(homeService, "fetchHomeOverview").mockResolvedValue({
       dailyPrayer: {
+        isToday: true,
         dateLabel: "4월 16일",
         weekday: "thu",
         weekdayLabel: "목요일",

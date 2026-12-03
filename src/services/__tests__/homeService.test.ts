@@ -55,6 +55,7 @@ describe("home service", () => {
       new Date("2026-07-27T09:00:00"),
     );
     expect(daily).toEqual({
+      isToday: true,
       dateLabel: "7월 27일",
       weekday: "mon",
       weekdayLabel: "월요일",
@@ -225,6 +226,54 @@ describe("home service", () => {
     expect(overview.sundaySermon).toBeNull();
     expect(overview.dawnPrayer).toBeNull();
     expect(overview.dailyPrayer).toBeNull();
+  });
+
+  it("shows the nearest past weekday prayer when today has none", async () => {
+    // 2026-12-03 은 목요일(4). 수요일(3)에만 기도가 있다.
+    const weekdaySpy = jest
+      .spyOn(httpHomeDataSource, "fetchWeekdayPrayers")
+      .mockImplementation(async (weekday) =>
+        weekday === 3
+          ? [
+              {
+                id: 1,
+                weekday: 3,
+                title: "수요일 기도제목",
+                summary: "수요일에 해야할 기도입니다",
+                content: null,
+              },
+            ]
+          : [],
+      );
+    jest.spyOn(httpHomeDataSource, "fetchSermons").mockResolvedValue({
+      content: [],
+      totalElements: 0,
+      totalPages: 0,
+      currentPage: 1,
+      size: 10,
+      hasNext: false,
+    });
+    jest.spyOn(httpHomeDataSource, "fetchDailyQts").mockResolvedValue({
+      content: [],
+      totalElements: 0,
+      totalPages: 0,
+      currentPage: 1,
+      size: 10,
+      hasNext: false,
+    });
+
+    const overview = await fetchHomeOverview(new Date("2026-12-03T09:00:00"));
+
+    expect(weekdaySpy).toHaveBeenCalledWith(4);
+    expect(weekdaySpy).toHaveBeenCalledWith(3);
+    expect(overview.dailyPrayer).toMatchObject({
+      isToday: false,
+      weekday: "wed",
+      weekdayLabel: "수요일",
+    });
+    expect(overview.dailyPrayer?.items.map((item) => item.title)).toEqual([
+      "수요일 기도제목",
+    ]);
   });
 
   it("throws when both sermon and daily-qt requests fail", async () => {

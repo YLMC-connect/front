@@ -199,7 +199,7 @@ export default function HomeScreen() {
                       tone="inverse"
                       style={styles.dailyCategoryBadgeText}
                     >
-                      오늘의 기도
+                      {dailyPrayer.isToday ? "오늘의 기도" : "지난 기도"}
                     </AppText>
                   </View>
                   <AppText variant="caption" tone="muted">

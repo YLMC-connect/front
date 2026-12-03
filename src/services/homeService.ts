@@ -5,7 +5,11 @@ import {
   mapSermonToSundaySermon,
   toWeekdayTopicNumber,
 } from "./homeMapper";
-import type { HomeDawnPrayer, HomeOverview } from "../types/home";
+import type {
+  HomeDailyPrayer,
+  HomeDawnPrayer,
+  HomeOverview,
+} from "../types/home";
 
 export async function fetchHomeOverview(
   date: Date = new Date(),
@@ -38,10 +42,12 @@ export async function fetchHomeOverview(
     dawnPrayer = mapDailyQtToDawnPrayer(latestQt, detailContent);
   }
 
-  // 요일별 기도가 실패하거나 비면 카드만 숨긴다
+  // 오늘 요일 기도가 비면 어제부터 거슬러 가장 가까운 지난 요일 기도를 보인다.
+  // 요청이 실패하면 카드만 숨긴다.
   const dailyPrayer =
     weekdayRes.status === "fulfilled"
-      ? buildHomeDailyPrayer(weekdayRes.value, date)
+      ? (buildHomeDailyPrayer(weekdayRes.value, date) ??
+        (await findRecentDailyPrayer(date)))
       : null;
 
   return {
@@ -49,6 +55,28 @@ export async function fetchHomeOverview(
     dawnPrayer,
     sundaySermon,
   };
+}
+
+/** 어제부터 6일 전까지 요일별 기도를 함께 받아, 가장 가까운 날의 기도를 지난 기도로 돌려준다. */
+async function findRecentDailyPrayer(
+  date: Date,
+): Promise<HomeDailyPrayer | null> {
+  const pastDates = Array.from({ length: 6 }, (_, index) => {
+    const past = new Date(date);
+    past.setDate(date.getDate() - (index + 1));
+    return past;
+  });
+  const results = await Promise.allSettled(
+    pastDates.map((past) =>
+      httpHomeDataSource.fetchWeekdayPrayers(toWeekdayTopicNumber(past)),
+    ),
+  );
+  for (const [index, result] of results.entries()) {
+    if (result.status !== "fulfilled") continue;
+    const prayer = buildHomeDailyPrayer(result.value, pastDates[index]);
+    if (prayer) return { ...prayer, isToday: false };
+  }
+  return null;
 }
 
 export async function fetchDawnPrayerDetail(

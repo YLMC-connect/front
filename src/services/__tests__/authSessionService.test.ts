@@ -150,6 +150,8 @@ describe("authSessionService", () => {
   it.each([
     ["a network error", { status: 0 }],
     ["a server error", { status: 503 }],
+    ["rate limiting", { status: 429 }],
+    ["a request timeout", { status: 408 }],
     ["an unknown error", new Error("timeout")],
   ])("keeps stored tokens when refresh fails with %s", async (_, error) => {
     const { adapter, tokenStore, state, clearUserData, manager } = setup();
@@ -172,6 +174,20 @@ describe("authSessionService", () => {
     expect(tokenStore.clear).not.toHaveBeenCalled();
     expect(state.setUnavailable).toHaveBeenCalledTimes(1);
     expect(state.setAnonymous).not.toHaveBeenCalled();
+  });
+
+  it("stays anonymous when the refresh token disappears during restore", async () => {
+    const { tokenStore, state, manager } = setup();
+    tokenStore.getTokens.mockResolvedValue({
+      accessToken: null,
+      refreshToken: "refresh-token",
+    });
+    tokenStore.getRefreshToken.mockResolvedValue(null);
+
+    await expect(manager.restore()).rejects.toThrow("refresh token");
+
+    expect(state.setAnonymous).toHaveBeenCalledTimes(1);
+    expect(state.setUnavailable).not.toHaveBeenCalled();
   });
 
   it("becomes anonymous, not unavailable, when restore's refresh is rejected", async () => {

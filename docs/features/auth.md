@@ -17,7 +17,7 @@
 - 아이디·이메일 중복확인은 입력칸을 벗어날 때 `POST /api/member/duplicate` (`searchType`, `searchValue`)로 자동 실행하고 결과를 입력칸 오른쪽에 보인다.
 - 가입은 `POST /api/signup` 후 같은 아이디·비밀번호로 로그인을 이어 불러 세션을 만든다.
 - 약관 `전문 보기` 는 하단 시트(`TermsSheet`)에 `GET /api/site-policies/{policyType}` 본문을 보여 준다(`useActiveSitePolicy`, MY 의 약관 화면과 공유).
-- 인증이 필요한 요청이 401 이면 `apiClient` 가 `POST /api/auth/refresh` 로 토큰을 한 번 재발급받고 다시 보낸다. 서버가 재발급을 거절(4xx, 실제로는 401)했을 때만 로그아웃한다. 네트워크 오류·5xx 는 토큰을 남긴다.
+- 인증이 필요한 요청이 401 이면 `apiClient` 가 `POST /api/auth/refresh` 로 토큰을 한 번 재발급받고 다시 보낸다. 서버가 재발급을 거절(400·401·403, 실제로는 401)했을 때만 로그아웃한다. 네트워크 오류·5xx·408·429 같은 일시적 응답은 토큰을 남긴다.
 - 앱을 켤 때 저장된 로그인이 있는데 서버에 닿지 못하면(`unavailable`) 로그인 화면 대신 "다시 시도" 화면을 보인다. 로그인 화면을 띄우면 로그인이 풀린 것처럼 보이기 때문이다.
 - 회원 정보 수정·비밀번호 변경·탈퇴(`/api/member/me`, `/api/member/password`)도 같은 `authAdapter` 에 있고 MY 화면이 쓴다. 비밀번호 확인(`/api/member/verify-password`)은 쓰는 화면이 없어 연결하지 않았다.
 
@@ -30,7 +30,7 @@
 
 ## 결정 사항 (지금 유효한 것만)
 
-- **세션 상태 전이는 session manager 가 단독 소유한다** — 화면/hook 은 토큰을 직접 다루지 않는다. 토큰 저장이 끝나야 `authenticated`. refresh 가 서버에 거절(4xx)되거나 refresh token 이 없을 때만 토큰을 지우고 `anonymous`. 네트워크 오류·5xx·알 수 없는 응답은 토큰을 남기고(앱 시작 중이면 `unavailable`) 로그인을 유지한다. 잠깐 끊긴 연결로 로그인이 풀리던 문제 때문이다.
+- **세션 상태 전이는 session manager 가 단독 소유한다** — 화면/hook 은 토큰을 직접 다루지 않는다. 토큰 저장이 끝나야 `authenticated`. refresh 가 서버에 거절(400·401·403)되거나 refresh token 이 없을 때만 토큰을 지우고 `anonymous`. 네트워크 오류·5xx·알 수 없는 응답은 토큰을 남기고(앱 시작 중이면 `unavailable`) 로그인을 유지한다. 잠깐 끊긴 연결로 로그인이 풀리던 문제 때문이다.
 - **`/api/auth/refresh` 응답은 envelope 가 아니다** — login 은 `{ code, message, data }` 이지만 refresh 는 성공 시 토큰 본문을, 실패 시 `{ message }`(401)를 그대로 준다(connect-api `AuthController#refresh`). 앱은 `format: "json"` 으로 받고 envelope 로 바뀌어도 읽히게 `data` 가 있으면 꺼낸다.
 - **세션이 바뀌면 이전 사용자 데이터를 지운다** — 새 로그인·가입·로그아웃 때 쿼리 캐시와 기기 저장분을 비워 다른 사용자의 화면 데이터가 보이지 않게 한다.
 - **로그아웃은 모든 토큰 삭제를 시도한 뒤 반드시 `anonymous` 로 끝낸다** — 한 키 삭제가 실패해도 나머지를 지우고, MY 는 오류와 관계없이 로그인 화면으로 간다.

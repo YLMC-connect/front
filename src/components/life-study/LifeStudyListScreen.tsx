@@ -14,15 +14,17 @@ import type {
   LifeStudyOverviewCourse,
 } from "../../types/lifeStudy";
 import { StickyHeaderScreen } from "../layout/StickyHeaderScreen";
-import { AppIcon } from "../ui/app-icon";
+import { AppIcon, type AppIconName } from "../ui/app-icon";
 import {
   AppText,
+  Badge,
   Card,
   Empty,
   ErrorState,
   FadeInList,
   ListSkeleton,
   MotionPressable,
+  ProgressBar,
   SegmentedTabs,
 } from "../ui";
 import {
@@ -31,6 +33,9 @@ import {
   courseScheduleLabel,
   groupCoursesByKind,
   joinParts,
+  type MyLifeStudyDetailKind,
+  type MyLifeStudyRow,
+  type MyLifeStudySection,
 } from "./lifeStudyFormat";
 
 export type LifeStudySegment = "open" | "all" | "mine";
@@ -290,9 +295,151 @@ function CourseCard({
   );
 }
 
+const detailIcons: Record<MyLifeStudyDetailKind, AppIconName> = {
+  start: "calendar",
+  next: "calendar",
+  week: "menu-book",
+  attendance: "check",
+  done: "check-circle",
+};
+
+/** 카드 아래 아이콘 + 글자 한 줄. 수료 줄만 초록. */
+function DetailLine({
+  icon,
+  text,
+  success,
+}: {
+  icon: AppIconName;
+  text: string;
+  success?: boolean;
+}) {
+  return (
+    <View style={styles.detailLine}>
+      <AppIcon
+        name={icon}
+        size={16}
+        color={success ? theme.colors.successIcon : theme.colors.textMuted}
+      />
+      <AppText
+        variant="label"
+        tone={success ? "success" : "muted"}
+        weight={success ? "semibold" : undefined}
+        numberOfLines={1}
+        style={styles.detailText}
+      >
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
+/**
+ * 내 수강 요약(화면당 하나인 강조 카드): 수강 중 · 신청 중 · 수료 수.
+ * 숫자는 아래 묶음의 카드 수와 같다.
+ */
+function MySummaryCard({ sections }: { sections: MyLifeStudySection[] }) {
+  const count = (key: MyLifeStudySection["key"]) =>
+    sections.find((section) => section.key === key)?.rows.length ?? 0;
+  const stats = [
+    { key: "ongoing", label: "수강 중", value: count("ongoing") },
+    { key: "applications", label: "신청 중", value: count("applications") },
+    { key: "completed", label: "수료", value: count("completed") },
+  ] as const;
+  return (
+    <Card
+      variant="accent"
+      style={styles.summaryCard}
+      testID="life-study-mine-summary"
+    >
+      {stats.map((stat, index) => (
+        <View
+          key={stat.key}
+          accessible
+          accessibilityLabel={`${stat.label} ${stat.value}개`}
+          style={[styles.stat, index > 0 ? styles.statDivider : null]}
+          testID={`life-study-mine-summary-${stat.key}`}
+        >
+          <AppText
+            variant="heading"
+            weight="bold"
+            tone={stat.value > 0 ? "brand" : "muted"}
+          >
+            {stat.value}
+          </AppText>
+          <AppText variant="label" tone="muted">
+            {stat.label}
+          </AppText>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+/** 내 수강 카드: 이름 → 기수·기간 → (수강 중) 진도 막대 → 아이콘 줄 → (신청 중) 안내 문구. */
+function MyCourseCard({
+  row,
+  section,
+}: {
+  row: MyLifeStudyRow;
+  section: MyLifeStudySection["key"];
+}) {
+  const completed = section === "completed";
+  const href = row.courseId
+    ? row.cohortId
+      ? (`/life-study/${row.courseId}?cohortId=${row.cohortId}` as const)
+      : (`/life-study/${row.courseId}` as const)
+    : undefined;
+  return (
+    <Card
+      onPress={href ? () => router.push(href) : undefined}
+      style={styles.courseCard}
+      testID={`life-study-mine-${row.key}`}
+    >
+      <AppText
+        variant="body"
+        weight="semibold"
+        tone={completed ? "muted" : "primary"}
+        numberOfLines={2}
+      >
+        {row.name}
+      </AppText>
+      {row.meta ? (
+        <AppText variant="label" tone="muted" numberOfLines={1}>
+          {row.meta}
+        </AppText>
+      ) : null}
+      {row.progress != null ? (
+        <ProgressBar
+          value={row.progress}
+          label={row.progressLabel}
+          style={styles.cardProgress}
+          testID={`life-study-mine-progress-${row.key}`}
+        />
+      ) : null}
+      {row.details.length > 0 ? (
+        <View style={styles.details}>
+          {row.details.map((detail) => (
+            <DetailLine
+              key={detail.kind}
+              icon={detailIcons[detail.kind]}
+              text={detail.text}
+              success={detail.kind === "done"}
+            />
+          ))}
+        </View>
+      ) : null}
+      {row.note ? (
+        <AppText variant="caption" tone="muted" style={styles.cardNote}>
+          {row.note}
+        </AppText>
+      ) : null}
+    </Card>
+  );
+}
+
 /**
  * 담당 기수(내가 팀장인 진행 중 기수). 없으면 아무것도 그리지 않는다.
- * 줄을 누르면 기수 상세로 가고, 상세의 정원 줄 오른쪽에서 출석체크로 들어간다.
+ * 카드를 누르면 기수 상세로 가고, 상세의 상단 바 오른쪽에서 출석체크로 들어간다.
  */
 function ManagedCohorts({
   cohorts,
@@ -301,43 +448,56 @@ function ManagedCohorts({
 }) {
   if (cohorts.length === 0) return null;
   return (
-    <View style={styles.mineSection} testID="life-study-managed-list">
-      <AppText variant="label" weight="semibold" style={styles.mineTitle}>
-        담당 기수{" "}
-        <AppText variant="label" weight="semibold" tone="brand">
-          {cohorts.length}
-        </AppText>
+    <View style={styles.kindSection} testID="life-study-managed-list">
+      <AppText
+        variant="label"
+        weight="semibold"
+        tone="muted"
+        accessibilityRole="header"
+        style={styles.kindTitle}
+      >
+        담당 기수
       </AppText>
-      {cohorts.map((course) => (
-        <MotionPressable
-          key={course.cohortId ?? course.id}
-          accessibilityRole="button"
-          onPress={() =>
-            router.push(
-              `/life-study/${course.id}?cohortId=${course.cohortId ?? ""}`,
-            )
-          }
-          style={styles.row}
-          testID={`life-study-managed-${course.cohortId ?? course.id}`}
-        >
-          <AppText variant="body" weight="semibold" numberOfLines={2}>
-            {joinParts([
-              course.title,
-              course.cohortNumber != null
-                ? `${course.cohortNumber}기`
-                : undefined,
-            ])}
-          </AppText>
-          <AppText variant="label" tone="muted" numberOfLines={1}>
-            {joinParts([
-              courseScheduleLabel(course),
-              course.enrolledCount != null
-                ? `수강생 ${course.enrolledCount}명`
-                : undefined,
-            ])}
-          </AppText>
-        </MotionPressable>
-      ))}
+      {cohorts.map((course) => {
+        const schedule = courseScheduleLabel(course);
+        return (
+          <Card
+            key={course.cohortId ?? course.id}
+            onPress={() =>
+              router.push(
+                `/life-study/${course.id}?cohortId=${course.cohortId ?? ""}`,
+              )
+            }
+            style={styles.courseCard}
+            testID={`life-study-managed-${course.cohortId ?? course.id}`}
+          >
+            <View style={styles.cardBadges}>
+              <Badge solid>담당</Badge>
+            </View>
+            <AppText variant="body" weight="semibold" numberOfLines={2}>
+              {joinParts([
+                course.title,
+                course.cohortNumber != null
+                  ? `${course.cohortNumber}기`
+                  : undefined,
+              ])}
+            </AppText>
+            {schedule || course.enrolledCount != null ? (
+              <View style={styles.details}>
+                {schedule ? (
+                  <DetailLine icon="calendar" text={schedule} />
+                ) : null}
+                {course.enrolledCount != null ? (
+                  <DetailLine
+                    icon="account-multiple-outline"
+                    text={`수강생 ${course.enrolledCount}명`}
+                  />
+                ) : null}
+              </View>
+            ) : null}
+          </Card>
+        );
+      })}
     </View>
   );
 }
@@ -374,46 +534,30 @@ function MyCourses({
     );
   }
   return (
-    <View testID="life-study-mine-list">
+    <FadeInList testID="life-study-mine-list">
+      {sections.length > 0 ? <MySummaryCard sections={sections} /> : null}
       <ManagedCohorts cohorts={managed} />
       {sections.map((section) => (
-        <View key={section.key} style={styles.mineSection}>
-          <AppText variant="label" weight="semibold" style={styles.mineTitle}>
-            {section.title}{" "}
-            <AppText variant="label" weight="semibold" tone="brand">
-              {section.rows.length}
-            </AppText>
+        <View
+          key={section.key}
+          style={styles.kindSection}
+          testID={`life-study-mine-section-${section.key}`}
+        >
+          <AppText
+            variant="label"
+            weight="semibold"
+            tone="muted"
+            accessibilityRole="header"
+            style={styles.kindTitle}
+          >
+            {section.title}
           </AppText>
           {section.rows.map((row) => (
-            <MotionPressable
-              key={row.key}
-              accessibilityRole="button"
-              disabled={!row.courseId}
-              onPress={() =>
-                row.courseId
-                  ? router.push(
-                      row.cohortId
-                        ? `/life-study/${row.courseId}?cohortId=${row.cohortId}`
-                        : `/life-study/${row.courseId}`,
-                    )
-                  : undefined
-              }
-              style={styles.row}
-              testID={`life-study-mine-${row.key}`}
-            >
-              <AppText variant="body" weight="semibold" numberOfLines={2}>
-                {row.name}
-              </AppText>
-              {row.meta ? (
-                <AppText variant="label" tone="muted" numberOfLines={1}>
-                  {row.meta}
-                </AppText>
-              ) : null}
-            </MotionPressable>
+            <MyCourseCard key={row.key} row={row} section={section.key} />
           ))}
         </View>
       ))}
-    </View>
+    </FadeInList>
   );
 }
 
@@ -484,18 +628,41 @@ const styles = StyleSheet.create({
   courseFooter: {
     marginTop: theme.spacing[1],
   },
-  row: {
-    gap: 2,
+  cardBadges: {
+    flexDirection: "row",
+    gap: theme.spacing[1],
+    marginBottom: theme.spacing[2],
+  },
+  cardProgress: {
+    marginTop: theme.spacing[3],
+  },
+  details: {
+    gap: theme.spacing[1],
+    marginTop: theme.spacing[3],
+  },
+  detailLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[1],
+  },
+  detailText: {
+    flexShrink: 1,
+  },
+  cardNote: {
+    marginTop: theme.spacing[2],
+  },
+  summaryCard: {
+    flexDirection: "row",
     marginHorizontal: theme.layout.screenX,
     paddingVertical: theme.spacing[4],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
   },
-  mineSection: {
-    marginBottom: theme.spacing[4],
+  stat: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
   },
-  mineTitle: {
-    marginHorizontal: theme.layout.screenX,
-    marginTop: theme.spacing[2],
+  statDivider: {
+    borderLeftWidth: 1,
+    borderLeftColor: theme.colors.border,
   },
 });

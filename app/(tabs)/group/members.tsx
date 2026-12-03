@@ -282,7 +282,6 @@ export default function GroupMembersScreenRoute() {
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="group-members-top-bar"
         />
 

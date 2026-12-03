@@ -906,7 +906,6 @@ export default function SignupScreen() {
             router.replace("/login");
           }}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           onLayout={glass.onBarLayout}
           testID="signup-top-bar"
         >

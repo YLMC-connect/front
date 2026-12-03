@@ -193,7 +193,6 @@ export default function ActivityScreen() {
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           onLayout={glass.onBarLayout}
           testID="activity-top-bar"
         >

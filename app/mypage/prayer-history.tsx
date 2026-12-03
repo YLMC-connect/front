@@ -150,7 +150,6 @@ export default function PrayerHistoryScreen() {
           title="중보기도 활동"
           back
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="prayer-history-top-bar"
         />
       </View>

@@ -120,7 +120,6 @@ export default function DawnPrayerScreen() {
         }}
         right={<FontSizeButton testID="dawn-font-size" />}
         blurTarget={blurTarget}
-        fadeProgress={glass.fadeProgress}
       />
     </Screen>
   );

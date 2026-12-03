@@ -113,7 +113,6 @@ export function LegalDocumentScreen({
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           onLayout={glass.onBarLayout}
           testID="legal-top-bar"
         >

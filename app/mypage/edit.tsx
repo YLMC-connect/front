@@ -147,7 +147,6 @@ export default function EditProfileScreen() {
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="profile-edit-top-bar"
         />
         <FloatingBottomBar

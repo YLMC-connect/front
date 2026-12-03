@@ -300,7 +300,6 @@ export default function PrayerDetailScreen() {
           title={roomTitle}
           back
           onBack={() => router.back()}
-          fadeProgress={glass.fadeProgress}
           testID="prayer-detail-top-bar"
         />
       </View>

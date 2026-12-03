@@ -235,7 +235,6 @@ export default function LifeStudyApplyScreenRoute() {
           close
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="life-study-apply-top-bar"
         />
       </View>

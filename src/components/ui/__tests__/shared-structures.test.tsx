@@ -191,9 +191,10 @@ describe("shared maintenance UI", () => {
     expect(
       StyleSheet.flatten(screen.getByTestId("root-header").props.style),
     ).toMatchObject({
-      height: 89,
+      height: 75,
       paddingHorizontal: theme.layout.screenX,
-      paddingTop: 20,
+      // 제목 줄(32)을 상세 상단바(44) 가운데에 맞춘다: (44 - 32) / 2 = 6.
+      paddingTop: 6,
       paddingBottom: 20,
       justifyContent: "flex-start",
     });
@@ -231,10 +232,10 @@ describe("shared maintenance UI", () => {
     expect(
       StyleSheet.flatten(screen.getByTestId("compact-header").props.style),
     ).toMatchObject({
-      height: 60,
+      height: 46,
       paddingHorizontal: theme.layout.screenX,
-      // 위 여백은 넓은 머리글과 같은 20(제목 자리 같음), 아래는 8.
-      paddingTop: 20,
+      // 위 여백은 넓은 머리글·상세 상단바와 제목 자리가 같은 6, 아래는 8.
+      paddingTop: 6,
       paddingBottom: 8,
       justifyContent: "flex-start",
     });
@@ -337,20 +338,15 @@ describe("shared maintenance UI", () => {
     expect(headerStyle).toMatchObject({
       position: "absolute",
       top: 0,
-      height: 89,
-      paddingTop: 20,
+      height: 75,
+      paddingTop: 6,
       paddingBottom: 20,
       justifyContent: "flex-start",
       zIndex: 20,
     });
     expect(headerStyle).not.toHaveProperty("borderBottomWidth");
-    // 고정 컨트롤이 없으면 머리글 아래에 그라데이션을 붙여 내용과 이어 준다.
-    // 맨 위에서는 투명(첫 내용을 덮지 않음), 내리면 진해진다.
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId("sticky-screen-header-fade").props.style,
-      ),
-    ).toMatchObject({ top: 89, height: 24, opacity: 0 });
+    // 유리 면만 둔다. 머리글 아래 가장자리 그라데이션은 없다.
+    expect(screen.queryByTestId("sticky-screen-header-fade")).toBeNull();
     const headerBlurProps = screen.getByTestId("screen-header-blur").props;
     expect(headerBlurProps.blurTarget).toBe(sharedBlurTarget);
     expect(headerBlurProps).toMatchObject({
@@ -362,7 +358,7 @@ describe("shared maintenance UI", () => {
       StyleSheet.flatten(
         screen.getByTestId("sticky-screen-scroll").props.contentContainerStyle,
       ),
-    ).toMatchObject({ paddingTop: 89 });
+    ).toMatchObject({ paddingTop: 75 });
     expect(
       StyleSheet.flatten(screen.getByTestId("screen-header-tint").props.style),
     ).toMatchObject({
@@ -399,17 +395,11 @@ describe("shared maintenance UI", () => {
         screen.getByTestId("sticky-controls-screen-scroll").props
           .contentContainerStyle,
       ),
-    ).toMatchObject({ paddingTop: 149 });
-    // 고정 컨트롤이 있으면 그라데이션은 컨트롤 아래 가장자리를 따라간다(머리글 89 + 컨트롤 60).
+    ).toMatchObject({ paddingTop: 135 });
+    // 고정 컨트롤 아래에도 그라데이션을 두지 않는다.
     expect(
-      screen.queryByTestId("sticky-controls-screen-header-fade"),
+      screen.queryByTestId("sticky-controls-screen-sticky-controls-fade"),
     ).toBeNull();
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId("sticky-controls-screen-sticky-controls-fade").props
-          .style,
-      ),
-    ).toMatchObject({ top: 149, height: 24 });
     const stickyBlurProps = screen.getByTestId(
       "sticky-controls-screen-sticky-controls-glass-blur",
     ).props;

@@ -371,7 +371,6 @@ function LiveLifeStudyDetail({
             ) : null
           }
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
         />
 
         {openCohort ? (

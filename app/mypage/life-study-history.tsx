@@ -119,7 +119,6 @@ export default function LifeStudyHistoryScreen() {
           title="삶공부 수강 내역"
           back
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="life-study-history-top-bar"
         />
       </View>

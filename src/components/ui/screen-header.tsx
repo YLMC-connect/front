@@ -9,14 +9,25 @@ import { GlassBackdrop } from "./glass-backdrop";
 
 /** 머리글 로고 높이. 홈 머리줄과 같다. */
 export const HEADER_LOGO_HEIGHT = 30;
-export const SCREEN_HEADER_HEIGHT = 89;
-export const SCREEN_HEADER_COMPACT_HEIGHT = 60;
-export const SCREEN_HEADER_VERTICAL_PADDING = 20;
+/** 머리글 제목 줄(로고·제목) 높이. */
+const SCREEN_HEADER_TITLE_ROW_HEIGHT = 32;
 /**
- * 좁은 머리글(홈, 소제목·고정 컨트롤 없음) 아래 여백. 위 여백은 넓은 머리글과 같은 20 이라
- * 제목 자리는 다른 탭과 같고, 높이만 제목(32) 바로 아래까지로 줄인다: 20 + 32 + 8 = 60.
+ * 탭 머리글 위 여백. 제목 줄(32)을 안쪽 화면 상단바(44) 가운데와 같은 높이에 둔다: (44 - 32) / 2 = 6.
+ * 그래서 탭을 오가거나 상세로 들어가도 머리글 글자가 시작하는 높이가 같다.
  */
+export const SCREEN_HEADER_TOP_PADDING =
+  (theme.size.topbarHeight - SCREEN_HEADER_TITLE_ROW_HEIGHT) / 2;
+/** 넓은 머리글(소제목 있음) 아래 여백. 상태 표시줄이 없는 바텀 모달 위 여백에도 쓴다. */
+export const SCREEN_HEADER_VERTICAL_PADDING = 20;
+/** 좁은 머리글(홈, 소제목·고정 컨트롤 없음) 아래 여백. 높이를 제목 바로 아래까지로 줄인다. */
 export const SCREEN_HEADER_COMPACT_BOTTOM_PADDING = 8;
+/** 넓은 머리글 높이: 위 6 + 제목·소제목 49 + 아래 20 = 75. */
+export const SCREEN_HEADER_HEIGHT = SCREEN_HEADER_TOP_PADDING + 49 + 20;
+/** 좁은 머리글 높이: 위 6 + 제목 32 + 아래 8 = 46. */
+export const SCREEN_HEADER_COMPACT_HEIGHT =
+  SCREEN_HEADER_TOP_PADDING +
+  SCREEN_HEADER_TITLE_ROW_HEIGHT +
+  SCREEN_HEADER_COMPACT_BOTTOM_PADDING;
 /** 머리글(또는 그 아래 고정 컨트롤) 아래로 이어지는 그라데이션 높이. 끊기지 않고 내용으로 스며들게 한다. */
 export const HEADER_BOTTOM_FADE_HEIGHT = 24;
 /** 아래 가장자리 그라데이션 끝 색(bg 투명). 디자인 시스템에 토큰이 없는 값. */
@@ -68,11 +79,11 @@ export function ScreenHeader({
       style={[
         styles.header,
         bottomFade ? styles.headerWithFade : null,
-        // 제목을 위(여백 20)에서부터 둬서 넓은·좁은 머리글 모두 제목 자리가 같다.
+        // 제목을 위(여백 6)에서부터 둬서 넓은·좁은 머리글과 안쪽 상단바의 제목 자리가 같다.
         styles.headerTopAligned,
         {
           height: headerHeight + topInset,
-          paddingTop: SCREEN_HEADER_VERTICAL_PADDING + topInset,
+          paddingTop: SCREEN_HEADER_TOP_PADDING + topInset,
           paddingBottom: bottomPadding,
         },
       ]}

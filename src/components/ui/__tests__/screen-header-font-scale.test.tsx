@@ -16,7 +16,7 @@ describe("ScreenHeader with a larger font size", () => {
 
     expect(
       StyleSheet.flatten(screen.getByTestId("big-header").props.style),
-    ).toMatchObject({ height: 178 });
+    ).toMatchObject({ height: 150 });
   });
 
   it("grows the compact header too", () => {
@@ -24,6 +24,6 @@ describe("ScreenHeader with a larger font size", () => {
 
     expect(
       StyleSheet.flatten(screen.getByTestId("big-compact").props.style),
-    ).toMatchObject({ height: 120 });
+    ).toMatchObject({ height: 92 });
   });
 });

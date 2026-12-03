@@ -313,7 +313,6 @@ export default function CalendarScreen() {
       </BlurTargetView>
       <GlassTopBar
         blurTarget={blurTarget}
-        fadeProgress={glass.fadeProgress}
         testID="calendar-top-bar"
         title="교회 일정"
         back

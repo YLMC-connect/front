@@ -222,7 +222,6 @@ export default function PrayerRequestScreenRoute() {
           title="내 기도제목"
           back
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="prayer-request-top-bar"
         />
       </View>

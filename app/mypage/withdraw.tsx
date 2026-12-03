@@ -100,7 +100,6 @@ export default function WithdrawScreen() {
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="withdraw-top-bar"
         />
 

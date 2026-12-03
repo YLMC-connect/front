@@ -116,7 +116,6 @@ export default function GroupDetailScreen() {
           title="소모임"
           back
           onBack={() => router.back()}
-          fadeProgress={glass.fadeProgress}
           testID="group-detail-top-bar"
         />
       </Screen>
@@ -424,7 +423,6 @@ export default function GroupDetailScreen() {
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="group-detail-top-bar"
         />
 

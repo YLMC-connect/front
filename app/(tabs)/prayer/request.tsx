@@ -4,11 +4,11 @@ import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages"
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState, useRef } from "react";
-import { Alert, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
+import { useEffect, useState, useRef } from "react";
+import { Alert, RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
+  AppText,
   Badge,
   Button,
   Card,
@@ -17,6 +17,7 @@ import {
   FadeInList,
   ListSkeleton,
   ModalFormTextInput,
+  Toast,
   GlassTopBar,
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
@@ -28,6 +29,8 @@ import type {
   PrayerTopicStatus,
 } from "../../../src/types/prayerApi";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+
+const TOAST_MS = 2400;
 
 type RequestStatusTone = "info" | "neutral" | "warning" | "danger";
 
@@ -66,6 +69,13 @@ export default function PrayerRequestScreenRoute() {
   // 응답 입력칸을 연 카드. 한 번에 하나만 연다.
   const [openId, setOpenId] = useState<string | null>(null);
   const [answerContent, setAnswerContent] = useState("");
+  const [toastMessage, setToastMessage] = useState<string>();
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(undefined), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
 
   const topics = useQuery({
     queryKey: ["prayer", "my-topics", "request-screen"],
@@ -73,7 +83,10 @@ export default function PrayerRequestScreenRoute() {
   });
   const rows = topics.data ?? [];
   const blurTarget = useRef<View | null>(null);
-  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[1] });
+  const glass = useGlassTopBarScroll({
+    contentPaddingTop: theme.spacing[1],
+    refreshable: true,
+  });
 
   const toggleAnswer = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -87,10 +100,7 @@ export default function PrayerRequestScreenRoute() {
       { topicId, input: { answerContent: answer } },
       {
         onSuccess: () => {
-          Alert.alert(
-            "요청 완료",
-            "응답완료를 요청했어요. 관리자가 확인하면 응답으로 보여요.",
-          );
+          setToastMessage("응답완료를 요청했어요");
           setOpenId(null);
           setAnswerContent("");
         },
@@ -100,7 +110,7 @@ export default function PrayerRequestScreenRoute() {
             getApiErrorMessage(
               err,
               prayerApiErrorMessages,
-              "응답완료를 요청하지 못했어요.",
+              "응답완료를 요청하지 못했어요. 다시 시도해주세요.",
             ),
           );
         },
@@ -118,6 +128,15 @@ export default function PrayerRequestScreenRoute() {
             keyboardShouldPersistTaps="handled"
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
+            refreshControl={
+              <RefreshControl
+                refreshing={topics.isRefetching}
+                onRefresh={() => void topics.refetch()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
           >
             <InfoBox
               title="기도제목은 승인 후 공개돼요"
@@ -129,6 +148,7 @@ export default function PrayerRequestScreenRoute() {
               <ListSkeleton rows={3} thumbnail={false} />
             ) : topics.isError ? (
               <ErrorState
+                message="기도제목을 불러오지 못했어요. 다시 시도해주세요."
                 error={topics.error}
                 onRetry={() => void topics.refetch()}
               />
@@ -159,12 +179,30 @@ export default function PrayerRequestScreenRoute() {
                         <Badge tone="neutral">{topic.categoryName}</Badge>
                         <Badge tone={status.tone}>{status.label}</Badge>
                       </View>
-                      <Text style={styles.title}>{topic.title}</Text>
-                      <Text style={styles.desc}>{topic.content}</Text>
+                      <AppText
+                        variant="body"
+                        weight="bold"
+                        style={styles.title}
+                      >
+                        {topic.title}
+                      </AppText>
+                      <AppText
+                        variant="label"
+                        weight="regular"
+                        tone="muted"
+                        style={styles.desc}
+                      >
+                        {topic.content}
+                      </AppText>
                       {hint ? (
-                        <Text style={[styles.hint, styles.statusHint]}>
+                        <AppText
+                          variant="caption"
+                          weight="semibold"
+                          tone="muted"
+                          style={styles.statusHint}
+                        >
                           {hint}
-                        </Text>
+                        </AppText>
                       ) : null}
 
                       {canRequestAnswer ? (
@@ -182,10 +220,16 @@ export default function PrayerRequestScreenRoute() {
                       {open ? (
                         <View style={styles.answerForm}>
                           <View style={styles.answerHead}>
-                            <Text style={styles.answerLabel}>응답 내용</Text>
-                            <Text style={styles.hint}>
+                            <AppText variant="label" weight="bold">
+                              응답 내용
+                            </AppText>
+                            <AppText
+                              variant="caption"
+                              weight="semibold"
+                              tone="muted"
+                            >
                               {`${answerContent.length}/500`}
-                            </Text>
+                            </AppText>
                           </View>
                           <ModalFormTextInput
                             accessibilityLabel="응답 내용"
@@ -224,6 +268,7 @@ export default function PrayerRequestScreenRoute() {
           blurTarget={blurTarget}
           testID="prayer-request-top-bar"
         />
+        <Toast message={toastMessage} />
       </View>
     </Screen>
   );
@@ -248,26 +293,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
+    gap: theme.spacing[2],
   },
   title: {
     marginTop: theme.spacing[2],
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   desc: {
     marginTop: theme.spacing[1],
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-  },
-  hint: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
   statusHint: {
     marginTop: theme.spacing[2],
@@ -279,12 +311,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  answerLabel: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   answerInput: {
     marginHorizontal: 0,

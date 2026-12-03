@@ -4,13 +4,14 @@ import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages"
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
+  AppText,
   ConfirmDialog,
   FloatingBottomBar,
+  Toast,
   GlassTopBar,
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
@@ -19,6 +20,9 @@ import { useMemberMe } from "../../../src/hooks/useMember";
 import { useCreatePrayerApplication } from "../../../src/hooks/usePrayers";
 import type { PrayerPeriod, PrayerWeekday } from "../../../src/types/prayer";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+
+/** 신청을 마치면 토스트를 이만큼 보인 뒤 이전 화면으로 돌아간다. */
+const LEAVE_AFTER_TOAST_MS = 1500;
 
 const days = ["월", "화", "수", "목", "금", "토"] as const;
 type Day = (typeof days)[number];
@@ -70,6 +74,14 @@ export default function PrayerApplyScreenRoute() {
     periodToTime[firstParam(params.period) as PrayerPeriod] ?? "오전",
   );
   const [confirming, setConfirming] = useState(false);
+  const [doneMessage, setDoneMessage] = useState<string>();
+
+  // 신청을 마치면 이 화면에서 토스트를 잠깐 보이고 이전 화면으로 돌아간다.
+  useEffect(() => {
+    if (!doneMessage) return;
+    const timer = setTimeout(() => router.back(), LEAVE_AFTER_TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [doneMessage, router]);
   const createApplication = useCreatePrayerApplication();
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[1] });
@@ -81,7 +93,7 @@ export default function PrayerApplyScreenRoute() {
   const handleNext = () => {
     if (!memberName || !memberPhone) {
       Alert.alert(
-        "신청자 정보 없음",
+        "신청 실패",
         "이름 또는 전화번호를 불러오지 못했어요. 잠시 후 다시 시도하거나 마이페이지에서 전화번호를 등록해주세요.",
       );
       return;
@@ -100,11 +112,7 @@ export default function PrayerApplyScreenRoute() {
       },
       {
         onSuccess: () => {
-          Alert.alert(
-            "신청 완료",
-            `${selectedLabel} 참여를 신청했어요. 관리자가 승인하면 내 기도방에 보여요.`,
-            [{ text: "확인", onPress: () => router.back() }],
-          );
+          setDoneMessage(`${selectedLabel} 참여를 신청했어요`);
         },
         onError: (err) => {
           Alert.alert(
@@ -128,7 +136,9 @@ export default function PrayerApplyScreenRoute() {
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
           >
-            <Text style={styles.heading}>요일과 시간을 골라 주세요</Text>
+            <AppText variant="heading" style={styles.heading}>
+              요일과 시간을 골라주세요
+            </AppText>
             <InfoBox
               description="승인 전에는 기도제목을 볼 수 없어요."
               style={styles.notice}
@@ -136,7 +146,13 @@ export default function PrayerApplyScreenRoute() {
 
             <View style={styles.stack}>
               <View>
-                <Text style={styles.sectionLabel}>요일</Text>
+                <AppText
+                  variant="label"
+                  weight="bold"
+                  style={styles.sectionLabel}
+                >
+                  요일
+                </AppText>
                 <View style={styles.optionStack}>
                   {days.map((day) => (
                     <RadioRow
@@ -150,7 +166,13 @@ export default function PrayerApplyScreenRoute() {
               </View>
 
               <View>
-                <Text style={styles.sectionLabel}>시간</Text>
+                <AppText
+                  variant="label"
+                  weight="bold"
+                  style={styles.sectionLabel}
+                >
+                  시간
+                </AppText>
                 <View style={styles.timeGrid}>
                   {times.map((time) => (
                     <RadioRow
@@ -169,14 +191,14 @@ export default function PrayerApplyScreenRoute() {
         </BlurTargetView>
         <GlassTopBar
           title="기도방 참여 신청"
-          close
+          back
           onBack={() => router.back()}
           blurTarget={blurTarget}
           testID="prayer-apply-top-bar"
         />
 
         <FloatingBottomBar
-          disabled={createApplication.isPending}
+          disabled={createApplication.isPending || Boolean(doneMessage)}
           label="다음"
           loading={createApplication.isPending}
           onPress={handleNext}
@@ -192,6 +214,7 @@ export default function PrayerApplyScreenRoute() {
           onCancel={() => setConfirming(false)}
           onConfirm={handleSubmit}
         />
+        <Toast message={doneMessage} offset={140} />
       </View>
     </Screen>
   );
@@ -208,10 +231,6 @@ const styles = StyleSheet.create({
   },
   heading: {
     marginBottom: theme.spacing[3],
-    color: theme.colors.text,
-    fontSize: theme.typography.heading.fontSize,
-    lineHeight: theme.typography.heading.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   notice: {
     marginBottom: theme.spacing[5],
@@ -221,10 +240,6 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     marginBottom: theme.spacing[2],
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   optionStack: {
     gap: theme.spacing[2],

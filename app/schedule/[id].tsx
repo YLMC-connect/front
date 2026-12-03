@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, useRef } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   scheduleColor,
@@ -48,6 +48,7 @@ export default function ScheduleDetailScreen() {
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.layout.screenX,
+    refreshable: true,
   });
 
   const [saving, setSaving] = useState(false);
@@ -62,8 +63,8 @@ export default function ScheduleDetailScreen() {
       if (action === "saved") setSaved(true);
     } catch {
       Alert.alert(
-        "캘린더를 열지 못했어요",
-        "잠시 후 다시 시도해 주세요. 계속 안 되면 휴대폰 캘린더 앱을 확인해 주세요.",
+        "캘린더 추가 실패",
+        "캘린더를 열지 못했어요. 잠시 후 다시 시도해주세요. 계속 안 되면 휴대폰 캘린더 앱을 확인해주세요.",
       );
     } finally {
       setSaving(false);
@@ -104,7 +105,7 @@ export default function ScheduleDetailScreen() {
             <ErrorState
               message={
                 query.isError
-                  ? "일정을 불러오지 못했어요."
+                  ? "일정을 불러오지 못했어요. 다시 시도해주세요."
                   : "일정을 찾을 수 없어요. 지워졌거나 날짜가 바뀌었을 수 있어요."
               }
               onRetry={() => query.refetch()}
@@ -114,6 +115,15 @@ export default function ScheduleDetailScreen() {
           <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
+            refreshControl={
+              <RefreshControl
+                refreshing={query.isRefetching}
+                onRefresh={() => void query.refetch()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
           >
             <View style={styles.titleBlock}>
               {item.partName ? (

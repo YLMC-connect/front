@@ -175,7 +175,7 @@ export default function MarketScreen() {
       stickyControlsHideMode="direction"
       overlay={
         <FloatingActionButton
-          label="나눔하기"
+          label="나눔 등록"
           icon="add"
           onPress={() => router.push("/modal/market-new")}
         />
@@ -195,7 +195,8 @@ export default function MarketScreen() {
           </View>
         ) : isError ? (
           <ErrorState
-            message="네트워크 연결을 확인하고 다시 시도해주세요."
+            message="나눔 글을 불러오지 못했어요. 다시 시도해주세요."
+            error={list.error}
             onRetry={() => list.refetch()}
           />
         ) : visiblePosts.length === 0 ? (
@@ -276,7 +277,7 @@ function MarketEmptyState({
             "내가 올린 물건과 진행 상태를\n이곳에서 확인할 수 있어요.",
         }
       : {
-          title: "아직 나눔 게시글이 없어요",
+          title: "아직 나눔 글이 없어요",
           description:
             "첫 나눔을 시작해보세요.\n받는 분께 사랑을 전할 수 있어요.",
         };
@@ -295,7 +296,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     height: 40,
     marginHorizontal: theme.layout.screenX,
-    marginTop: 4,
+    marginTop: theme.spacing[1],
     marginBottom: theme.spacing[3],
   },
   categoryScroll: {
@@ -326,10 +327,5 @@ const styles = StyleSheet.create({
   },
   rowDone: {
     opacity: theme.opacity.soft,
-  },
-  emptyWrap: {
-    paddingHorizontal: 32,
-    paddingTop: 56,
-    paddingBottom: 60,
   },
 });

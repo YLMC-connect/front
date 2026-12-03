@@ -120,6 +120,7 @@ export default function HomeScreen() {
           <View style={styles.errorWrap}>
             <ErrorState
               message="홈 정보를 불러오지 못했어요. 다시 시도해주세요."
+              error={overview.error}
               onRetry={() => overview.refetch()}
             />
           </View>

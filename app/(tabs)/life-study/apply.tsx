@@ -232,7 +232,7 @@ export default function LifeStudyApplyScreenRoute() {
         )}
         <GlassTopBar
           title="수강 신청"
-          close
+          back
           onBack={() => router.back()}
           blurTarget={blurTarget}
           testID="life-study-apply-top-bar"

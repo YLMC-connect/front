@@ -49,6 +49,7 @@ import {
   useUpdateGroupStatus,
 } from "../../../src/hooks/useGroups";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { useRouteBase } from "../../../src/lib/routeBase";
 
 /** 멤버 줄에 아바타를 몇 명까지 보이고 나머지는 "+N 더보기" 로 묶을지. */
 const MEMBER_PREVIEW_LIMIT = 4;
@@ -56,6 +57,7 @@ const MEMBER_PREVIEW_LIMIT = 4;
 export default function GroupDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
+  const routeBase = useRouteBase();
   const id = params.id ?? "1";
   const detail = useGroupDetail(id);
   const categoriesQuery = useGroupCategories();
@@ -164,8 +166,8 @@ export default function GroupDetailScreen() {
       ? group.members.slice(0, MEMBER_PREVIEW_LIMIT)
       : group.members;
   const hiddenMemberCount = group.members.length - visibleMembers.length;
-  const openMembers = () => router.push(`/group/members?id=${id}`);
-  const openNotices = () => router.push(`/group/notices?id=${id}`);
+  const openMembers = () => router.push(`${routeBase}/group/members?id=${id}`);
+  const openNotices = () => router.push(`${routeBase}/group/notices?id=${id}`);
   const latestNotice = group.notices[0];
   // 가입 승인을 받는 모임이면 가입 버튼 바로 위에 결과를 미리 알려 준다
   const showApprovalHint =
@@ -209,7 +211,8 @@ export default function GroupDetailScreen() {
       key: "transfer",
       label: "소모임장 이관",
       icon: "person-outline",
-      onPress: () => router.push(`/group/members?id=${id}&mode=transfer`),
+      onPress: () =>
+        router.push(`${routeBase}/group/members?id=${id}&mode=transfer`),
     },
     {
       key: "delete",
@@ -312,7 +315,9 @@ export default function GroupDetailScreen() {
                     onAction={
                       isLeader
                         ? () =>
-                            router.push(`/group/notices?id=${id}&mode=write`)
+                            router.push(
+                              `${routeBase}/group/notices?id=${id}&mode=write`,
+                            )
                         : undefined
                     }
                     style={styles.noticeCard}
@@ -359,7 +364,9 @@ export default function GroupDetailScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`가입 신청 ${group.pendingMembers.length}명 확인하기`}
                   onPress={() =>
-                    router.push(`/group/members?id=${id}&tab=requests`)
+                    router.push(
+                      `${routeBase}/group/members?id=${id}&tab=requests`,
+                    )
                   }
                   style={styles.pendingBanner}
                   testID="group-pending-members"
@@ -580,7 +587,8 @@ export default function GroupDetailScreen() {
             try {
               await deleteGroupMutation.mutateAsync();
               setShowDeleteConfirm(false);
-              router.replace("/(tabs)/group");
+              if (routeBase) router.back();
+              else router.replace("/(tabs)/group");
             } catch {
               // 실패 안내는 아래 deleteGroupMutation.isError 문구가 맡는다. 확인 창만 닫는다.
               setShowDeleteConfirm(false);

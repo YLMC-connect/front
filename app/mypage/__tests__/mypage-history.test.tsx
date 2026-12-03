@@ -77,7 +77,7 @@ describe("mypage history screens", () => {
 
     fireEvent.press(await screen.findByTestId("prayer-history-open-15"));
     expect(push).toHaveBeenCalledWith({
-      pathname: "/prayer/[id]",
+      pathname: "/mypage/prayer/[id]",
       params: { id: "15" },
     });
   });

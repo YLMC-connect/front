@@ -111,7 +111,7 @@ export default function PrayerHistoryScreen() {
                             item={item}
                             onOpen={() =>
                               router.push({
-                                pathname: "/prayer/[id]",
+                                pathname: "/mypage/prayer/[id]",
                                 params: { id: String(item.cohortId) },
                               })
                             }

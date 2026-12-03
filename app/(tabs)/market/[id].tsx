@@ -63,6 +63,7 @@ import {
 } from "../../../src/components/market/detail/MarketDetailParts";
 import { styles } from "../../../src/components/market/detail/marketDetailStyles";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { useRouteBase } from "../../../src/lib/routeBase";
 
 const STATUS_OPTIONS: readonly {
   value: MarketStatus;
@@ -80,6 +81,7 @@ const STATUS_OPTIONS: readonly {
 
 export default function MarketDetailScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
+  const routeBase = useRouteBase();
   const id = params.id ?? "1";
   const detail = useMarketDetail(id);
   const categories = useMarketCategories();
@@ -228,7 +230,9 @@ export default function MarketDetailScreen() {
     deletePost.mutate(undefined, {
       onSuccess: () => {
         setShowDelete(false);
-        router.replace("/market");
+        // 마이페이지에서 열었으면 활동 내역으로 돌아간다.
+        if (routeBase) router.back();
+        else router.replace("/market");
       },
     });
   };

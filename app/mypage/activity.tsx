@@ -91,8 +91,8 @@ export default function ActivityScreen() {
     count: data ? data.counts[tab.key] : undefined,
   }));
   // 줄을 누르면 원래 글·원글·소모임 상세로 간다.
-  const openPost = (id: string) => router.push(`/market/${id}`);
-  const openGroup = (id: string) => router.push(`/group/${id}`);
+  const openPost = (id: string) => router.push(`/mypage/market/${id}`);
+  const openGroup = (id: string) => router.push(`/mypage/group/${id}`);
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({ contentPaddingTop: 12 });
 

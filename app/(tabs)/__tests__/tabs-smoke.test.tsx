@@ -972,16 +972,16 @@ describe("v1 tab smoke screens", () => {
     );
 
     const scrim = screen.getByTestId("market-hero-scrim");
-    // 디자인 시스템 "사진 위 헤더": 60% → 45% → 0%, 높이 safe-top + 상단바 + 48
+    // 사진 위 헤더: 45% → 20% → 0%, 높이 safe-top + 상단바까지만
     expect(scrim.props.colors).toEqual([
-      "rgba(25,31,40,0.6)",
       "rgba(25,31,40,0.45)",
+      "rgba(25,31,40,0.2)",
       "rgba(25,31,40,0)",
     ]);
-    expect(scrim.props.locations).toEqual([0, 0.7, 1]);
-    // 테스트 환경의 safe-top 은 24 라서 24 + 상단바(44) + 48
+    expect(scrim.props.locations).toEqual([0, 0.5, 1]);
+    // 테스트 환경의 safe-top 은 24 라서 24 + 상단바(44)
     expect(StyleSheet.flatten(scrim.props.style)).toMatchObject({
-      height: 24 + theme.size.topbarHeight + theme.spacing[12],
+      height: 24 + theme.size.topbarHeight,
     });
     const backStyle = StyleSheet.flatten(
       screen.getByLabelText("뒤로").props.style,

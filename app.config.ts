@@ -65,6 +65,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-font",
       "expo-image",
       "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          // 앱을 켤 때 잠깐 뜨는 시스템 시작 화면. 흰 바탕 + 로고(앱 아이콘과 같은 모양).
+          image: "./assets/brand/splash-icon.png",
+          imageWidth: 200,
+          resizeMode: "contain",
+          backgroundColor: "#ffffff",
+        },
+      ],
       ["expo-dev-client", { toolsButton: false }],
       [
         "expo-calendar",

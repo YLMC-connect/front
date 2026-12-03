@@ -15,9 +15,9 @@ describe("calendar", () => {
     expect(parseDateKey(undefined)).toBeNull();
   });
 
-  it("builds a fixed 6-week grid starting on Sunday", () => {
+  it("builds only the weeks the month needs, starting on Sunday", () => {
     const cells = buildMonthGrid(2026, 11); // 2026년 12월, 1일은 화요일
-    expect(cells).toHaveLength(42);
+    expect(cells).toHaveLength(35);
     expect(cells[0]).toMatchObject({
       key: "2026-11-29",
       weekday: 0,
@@ -28,7 +28,12 @@ describe("calendar", () => {
       day: 1,
       inMonth: true,
     });
-    expect(cells[41]).toMatchObject({ key: "2027-01-09", inMonth: false });
+    expect(cells[34]).toMatchObject({ key: "2027-01-02", inMonth: false });
+  });
+
+  it("uses 4 to 6 weeks depending on the month", () => {
+    expect(buildMonthGrid(2026, 1)).toHaveLength(28); // 2026년 2월: 일요일 시작 28일
+    expect(buildMonthGrid(2026, 4)).toHaveLength(42); // 2026년 5월: 금요일 시작 31일
   });
 
   it("formats short and long Korean dates", () => {

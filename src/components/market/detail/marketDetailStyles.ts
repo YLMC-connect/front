@@ -290,15 +290,11 @@ export const styles = StyleSheet.create({
   },
 
   sendButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    minWidth: theme.layout.touchTarget,
+    height: 40,
+    paddingHorizontal: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.primary,
-  },
-  sendButtonDisabled: {
-    backgroundColor: theme.colors.surfaceSubtle,
   },
   exception: {
     flex: 1,

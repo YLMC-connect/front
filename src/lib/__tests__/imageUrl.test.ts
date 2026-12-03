@@ -4,7 +4,9 @@ describe("resolveImageUrl", () => {
   const previous = process.env.EXPO_PUBLIC_API_URL;
 
   afterEach(() => {
-    process.env.EXPO_PUBLIC_API_URL = previous;
+    // undefined 를 넣으면 문자열 "undefined" 가 되므로 없던 값은 지운다
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+    else process.env.EXPO_PUBLIC_API_URL = previous;
   });
 
   it("앞부분 없는 서버 경로에 API 주소를 붙인다", () => {

@@ -3,6 +3,7 @@ import {
   mapCommunionMember,
   mapCommunionMemberList,
   mapCommunionNotice,
+  mapCommunionNoticeList,
   mapCommunionOverviewItem,
   mapCommunionServiceItem,
   groupCategoryName,
@@ -52,6 +53,24 @@ describe("groupMapper", () => {
         location: "식당",
       }),
     ).toMatchObject({ schedule: "주일 10:30", location: "식당" });
+  });
+
+  it("puts the newest notice first regardless of server order", () => {
+    const notices = mapCommunionNoticeList([
+      {
+        id: 1,
+        title: "오래된",
+        content: "a",
+        createdAt: "2026-11-01T09:00:00",
+      },
+      { id: 2, title: "최신", content: "b", createdAt: "2026-11-20T09:00:00" },
+      { id: 3, title: "중간", content: "c", createdAt: "2026-11-10T09:00:00" },
+    ]);
+    expect(notices.map((notice) => notice.title)).toEqual([
+      "최신",
+      "중간",
+      "오래된",
+    ]);
   });
 
   it("keeps a category code the app does not know (BUG-43)", () => {

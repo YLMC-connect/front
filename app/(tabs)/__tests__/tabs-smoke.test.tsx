@@ -1507,6 +1507,14 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("교회 1층 로비")).toBeTruthy();
     fireEvent.press(screen.getByText("가입 신청하기"));
 
+    // 누르자마자 보내지 않고 확인 창을 먼저 띄운다. 닫으면 보내지 않는다.
+    expect(screen.getByText("가입 신청할까요?")).toBeTruthy();
+    fireEvent.press(screen.getByText("닫기"));
+    expect(join).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByText("가입 신청하기"));
+    fireEvent.press(screen.getByText("신청"));
+
     await waitFor(() => expect(join).toHaveBeenCalledWith("1"));
     expect(await screen.findByText("가입 신청 취소")).toBeTruthy();
     expect(

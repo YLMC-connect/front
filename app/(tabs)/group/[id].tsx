@@ -68,6 +68,7 @@ export default function GroupDetailScreen() {
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showCancelApplyConfirm, setShowCancelApplyConfirm] = useState(false);
+  const [showJoinConfirm, setShowJoinConfirm] = useState(false);
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({ refreshable: true });
   const membershipBusy =
@@ -493,18 +494,7 @@ export default function GroupDetailScreen() {
               loading={membershipBusy}
               onPress={() => {
                 if (joinBlockedLabel) return;
-                resetMembershipErrors();
-                joinGroupMutation.mutate(undefined, {
-                  onSuccess: (next) => {
-                    // 승인이 필요한 모임은 신청만 되고 아직 멤버가 아니다
-                    if (next.requiresApproval && !next.isJoined) {
-                      Alert.alert(
-                        "가입 신청 완료",
-                        "신청했어요. 소모임장이 승인하면 참여돼요.",
-                      );
-                    }
-                  },
-                });
+                setShowJoinConfirm(true);
               }}
             >
               {joinLabel}
@@ -517,6 +507,36 @@ export default function GroupDetailScreen() {
           actions={manageActions}
           onClose={() => setShowManageSheet(false)}
           testID="group-manage-sheet"
+        />
+        <ConfirmDialog
+          visible={showJoinConfirm}
+          title={
+            group.requiresApproval ? "가입 신청할까요?" : "소모임에 참여할까요?"
+          }
+          message={
+            group.requiresApproval
+              ? "소모임장이 승인하면 참여돼요."
+              : "바로 소모임 멤버가 돼요."
+          }
+          confirmText={group.requiresApproval ? "신청" : "참여"}
+          cancelText="닫기"
+          onCancel={() => setShowJoinConfirm(false)}
+          onConfirm={() => {
+            setShowJoinConfirm(false);
+            if (joinGroupMutation.isPending) return;
+            resetMembershipErrors();
+            joinGroupMutation.mutate(undefined, {
+              onSuccess: (next) => {
+                // 승인이 필요한 모임은 신청만 되고 아직 멤버가 아니다
+                if (next.requiresApproval && !next.isJoined) {
+                  Alert.alert(
+                    "가입 신청 완료",
+                    "신청했어요. 소모임장이 승인하면 참여돼요.",
+                  );
+                }
+              },
+            });
+          }}
         />
         <ConfirmDialog
           visible={showLeaveConfirm}

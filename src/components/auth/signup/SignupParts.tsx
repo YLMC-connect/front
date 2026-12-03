@@ -1,9 +1,9 @@
 import { AppIcon } from "@/components/ui/app-icon";
 import { forwardRef, type ReactNode, useState } from "react";
 import { type TextInputProps, View } from "react-native";
-import { Text, TextInput } from "@/components/ui/text";
+import { TextInput } from "@/components/ui/text";
 import { AuthInput } from "../auth-input";
-import { MotionFadeIn, MotionPressable } from "../../ui";
+import { AppText, MotionFadeIn, MotionPressable } from "../../ui";
 import { theme } from "../../../constants/theme";
 import { styles } from "./signupStyles";
 
@@ -16,7 +16,9 @@ export function Field({
 }) {
   return (
     <View>
-      <Text style={styles.label}>{label}</Text>
+      <AppText variant="label" style={styles.label}>
+        {label}
+      </AppText>
       {children}
     </View>
   );
@@ -116,7 +118,14 @@ export function InlineError({ children }: { children?: ReactNode }) {
           size={14}
           color={theme.colors.dangerIcon}
         />
-        <Text style={styles.inlineError}>{children}</Text>
+        <AppText
+          variant="label"
+          tone="danger"
+          weight="medium"
+          style={styles.inlineError}
+        >
+          {children}
+        </AppText>
       </View>
     </MotionFadeIn>
   );

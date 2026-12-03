@@ -1,21 +1,19 @@
 import { AppIcon } from "@/components/ui/app-icon";
 import { useEffect } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
-import { Text } from "@/components/ui/text";
 import Animated, {
   Easing,
   FadeIn,
   SlideInDown,
   useReducedMotion,
 } from "react-native-reanimated";
-import { ErrorState } from "../ui";
+import { AppText, ErrorState, Skeleton } from "../ui";
 import { LegalBlocks } from "../legal/LegalBlocks";
 import { theme } from "../../constants/theme";
 import { useActiveSitePolicy } from "../../hooks/useSiteContent";
@@ -111,7 +109,7 @@ export function TermsSheet({
           <View style={styles.handle} />
         </View>
         <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>{sheetTitle}</Text>
+          <AppText variant="heading">{sheetTitle}</AppText>
           <Pressable
             accessibilityLabel="닫기"
             accessibilityRole="button"
@@ -119,12 +117,19 @@ export function TermsSheet({
             style={styles.closeButton}
           >
             <AppIcon name="close" size={18} color={theme.colors.text} />
-            <Text style={styles.closeText}>닫기</Text>
+            <AppText variant="label" weight="semibold">
+              닫기
+            </AppText>
           </Pressable>
         </View>
         {isLoading ? (
-          <View style={styles.sheetLoadingWrap}>
-            <ActivityIndicator color={theme.colors.primary} />
+          <View style={styles.sheetSkeleton} testID="terms-sheet-skeleton">
+            <Skeleton width={160} height={18} />
+            <Skeleton width="100%" height={20} style={styles.skeletonGap} />
+            <Skeleton width="100%" height={20} />
+            <Skeleton width="80%" height={20} />
+            <Skeleton width="100%" height={20} style={styles.skeletonGap} />
+            <Skeleton width="64%" height={20} />
           </View>
         ) : isError && !policy ? (
           <ErrorState
@@ -134,12 +139,19 @@ export function TermsSheet({
         ) : (
           <ScrollView contentContainerStyle={styles.sheetBody}>
             {effectiveDateText ? (
-              <Text style={styles.effectiveDate}>{effectiveDateText}</Text>
+              <AppText
+                variant="caption"
+                tone="muted"
+                weight="regular"
+                style={styles.effectiveDate}
+              >
+                {effectiveDateText}
+              </AppText>
             ) : null}
             {sheetContent.trim() ? (
               <LegalBlocks content={sheetContent} />
             ) : (
-              <Text style={styles.fullText}>등록된 약관 내용이 없어요.</Text>
+              <AppText variant="body">등록된 약관 내용이 없어요.</AppText>
             )}
           </ScrollView>
         )}
@@ -181,52 +193,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 18,
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
-  sheetTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.heading.fontSize,
-    lineHeight: theme.typography.heading.lineHeight,
-    fontWeight: theme.fontWeight.bold,
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing["2"],
+    paddingBottom: theme.spacing["3"],
   },
   closeButton: {
     minWidth: 64,
     height: theme.layout.touchTarget,
-    paddingHorizontal: 8,
+    paddingHorizontal: theme.spacing["2"],
     borderRadius: theme.radius.full,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: theme.spacing["1"],
     backgroundColor: theme.colors.surface,
   },
-  closeText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
   sheetBody: {
-    paddingHorizontal: 20,
-    paddingTop: 4,
-    paddingBottom: 28,
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing["1"],
+    paddingBottom: theme.spacing["8"],
   },
   effectiveDate: {
-    marginBottom: 10,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+    marginBottom: theme.spacing["3"],
   },
-  fullText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
+  sheetSkeleton: {
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing["1"],
+    gap: theme.spacing["2"],
   },
-  sheetLoadingWrap: {
-    paddingVertical: 48,
-    alignItems: "center",
-    justifyContent: "center",
+  skeletonGap: {
+    marginTop: theme.spacing["4"],
   },
 });

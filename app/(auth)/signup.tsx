@@ -12,7 +12,7 @@ import {
   UIManager,
   View,
 } from "react-native";
-import { Text, TextInput } from "@/components/ui/text";
+import { TextInput } from "@/components/ui/text";
 import Animated, {
   FadeIn,
   LinearTransition,
@@ -279,10 +279,10 @@ export default function SignupScreen() {
   const onSubmit = () => {
     const nextErrors = validateSignup(values);
     if (currentIdAvailability !== true) {
-      nextErrors.id = "아이디 중복 확인을 해 주세요.";
+      nextErrors.id = "아이디 중복 확인을 해주세요.";
     }
     if (currentEmailAvailability !== true) {
-      nextErrors.email = "이메일 중복 확인을 해 주세요.";
+      nextErrors.email = "이메일 중복 확인을 해주세요.";
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -438,9 +438,14 @@ export default function SignupScreen() {
             >
               <MotionEnter mode="fadeUp">
                 <AppText variant="display">정보를 입력해주세요</AppText>
-                <Text style={styles.headerSubtitle}>
+                <AppText
+                  variant="label"
+                  tone="muted"
+                  weight="regular"
+                  style={styles.headerSubtitle}
+                >
                   열린문커넥트의 성도로 함께 소통해요
-                </Text>
+                </AppText>
               </MotionEnter>
 
               <MotionEnter mode="fadeUp" style={styles.form}>
@@ -453,9 +458,13 @@ export default function SignupScreen() {
                   >
                     <View style={styles.sectionHeader}>
                       <View style={styles.sectionBadge}>
-                        <Text style={styles.sectionBadgeText}>3</Text>
+                        <AppText variant="caption" tone="brand" weight="bold">
+                          3
+                        </AppText>
                       </View>
-                      <Text style={styles.sectionTitle}>약관 동의</Text>
+                      <AppText variant="body" weight="semibold">
+                        약관 동의
+                      </AppText>
                     </View>
 
                     {/* 맨 위 전체 동의 강조 카드: 카드 전체가 체크 칸 */}
@@ -469,11 +478,20 @@ export default function SignupScreen() {
                         style={styles.termsAllRow}
                       >
                         <CheckboxMark checked={allTermsAgreed} />
-                        <Text style={styles.termsAllText}>전체 동의하기</Text>
+                        <AppText variant="body" weight="bold">
+                          전체 동의하기
+                        </AppText>
                       </Pressable>
                     </Card>
 
-                    <Text style={styles.termsGroupTitle}>꼭 동의해야 해요</Text>
+                    <AppText
+                      variant="label"
+                      tone="muted"
+                      weight="semibold"
+                      style={styles.termsGroupTitle}
+                    >
+                      꼭 동의해야 해요
+                    </AppText>
                     <View style={styles.termsList}>
                       {(["tos", "privacy"] as const).map((key) => (
                         <View key={key} style={styles.termsRow}>
@@ -491,9 +509,12 @@ export default function SignupScreen() {
                             style={styles.termsCheckWrap}
                           >
                             <CheckboxMark checked={agreedTerms[key]} />
-                            <Text style={styles.termsItemText}>
+                            <AppText
+                              variant="body"
+                              style={styles.termsItemText}
+                            >
                               {termLabels[key]}
-                            </Text>
+                            </AppText>
                           </Pressable>
                           <Button
                             variant="text"
@@ -518,9 +539,13 @@ export default function SignupScreen() {
                   >
                     <View style={styles.sectionHeader}>
                       <View style={styles.sectionBadge}>
-                        <Text style={styles.sectionBadgeText}>2</Text>
+                        <AppText variant="caption" tone="brand" weight="bold">
+                          2
+                        </AppText>
                       </View>
-                      <Text style={styles.sectionTitle}>기본 정보</Text>
+                      <AppText variant="body" weight="semibold">
+                        기본 정보
+                      </AppText>
                     </View>
 
                     <Field label="이름">
@@ -649,14 +674,13 @@ export default function SignupScreen() {
                                 : theme.colors.textMuted
                             }
                           />
-                          <Text
-                            style={[
-                              styles.ruleText,
-                              hasValidEmailFormat ? styles.ruleTextPass : null,
-                            ]}
+                          <AppText
+                            variant="caption"
+                            tone={hasValidEmailFormat ? "brand" : "muted"}
+                            weight={hasValidEmailFormat ? "bold" : "medium"}
                           >
                             이메일 형식
-                          </Text>
+                          </AppText>
                         </View>
                         <View
                           accessible
@@ -672,14 +696,13 @@ export default function SignupScreen() {
                                 : theme.colors.textMuted
                             }
                           />
-                          <Text
-                            style={[
-                              styles.ruleText,
-                              isEmailChecked ? styles.ruleTextPass : null,
-                            ]}
+                          <AppText
+                            variant="caption"
+                            tone={isEmailChecked ? "brand" : "muted"}
+                            weight={isEmailChecked ? "bold" : "medium"}
                           >
                             중복 확인 완료
-                          </Text>
+                          </AppText>
                         </View>
                       </View>
 
@@ -721,9 +744,13 @@ export default function SignupScreen() {
                 >
                   <View style={styles.sectionHeader}>
                     <View style={styles.sectionBadge}>
-                      <Text style={styles.sectionBadgeText}>1</Text>
+                      <AppText variant="caption" tone="brand" weight="bold">
+                        1
+                      </AppText>
                     </View>
-                    <Text style={styles.sectionTitle}>계정 정보</Text>
+                    <AppText variant="body" weight="semibold">
+                      계정 정보
+                    </AppText>
                   </View>
 
                   <Field label="아이디">
@@ -842,14 +869,13 @@ export default function SignupScreen() {
                               : theme.colors.textMuted
                           }
                         />
-                        <Text
-                          style={[
-                            styles.ruleText,
-                            hasMinLength ? styles.ruleTextPass : null,
-                          ]}
+                        <AppText
+                          variant="caption"
+                          tone={hasMinLength ? "brand" : "muted"}
+                          weight={hasMinLength ? "bold" : "medium"}
                         >
                           8자 이상
-                        </Text>
+                        </AppText>
                       </View>
                       <View style={styles.ruleItem}>
                         <AppIcon
@@ -861,14 +887,13 @@ export default function SignupScreen() {
                               : theme.colors.textMuted
                           }
                         />
-                        <Text
-                          style={[
-                            styles.ruleText,
-                            hasAlphaNumeric ? styles.ruleTextPass : null,
-                          ]}
+                        <AppText
+                          variant="caption"
+                          tone={hasAlphaNumeric ? "brand" : "muted"}
+                          weight={hasAlphaNumeric ? "bold" : "medium"}
                         >
                           영문·숫자 조합
-                        </Text>
+                        </AppText>
                       </View>
                     </View>
 
@@ -881,13 +906,13 @@ export default function SignupScreen() {
 
               {signup.error ? (
                 <MotionFadeIn>
-                  <Text style={styles.error}>
+                  <AppText variant="label" tone="danger" weight="regular">
                     {getApiErrorMessage(
                       signup.error,
                       authApiErrorMessages,
                       "회원가입을 하지 못했어요. 입력 정보를 확인해주세요.",
                     )}
-                  </Text>
+                  </AppText>
                 </MotionFadeIn>
               ) : null}
             </Pressable>

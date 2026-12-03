@@ -39,7 +39,7 @@ describe("httpMyPageDataSource", () => {
     request.mockResolvedValue(postPage);
 
     await expect(dataSource.getPosts()).resolves.toMatchObject({
-      items: [{ title: "유아용 카시트", status: "나눔중", tone: "primary" }],
+      items: [{ title: "유아용 카시트", state: "open" }],
       currentPage: 1,
       nextPage: null,
     });

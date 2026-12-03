@@ -50,8 +50,6 @@ describe("mypageMapper", () => {
           thumb: 4,
           thumbnailUri: "https://example.test/a.jpg",
           title: "유아용 카시트",
-          status: "예약완료",
-          tone: "warn",
           state: "reserved",
           date: "2026.05.12",
         },

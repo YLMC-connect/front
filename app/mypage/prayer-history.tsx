@@ -14,6 +14,7 @@ import {
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useMyPrayerHistory } from "../../src/hooks/usePrayers";
+import { formatMyPageActivityDate } from "../../src/services/mypageMapper";
 import type { PrayerHistoryItem } from "../../src/types/prayerApi";
 
 /** yoil 0(일)~6(토). */
@@ -29,17 +30,10 @@ function historyTitle(item: PrayerHistoryItem) {
     : "기도방";
 }
 
-/** 서버 날짜(yyyy-MM-dd…)를 다른 화면과 같은 yyyy.MM.dd 로. 모양이 다르면 그대로 둔다. */
-export function formatHistoryDate(value: string | null) {
-  if (!value) return "";
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  return match ? `${match[1]}.${match[2]}.${match[3]}` : value;
-}
-
 function historyPeriod(item: PrayerHistoryItem) {
-  const start = formatHistoryDate(item.joinedAt);
+  const start = item.joinedAt ? formatMyPageActivityDate(item.joinedAt) : "";
   const end = item.leftAt
-    ? formatHistoryDate(item.leftAt)
+    ? formatMyPageActivityDate(item.leftAt)
     : item.active
       ? "현재"
       : "";

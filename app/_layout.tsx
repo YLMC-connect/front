@@ -56,6 +56,7 @@ function RootLayout() {
       {splashDone ? null : (
         <AnimatedSplash
           ready={fontsLoaded && authStatus !== "restoring"}
+          fontsReady={fontsLoaded}
           onDone={hideSplash}
         />
       )}

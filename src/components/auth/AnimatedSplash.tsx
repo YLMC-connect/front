@@ -16,10 +16,11 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Ellipse, G, Path, Rect } from "react-native-svg";
 import { theme } from "../../constants/theme";
+import { AppText } from "../ui/app-text";
 
 /**
  * 앱을 켤 때 보여 주는 로고 애니메이션.
- * 닫힌 ㅁ → 오른쪽 획이 문짝으로 열림 → 눈 → 미소 → 깜빡.
+ * 닫힌 ㅁ → 오른쪽 획이 문짝으로 열림 → 눈 → 미소(이때 아래에 앱 이름이 떠오름) → 깜빡.
  * 시스템 스플래시(assets/brand/splash-icon.png, 닫힌 ㅁ)와 같은 크기·자리에서 시작해 이어 보인다.
  */
 
@@ -39,6 +40,10 @@ const OPEN_DX = 60 - (L - STROKE / 2 + (HINGE_X + LEAF_W)) / 2;
 
 /** 시스템 스플래시 imageWidth 와 같아야 이어 보인다(app.config.ts). */
 const LOGO_SIZE = 200;
+/** 화면 가운데에서 앱 이름 윗변까지(pt). ㅁ 아랫변(가운데 + 43)보다 조금 아래. */
+const NAME_OFFSET = 64;
+/** 이름이 떠오르는 거리(pt). */
+const NAME_RISE = 8;
 
 /** 단계별 시각(ms). 전체 TOTAL 이 지나면 사라질 수 있다. */
 const OPEN_START = 250;
@@ -47,6 +52,8 @@ const EYES_START = 850;
 const EYES_END = 1150;
 const MOUTH_START = 1050;
 const MOUTH_END = 1400;
+const NAME_START = 1150;
+const NAME_END = 1550;
 const BLINK_START = 1700;
 const BLINK_END = 1900;
 export const SPLASH_TOTAL_MS = 2100;
@@ -88,10 +95,13 @@ function useEyeProps(ms: SharedValue<number>, offset: number) {
 
 export function AnimatedSplash({
   ready,
+  fontsReady = true,
   onDone,
 }: {
   /** 글꼴·로그인 확인이 끝났는지. 애니메이션이 끝나도 준비 전이면 기다린다. */
   ready: boolean;
+  /** 글꼴이 준비됐는지. 준비 전에는 앱 이름을 그리지 않는다(시스템 글꼴로 먼저 그려지지 않게). */
+  fontsReady?: boolean;
   onDone: () => void;
 }) {
   const reduceMotion = useReducedMotion();
@@ -128,6 +138,14 @@ export function AnimatedSplash({
   }, [fade, onDone, played, ready]);
 
   const rootStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+
+  const nameStyle = useAnimatedStyle(() => {
+    const n = drawEase(phase(ms.value, NAME_START, NAME_END));
+    return {
+      opacity: n,
+      transform: [{ translateY: (1 - n) * NAME_RISE }],
+    };
+  });
 
   // 로고 전체 이동은 SVG G 의 transform 대신 바깥 View 스타일로 준다.
   // G 에 animatedProps 로 transform 을 넘기면 기기에 따라 이동이 안 보일 수 있다.
@@ -261,6 +279,17 @@ export function AnimatedSplash({
           </G>
         </Svg>
       </Animated.View>
+      {fontsReady ? (
+        <Animated.View style={[styles.name, nameStyle]}>
+          {/* 이름 색은 홈 머리줄과 같다: "열린문" 글자색, "커넥트" 브랜드색. */}
+          <AppText variant="display" numberOfLines={1}>
+            열린문
+            <AppText variant="display" tone="brand">
+              커넥트
+            </AppText>
+          </AppText>
+        </Animated.View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -271,5 +300,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: theme.colors.surface,
+  },
+  // 로고 자리는 시스템 스플래시와 같아야 하므로 이름은 흐름에서 빼서 로고 아래에 둔다.
+  name: {
+    position: "absolute",
+    top: "50%",
+    left: 0,
+    right: 0,
+    marginTop: NAME_OFFSET,
+    alignItems: "center",
   },
 });

@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Keyboard,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -80,6 +81,14 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
         ) : (
           <ScrollView
             contentContainerStyle={styles.listBody}
+            refreshControl={
+              <RefreshControl
+                refreshing={detail.isRefetching}
+                onRefresh={() => void detail.refetch()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+              />
+            }
             testID="group-notice-list"
           >
             {isLeader ? (

@@ -21,6 +21,7 @@
 
 - 화면 모델: `GroupOverview`(groups · services · myGroups), `GroupDetail`, `GroupMemberDetail`, `GroupDetailNotice`(수정 폼용 전체 `content`). 쓰기 입력은 `GroupInput` / `GroupUpdateInput` / `GroupStatusUpdateInput` / `GroupKickMemberInput` / `GroupTransferLeaderInput`(`newLeaderUserId`) / `GroupNotice*Input`.
 - DTO: `src/types/groupApi.ts` 의 `Communion*Dto`.
+- 공지 목록은 mapper 가 `createdAt` 내림차순으로 정렬한다(서버 순서에 기대지 않는다). 상세 최근 공지 카드는 맨 앞 공지를 쓴다.
 - 매핑: 상태 `RECRUITING`→open(모집중), `COMPLETED`→closed(모집완료), `PENDING`→pending(승인대기), `REJECTED`→rejected(반려). 상태 변경은 open·closed 만 보내고 closed 를 `COMPLETED` 로 보낸다(서버 명세에 `CLOSED` 는 없다). `CANCELED` 는 매핑하지 않는다. 카테고리는 서버 코드(`categoryCode`)를 그대로 쓰고, 이름은 `GET /api/communion/categories`(사용 중인 카테고리만, 노출 순서대로 `id`·`code`·`name`·`orderNum`)에서 찾는다.
 - 목록 응답에 본문이 없어 카드 `description` 은 빈 문자열. 소모임·봉사 카드 모두 목록의 `schedule`·`location`(`CommunionDto`, 없으면 빈 글자)을 쓴다. 봉사 항목은 `linkedGroupId`(자기 id)로 상세에 연결.
 - 개설·수정 입력(`GroupInput`·`GroupUpdateInput`)과 상세(`GroupDetail`)에 `schedule`·`location`(선택, 없으면 빈 글자)·`requiresApproval` 이 있다. 개설은 빈 일정·장소를 보내지 않고, 수정은 지운 값을 반영하려고 빈 글자로 보낸다.
@@ -33,7 +34,7 @@
 - **카테고리는 서버 목록이 기준이다** — 목록 필터 칩·개설/수정 선택지를 서버 카테고리 목록으로 그린다. 관리자가 추가·이름 변경·비활성하면 앱 수정 없이 반영된다. 앱이 모르는 코드의 모임도 버리지 않는다. 목록을 아직 받지 못했거나 실패하면 기본 5개(`WORSHIP_STUDY`/`PRAYER`/`HOBBY_CULTURE`/`SPORTS_HEALTH`/`OTHER`)로 대신한다.
 - **개설 화면 카테고리 칩은 여러 줄로 감싼다** — 개수가 서버에 따라 달라져 한 줄 가로 스크롤이면 잘려 보인다(BUG-43). 수정 중인 모임의 카테고리가 지금 쓰지 않는 것이면 그 칩도 남겨 고른 상태를 보인다.
 - **일정·장소는 선택 입력** — 서버가 선택 필드라 비워도 개설된다. 빠른 선택 칩(일정 4개·장소 3개)을 두고, 상세에는 값이 있을 때만 보인다. (#301)
-- **동행에는 사진이 없다** — communion API 에 이미지 필드가 없고 앞으로도 두지 않는다. 목록 카드는 썸네일 자리 없이, 상세는 대표 사진 영역 없이 일반 상단 바로 그린다. 개설 폼에도 사진 입력이 없다. 
+- **동행에는 사진이 없다** — communion API 에 이미지 필드가 없고 앞으로도 두지 않는다. 목록 카드는 썸네일 자리 없이, 상세는 대표 사진 영역 없이 일반 상단 바로 그린다. 개설 폼에도 사진 입력이 없다.
 - **목록은 모임마다 누르기 카드 한 장** — 배지(상태·카테고리) → 이름 → 일정·장소 한 줄 → 인원 막대(`N / M명` · `K자리 남음`, 정원이 찼으면 `자리가 없어요`). 일정·장소가 둘 다 비면 그 줄을 그리지 않는다. 상세에 들어가지 않고 언제·어디서·남은 자리로 고르게 하려는 것이다.
 - **승인대기·반려 모임은 내 모임에서만 보인다** — 공개 소모임 목록에서는 빼고, 내 모임에 배지(승인대기 warning·반려 danger)로 보인다. 승인 전·반려된 내 봉사도 봉사 목록에 없으므로 내 모임에 붙인다. 상세에서는 참여와 소모임장의 모집 상태 변경을 막는다.
 - **가입 승인은 모임마다 고른다** — 개설·수정 폼의 "가입 승인 받기"(기본 꺼짐)가 `requiresApproval`. 켠 모임은 버튼이 "가입 신청하기"이고, 신청하면 안내 후 내 신청 상태(`myMemberStatus`)로 화면을 그린다. 끈 모임은 즉시 가입. (#317)

@@ -101,7 +101,7 @@ describe("modal smoke screens", () => {
     // 1단계(사진·제목)만 보이고 아래 버튼은 '다음'.
     expect(screen.getAllByText("나눔 등록")).toHaveLength(1);
     expect(screen.getByText("1/3")).toBeTruthy();
-    expect(screen.getByText("사진과 제목을 넣어 주세요")).toBeTruthy();
+    expect(screen.getByText("사진과 제목을 넣어주세요")).toBeTruthy();
     expect(screen.getByTestId("market-new-next")).toBeTruthy();
     // 첫 단계 TopBar 는 뒤로 대신 닫기(×).
     expect(screen.getByLabelText("닫기")).toBeTruthy();
@@ -294,7 +294,7 @@ describe("modal smoke screens", () => {
       screen.queryByDisplayValue("아이 장난감 정리하면서 나눔합니다"),
     ).toBeNull();
 
-    fireEvent.press(screen.getByText("수정 완료"));
+    fireEvent.press(screen.getByText("저장하기"));
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith({
         marketId: "42",
@@ -487,7 +487,7 @@ describe("modal smoke screens", () => {
     );
     expect(screen.getByLabelText("모임 장소").props.value).toBe("본당 2층");
 
-    fireEvent.press(screen.getByText("변경사항 저장"));
+    fireEvent.press(screen.getByText("저장하기"));
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith({
         groupId: "7",

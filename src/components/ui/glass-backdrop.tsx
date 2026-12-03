@@ -3,12 +3,15 @@ import type { RefObject } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 
+/**
+ * 머리글·상단바 뒤 반투명 유리. 뒤로 지나가는 카드 테두리가 선처럼 비치지 않을 만큼 흐리고 덮는다.
+ */
 export function GlassBackdrop({
   blurTarget,
-  intensity = 32,
+  intensity = 48,
   testID,
   tintColor = theme.colors.bg,
-  tintOpacity = 0.72,
+  tintOpacity = 0.86,
 }: {
   blurTarget?: RefObject<View | null>;
   intensity?: number;

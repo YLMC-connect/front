@@ -1,6 +1,8 @@
 import {
   buildMonthGrid,
+  daysBetween,
   eachDateKey,
+  formatMonthDay,
   formatLongDate,
   formatShortDate,
   parseDateKey,
@@ -48,5 +50,17 @@ describe("calendar", () => {
       "2027-01-02",
     ]);
     expect(eachDateKey("2026-12-04", "2026-12-01")).toEqual(["2026-12-04"]);
+  });
+
+  it("counts whole days between two date keys", () => {
+    expect(daysBetween("2026-12-03", "2026-12-03")).toBe(0);
+    expect(daysBetween("2026-12-03", "2026-12-08")).toBe(5);
+    expect(daysBetween("2026-12-28", "2027-01-03")).toBe(6);
+    expect(daysBetween("2026-12-08", "2026-12-03")).toBe(-5);
+    expect(daysBetween("bad", "2026-12-03")).toBeNull();
+  });
+
+  it("formats a month-day with the weekday in brackets", () => {
+    expect(formatMonthDay("2026-12-07")).toBe("12월 7일(월)");
   });
 });

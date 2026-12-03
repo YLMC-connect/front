@@ -2,6 +2,8 @@ import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import {
   WEEKDAY_LABELS,
+  daysBetween,
+  formatMonthDay,
   formatShortDate,
   parseDateKey,
 } from "../../lib/calendar";
@@ -31,6 +33,42 @@ export function schedulePeriodText(item: ScheduleItem): string | undefined {
   return item.endDate !== item.startDate
     ? `${formatShortDate(item.startDate)} ~ ${formatShortDate(item.endDate)}`
     : undefined;
+}
+
+/**
+ * 상세 '언제' 한 줄. 하루면 "12월 7일(월)", 여러 날이면 "12월 7일(월) ~ 19일(토)"
+ * (달이 바뀌면 "12월 28일(월) ~ 1월 3일(일)").
+ */
+export function scheduleDateRangeText(item: ScheduleItem): string {
+  const start = formatMonthDay(item.startDate);
+  if (item.endDate === item.startDate) return start;
+  const startDate = parseDateKey(item.startDate);
+  const endDate = parseDateKey(item.endDate);
+  const sameMonth =
+    startDate &&
+    endDate &&
+    startDate.getFullYear() === endDate.getFullYear() &&
+    startDate.getMonth() === endDate.getMonth();
+  const end = sameMonth
+    ? `${endDate.getDate()}일(${WEEKDAY_LABELS[endDate.getDay()]})`
+    : formatMonthDay(item.endDate);
+  return `${start} ~ ${end}`;
+}
+
+/** 여러 날 일정이면 "13일 동안"(양 끝 포함), 하루면 없음. */
+export function scheduleDurationText(item: ScheduleItem): string | undefined {
+  const days = daysBetween(item.startDate, item.endDate);
+  return days && days > 0 ? `${days + 1}일 동안` : undefined;
+}
+
+/** 시작 전이면 "내일 시작" / "5일 뒤 시작". 오늘 시작했거나 지났으면 없음. */
+export function scheduleStartsInText(
+  item: ScheduleItem,
+  todayKey: string,
+): string | undefined {
+  const days = daysBetween(todayKey, item.startDate);
+  if (days === null || days <= 0) return undefined;
+  return days === 1 ? "내일 시작" : `${days}일 뒤 시작`;
 }
 
 /** 목록 보조 글자: 기간 · 시각(종일이면 생략) · 부서. */

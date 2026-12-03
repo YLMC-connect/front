@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { createEventInCalendarAsync } from "expo-calendar/legacy";
 import { useLocalSearchParams } from "expo-router";
-import { addDays, formatLongDate, toDateKey } from "../../../src/lib/calendar";
+import { addDays, formatMonthDay, toDateKey } from "../../../src/lib/calendar";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import ScheduleDetailScreen from "../[id]";
 
@@ -29,12 +29,37 @@ describe("ScheduleDetailScreen", () => {
 
     expect(await screen.findByText("청년부 임원 모임")).toBeTruthy();
     expect(screen.getByText("청년부")).toBeTruthy();
-    expect(screen.getByText(formatLongDate(key))).toBeTruthy();
-    expect(screen.getByText("오후 1:30")).toBeTruthy();
+    // 날짜·시간은 '언제' 한 칸에, 시작 전이면 남은 날을 함께 적는다.
+    expect(screen.getByTestId("schedule-detail-date").props.children).toBe(
+      formatMonthDay(key),
+    );
+    expect(screen.getByTestId("schedule-detail-time").props.children).toBe(
+      "오후 1:30",
+    );
+    expect(screen.getByText("5일 뒤 시작")).toBeTruthy();
+    expect(screen.getByText("교회 일정")).toBeTruthy();
     expect(
       screen.getByTestId("schedule-detail-content").props.children,
     ).toContain("점심 식사 후");
     expect(screen.getByTestId("schedule-font-size")).toBeTruthy();
+  });
+
+  it("shows a multi-day schedule's range and how many days it lasts in one card", async () => {
+    // 목업 세미나: 오늘 + 12일부터 이틀, 종일.
+    const start = addDays(new Date(), 12);
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ id: "mock-5", date: toDateKey(start) });
+    renderWithClient(<ScheduleDetailScreen />);
+
+    expect(await screen.findByText("교회학교 교육목회 세미나")).toBeTruthy();
+    expect(screen.getByTestId("schedule-detail-date").props.children).toContain(
+      `${formatMonthDay(toDateKey(start))} ~ `,
+    );
+    expect(screen.getByTestId("schedule-detail-time").props.children).toBe(
+      "종일 · 2일 동안",
+    );
+    expect(screen.getByText("12일 뒤 시작")).toBeTruthy();
   });
 
   it("adds the schedule to the phone calendar and says it was saved", async () => {

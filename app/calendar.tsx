@@ -182,7 +182,8 @@ export default function CalendarScreen() {
             />
           }
         >
-          <View style={styles.monthHeader}>
+          {/* "‹ 2026년 12월 ›" 를 가운데에 한 묶음으로 둔다. 화살표가 화면 끝(상단 '뒤로' 아래)에 붙지 않게. */}
+          <View style={styles.monthHeader} testID="calendar-month-header">
             <MotionPressable
               accessibilityRole="button"
               accessibilityLabel="이전 달"
@@ -234,14 +235,11 @@ export default function CalendarScreen() {
           ) : mode === "list" ? (
             <View style={styles.list} testID="calendar-list">
               {listDates.length === 0 ? (
-                <AppText
-                  variant="body"
-                  tone="muted"
-                  style={styles.dayEmpty}
+                <Empty
+                  size="section"
+                  title="이번 달 일정이 없어요"
                   testID="calendar-list-empty"
-                >
-                  이번 달 일정이 없어요.
-                </AppText>
+                />
               ) : (
                 listDates.map((dateKey) => (
                   <View key={dateKey} style={styles.listGroup}>
@@ -320,14 +318,13 @@ export default function CalendarScreen() {
                   ) : null}
                 </View>
                 {selectedItems.length === 0 ? (
-                  <AppText
-                    variant="body"
-                    tone="muted"
-                    style={styles.dayEmpty}
+                  <Empty
+                    size="section"
+                    title="이날은 일정이 없어요"
+                    actionLabel="이달 목록"
+                    onAction={() => setMode("list")}
                     testID="calendar-day-empty"
-                  >
-                    이날은 일정이 없어요.
-                  </AppText>
+                  />
                 ) : (
                   selectedItems.map((item) => (
                     <ScheduleRow
@@ -527,8 +524,8 @@ const styles = StyleSheet.create({
   monthHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    // 달력 카드와 좌우 끝을 맞춘다.
+    justifyContent: "center",
+    gap: theme.spacing[3],
     paddingHorizontal: theme.layout.screenX,
     paddingVertical: theme.spacing[2],
   },
@@ -576,11 +573,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 2,
   },
+  // 칸 높이는 그 주에 그린 막대(점) 수만큼만 늘어난다. 막대 없는 주는 날짜 줄만(누름 영역 44 는 지킨다).
   cellChip: {
-    minHeight: 76,
+    minHeight: theme.layout.touchTarget,
   },
   cellDot: {
-    minHeight: 64,
+    minHeight: theme.layout.touchTarget,
   },
   dayNumber: {
     width: 30,
@@ -644,7 +642,7 @@ const styles = StyleSheet.create({
   },
   dayList: {
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[6],
+    paddingTop: theme.spacing[4],
     gap: theme.spacing[3],
   },
   dayListHeader: {
@@ -652,9 +650,6 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     justifyContent: "space-between",
     gap: theme.spacing[2],
-  },
-  dayEmpty: {
-    paddingVertical: theme.spacing[3],
   },
   list: {
     paddingHorizontal: theme.layout.screenX,

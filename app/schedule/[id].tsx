@@ -4,13 +4,15 @@ import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   scheduleColor,
-  schedulePeriodText,
+  scheduleDateRangeText,
+  scheduleDurationText,
+  scheduleStartsInText,
   scheduleTimeText,
   scheduleTint,
 } from "../../src/components/schedule/ScheduleParts";
-import { AppIcon } from "../../src/components/ui/app-icon";
 import {
   AppText,
+  Badge,
   Button,
   Card,
   Empty,
@@ -21,9 +23,10 @@ import {
 import { FontSizeButton } from "../../src/components/font-size";
 import { theme } from "../../src/constants/theme";
 import { useMonthSchedules } from "../../src/hooks/useSchedules";
-import { formatLongDate, parseDateKey } from "../../src/lib/calendar";
+import { parseDateKey, toDateKey } from "../../src/lib/calendar";
 import { addScheduleToDeviceCalendar } from "../../src/services/deviceCalendar";
 import { isScheduleEnabled } from "../../src/services/scheduleService";
+import type { ScheduleItem } from "../../src/types/schedule";
 
 function firstParam(value: string | string[] | undefined) {
   return typeof value === "string" ? value : undefined;
@@ -71,7 +74,7 @@ export default function ScheduleDetailScreen() {
   return (
     <Screen scroll={false} padded={false} testID="screen-schedule-detail">
       <TopBar
-        title="일정"
+        title="교회 일정"
         back
         onBack={goBack}
         right={<FontSizeButton testID="schedule-font-size" />}
@@ -123,23 +126,7 @@ export default function ScheduleDetailScreen() {
             </AppText>
           </View>
 
-          <Card style={styles.infoCard}>
-            <InfoRow
-              icon="calendar"
-              label="날짜"
-              value={
-                schedulePeriodText(item)
-                  ? `${formatLongDate(item.startDate)}부터\n${formatLongDate(item.endDate)}까지`
-                  : formatLongDate(item.startDate)
-              }
-            />
-            <View style={styles.divider} />
-            <InfoRow
-              icon="schedule"
-              label="시간"
-              value={scheduleTimeText(item)}
-            />
-          </Card>
+          <WhenCard item={item} />
 
           {item.description ? (
             <Card style={styles.contentCard}>
@@ -169,27 +156,29 @@ export default function ScheduleDetailScreen() {
   );
 }
 
-function InfoRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: "calendar" | "schedule";
-  label: string;
-  value: string;
-}) {
+/** '언제' 한 칸: 날짜(기간) · 시간과 며칠 동안 · 시작 전이면 남은 날. */
+function WhenCard({ item }: { item: ScheduleItem }) {
+  const startsIn = scheduleStartsInText(item, toDateKey(new Date()));
+  const detail = [scheduleTimeText(item), scheduleDurationText(item)]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <View style={styles.infoRow}>
-      <View style={styles.infoIcon}>
-        <AppIcon name={icon} size={22} color={theme.colors.primaryStrong} />
-      </View>
-      <View style={styles.infoText}>
-        <AppText variant="label" tone="muted">
-          {label}
-        </AppText>
-        <AppText variant="heading">{value}</AppText>
-      </View>
-    </View>
+    <Card style={styles.infoCard} testID="schedule-detail-when">
+      <AppText variant="label" tone="muted">
+        언제
+      </AppText>
+      <AppText variant="heading" testID="schedule-detail-date">
+        {scheduleDateRangeText(item)}
+      </AppText>
+      <AppText variant="body" testID="schedule-detail-time">
+        {detail}
+      </AppText>
+      {startsIn ? (
+        <View style={styles.startsIn} testID="schedule-detail-starts-in">
+          <Badge tone="success">{startsIn}</Badge>
+        </View>
+      ) : null}
+    </Card>
   );
 }
 
@@ -221,29 +210,10 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   infoCard: {
-    gap: theme.spacing[3],
+    gap: theme.spacing[1],
   },
-  infoRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.spacing[3],
-  },
-  infoIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.primarySubtle,
-  },
-  infoText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: theme.colors.border,
+  startsIn: {
+    marginTop: theme.spacing[1],
   },
   contentCard: {
     gap: theme.spacing[2],

@@ -107,4 +107,30 @@ describe("CalendarScreen", () => {
       screen.getByText(`${today.getFullYear()}년 ${today.getMonth() + 1}월`),
     ).toBeTruthy();
   });
+
+  it("keeps the month arrows next to the month title, not at the screen edges", () => {
+    renderWithClient(<CalendarScreen />);
+    const header = screen.getByTestId("calendar-month-header");
+    const style = Array.isArray(header.props.style)
+      ? Object.assign({}, ...header.props.style)
+      : header.props.style;
+    expect(style.justifyContent).toBe("center");
+    expect(screen.getByTestId("calendar-prev-month")).toBeTruthy();
+    expect(screen.getByTestId("calendar-next-month")).toBeTruthy();
+  });
+
+  it("shows a one-line empty box for a day without schedules that opens the month list", async () => {
+    // 목업은 오늘 기준 앞으로의 날에만 일정이 있어, 지난달 1일은 비어 있다.
+    const lastMonth = new Date();
+    lastMonth.setDate(1);
+    lastMonth.setMonth(lastMonth.getMonth() - 1);
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ date: toDateKey(lastMonth) });
+    renderWithClient(<CalendarScreen />);
+
+    expect(await screen.findByText("이날은 일정이 없어요")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("calendar-day-empty-action"));
+    expect(await screen.findByTestId("calendar-list")).toBeTruthy();
+  });
 });

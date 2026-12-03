@@ -65,7 +65,18 @@ export default function HomeScreen() {
       contentContainerStyle={styles.content}
       testID="screen-home"
       title="열린문커넥트"
-      titleContent={<AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />}
+      titleContent={
+        <View style={styles.brand}>
+          <AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />
+          {/* 로고 이름: "열린문" 은 글자색, "커넥트" 는 브랜드색. */}
+          <AppText variant="title" numberOfLines={1}>
+            열린문
+            <AppText variant="title" tone="brand">
+              커넥트
+            </AppText>
+          </AppText>
+        </View>
+      }
       refreshing={overview.isRefetching}
       onRefresh={() => void overview.refetch()}
     >
@@ -302,6 +313,11 @@ export default function HomeScreen() {
 const HEADER_LOGO_HEIGHT = 30;
 
 const styles = StyleSheet.create({
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+  },
   content: {
     paddingBottom: 112,
   },

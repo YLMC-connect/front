@@ -1,26 +1,15 @@
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  Alert,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TouchableWithoutFeedback,
-  View,
-} from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import {
-  ConfirmDialog,
   ErrorState,
-  FloatingBottomBar,
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
   MotionPressable,
   Skeleton,
-  TopBar,
+  StepFormLayout,
 } from "../../src/components/ui";
 import { RadioRow } from "../../src/components/ui/checkbox";
 import { InfoBox } from "../../src/components/ui/info-box";
@@ -32,11 +21,18 @@ import {
   useMarketDetail,
   useUpdateMarketPost,
 } from "../../src/hooks/useMarket";
+import { useStepForm } from "../../src/hooks/useStepForm";
 import { prepareImageForUpload } from "../../src/lib/resizeImage";
 import type { MarketDetail, MarketInput } from "../../src/types/market";
 
 const conditions = ["새것", "사용감 있음", "파손 있음"] as const;
 const MAX_IMAGES = 5;
+/** 사진·제목 → 카테고리·물품 상태 → 수령 장소·설명. */
+const STEP_HEADINGS = [
+  "사진과 제목을 넣어 주세요",
+  "어떤 물건인가요?",
+  "어디서 받아 가나요?",
+] as const;
 /** 32 칩 + 위아래 6 → 누르는 곳 44. */
 const CHIP_HIT_SLOP = { top: 6, bottom: 6 };
 
@@ -85,11 +81,15 @@ export default function MarketNewModal() {
     setValues(next);
   }
   const [error, setError] = useState<string>();
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const createPost = useCreateMarketPost();
   const updatePost = useUpdateMarketPost(params.id ?? "");
   const isPending = createPost.isPending || updatePost.isPending;
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
+  const form = useStepForm({
+    total: STEP_HEADINGS.length,
+    isDirty,
+    onStepChange: () => setError(undefined),
+  });
 
   const update = <Key extends keyof MarketInput>(
     key: Key,
@@ -134,18 +134,38 @@ export default function MarketNewModal() {
     setImages([...values.images, ...selected].slice(0, MAX_IMAGES));
   };
 
-  const close = () => {
-    if (isDirty) {
-      setShowCloseConfirm(true);
+  /**
+   * 그 단계 입력만 확인한다(등록 서비스의 검사와 같은 기준). 문제가 있으면 문구를, 없으면 undefined.
+   * 마지막 단계는 서비스가 다시 확인한다.
+   */
+  const validateStep = (step: number) => {
+    if (step === 0) {
+      if (values.images.length < 1) return "사진을 1장 이상 추가해주세요.";
+      const title = values.title.trim();
+      if (isEdit ? !title : title.length < 2) {
+        return isEdit
+          ? "제목은 1~50자로 입력해주세요."
+          : "제목은 2~30자로 입력해주세요.";
+      }
+    }
+    if (step === 1 && !values.category) return "카테고리를 골라주세요.";
+    return undefined;
+  };
+
+  const onNext = () => {
+    const message = validateStep(form.step);
+    if (message) {
+      setError(message);
       return;
     }
-    router.back();
+    form.next();
   };
 
   const submit = async () => {
     setError(undefined);
     try {
       if (params.id) {
+        const id = params.id;
         await updatePost.mutateAsync({
           title: values.title,
           description: values.description,
@@ -155,10 +175,10 @@ export default function MarketNewModal() {
           images: values.images,
           existingImages: detail?.imageItems ?? [],
         });
-        router.replace(`/market/${params.id}`);
+        form.leave(() => router.replace(`/market/${id}`));
       } else {
         const created = await createPost.mutateAsync(values);
-        router.replace(`/market/${created.id}`);
+        form.leave(() => router.replace(`/market/${created.id}`));
       }
     } catch (submitError) {
       setError(
@@ -172,211 +192,183 @@ export default function MarketNewModal() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={styles.root}
+    <StepFormLayout
+      form={form}
+      title={isEdit ? "나눔 수정" : "나눔 등록"}
+      heading={STEP_HEADINGS[form.step]}
+      submitLabel={isEdit ? "수정 완료" : "나눔 등록"}
+      onNext={onNext}
+      onSubmit={submit}
+      loading={isPending}
+      error={error}
       testID="market-form-screen"
+      headerTestID="market-form-header"
+      submitTestID="market-new"
     >
-      <TopBar
-        title={isEdit ? "나눔 수정" : "나눔 등록"}
-        close
-        onBack={close}
-        testID="market-form-header"
-      />
-
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.body}
-      >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View>
-            <Section
-              card
-              label="사진"
-              required
-              hint={`사진 ${values.images.length}/${MAX_IMAGES}`}
+      {form.step === 0 ? (
+        <>
+          <Section
+            card
+            label="사진"
+            required
+            hint={`사진 ${values.images.length}/${MAX_IMAGES}`}
+          >
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.photoRow}
+              testID="market-photo-row"
             >
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.photoRow}
-                testID="market-photo-row"
-              >
-                {canAddImage ? (
-                  <PhotoTile
-                    variant="add"
-                    onPress={pickImages}
-                    testID="market-photo-add"
-                  />
-                ) : null}
-                {values.images.map((uri, index) => (
-                  <PhotoTile
-                    key={uri}
-                    variant="photo"
-                    uri={uri}
-                    index={index}
-                    cover={index === 0}
-                    onRemove={() =>
-                      setImages(values.images.filter((item) => item !== uri))
-                    }
-                    testID={`market-photo-${index}`}
-                  />
-                ))}
-              </ScrollView>
-            </Section>
-
-            <Section
-              card
-              label="제목"
-              required
-              hint={`${values.title.length}/30`}
-            >
-              <FormInput
-                style={styles.cardField}
-                accessibilityLabel="나눔 제목"
-                value={values.title}
-                onChangeText={(title) => update("title", title)}
-                maxLength={30}
-                placeholder="제목을 입력해주세요 (최대 30자)"
-              />
-            </Section>
-
-            <Section card label="카테고리" required>
-              {categoriesQuery.isPending ? (
-                <View
-                  style={styles.chips}
-                  testID="market-form-categories-loading"
-                >
-                  {[72, 88, 64].map((width) => (
-                    <Skeleton
-                      key={width}
-                      width={width}
-                      height={32}
-                      radius={theme.radius.full}
-                    />
-                  ))}
-                </View>
-              ) : null}
-              {categoriesQuery.isError && categories.length === 0 ? (
-                <ErrorState
-                  size="section"
-                  error={categoriesQuery.error}
-                  onRetry={() => void categoriesQuery.refetch()}
-                  testID="market-form-categories-error"
+              {canAddImage ? (
+                <PhotoTile
+                  variant="add"
+                  onPress={pickImages}
+                  testID="market-photo-add"
                 />
               ) : null}
-              <View style={styles.chips} testID="market-form-categories">
-                {categories.map((category) => {
-                  const selected = values.category === category.code;
-                  return (
-                    <MotionPressable
-                      key={category.code}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
-                      hitSlop={CHIP_HIT_SLOP}
-                      onPress={() => update("category", category.code)}
-                      style={[styles.chip, selected ? styles.chipOn : null]}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          selected ? styles.chipTextOn : null,
-                        ]}
-                      >
-                        {category.name}
-                      </Text>
-                    </MotionPressable>
-                  );
-                })}
-              </View>
-            </Section>
+              {values.images.map((uri, index) => (
+                <PhotoTile
+                  key={uri}
+                  variant="photo"
+                  uri={uri}
+                  index={index}
+                  cover={index === 0}
+                  onRemove={() =>
+                    setImages(values.images.filter((item) => item !== uri))
+                  }
+                  testID={`market-photo-${index}`}
+                />
+              ))}
+            </ScrollView>
+          </Section>
 
-            <Section card label="물품 상태" required>
-              <View style={styles.conditionList}>
-                {conditions.map((condition) => (
-                  <RadioRow
-                    key={condition}
-                    label={condition}
-                    selected={values.condition === condition}
-                    onPress={() => update("condition", condition)}
+          <Section
+            card
+            label="제목"
+            required
+            hint={`${values.title.length}/30`}
+          >
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="나눔 제목"
+              value={values.title}
+              onChangeText={(title) => update("title", title)}
+              maxLength={30}
+              placeholder="제목을 입력해주세요 (최대 30자)"
+            />
+          </Section>
+        </>
+      ) : null}
+
+      {form.step === 1 ? (
+        <>
+          <Section card label="카테고리" required>
+            {categoriesQuery.isPending ? (
+              <View
+                style={styles.chips}
+                testID="market-form-categories-loading"
+              >
+                {[72, 88, 64].map((width) => (
+                  <Skeleton
+                    key={width}
+                    width={width}
+                    height={32}
+                    radius={theme.radius.full}
                   />
                 ))}
               </View>
-            </Section>
-
-            <Section
-              card
-              label="상세 설명"
-              required
-              hint={`${values.description.length}/500`}
-            >
-              <FormInput
-                style={styles.cardField}
-                accessibilityLabel="나눔 상세 설명"
-                multiline
-                value={values.description}
-                onChangeText={(description) =>
-                  update("description", description)
-                }
-                maxLength={500}
-                placeholder="물품 상태, 수령 방법, 일정 등을 자세히 적어주세요"
-                textAlignVertical="top"
-              />
-            </Section>
-
-            <Section card label="수령 장소" required>
-              <FormInput
-                style={styles.cardField}
-                accessibilityLabel="나눔 수령 장소"
-                value={values.location}
-                onChangeText={(location) => update("location", location)}
-                placeholder="예: 교회 1층 로비"
-              />
-            </Section>
-
-            <InfoBox
-              tone="info"
-              description="직거래 시 안전한 장소(교회 로비 등)에서 만나주세요."
-              style={styles.infoBox}
-            />
-            {error ? (
-              <Text accessibilityRole="alert" style={styles.errorText}>
-                {error}
-              </Text>
             ) : null}
-          </View>
-        </TouchableWithoutFeedback>
-      </ScrollView>
+            {categoriesQuery.isError && categories.length === 0 ? (
+              <ErrorState
+                size="section"
+                error={categoriesQuery.error}
+                onRetry={() => void categoriesQuery.refetch()}
+                testID="market-form-categories-error"
+              />
+            ) : null}
+            <View style={styles.chips} testID="market-form-categories">
+              {categories.map((category) => {
+                const selected = values.category === category.code;
+                return (
+                  <MotionPressable
+                    key={category.code}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    hitSlop={CHIP_HIT_SLOP}
+                    onPress={() => update("category", category.code)}
+                    style={[styles.chip, selected ? styles.chipOn : null]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        selected ? styles.chipTextOn : null,
+                      ]}
+                    >
+                      {category.name}
+                    </Text>
+                  </MotionPressable>
+                );
+              })}
+            </View>
+          </Section>
 
-      <FloatingBottomBar
-        disabled={isPending}
-        label={isEdit ? "수정 완료" : "나눔 등록"}
-        loading={isPending}
-        onPress={submit}
-        testID="market-new"
-      />
+          <Section card label="물품 상태" required>
+            <View style={styles.conditionList}>
+              {conditions.map((condition) => (
+                <RadioRow
+                  key={condition}
+                  label={condition}
+                  selected={values.condition === condition}
+                  onPress={() => update("condition", condition)}
+                />
+              ))}
+            </View>
+          </Section>
+        </>
+      ) : null}
 
-      <ConfirmDialog
-        visible={showCloseConfirm}
-        title="작성을 그만둘까요?"
-        message="입력한 내용은 저장되지 않아요."
-        confirmText="나가기"
-        danger
-        onCancel={() => setShowCloseConfirm(false)}
-        onConfirm={() => router.back()}
-      />
-    </KeyboardAvoidingView>
+      {form.step === 2 ? (
+        <>
+          <Section card label="수령 장소" required>
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="나눔 수령 장소"
+              value={values.location}
+              onChangeText={(location) => update("location", location)}
+              placeholder="예: 교회 1층 로비"
+            />
+          </Section>
+
+          <Section
+            card
+            label="상세 설명"
+            required
+            hint={`${values.description.length}/500`}
+          >
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="나눔 상세 설명"
+              multiline
+              value={values.description}
+              onChangeText={(description) => update("description", description)}
+              maxLength={500}
+              placeholder="물품 상태, 수령 방법, 일정 등을 자세히 적어주세요"
+              textAlignVertical="top"
+            />
+          </Section>
+
+          <InfoBox
+            tone="info"
+            description="직거래 시 안전한 장소(교회 로비 등)에서 만나주세요."
+            style={styles.infoBox}
+          />
+        </>
+      ) : null}
+    </StepFormLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: theme.colors.bg,
-    paddingTop: theme.layout.screenX,
-  },
-  body: { paddingBottom: 112 },
   cardField: { marginHorizontal: 0 },
   photoRow: {
     gap: theme.spacing[2],
@@ -417,22 +409,5 @@ const styles = StyleSheet.create({
   },
   infoBox: {
     marginHorizontal: theme.layout.screenX,
-    marginTop: 22,
-  },
-  errorText: {
-    marginHorizontal: theme.layout.screenX,
-    marginTop: 12,
-    color: theme.colors.dangerText,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  footer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: theme.layout.screenX,
-    paddingTop: 24,
-    paddingBottom: Platform.OS === "ios" ? 28 : 16,
   },
 });

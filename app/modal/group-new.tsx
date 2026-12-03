@@ -4,13 +4,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  TouchableWithoutFeedback,
   View,
   type StyleProp,
   type ViewStyle,
@@ -19,12 +15,11 @@ import { Text } from "@/components/ui/text";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   AppText,
-  ConfirmDialog,
   ErrorState,
-  FloatingBottomBar,
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
   MotionPressable,
+  StepFormLayout,
   TopBar,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -34,6 +29,7 @@ import {
   useGroupDetail,
   useUpdateGroup,
 } from "../../src/hooks/useGroups";
+import { useStepForm } from "../../src/hooks/useStepForm";
 import {
   FALLBACK_GROUP_CATEGORIES,
   groupCategoryName,
@@ -51,6 +47,9 @@ const toChipItems = (labels: readonly string[]) =>
   labels.map((label) => ({ key: label, label }));
 const SCHEDULE_PRESET_ITEMS = toChipItems(SCHEDULE_PRESETS);
 const LOCATION_PRESET_ITEMS = toChipItems(LOCATION_PRESETS);
+
+/** '어떤 모임인가요' → '어떻게 모이나요'. */
+const STEP_HEADINGS = ["어떤 모임인가요?", "어떻게 모이나요?"] as const;
 
 const CAPACITY_PRESETS = [4, 8, 12, 20] as const;
 const CAPACITY_PRESET_ITEMS = CAPACITY_PRESETS.map((preset) => ({
@@ -243,9 +242,13 @@ function GroupForm({
   }
   const [capacity, setCapacity] = useState(String(initialValues.maxMembers));
   const [error, setError] = useState<string>();
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
+  const form = useStepForm({
+    total: STEP_HEADINGS.length,
+    isDirty,
+    onStepChange: () => setError(undefined),
+  });
 
   const update = <Key extends keyof GroupInput>(
     key: Key,
@@ -267,12 +270,27 @@ function GroupForm({
     update("maxMembers", target);
   };
 
-  const close = () => {
-    if (isDirty) {
-      setShowCloseConfirm(true);
+  /** 1단계 입력만 확인한다(개설 서비스의 검사와 같은 기준). 2단계는 서비스가 확인한다. */
+  const validateStep = (step: number) => {
+    if (step !== 0) return undefined;
+    const name = values.name.trim();
+    if (name.length < 2 || name.length > 20) {
+      return "소모임명은 2~20자로 입력해주세요.";
+    }
+    const description = values.description.trim();
+    if (description.length < 5 || description.length > 200) {
+      return "설명은 5~200자로 입력해주세요.";
+    }
+    return undefined;
+  };
+
+  const onNext = () => {
+    const message = validateStep(form.step);
+    if (message) {
+      setError(message);
       return;
     }
-    router.back();
+    form.next();
   };
 
   const submit = async () => {
@@ -289,7 +307,7 @@ function GroupForm({
           requiresApproval: values.requiresApproval,
         });
         // 상세에서 연 수정 창이므로 닫으면 상세로 돌아간다
-        router.back();
+        form.leave(() => router.back());
       } else {
         const created = await createGroup.mutateAsync({
           ...values,
@@ -297,8 +315,10 @@ function GroupForm({
           kind,
         });
         // 창을 닫고 목록 위에 상세를 쌓아야 뒤로가기가 목록으로 간다
-        router.back();
-        router.push(`/group/${created.id}`);
+        form.leave(() => {
+          router.back();
+          router.push(`/group/${created.id}`);
+        });
       }
     } catch (submitError) {
       setError(
@@ -314,225 +334,196 @@ function GroupForm({
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={styles.root}
+    <StepFormLayout
+      form={form}
+      title={isEdit ? "소모임 수정" : `${kindLabel} 개설`}
+      heading={STEP_HEADINGS[form.step]}
+      submitLabel={isEdit ? "변경사항 저장" : `${kindLabel} 개설`}
+      onNext={onNext}
+      onSubmit={submit}
+      loading={isPending}
+      error={error}
       testID="group-form-screen"
+      headerTestID="group-form-header"
+      submitTestID="group-new"
     >
-      <TopBar
-        title={isEdit ? "소모임 수정" : `${kindLabel} 개설`}
-        close
-        onBack={close}
-        testID="group-form-header"
-      />
-
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.body}
-      >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View>
-            <InfoBox
-              description="비슷한 목적의 소모임이 이미 있다면 기존 소모임 참여를 먼저 고려해주세요."
-              style={styles.infoBox}
+      {form.step === 0 ? (
+        <>
+          <Section card label="카테고리" required>
+            <ChoiceChips
+              items={categoryItems}
+              active={selectedCategory}
+              onChange={(category) => update("category", category)}
+              testIDPrefix="group-form-category"
+              wrap
             />
+          </Section>
 
-            <Section card label="카테고리" required>
-              <ChoiceChips
-                items={categoryItems}
-                active={selectedCategory}
-                onChange={(category) => update("category", category)}
-                testIDPrefix="group-form-category"
-                wrap
-              />
-            </Section>
+          <Section
+            card
+            label="소모임명"
+            required
+            hint={`${values.name.length}/20`}
+          >
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="소모임 이름"
+              value={values.name}
+              onChangeText={(name) => update("name", name)}
+              maxLength={20}
+              placeholder="소모임 이름을 입력해주세요 (최대 20자)"
+            />
+          </Section>
 
-            <Section
-              card
-              label="소모임명"
-              required
-              hint={`${values.name.length}/20`}
-            >
-              <FormInput
-                style={styles.cardField}
-                accessibilityLabel="소모임 이름"
-                value={values.name}
-                onChangeText={(name) => update("name", name)}
-                maxLength={20}
-                placeholder="소모임 이름을 입력해주세요 (최대 20자)"
-              />
-            </Section>
+          <Section
+            card
+            label="설명"
+            required
+            hint={`${values.description.length}/200`}
+          >
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="소모임 설명"
+              multiline
+              value={values.description}
+              onChangeText={(description) => update("description", description)}
+              maxLength={200}
+              placeholder="어떤 소모임인지, 어떻게 모이는지 알려주세요"
+              textAlignVertical="top"
+            />
+          </Section>
 
-            <Section
-              card
-              label="설명"
-              required
-              hint={`${values.description.length}/200`}
-            >
-              <FormInput
-                style={styles.cardField}
-                accessibilityLabel="소모임 설명"
-                multiline
-                value={values.description}
-                onChangeText={(description) =>
-                  update("description", description)
-                }
-                maxLength={200}
-                placeholder="어떤 소모임인지, 어떻게 모이는지 알려주세요"
-                textAlignVertical="top"
-              />
-            </Section>
+          <InfoBox
+            description="비슷한 목적의 소모임이 이미 있다면 기존 소모임 참여를 먼저 고려해주세요."
+            style={styles.infoBox}
+          />
+        </>
+      ) : null}
 
-            <Section card label="최대인원" required hint="2~100명">
-              <View style={styles.capacityStepperRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="정원 1명 감소"
-                  disabled={Number(capacity) <= 2}
-                  onPress={() => changeCapacity(-1)}
-                  style={[
-                    styles.stepperButton,
-                    Number(capacity) <= 2 ? styles.stepperButtonDisabled : null,
-                  ]}
-                >
-                  <AppIcon
-                    name="remove"
-                    size={18}
-                    color={
-                      Number(capacity) <= 2
-                        ? theme.colors.textMuted
-                        : theme.colors.text
-                    }
-                  />
-                </Pressable>
-                <View style={styles.capacityInputWrap}>
-                  <FormInput
-                    accessibilityLabel="소모임 최대인원"
-                    keyboardType="number-pad"
-                    value={capacity}
-                    onChangeText={(text) => {
-                      setCapacity(text);
-                      update("maxMembers", Number(text) || 0);
-                    }}
-                    placeholder="숫자"
-                    style={styles.capacityInput}
-                  />
-                  <Text style={styles.capacityUnit}>명</Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="정원 1명 증가"
-                  disabled={Number(capacity) >= 100}
-                  onPress={() => changeCapacity(1)}
-                  style={[
-                    styles.stepperButton,
-                    Number(capacity) >= 100
-                      ? styles.stepperButtonDisabled
-                      : null,
-                  ]}
-                >
-                  <AppIcon
-                    name="add"
-                    size={18}
-                    color={
-                      Number(capacity) >= 100
-                        ? theme.colors.textMuted
-                        : theme.colors.text
-                    }
-                  />
-                </Pressable>
+      {form.step === 1 ? (
+        <>
+          <Section card label="최대인원" required hint="2~100명">
+            <View style={styles.capacityStepperRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="정원 1명 감소"
+                disabled={Number(capacity) <= 2}
+                onPress={() => changeCapacity(-1)}
+                style={[
+                  styles.stepperButton,
+                  Number(capacity) <= 2 ? styles.stepperButtonDisabled : null,
+                ]}
+              >
+                <AppIcon
+                  name="remove"
+                  size={18}
+                  color={
+                    Number(capacity) <= 2
+                      ? theme.colors.textMuted
+                      : theme.colors.text
+                  }
+                />
+              </Pressable>
+              <View style={styles.capacityInputWrap}>
+                <FormInput
+                  accessibilityLabel="소모임 최대인원"
+                  keyboardType="number-pad"
+                  value={capacity}
+                  onChangeText={(text) => {
+                    setCapacity(text);
+                    update("maxMembers", Number(text) || 0);
+                  }}
+                  placeholder="숫자"
+                  style={styles.capacityInput}
+                />
+                <Text style={styles.capacityUnit}>명</Text>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="정원 1명 증가"
+                disabled={Number(capacity) >= 100}
+                onPress={() => changeCapacity(1)}
+                style={[
+                  styles.stepperButton,
+                  Number(capacity) >= 100 ? styles.stepperButtonDisabled : null,
+                ]}
+              >
+                <AppIcon
+                  name="add"
+                  size={18}
+                  color={
+                    Number(capacity) >= 100
+                      ? theme.colors.textMuted
+                      : theme.colors.text
+                  }
+                />
+              </Pressable>
+            </View>
 
-              <ChoiceChips
-                items={CAPACITY_PRESET_ITEMS}
-                active={String(values.maxMembers)}
-                onChange={(preset) => setCapacityPreset(Number(preset))}
-                style={styles.quickPresetScroll}
-                testIDPrefix="group-form-capacity"
-              />
-            </Section>
+            <ChoiceChips
+              items={CAPACITY_PRESET_ITEMS}
+              active={String(values.maxMembers)}
+              onChange={(preset) => setCapacityPreset(Number(preset))}
+              style={styles.quickPresetScroll}
+              testIDPrefix="group-form-capacity"
+            />
+          </Section>
 
-            <Section card label="모임 일정">
-              <FormInput
-                style={styles.cardField}
-                accessibilityLabel="모임 일정"
-                value={values.schedule}
-                onChangeText={(schedule) => update("schedule", schedule)}
-                placeholder="예: 매주 토요일 오전 10시"
-              />
-              <ChoiceChips
-                items={SCHEDULE_PRESET_ITEMS}
-                active={values.schedule}
-                onChange={(schedule) => update("schedule", schedule)}
-                style={styles.quickPresetScroll}
-                testIDPrefix="group-form-schedule"
-              />
-            </Section>
+          <Section card label="모임 일정" hint="비워도 돼요">
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="모임 일정"
+              value={values.schedule}
+              onChangeText={(schedule) => update("schedule", schedule)}
+              placeholder="예: 매주 토요일 오전 10시"
+            />
+            <ChoiceChips
+              items={SCHEDULE_PRESET_ITEMS}
+              active={values.schedule}
+              onChange={(schedule) => update("schedule", schedule)}
+              style={styles.quickPresetScroll}
+              testIDPrefix="group-form-schedule"
+            />
+          </Section>
 
-            <Section card label="모임 장소">
-              <FormInput
-                style={styles.cardField}
-                accessibilityLabel="모임 장소"
-                value={values.location}
-                onChangeText={(location) => update("location", location)}
-                placeholder="예: 교육관 2층"
-              />
-              <ChoiceChips
-                items={LOCATION_PRESET_ITEMS}
-                active={values.location}
-                onChange={(location) => update("location", location)}
-                style={styles.quickPresetScroll}
-                testIDPrefix="group-form-location"
-              />
-            </Section>
+          <Section card label="모임 장소" hint="비워도 돼요">
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="모임 장소"
+              value={values.location}
+              onChangeText={(location) => update("location", location)}
+              placeholder="예: 교육관 2층"
+            />
+            <ChoiceChips
+              items={LOCATION_PRESET_ITEMS}
+              active={values.location}
+              onChange={(location) => update("location", location)}
+              style={styles.quickPresetScroll}
+              testIDPrefix="group-form-location"
+            />
+          </Section>
 
-            <Section card label="참여 방식">
-              <Checkbox
-                checked={values.requiresApproval}
-                onChange={(next) => update("requiresApproval", next)}
-                accessibilityLabel="가입 승인 받기. 소모임장이 가입 신청을 승인해야 참여돼요."
-                testID="group-form-requires-approval"
-                label={
-                  <>
-                    <AppText variant="body" weight="semibold">
-                      가입 승인 받기
-                    </AppText>
-                    <AppText variant="label" tone="muted">
-                      켜면 소모임장이 가입 신청을 승인해야 참여돼요.
-                    </AppText>
-                  </>
-                }
-              />
-            </Section>
-
-            {error ? (
-              <Text accessibilityRole="alert" style={styles.errorText}>
-                {error}
-              </Text>
-            ) : null}
-          </View>
-        </TouchableWithoutFeedback>
-      </ScrollView>
-
-      <FloatingBottomBar
-        disabled={isPending}
-        label={isEdit ? "변경사항 저장" : `${kindLabel} 개설`}
-        loading={isPending}
-        onPress={submit}
-        testID="group-new"
-      />
-
-      <ConfirmDialog
-        visible={showCloseConfirm}
-        title="작성을 그만둘까요?"
-        message="입력한 내용은 저장되지 않습니다."
-        confirmText="나가기"
-        danger
-        onCancel={() => setShowCloseConfirm(false)}
-        onConfirm={() => router.back()}
-      />
-    </KeyboardAvoidingView>
+          <Section card label="참여 방식">
+            <Checkbox
+              checked={values.requiresApproval}
+              onChange={(next) => update("requiresApproval", next)}
+              accessibilityLabel="가입 승인 받기. 소모임장이 가입 신청을 승인해야 참여돼요."
+              testID="group-form-requires-approval"
+              label={
+                <>
+                  <AppText variant="body" weight="semibold">
+                    가입 승인 받기
+                  </AppText>
+                  <AppText variant="label" tone="muted">
+                    켜면 소모임장이 가입 신청을 승인해야 참여돼요.
+                  </AppText>
+                </>
+              }
+            />
+          </Section>
+        </>
+      ) : null}
+    </StepFormLayout>
   );
 }
 
@@ -542,7 +533,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.bg,
     paddingTop: theme.layout.screenX,
   },
-  body: { paddingBottom: 112 },
   loading: { marginTop: 48 },
   capacityRow: {
     flexDirection: "row",
@@ -622,25 +612,8 @@ const styles = StyleSheet.create({
   },
   infoBox: {
     marginHorizontal: theme.layout.screenX,
-    marginBottom: theme.spacing[4],
   },
   quickPresetScroll: {
     marginTop: theme.spacing[3],
-  },
-  errorText: {
-    marginHorizontal: theme.layout.screenX,
-    marginTop: 12,
-    color: theme.colors.dangerText,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  footer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: theme.layout.screenX,
-    paddingTop: 24,
-    paddingBottom: Platform.OS === "ios" ? 28 : 16,
   },
 });

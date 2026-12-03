@@ -709,6 +709,18 @@ describe("v1 tab smoke screens", () => {
     expect(push).toHaveBeenCalledWith("/mypage");
   });
 
+  it("opens mypage when the home name or avatar is pressed", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    renderWithClient(<HomeScreen />);
+
+    await screen.findByTestId("home-daily-prayer");
+    fireEvent.press(
+      within(screen.getByTestId("home-greeting")).getAllByText("성도")[0],
+    );
+    expect(push).toHaveBeenCalledWith("/mypage");
+  });
+
   it("opens prayer routes and youtube sermon link from home cards", async () => {
     const push = jest.fn();
     const openURLSpy = jest

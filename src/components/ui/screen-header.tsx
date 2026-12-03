@@ -64,6 +64,8 @@ export function ScreenHeader({
       style={[
         styles.header,
         bottomFade ? styles.headerWithFade : null,
+        // 넓은 머리글은 제목을 위에서부터 둔다. 소제목이 없는 화면(홈)도 다른 탭과 제목 자리가 같다.
+        compact ? null : styles.headerTopAligned,
         {
           height: headerHeight + topInset,
           paddingTop: verticalPadding + topInset,
@@ -124,6 +126,9 @@ const styles = StyleSheet.create({
     zIndex: 20,
     overflow: "hidden",
     justifyContent: "center",
+  },
+  headerTopAligned: {
+    justifyContent: "flex-start",
   },
   // 그라데이션이 머리글 아래로 나가야 하므로 그때만 자르지 않는다.
   headerWithFade: {

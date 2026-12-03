@@ -195,7 +195,7 @@ describe("shared maintenance UI", () => {
       paddingHorizontal: theme.layout.screenX,
       paddingTop: 20,
       paddingBottom: 20,
-      justifyContent: "center",
+      justifyContent: "flex-start",
     });
     expect(
       StyleSheet.flatten(screen.getByTestId("detail-header").props.style),
@@ -339,7 +339,7 @@ describe("shared maintenance UI", () => {
       height: 89,
       paddingTop: 20,
       paddingBottom: 20,
-      justifyContent: "center",
+      justifyContent: "flex-start",
       zIndex: 20,
     });
     expect(headerStyle).not.toHaveProperty("borderBottomWidth");

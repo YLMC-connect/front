@@ -36,3 +36,19 @@ export const defaultApiErrorMessages: ApiErrorMessageMap = {
   ...authApiErrorMessages,
   ...lifeStudyApiErrorMessages,
 };
+
+/** 기도(중보기도) API 오류 코드. 실서버 명세(PRY001~) 문구를 성도에게 보이는 말로. */
+export const prayerApiErrorMessages: ApiErrorMessageMap = {
+  PRY001: "존재하지 않는 기도방이에요.",
+  PRY002: "존재하지 않는 기도제목이에요.",
+  PRY003: "이미 취소되었거나 없는 참여 신청이에요.",
+  PRY005: "이미 참여 중인 기도방이에요.",
+  PRY006: "이미 신청해서 승인을 기다리는 기도방이에요.",
+  PRY007: "이미 처리된 신청은 바꿀 수 없어요.",
+  PRY008: "지금은 신청할 수 없는 기도방이에요.",
+  PRY010: "이 기도방의 멤버가 아니에요.",
+  PRY011: "이번 주 기도 완료는 이미 처리되었어요.",
+  PRY012: "기도방 운영 기간이 아니에요.",
+  PRY013: "종료된 기도방이에요.",
+  PRY014: "이번 주가 아닌 기도 완료는 바꿀 수 없어요.",
+};

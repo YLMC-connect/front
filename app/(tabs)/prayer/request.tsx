@@ -1,4 +1,6 @@
 import { InfoBox } from "@/components/ui/info-box";
+import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
+import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -90,9 +92,11 @@ export default function PrayerRequestScreenRoute() {
         onError: (err) => {
           Alert.alert(
             "요청 실패",
-            err instanceof Error
-              ? err.message
-              : "응답완료를 요청하지 못했어요.",
+            getApiErrorMessage(
+              err,
+              prayerApiErrorMessages,
+              "응답완료를 요청하지 못했어요.",
+            ),
           );
         },
       },

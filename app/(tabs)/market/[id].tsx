@@ -357,7 +357,7 @@ export default function MarketDetailScreen() {
                     </CarouselSlide>
                   ))}
             </Animated.ScrollView>
-            {/* 사진 위 헤더: 45% → 20% → 0% 어두운 그라데이션. 상태 표시줄·뒤로 버튼이 읽힐 만큼 상단바 아래 끝(safe-top + 상단바)까지만 */}
+            {/* 사진 위 헤더: 60% → 40% → 0% 어두운 그라데이션. 상태 표시줄·뒤로 버튼이 읽히게, 상단바 바로 아래(safe-top + 상단바 + 24)에서 사라진다 */}
             <LinearGradient
               colors={theme.scrim.photoHeader.colors}
               end={{ x: 0.5, y: 1 }}
@@ -367,7 +367,8 @@ export default function MarketDetailScreen() {
               style={[
                 styles.heroScrim,
                 {
-                  height: insets.top + theme.size.topbarHeight,
+                  height:
+                    insets.top + theme.size.topbarHeight + theme.spacing[6],
                 },
               ]}
               testID="market-hero-scrim"

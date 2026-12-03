@@ -4,7 +4,7 @@ import { Text } from "@/components/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Screen } from "../src/components/layout/Screen";
 import { AppIcon } from "../src/components/ui/app-icon";
-import { Button, MotionEnter, TopBar } from "../src/components/ui";
+import { Button, Card, MotionEnter, TopBar } from "../src/components/ui";
 import { theme } from "../src/constants/theme";
 
 export default function NotFoundScreen() {
@@ -43,11 +43,11 @@ export default function NotFoundScreen() {
               </Text>
             </View>
 
-            <View style={styles.tipCard}>
+            <Card style={styles.tipCard}>
               <Text style={styles.tipText}>
                 주소를 다시 확인하거나 홈으로 이동해 주세요
               </Text>
-            </View>
+            </Card>
           </View>
 
           {/* Bottom Action Controls */}
@@ -142,9 +142,6 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing[6],
     paddingHorizontal: theme.spacing[4],
     paddingVertical: theme.spacing[3],
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.md,
-    ...theme.shadow.sm,
   },
   tipText: {
     fontSize: theme.typography.caption.fontSize,

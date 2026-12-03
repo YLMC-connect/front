@@ -8,7 +8,6 @@ export const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   heroCard: {
-    padding: 14,
     gap: 12,
   },
   heroTopRow: {
@@ -76,7 +75,6 @@ export const styles = StyleSheet.create({
     fontWeight: theme.fontWeight.bold,
   },
   prayerCard: {
-    padding: 15,
     gap: 10,
   },
   prayerTop: {
@@ -179,7 +177,6 @@ export const styles = StyleSheet.create({
     color: theme.colors.primaryStrong,
   },
   statusCard: {
-    padding: 15,
     gap: 12,
   },
   statusHead: {

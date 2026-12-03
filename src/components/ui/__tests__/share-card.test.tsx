@@ -54,19 +54,30 @@ describe("ShareCard", () => {
     expect(screen.getByText("1/3")).toBeTruthy();
   });
 
-  it("puts a warning label on the photo while reserved", () => {
+  it("puts a small dark badge on the photo's top-left while reserved", () => {
     render(<ShareCard title="의자" state="reserved" testID="card" />);
 
     expect(screen.getByText("예약중")).toBeTruthy();
     expect(
       StyleSheet.flatten(screen.getByTestId("card-reserved").props.style),
     ).toMatchObject({
-      backgroundColor: theme.colors.warningText,
-      borderRadius: 6,
+      position: "absolute",
+      left: 5,
+      top: 5,
+      backgroundColor: theme.colors.photoBadge,
     });
+    expect(screen.queryByText("나눔완료")).toBeNull();
   });
 
-  it("covers the photo and mutes the title when done, leaving dimming to the caller", () => {
+  it("shows no state badge while still sharing", () => {
+    render(<ShareCard title="의자" testID="card" />);
+
+    expect(screen.queryByTestId("card-open")).toBeNull();
+    expect(screen.queryByText("예약중")).toBeNull();
+    expect(screen.queryByText("나눔완료")).toBeNull();
+  });
+
+  it("uses the same top-left photo badge when done and mutes the title, leaving dimming to the caller", () => {
     render(
       <ShareCard
         title="의자"
@@ -79,7 +90,12 @@ describe("ShareCard", () => {
     expect(screen.getByText("나눔완료")).toBeTruthy();
     expect(
       StyleSheet.flatten(screen.getByTestId("card-done").props.style),
-    ).toMatchObject({ backgroundColor: theme.colors.sheetOverlay });
+    ).toMatchObject({
+      position: "absolute",
+      left: 5,
+      top: 5,
+      backgroundColor: theme.colors.photoBadge,
+    });
     expect(
       StyleSheet.flatten(screen.getByText("의자").props.style),
     ).toMatchObject({ color: theme.colors.textMuted });

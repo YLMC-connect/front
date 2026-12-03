@@ -53,12 +53,15 @@ describe("design system foundations", () => {
     const cardStyle = StyleSheet.flatten(
       !Array.isArray(card) ? card?.props.style : undefined,
     );
+    // 기본(누르지 않는 카드)은 보기 카드: 흰 바탕 + 1px border, 그림자 없음, 모서리 16, 안쪽 20.
     expect(cardStyle).toMatchObject({
       backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.md,
-      ...theme.shadow.sm,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      padding: 20,
     });
-    expect(cardStyle).not.toHaveProperty("borderWidth");
+    expect(cardStyle).not.toHaveProperty("shadowOpacity");
   });
 
   it("exposes list loading as one accessible progress state", () => {

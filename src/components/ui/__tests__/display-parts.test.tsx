@@ -194,6 +194,68 @@ describe("display parts (design system v2)", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("Card press role: shadow md, right chevron, surface-subtle while pressed", () => {
+    render(
+      <Card testID="card" onPress={jest.fn()} accessibilityLabel="일정">
+        <Text>카드</Text>
+      </Card>,
+    );
+
+    const card = screen.getByTestId("card");
+    expect(flat(card)).toMatchObject({
+      backgroundColor: theme.colors.surface,
+      borderRadius: 16,
+      shadowOpacity: theme.shadow.md.shadowOpacity,
+    });
+    expect(flat(card)).not.toHaveProperty("borderWidth");
+    expect(screen.getByTestId("card-chevron")).toBeTruthy();
+
+    fireEvent(card, "pressIn");
+    expect(flat(screen.getByTestId("card")).backgroundColor).toBe(
+      theme.colors.surfaceSubtle,
+    );
+  });
+
+  it("Card press role can hide its chevron when the screen draws its own arrow", () => {
+    render(
+      <Card onPress={jest.fn()} chevron={false}>
+        <Text>카드</Text>
+      </Card>,
+    );
+
+    expect(screen.queryByTestId("card-chevron")).toBeNull();
+  });
+
+  it("Card accent role: primary-subtle without border or shadow", () => {
+    render(
+      <Card testID="card" variant="accent">
+        <Text>오늘의 기도</Text>
+      </Card>,
+    );
+
+    const style = flat(screen.getByTestId("card"));
+    expect(style.backgroundColor).toBe(theme.colors.primarySubtle);
+    expect(style).not.toHaveProperty("borderWidth");
+    expect(style).not.toHaveProperty("shadowOpacity");
+    expect(screen.queryByTestId("card-chevron")).toBeNull();
+  });
+
+  it("Card view role is the default without onPress and keeps caller spacing", () => {
+    render(
+      <Card testID="card" style={{ marginHorizontal: 20 }}>
+        <Text>보기</Text>
+      </Card>,
+    );
+
+    expect(flat(screen.getByTestId("card"))).toMatchObject({
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      padding: 20,
+      marginHorizontal: 20,
+    });
+    expect(screen.queryByTestId("card-chevron")).toBeNull();
+  });
+
   it("Avatar layers the photo over the initials when a uri is given", () => {
     const { rerender } = render(<Avatar name="김하늘" />);
     expect(screen.getByText("김")).toBeTruthy();

@@ -33,7 +33,8 @@ const typography = t;
 const layout = {
   screenX: ds.spacing["5"],
   sectionGap: ds.spacing["8"],
-  cardPadding: ds.spacing["4"],
+  /** 카드 안쪽 20(역할별 카드 B: view·press·accent 공통). */
+  cardPadding: ds.spacing["5"],
   contentGap: ds.spacing["2"],
   listGap: ds.spacing["3"],
   /** Square thumb on market/group list rows. */

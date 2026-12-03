@@ -11,6 +11,7 @@ import {
 import {
   AppText,
   Badge,
+  Card,
   ConfirmDialog,
   Empty,
   ErrorState,
@@ -79,7 +80,7 @@ export function PrayerContent() {
 
   return (
     <MotionEnter style={styles.contentFill}>
-      <View style={styles.todayCard}>
+      <Card style={styles.todayCard}>
         <View style={styles.todayTop}>
           <View>
             <AppText variant="caption" tone="brand">
@@ -99,7 +100,7 @@ export function PrayerContent() {
         <AppText variant="caption" tone="muted" style={styles.todayMeta}>
           참여 중인 기도방 {joinedRooms.length}개 · 전체 {weekMembers}명
         </AppText>
-      </View>
+      </Card>
 
       <View style={styles.section}>
         <AppText variant="heading" style={styles.sectionTitle}>
@@ -230,7 +231,7 @@ export function PrayerContent() {
                 mode="fadeUp"
                 delay={motionStaggerDelay(index)}
               >
-                <View
+                <Card
                   testID={`prayer-request-card-${item.id}`}
                   style={styles.requestCard}
                 >
@@ -256,7 +257,7 @@ export function PrayerContent() {
                       {item.description}
                     </AppText>
                   </View>
-                </View>
+                </Card>
               </MotionEnter>
             ))
           )}

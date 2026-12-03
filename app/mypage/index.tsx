@@ -123,6 +123,7 @@ export default function MyPageScreen() {
           <Card
             style={styles.profileCard}
             onPress={() => router.push("/mypage/edit")}
+            chevron={false}
             accessibilityLabel="프로필 수정"
             testID="mypage-profile"
           >
@@ -244,7 +245,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing["4"],
-    paddingLeft: theme.spacing["5"],
   },
   profileText: {
     flex: 1,

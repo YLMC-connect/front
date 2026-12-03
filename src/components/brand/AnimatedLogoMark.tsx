@@ -1,3 +1,4 @@
+import { useIsFocused } from "expo-router";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -73,6 +74,9 @@ export function AnimatedLogoMark({
 }) {
   const width = height * LOGO_MARK_ASPECT;
   const reduceMotion = useReducedMotion();
+  // 탭을 옮겨도 홈은 마운트된 채 남는다. 화면에 보일 때만 타이머·터치 구독을 돌린다.
+  const isFocused = useIsFocused();
+  const still = reduceMotion || !isFocused;
   const viewRef = useRef<View>(null);
   const lookX = useSharedValue(0);
   const lookY = useSharedValue(0);
@@ -81,7 +85,13 @@ export function AnimatedLogoMark({
   // 가끔: 깜빡깜빡 → 문 쪽을 잠깐 봄 → 제자리.
   const touching = useRef(false);
   useEffect(() => {
-    if (reduceMotion) return;
+    if (still) {
+      // 움직이던 중에 화면을 떠나도 돌아왔을 때 눈이 제자리에 있게 한다.
+      lookX.value = 0;
+      lookY.value = 0;
+      blink.value = 0;
+      return;
+    }
     let timer: ReturnType<typeof setTimeout>;
     const close = { duration: 80, easing: Easing.in(Easing.quad) };
     const open = { duration: 120, easing: Easing.out(Easing.quad) };
@@ -113,11 +123,11 @@ export function AnimatedLogoMark({
     };
     timer = setTimeout(play, FIRST_IDLE_MS);
     return () => clearTimeout(timer);
-  }, [blink, lookX, lookY, reduceMotion]);
+  }, [blink, lookX, lookY, still]);
 
   // 누른 곳 따라보기. 로고 위치는 손가락을 댈 때 한 번 재고, 떼면 버린다.
   useEffect(() => {
-    if (reduceMotion) return;
+    if (still) return;
     let face: { x: number; y: number } | null = null;
     let measuring = false;
     let last: { x: number; y: number } | null = null;
@@ -162,7 +172,7 @@ export function AnimatedLogoMark({
         if (last) lookAt(last.x, last.y);
       });
     });
-  }, [lookX, lookY, reduceMotion]);
+  }, [lookX, lookY, still]);
 
   const leftEyeProps = useEyeProps(EYE_LEFT_X, lookX, lookY, blink);
   const rightEyeProps = useEyeProps(EYE_RIGHT_X, lookX, lookY, blink);

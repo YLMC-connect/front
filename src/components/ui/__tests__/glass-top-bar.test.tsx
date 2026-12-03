@@ -51,7 +51,7 @@ describe("GlassTopBar", () => {
     ).toMatchObject({
       position: "absolute",
       top: 0,
-      paddingTop: TOP_INSET + SCREEN_HEADER_VERTICAL_PADDING,
+      paddingTop: TOP_INSET,
     });
     expect(
       StyleSheet.flatten(screen.getByTestId("bar-fade").props.style),
@@ -115,11 +115,9 @@ describe("GlassTopBar", () => {
 });
 
 describe("useGlassTopBarInset", () => {
-  it("covers safe area + 20 + top bar height", () => {
+  it("covers safe area + top bar height (no extra gap)", () => {
     const { result } = renderHook(() => useGlassTopBarInset(), { wrapper });
-    expect(result.current).toBe(
-      TOP_INSET + SCREEN_HEADER_VERTICAL_PADDING + theme.size.topbarHeight,
-    );
+    expect(result.current).toBe(TOP_INSET + theme.size.topbarHeight);
   });
 
   it("leaves out the safe area when asked", () => {
@@ -133,8 +131,7 @@ describe("useGlassTopBarInset", () => {
 });
 
 describe("useGlassTopBarScroll", () => {
-  const barInset =
-    TOP_INSET + SCREEN_HEADER_VERTICAL_PADDING + theme.size.topbarHeight;
+  const barInset = TOP_INSET + theme.size.topbarHeight;
   const originalOS = Platform.OS;
   afterEach(() => {
     Platform.OS = originalOS;

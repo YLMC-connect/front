@@ -19,7 +19,12 @@ export default function NotFoundScreen() {
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen
+      scroll={false}
+      padded={false}
+      applyTopInset={false}
+      style={{ paddingTop: insets.top }}
+    >
       <View style={styles.root}>
         <TopBar title="" back onBack={handleBack} testID="not-found-topbar" />
 

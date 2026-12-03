@@ -5,15 +5,16 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, RefreshControl, View } from "react-native";
-import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
+  AppText,
   Badge,
   Button,
   Card,
   ErrorState,
   FloatingBottomBar,
   GlassTopBar,
+  Skeleton,
   useGlassTopBarScroll,
   UnderlineTabs,
 } from "../../../src/components/ui";
@@ -96,7 +97,10 @@ export default function PrayerDetailScreen() {
   ) : null;
   const statusFailed = statusQuery.isError && !room;
 
-  const roomTitle = room?.cohortName || "기도방";
+  // 처음 받는 중에는 빈 화면·기본 제목("기도방")을 잠깐 보이지 않고 자리 상자를 보인다
+  const statusLoading = Boolean(id) && statusQuery.isPending;
+  const boardLoading = boardQuery.isPending;
+  const roomTitle = statusLoading ? "" : room?.cohortName || "기도방";
   const { day, period } = formatPrayerRoomDayPeriod(room?.yoil, room?.timeSlot);
   // 서버가 이번 주에 완료할 수 없다고 하면 버튼을 막는다(null 은 막지 않는다).
   const completionBlocked = room?.canComplete === false;
@@ -193,38 +197,47 @@ export default function PrayerDetailScreen() {
         >
           <View style={styles.heroSection}>
             {/* 요약: 남은 기도제목 수와 내 이번 주 완료 상태를 한 줄로 */}
-            <Card variant="view" style={styles.heroCard}>
-              <View style={styles.heroRow}>
-                <Text
-                  style={styles.heroTitle}
-                  testID="prayer-detail-topic-count"
-                >
-                  {board ? `기도제목 ${topicCount}개` : "이번 주 기도"}
-                </Text>
-                <View style={styles.badges}>
-                  {urgentItems.length > 0 ? (
-                    <Badge
-                      tone="danger"
-                      icon="warning-amber"
-                    >{`긴급 ${urgentItems.length}건`}</Badge>
-                  ) : null}
-                  {room ? (
-                    <Badge
-                      tone={isCompleted ? "info" : "warning"}
-                      icon={isCompleted ? "check" : undefined}
-                    >
-                      {isCompleted ? "완료" : "완료 전"}
-                    </Badge>
-                  ) : null}
+            {statusLoading || boardLoading ? (
+              <Card variant="view" style={styles.heroCard}>
+                <Skeleton width="60%" height={24} />
+                <Skeleton width="100%" height={18} />
+              </Card>
+            ) : (
+              <Card variant="view" style={styles.heroCard}>
+                <View style={styles.heroRow}>
+                  <AppText
+                    variant="body"
+                    weight="bold"
+                    style={styles.heroTitle}
+                    testID="prayer-detail-topic-count"
+                  >
+                    {board ? `기도제목 ${topicCount}개` : "이번 주 기도"}
+                  </AppText>
+                  <View style={styles.badges}>
+                    {urgentItems.length > 0 ? (
+                      <Badge
+                        tone="danger"
+                        icon="warning-amber"
+                      >{`긴급 ${urgentItems.length}건`}</Badge>
+                    ) : null}
+                    {room ? (
+                      <Badge
+                        tone={isCompleted ? "info" : "warning"}
+                        icon={isCompleted ? "check" : undefined}
+                      >
+                        {isCompleted ? "완료" : "완료 전"}
+                      </Badge>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
 
-              <ProgressBar
-                label={`이번 주 완료 ${completedCount}명 / ${totalMembers}명`}
-                value={completionRate}
-                testID="prayer-detail-progress"
-              />
-            </Card>
+                <ProgressBar
+                  label={`이번 주 완료 ${completedCount}명 / ${totalMembers}명`}
+                  value={completionRate}
+                  testID="prayer-detail-progress"
+                />
+              </Card>
+            )}
           </View>
 
           <View style={styles.stickyTabs} testID="prayer-detail-tabs">
@@ -236,7 +249,13 @@ export default function PrayerDetailScreen() {
           </View>
 
           <View style={styles.body}>
-            {activeTab === "status" && statusFailed ? (
+            {(activeTab === "status" ? statusLoading : boardLoading) ? (
+              <View style={styles.skeleton} testID="prayer-detail-skeleton">
+                <Skeleton width={120} height={24} />
+                <Skeleton width="100%" height={120} />
+                <Skeleton width="100%" height={120} />
+              </View>
+            ) : activeTab === "status" && statusFailed ? (
               <ErrorState
                 size="section"
                 error={statusQuery.error}
@@ -276,12 +295,15 @@ export default function PrayerDetailScreen() {
         {activeTab === "pray" && room ? (
           <FloatingBottomBar testID="prayer-detail-bottom-bar">
             {completionBlocked ? (
-              <Text
+              <AppText
+                variant="caption"
+                tone="muted"
+                weight="regular"
                 style={styles.completeHint}
                 testID="prayer-detail-complete-hint"
               >
                 지금은 기도 완료를 처리할 수 없는 주예요.
-              </Text>
+              </AppText>
             ) : null}
             <Button
               disabled={toggleCompletion.isPending || completionBlocked}

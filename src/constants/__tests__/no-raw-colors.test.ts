@@ -18,8 +18,8 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
     reason: "bg 반투명 그라데이션",
   },
   "src/components/market/detail/marketDetailStyles.ts": {
-    count: 2,
-    reason: "사진 점 표시·덮개",
+    count: 1,
+    reason: "나눔완료 사진 덮개",
   },
   "src/components/ui/display.tsx": {
     count: 18,

@@ -951,11 +951,17 @@ describe("v1 tab smoke screens", () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: "missing" });
     renderWithClient(<MarketDetailScreen />);
 
-    expect(await screen.findByText("나눔 상세")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "나눔 글을 불러오지 못했어요. 다시 시도해주세요.",
+      ),
+    ).toBeTruthy();
+    // 오류 화면도 다른 상세처럼 유리 상단바(뒤로)를 그린다
+    expect(screen.getByTestId("market-detail-top-bar")).toBeTruthy();
+    expect(screen.getByText("나눔")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("뒤로"));
     expect(back).toHaveBeenCalledTimes(1);
     expect(screen.getByText("불러오지 못했어요")).toBeTruthy();
-    expect(screen.getByText("나눔 정보를 다시 불러와주세요.")).toBeTruthy();
     expect(screen.getByText("다시 시도")).toBeTruthy();
     expect(
       StyleSheet.flatten(
@@ -1020,7 +1026,7 @@ describe("v1 tab smoke screens", () => {
     expect(StyleSheet.flatten(header.props.style)).toMatchObject({
       backgroundColor: "transparent",
     });
-    expect(screen.queryByText("나눔 상세")).toBeNull();
+    expect(screen.queryByText("나눔")).toBeNull();
 
     fireEvent.scroll(screen.getByTestId("market-detail-scroll"), {
       nativeEvent: { contentOffset: { y: 800 } },
@@ -1030,8 +1036,8 @@ describe("v1 tab smoke screens", () => {
       backgroundColor: theme.colors.bg,
       borderBottomColor: theme.colors.border,
     });
-    expect(screen.getByText("나눔 상세")).toBeTruthy();
-    // 헤더가 bg 로 바뀌면 뒤로 버튼은 글자색
+    expect(screen.getByText("나눔")).toBeTruthy();
+    // 헤더가 bg 로 바뀌면 뒤로 버튼은 표준 상단바와 같은 글자색
     expect(
       StyleSheet.flatten(screen.getByText("뒤로").props.style),
     ).toMatchObject({ color: theme.colors.text });
@@ -1043,7 +1049,7 @@ describe("v1 tab smoke screens", () => {
     expect(StyleSheet.flatten(header.props.style)).toMatchObject({
       backgroundColor: "transparent",
     });
-    expect(screen.queryByText("나눔 상세")).toBeNull();
+    expect(screen.queryByText("나눔")).toBeNull();
   });
 
   it("creates a comment from the market detail screen", async () => {
@@ -1087,16 +1093,14 @@ describe("v1 tab smoke screens", () => {
   });
 
   it("deletes an owned comment after confirmation", async () => {
-    const alert = jest
-      .spyOn(Alert, "alert")
-      .mockImplementation((_title, _message, buttons) => {
-        buttons?.find(({ text }) => text === "삭제")?.onPress?.();
-      });
     renderWithClient(<MarketDetailScreen />);
 
     await screen.findByTestId("market-comment-delete-comment-4");
     const deletedBefore = screen.getAllByText("삭제된 댓글이에요").length;
     fireEvent.press(screen.getByTestId("market-comment-delete-comment-4"));
+    // 시스템 알림이 아니라 앱 확인 창으로 묻는다
+    expect(screen.getByText("댓글을 삭제할까요?")).toBeTruthy();
+    fireEvent.press(screen.getAllByText("삭제").at(-1)!);
 
     await waitFor(
       () =>
@@ -1106,7 +1110,6 @@ describe("v1 tab smoke screens", () => {
       { timeout: 5000 },
     );
     expect(screen.queryByTestId("market-comment-delete-comment-4")).toBeNull();
-    alert.mockRestore();
   });
 
   it("deletes an owned market post and returns to the market list", async () => {
@@ -1114,9 +1117,16 @@ describe("v1 tab smoke screens", () => {
     jest.mocked(useRouter).mockReturnValue({ replace } as never);
     renderWithClient(<MarketDetailScreen />);
 
-    await screen.findByTestId("market-delete-post");
-    fireEvent.press(screen.getByTestId("market-delete-post"));
-    expect(screen.getByText("나눔 글을 삭제할까요?")).toBeTruthy();
+    // 글쓴이 동작이 여럿이라 상단바 "더보기" → 관리 시트에서 고른다
+    fireEvent.press(await screen.findByTestId("market-manage-button"));
+    const sheet = await screen.findByTestId("market-manage-sheet");
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((button) => button.props.accessibilityLabel),
+    ).toEqual(["수정", "상태 변경", "삭제"]);
+    fireEvent.press(screen.getByTestId("market-manage-sheet-delete"));
+    expect(await screen.findByText("나눔 글을 삭제할까요?")).toBeTruthy();
     fireEvent.press(screen.getAllByText("삭제").at(-1)!);
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/market"), {
@@ -1504,16 +1514,15 @@ describe("v1 tab smoke screens", () => {
     const join = jest
       .spyOn(groupService, "joinGroup")
       .mockResolvedValue({ ...approvalGroup, myApplicationStatus: "pending" });
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     renderWithClient(<GroupDetailScreen />);
 
     expect(await screen.findByText("매주 토요일 오전 8시")).toBeTruthy();
     expect(screen.getByText("교회 1층 로비")).toBeTruthy();
     fireEvent.press(screen.getByText("가입 신청하기"));
 
-    // 누르자마자 보내지 않고 확인 창을 먼저 띄운다. 닫으면 보내지 않는다.
+    // 누르자마자 보내지 않고 확인 창을 먼저 띄운다. 취소하면 보내지 않는다.
     expect(screen.getByText("가입 신청할까요?")).toBeTruthy();
-    fireEvent.press(screen.getByText("닫기"));
+    fireEvent.press(screen.getByText("취소"));
     expect(join).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByText("가입 신청하기"));
@@ -1524,10 +1533,8 @@ describe("v1 tab smoke screens", () => {
     expect(
       screen.getByText("가입 신청을 보냈어요. 소모임장이 승인하면 참여돼요."),
     ).toBeTruthy();
-    expect(alert).toHaveBeenCalledWith(
-      "가입 신청 완료",
-      "신청했어요. 소모임장이 승인하면 참여돼요.",
-    );
+    // 성공은 시스템 알림이 아니라 토스트로 알린다
+    expect(screen.getByText("가입 신청했어요")).toBeTruthy();
   });
 
   it("keeps a pending application after reopening and lets the applicant cancel it (#350)", async () => {
@@ -1943,13 +1950,17 @@ describe("v1 tab smoke screens", () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
-  it("renders the prayer detail screen in empty state", () => {
+  it("renders the prayer detail screen in empty state", async () => {
     renderWithClient(<PrayerDetailScreen />);
 
+    // 받기 전에는 빈 화면 대신 자리 상자를 보인다
+    expect(screen.getByTestId("prayer-detail-skeleton")).toBeTruthy();
+    expect(screen.queryByText("기도할 제목이 없어요")).toBeNull();
+
+    expect(await screen.findByText("기도할 제목이 없어요")).toBeTruthy();
     expect(screen.getByText("기도방")).toBeTruthy();
     expect(screen.queryByText("월요일 오전 기도방")).toBeNull();
     expect(screen.queryByText("참여중")).toBeNull();
-    expect(screen.getByText("기도할 제목이 없어요")).toBeTruthy();
     expect(
       screen.getByText("새 기도제목이 승인되면 여기에 보여요."),
     ).toBeTruthy();

@@ -4,7 +4,7 @@ import { theme } from "../../../constants/theme";
 export const styles = StyleSheet.create({
   root: { flex: 1 },
   heroSection: {
-    paddingHorizontal: 18,
+    paddingHorizontal: theme.layout.screenX,
     paddingBottom: 10,
   },
   heroCard: {
@@ -19,10 +19,6 @@ export const styles = StyleSheet.create({
   heroTitle: {
     flex: 1,
     minWidth: 0,
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
 
   badges: {
@@ -38,9 +34,12 @@ export const styles = StyleSheet.create({
   },
   body: {
     flexGrow: 1,
-    paddingHorizontal: 18,
-    paddingTop: 14,
-    paddingBottom: 22,
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing["4"],
+    paddingBottom: theme.spacing["6"],
+  },
+  skeleton: {
+    gap: theme.spacing["3"],
   },
   bodyWithAction: {
     paddingBottom: 96,
@@ -68,12 +67,6 @@ export const styles = StyleSheet.create({
     height: 1,
     backgroundColor: theme.colors.border,
   },
-  sectionTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
   prayerCard: {
     gap: 10,
   },
@@ -91,43 +84,14 @@ export const styles = StyleSheet.create({
   prayerTitle: {
     flex: 1,
     minWidth: 0,
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  prayerText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-  },
-  answerText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
   answerDivider: {
     height: 1,
     backgroundColor: theme.colors.border,
   },
-  answerSource: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  smallMuted: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
   completeHint: {
-    marginBottom: 8,
+    marginBottom: theme.spacing["2"],
     textAlign: "center",
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
   statusCard: {
     gap: 12,
@@ -145,30 +109,14 @@ export const styles = StyleSheet.create({
     minWidth: 44,
     minHeight: 44,
     paddingHorizontal: 4,
-    borderRadius: 14,
+    borderRadius: theme.radius.sm,
     backgroundColor: theme.colors.primarySubtle,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
   },
-  dayText: {
-    color: theme.colors.primaryStrong,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
   timeText: {
     marginTop: 2,
-    color: theme.colors.primaryStrong,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  statusTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.heading.fontSize,
-    lineHeight: theme.typography.heading.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   stats: {
     flexDirection: "row",
@@ -185,28 +133,10 @@ export const styles = StyleSheet.create({
   statActive: {
     backgroundColor: theme.colors.primarySubtle,
   },
-  statLabel: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  statValue: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
   statusListHead: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-  },
-  statusListTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   pendingHead: {
     marginTop: 14,
@@ -224,9 +154,5 @@ export const styles = StyleSheet.create({
   },
   personName: {
     flex: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
 });

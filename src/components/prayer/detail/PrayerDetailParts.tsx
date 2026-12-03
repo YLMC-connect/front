@@ -1,7 +1,6 @@
 import type { AppIconName } from "@/components/ui/app-icon";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { Text } from "@/components/ui/text";
 import {
   AppText,
   Avatar,
@@ -181,12 +180,23 @@ export function StatusPanel({
       <Card style={styles.statusCard}>
         <View style={styles.statusHead}>
           <View style={styles.dayBadge}>
-            <Text style={styles.dayText}>{day}</Text>
-            <Text style={styles.timeText}>{period}</Text>
+            <AppText variant="body" weight="bold" tone="brand">
+              {day}
+            </AppText>
+            <AppText
+              variant="caption"
+              weight="bold"
+              tone="brand"
+              style={styles.timeText}
+            >
+              {period}
+            </AppText>
           </View>
           <View style={styles.statusHeadInfo}>
-            <Text style={styles.statusTitle}>기도 현황</Text>
-            <Text style={styles.smallMuted}>이번 주 기도 참여 현황이에요</Text>
+            <AppText variant="heading">기도 현황</AppText>
+            <AppText variant="caption" tone="muted" weight="semibold">
+              이번 주 기도 참여 현황이에요
+            </AppText>
           </View>
         </View>
         <View style={styles.stats}>
@@ -204,10 +214,12 @@ export function StatusPanel({
 
       <Card style={styles.statusCard}>
         <View style={styles.statusListHead}>
-          <Text style={styles.statusListTitle}>기도 완료한 성도</Text>
-          <Text style={styles.smallMuted}>
+          <AppText variant="label" weight="bold">
+            기도 완료한 성도
+          </AppText>
+          <AppText variant="caption" tone="muted" weight="semibold">
             {empty ? 0 : completedPeople.length}명
-          </Text>
+          </AppText>
         </View>
         {empty ? (
           <EmptyMessage
@@ -224,8 +236,12 @@ export function StatusPanel({
         {!empty && pendingPeople.length > 0 ? (
           <>
             <View style={styles.pendingHead}>
-              <Text style={styles.statusListTitle}>아직 완료 전</Text>
-              <Text style={styles.smallMuted}>{pendingPeople.length}명</Text>
+              <AppText variant="label" weight="bold">
+                아직 완료 전
+              </AppText>
+              <AppText variant="caption" tone="muted" weight="semibold">
+                {pendingPeople.length}명
+              </AppText>
             </View>
             {pendingPeople.map((name) => (
               <PersonRow key={name} name={name} />
@@ -246,7 +262,9 @@ export function Section({
 }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <AppText variant="body" weight="bold">
+        {title}
+      </AppText>
       <View style={styles.stackSmall}>{children}</View>
     </View>
   );
@@ -257,7 +275,9 @@ export function PrayerItem({ item }: { item: PrayerItemData }) {
   return (
     <Card variant="view" style={styles.prayerCard}>
       <View style={styles.prayerTop}>
-        <Text style={styles.prayerTitle}>{item.title}</Text>
+        <AppText variant="body" weight="bold" style={styles.prayerTitle}>
+          {item.title}
+        </AppText>
         <View style={styles.chipRow}>
           {item.urgent ? (
             <Badge tone="danger" icon="warning-amber">
@@ -269,10 +289,12 @@ export function PrayerItem({ item }: { item: PrayerItemData }) {
           </Badge>
         </View>
       </View>
-      <Text style={styles.smallMuted}>
+      <AppText variant="caption" tone="muted" weight="semibold">
         {item.when ? `${item.author} · ${item.when}` : item.author}
-      </Text>
-      <Text style={styles.prayerText}>{item.text}</Text>
+      </AppText>
+      <AppText variant="label" weight="regular">
+        {item.text}
+      </AppText>
     </Card>
   );
 }
@@ -287,15 +309,29 @@ export function AnswerItem({ item }: { item: PrayerItemData }) {
     : `${item.author} · 응답`;
   return (
     <Card variant="view" style={styles.prayerCard} testID="prayer-answer-card">
-      <Text style={styles.smallMuted}>{meta}</Text>
-      <Text style={styles.answerText}>{item.answer ?? item.title}</Text>
+      <AppText variant="caption" tone="muted" weight="semibold">
+        {meta}
+      </AppText>
+      <AppText variant="body" weight="semibold">
+        {item.answer ?? item.title}
+      </AppText>
       <View style={styles.answerDivider} />
-      <Text style={styles.answerSource} numberOfLines={1}>
+      <AppText
+        variant="caption"
+        tone="muted"
+        weight="regular"
+        numberOfLines={1}
+      >
         {`${item.category} · ${item.title}`}
-      </Text>
-      <Text style={styles.answerSource} numberOfLines={1}>
+      </AppText>
+      <AppText
+        variant="caption"
+        tone="muted"
+        weight="regular"
+        numberOfLines={1}
+      >
         {item.text}
-      </Text>
+      </AppText>
     </Card>
   );
 }
@@ -310,7 +346,9 @@ export function PersonRow({
   return (
     <View style={styles.personRow}>
       <Avatar name={name} size={30} />
-      <Text style={styles.personName}>{name}</Text>
+      <AppText variant="label" weight="semibold" style={styles.personName}>
+        {name}
+      </AppText>
       <Badge
         tone={done ? "info" : "neutral"}
         icon={done ? "check" : "schedule"}
@@ -332,8 +370,12 @@ export function Stat({
 }) {
   return (
     <View style={[styles.stat, active ? styles.statActive : null]}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue}>{value}</Text>
+      <AppText variant="caption" tone="muted" weight="semibold">
+        {label}
+      </AppText>
+      <AppText variant="body" weight="bold">
+        {value}
+      </AppText>
     </View>
   );
 }

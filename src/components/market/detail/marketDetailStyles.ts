@@ -58,6 +58,15 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // 글쓴이 관리(더보기). 뒤로 버튼과 같은 누름 크기로 오른쪽 끝에 둔다.
+  manageButton: {
+    minWidth: 68,
+    minHeight: theme.layout.touchTarget,
+    marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
   // 공통 상단바(TopBar)의 뒤로 버튼과 같은 크기·위치.
   backButton: {
     minWidth: 68,
@@ -76,10 +85,6 @@ export const styles = StyleSheet.create({
     position: "absolute",
     alignSelf: "center",
     top: "45%",
-    color: theme.colors.onPrimary,
-    fontSize: theme.typography.display.fontSize,
-    lineHeight: theme.typography.display.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   dots: {
     position: "absolute",
@@ -91,14 +96,8 @@ export const styles = StyleSheet.create({
   dotOn: {
     width: 18,
     height: 6,
-    borderRadius: 3,
+    borderRadius: theme.radius.full,
     backgroundColor: theme.colors.surface,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "rgba(255,255,255,0.6)",
   },
   centerBadge: {
     position: "absolute",
@@ -106,26 +105,23 @@ export const styles = StyleSheet.create({
     top: "45%",
     borderRadius: theme.radius.sm,
     backgroundColor: theme.colors.warningSubtle,
-    paddingHorizontal: 22,
-    paddingVertical: 10,
+    paddingHorizontal: theme.spacing[6],
+    paddingVertical: theme.spacing[3],
     ...theme.shadow.md,
   },
   centerBadgeText: {
     color: theme.colors.warningText,
-    fontSize: theme.typography.title.fontSize,
-    lineHeight: theme.typography.title.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   banner: {
-    marginTop: 14,
-    marginHorizontal: 16,
+    marginTop: theme.spacing[4],
+    marginHorizontal: theme.spacing[4],
     borderRadius: theme.radius.md,
     backgroundColor: theme.colors.surfaceSubtle,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: theme.spacing[3],
   },
   bannerWarn: {
     backgroundColor: theme.colors.warningSubtle,
@@ -133,7 +129,7 @@ export const styles = StyleSheet.create({
   bannerIcon: {
     width: 28,
     height: 28,
-    borderRadius: 8,
+    borderRadius: theme.radius.xs,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: theme.colors.text,
@@ -142,20 +138,11 @@ export const styles = StyleSheet.create({
     backgroundColor: theme.colors.warningIcon,
   },
   bannerTextWrap: { flex: 1 },
-  bannerTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
   bannerTitleWarn: {
     color: theme.colors.warningText,
   },
   bannerText: {
     marginTop: 2,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
   bannerTextWarn: {
     color: theme.colors.warningText,
@@ -173,17 +160,8 @@ export const styles = StyleSheet.create({
     gap: 12,
   },
   authorText: { flex: 1 },
-  authorName: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
   meta: {
     marginTop: 2,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
   article: {
     paddingHorizontal: 22,
@@ -196,23 +174,8 @@ export const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 10,
   },
-  title: {
-    color: theme.colors.text,
-    fontSize: theme.typography.title.fontSize,
-    lineHeight: theme.typography.title.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
   body: {
-    marginTop: 16,
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-  },
-  actions: {
-    marginHorizontal: 16,
-    marginBottom: 22,
-    padding: 4,
-    flexDirection: "row",
+    marginTop: theme.spacing[4],
   },
   comments: {
     paddingHorizontal: theme.layout.screenX,
@@ -220,16 +183,9 @@ export const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   commentCount: {
-    paddingVertical: 8,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.bold,
+    paddingVertical: theme.spacing[2],
   },
   deletedComment: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
     fontStyle: "italic",
   },
   commentActions: {
@@ -267,19 +223,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  cancelEditText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
   commentError: {
     position: "absolute",
     right: 18,
     bottom: 82,
-    color: theme.colors.dangerText,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
   commentInput: {
     flex: 1,
@@ -295,24 +242,5 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     alignItems: "center",
     justifyContent: "center",
-  },
-  exception: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 120,
-  },
-  exceptionTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  exceptionText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    textAlign: "center",
   },
 });

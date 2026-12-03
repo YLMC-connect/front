@@ -1,5 +1,5 @@
 import { AppIcon } from "@/components/ui/app-icon";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
@@ -44,6 +44,11 @@ export function PrayerDayBadge({
  */
 export function PrayerFloatingMenu() {
   const [open, setOpen] = useState(false);
+  // 다른 탭·화면으로 나가면 펼친 메뉴를 닫는다. 돌아왔을 때 닫힌 상태로 보인다.
+  const isFocused = useIsFocused();
+  if (!isFocused && open) {
+    setOpen(false);
+  }
 
   return (
     <>

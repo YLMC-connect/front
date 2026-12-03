@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react-native";
 import {
   router,
+  useIsFocused,
   useLocalSearchParams,
   useNavigation,
   useRouter,
@@ -2386,6 +2387,15 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
     fireEvent.press(screen.getByTestId("prayer-fab-apply-item"));
     expect(router.push).toHaveBeenCalledWith("/prayer/apply");
+
+    // 메뉴를 펼친 채 다른 탭에 갔다 오면 닫혀 있다
+    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
+    expect(screen.getByTestId("prayer-fab-backdrop")).toBeTruthy();
+    jest.mocked(useIsFocused).mockReturnValue(false);
+    screen.rerender(<PrayerScreen />);
+    jest.mocked(useIsFocused).mockReturnValue(true);
+    screen.rerender(<PrayerScreen />);
+    expect(screen.queryByTestId("prayer-fab-backdrop")).toBeNull();
     expect(
       screen.getByTestId("prayer-request-section-header-view-all-icon"),
     ).toBeTruthy();

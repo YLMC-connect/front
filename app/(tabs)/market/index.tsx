@@ -5,6 +5,7 @@ import { StickyHeaderScreen } from "../../../src/components/layout/StickyHeaderS
 import {
   Empty,
   ErrorState,
+  FadeInList,
   FilterChips,
   FloatingActionButton,
   ListSkeleton,
@@ -185,24 +186,25 @@ export default function MarketScreen() {
         ) : visiblePosts.length === 0 ? (
           <MarketEmptyState status={activeStatus} isSearching={false} />
         ) : (
-          <ShareList style={styles.shareList} testID="market-list">
-            {visiblePosts.map((post, index) => (
-              <ShareCard
-                key={post.id}
-                title={post.title}
-                state={shareStateOf(post.status)}
-                category={categoryNameOf(categories.data, post.category)}
-                meta={`${post.authorName} · ${post.createdLabel}`}
-                photo={post.thumbnailUrl}
-                thumbSeed={post.thumbSeed}
-                enterIndex={index}
-                onPress={() => router.push(`/market/${post.id}`)}
-                // 나눔완료는 일부러 덜 보이게 흐린다(디자인 시스템 opacity-soft).
-                style={post.status === "done" ? styles.rowDone : null}
-                testID={`market-post-${post.id}`}
-              />
-            ))}
-          </ShareList>
+          <FadeInList>
+            <ShareList style={styles.shareList} testID="market-list">
+              {visiblePosts.map((post) => (
+                <ShareCard
+                  key={post.id}
+                  title={post.title}
+                  state={shareStateOf(post.status)}
+                  category={categoryNameOf(categories.data, post.category)}
+                  meta={`${post.authorName} · ${post.createdLabel}`}
+                  photo={post.thumbnailUrl}
+                  thumbSeed={post.thumbSeed}
+                  onPress={() => router.push(`/market/${post.id}`)}
+                  // 나눔완료는 일부러 덜 보이게 흐린다(디자인 시스템 opacity-soft).
+                  style={post.status === "done" ? styles.rowDone : null}
+                  testID={`market-post-${post.id}`}
+                />
+              ))}
+            </ShareList>
+          </FadeInList>
         )}
         {!isLoading && !isError && visiblePosts.length > 0 ? (
           <LoadMoreFooter

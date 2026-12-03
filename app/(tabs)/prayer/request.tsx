@@ -8,12 +8,10 @@ import { Screen } from "../../../src/components/layout/Screen";
 import {
   Badge,
   Empty,
+  FadeInList,
   FloatingBottomBar,
   ModalFormSection,
   ModalFormTextInput,
-  MotionEnter,
-  MOTION_STAGGER_LIMIT,
-  motionStaggerDelay,
   TopBar,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
@@ -153,46 +151,44 @@ export default function PrayerRequestScreenRoute() {
                 description="기도제목을 작성하여 중보기도를 요청해보세요."
               />
             ) : null}
-            {rows.map((request, index) => (
-              <MotionEnter
-                key={request.id}
-                enabled={index < MOTION_STAGGER_LIMIT}
-                mode="fadeUp"
-                delay={motionStaggerDelay(index)}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    setSelectedId((prev) =>
-                      prev === request.id ? null : request.id,
-                    )
-                  }
-                  style={[
-                    styles.card,
-                    request.active ? styles.cardActive : null,
-                  ]}
-                >
-                  <View style={styles.cardContent}>
-                    <View style={styles.requestText}>
-                      <View style={styles.badgeRow}>
-                        <Badge tone="neutral">{request.category}</Badge>
-                        <Badge tone={request.tone}>{request.status}</Badge>
-                        {request.active ? (
-                          <Badge tone="info">선택됨</Badge>
-                        ) : null}
+            {rows.length > 0 ? (
+              <FadeInList style={styles.rowList}>
+                {rows.map((request) => (
+                  <Pressable
+                    key={request.id}
+                    accessibilityRole="button"
+                    onPress={() =>
+                      setSelectedId((prev) =>
+                        prev === request.id ? null : request.id,
+                      )
+                    }
+                    style={[
+                      styles.card,
+                      request.active ? styles.cardActive : null,
+                    ]}
+                  >
+                    <View style={styles.cardContent}>
+                      <View style={styles.requestText}>
+                        <View style={styles.badgeRow}>
+                          <Badge tone="neutral">{request.category}</Badge>
+                          <Badge tone={request.tone}>{request.status}</Badge>
+                          {request.active ? (
+                            <Badge tone="info">선택됨</Badge>
+                          ) : null}
+                        </View>
+                        <Text style={styles.title}>{request.title}</Text>
+                        <Text style={styles.desc}>{request.desc}</Text>
                       </View>
-                      <Text style={styles.title}>{request.title}</Text>
-                      <Text style={styles.desc}>{request.desc}</Text>
+                      <AppIcon
+                        name="chevron-right"
+                        size={18}
+                        color={theme.colors.textMuted}
+                      />
                     </View>
-                    <AppIcon
-                      name="chevron-right"
-                      size={18}
-                      color={theme.colors.textMuted}
-                    />
-                  </View>
-                </Pressable>
-              </MotionEnter>
-            ))}
+                  </Pressable>
+                ))}
+              </FadeInList>
+            ) : null}
           </View>
 
           {selectedItem?.canRequestAnswer ? (
@@ -251,6 +247,9 @@ const styles = StyleSheet.create({
   },
   stack: {
     flex: 1,
+    gap: 10,
+  },
+  rowList: {
     gap: 10,
   },
   stackEmpty: {

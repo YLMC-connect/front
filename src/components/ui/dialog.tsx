@@ -9,9 +9,20 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { theme } from "../../constants/theme";
+import { AppIcon } from "./app-icon";
 import { Button } from "./buttons";
 import { Radio } from "./checkbox";
-import { motionEasing, motionExitDuration, useMotionPresence } from "./motion";
+import {
+  MotionPressable,
+  motionEasing,
+  motionExitDuration,
+  useMotionPresence,
+} from "./motion";
+
+/** 이 높이(px) 이하인 바텀시트는 보통(200ms), 더 높으면 느림(300ms)으로 연다. */
+const SHEET_SHORT_MAX_HEIGHT = 200;
+/** 바텀시트 취소 버튼 테두리. 공통 보조 버튼(Button outline)과 같은 1.5. */
+const SHEET_CANCEL_BORDER_WIDTH = 1.5;
 
 export function ConfirmDialog({
   visible,
@@ -75,6 +86,15 @@ export function ConfirmDialog({
           testID="confirm-dialog-panel"
           style={[styles.dialog, panelStyle]}
         >
+          {danger ? (
+            <View style={styles.dialogWarnIcon} testID="confirm-dialog-warning">
+              <AppIcon
+                name="warning-amber"
+                size={24}
+                color={theme.colors.dangerIcon}
+              />
+            </View>
+          ) : null}
           <Text lineBreakStrategyIOS="hangul-word" style={styles.dialogTitle}>
             {title}
           </Text>
@@ -83,21 +103,25 @@ export function ConfirmDialog({
               {message}
             </Text>
           ) : null}
-          <View style={styles.dialogActions}>
-            <View style={styles.dialogAction}>
-              <Button variant="outline" size="dialog" onPress={onCancel}>
-                {cancelText}
-              </Button>
-            </View>
-            <View style={styles.dialogAction}>
-              <Button
-                variant={danger ? "danger" : "primary"}
-                size="dialog"
-                onPress={onConfirm}
-              >
-                {confirmText}
-              </Button>
-            </View>
+          {/* 버튼은 세로로 쌓는다: 주 버튼(꽉 참) 위, 바탕 없는 취소 글자 버튼 아래. */}
+          <View style={styles.dialogActions} testID="confirm-dialog-actions">
+            <Button
+              variant={danger ? "danger" : "primary"}
+              size="lg"
+              onPress={onConfirm}
+              testID="confirm-dialog-confirm"
+            >
+              {confirmText}
+            </Button>
+            <MotionPressable
+              accessibilityRole="button"
+              accessibilityLabel={cancelText}
+              onPress={onCancel}
+              style={styles.dialogCancel}
+              testID="confirm-dialog-cancel"
+            >
+              <Text style={styles.dialogCancelText}>{cancelText}</Text>
+            </MotionPressable>
           </View>
         </Animated.View>
       </View>
@@ -119,24 +143,49 @@ export function BottomSheet({
   onClose: () => void;
 }) {
   const [sheetMeasured, setSheetMeasured] = useState(false);
+  const [sheetTall, setSheetTall] = useState(false);
   const sheetHeight = useSharedValue(0);
-  const { mounted, progress } = useMotionPresence(visible, {
+  // 열림: 낮은 시트 200ms · 높은 시트 300ms(standard), 배경 200ms. 닫힘: 둘 다 180ms(exit).
+  // 동작 줄이기: 이동 없이 패널·배경 투명도만 120ms.
+  const exitDuration = motionExitDuration(theme.motion.duration.slow);
+  const reducedDuration = theme.motion.duration.fast;
+  const { mounted, progress, reduceMotion } = useMotionPresence(visible, {
+    duration: sheetTall
+      ? theme.motion.duration.slow
+      : theme.motion.duration.base,
+    exitDuration,
     enterReady: sheetMeasured,
+    reducedDuration,
+  });
+  const { progress: backdropProgress } = useMotionPresence(visible, {
+    duration: theme.motion.duration.base,
+    exitDuration,
+    enterReady: sheetMeasured,
+    reducedDuration,
   });
   const backdropStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
+    opacity: backdropProgress.value,
   }));
   // 패널은 투명도 없이 바닥에서 올라온다. 높이를 재기 전 첫 화면에만 숨겨 제자리 깜빡임을 막는다.
-  const panelStyle = useAnimatedStyle(() => ({
-    opacity: sheetHeight.value > 0 ? 1 : 0,
-    transform: [
-      {
-        translateY:
-          (1 - progress.value) *
-          Math.max(sheetHeight.value, theme.motion.distance.sm),
-      },
-    ],
-  }));
+  const panelStyle = useAnimatedStyle(() => {
+    const measured = sheetHeight.value > 0;
+    if (reduceMotion) {
+      return {
+        opacity: measured ? progress.value : 0,
+        transform: [{ translateY: 0 }],
+      };
+    }
+    return {
+      opacity: measured ? 1 : 0,
+      transform: [
+        {
+          translateY:
+            (1 - progress.value) *
+            Math.max(sheetHeight.value, theme.motion.distance.sm),
+        },
+      ],
+    };
+  });
 
   return (
     <Modal
@@ -159,7 +208,10 @@ export function BottomSheet({
         <Animated.View
           testID="bottom-sheet-panel"
           onLayout={(event) => {
-            sheetHeight.value = event.nativeEvent.layout.height;
+            const height = event.nativeEvent.layout.height;
+            sheetHeight.value = height;
+            const tall = height > SHEET_SHORT_MAX_HEIGHT;
+            if (tall !== sheetTall) setSheetTall(tall);
             if (!sheetMeasured) setSheetMeasured(true);
           }}
           style={[styles.sheet, panelStyle]}
@@ -215,15 +267,27 @@ export function RadioSheet({
       onClose={onClose}
       footer={
         <>
+          {/* 나란히 둔 두 버튼은 아래 끝이 맞게 둘 다 52 로 맞춘다(보조 버튼 기본은 48). */}
           <View style={styles.sheetAction}>
-            <Button variant="outline" onPress={onClose}>
-              취소
-            </Button>
+            <MotionPressable
+              accessibilityRole="button"
+              accessibilityLabel="취소"
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.sheetCancel,
+                pressed ? styles.sheetCancelPressed : null,
+              ]}
+              testID="radio-sheet-cancel"
+            >
+              <Text style={styles.sheetCancelText}>취소</Text>
+            </MotionPressable>
           </View>
           <View style={styles.sheetAction}>
             <Button
               variant={danger ? "danger" : "primary"}
+              size="lg"
               onPress={onConfirm}
+              testID="radio-sheet-confirm"
               disabled={confirmDisabled}
             >
               {confirmText}
@@ -317,13 +381,23 @@ const styles = StyleSheet.create({
   },
   dialog: {
     width: "100%",
-    maxWidth: 280,
+    maxWidth: 320,
     borderRadius: theme.radius.lg,
     paddingTop: theme.spacing["6"],
     paddingHorizontal: theme.spacing["5"],
-    paddingBottom: theme.spacing["5"],
+    paddingBottom: theme.spacing["3"],
     backgroundColor: theme.colors.surface,
     ...theme.shadow.lg,
+  },
+  dialogWarnIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: theme.radius.full,
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: theme.spacing["3"],
+    backgroundColor: theme.colors.dangerSubtle,
   },
   dialogTitle: {
     ...theme.typography.heading,
@@ -331,20 +405,27 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
   },
   dialogText: {
-    ...theme.typography.label,
+    ...theme.typography.body,
     marginTop: theme.spacing["2"],
     textAlign: "center",
-    color: theme.colors.textMuted,
-    fontWeight: theme.fontWeight.regular,
-    lineHeight: 22,
+    color: theme.colors.text,
   },
   dialogActions: {
     alignSelf: "stretch",
     marginTop: theme.spacing["6"],
-    flexDirection: "row",
-    gap: theme.spacing["2"],
+    gap: theme.spacing["1"],
   },
-  dialogAction: { flex: 1 },
+  dialogCancel: {
+    minHeight: theme.size.buttonHeightSm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dialogCancelText: {
+    ...theme.typography.label,
+    fontFamily: theme.font.semibold,
+    fontWeight: "normal",
+    color: theme.colors.textMuted,
+  },
   sheetOverlay: {
     flex: 1,
     justifyContent: "flex-end",
@@ -389,6 +470,23 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sheetAction: { flex: 1 },
+  sheetCancel: {
+    minHeight: theme.size.buttonHeight,
+    paddingHorizontal: theme.spacing["5"],
+    borderRadius: theme.radius.full,
+    borderWidth: SHEET_CANCEL_BORDER_WIDTH,
+    borderColor: theme.colors.borderStrong,
+    backgroundColor: theme.colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sheetCancelPressed: { backgroundColor: theme.colors.surfaceSubtle },
+  sheetCancelText: {
+    ...theme.typography.label,
+    fontFamily: theme.font.semibold,
+    fontWeight: "normal",
+    color: theme.colors.text,
+  },
   radioList: {},
   radioOption: {
     minHeight: 48,

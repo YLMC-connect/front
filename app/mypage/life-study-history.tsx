@@ -17,10 +17,8 @@ import {
   Button,
   Empty,
   ErrorState,
+  FadeInList,
   ListSkeleton,
-  MotionEnter,
-  MOTION_STAGGER_LIMIT,
-  motionStaggerDelay,
   TopBar,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -90,23 +88,21 @@ export default function LifeStudyHistoryScreen() {
             </View>
           ) : null}
           {history.isSuccess && !isEmpty ? (
-            <>
+            <FadeInList>
               <CourseGroup
                 title="수강 중"
                 rows={ongoing}
                 status="ongoing"
                 emptyText="지금 수강 중인 과정이 없어요."
-                offset={0}
               />
               <CourseGroup
                 title="수료"
                 rows={completed}
                 status="completed"
                 emptyText="아직 수료한 과정이 없어요."
-                offset={ongoing.length}
                 style={styles.groupGap}
               />
-            </>
+            </FadeInList>
           ) : null}
         </ScrollView>
       </View>
@@ -119,14 +115,12 @@ function CourseGroup({
   rows,
   status,
   emptyText,
-  offset,
   style,
 }: {
   title: string;
   rows: CourseRow[];
   status: "ongoing" | "completed";
   emptyText: string;
-  offset: number;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -139,38 +133,31 @@ function CourseGroup({
         <Text style={styles.groupEmpty}>{emptyText}</Text>
       ) : (
         rows.map((row, index) => {
-          const order = offset + index;
           return (
-            <MotionEnter
+            <View
               key={row.key}
-              mode="fadeUp"
-              enabled={order < MOTION_STAGGER_LIMIT}
-              delay={motionStaggerDelay(order)}
+              style={[
+                styles.row,
+                index === rows.length - 1 ? styles.rowLast : null,
+              ]}
             >
-              <View
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle}>{row.name}</Text>
+                {row.meta ? (
+                  <Text style={styles.rowMeta}>{row.meta}</Text>
+                ) : null}
+              </View>
+              <Text
                 style={[
-                  styles.row,
-                  index === rows.length - 1 ? styles.rowLast : null,
+                  styles.status,
+                  status === "ongoing"
+                    ? styles.statusOngoing
+                    : styles.statusDone,
                 ]}
               >
-                <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>{row.name}</Text>
-                  {row.meta ? (
-                    <Text style={styles.rowMeta}>{row.meta}</Text>
-                  ) : null}
-                </View>
-                <Text
-                  style={[
-                    styles.status,
-                    status === "ongoing"
-                      ? styles.statusOngoing
-                      : styles.statusDone,
-                  ]}
-                >
-                  {status === "ongoing" ? "수강중" : "수료"}
-                </Text>
-              </View>
-            </MotionEnter>
+                {status === "ongoing" ? "수강중" : "수료"}
+              </Text>
+            </View>
           );
         })
       )}

@@ -15,10 +15,8 @@ import {
   ConfirmDialog,
   Empty,
   ErrorState,
-  MotionEnter,
+  FadeInList,
   MotionPressable,
-  MOTION_STAGGER_LIMIT,
-  motionStaggerDelay,
   SectionHeader,
 } from "../ui";
 import { ProgressBar } from "../ui/progress-bar";
@@ -79,7 +77,7 @@ export function PrayerContent() {
     : 0;
 
   return (
-    <MotionEnter style={styles.contentFill}>
+    <FadeInList style={styles.contentFill}>
       <Card style={styles.todayCard}>
         <View style={styles.todayTop}>
           <View>
@@ -114,7 +112,7 @@ export function PrayerContent() {
               testID="prayer-rooms-empty"
             />
           ) : (
-            data.rooms.map((room, index) => {
+            data.rooms.map((room) => {
               const pending = room.status === "pending";
               const rate =
                 room.participationRate ??
@@ -123,81 +121,75 @@ export function PrayerContent() {
                   : 0);
 
               return (
-                <MotionEnter
+                <MotionPressable
                   key={room.id}
-                  enabled={index < MOTION_STAGGER_LIMIT}
-                  mode="fadeUp"
-                  delay={motionStaggerDelay(index)}
+                  accessibilityRole="button"
+                  accessibilityLabel={pending ? "참여 신청 취소" : undefined}
+                  disabled={pending && cancelApplication.isPending}
+                  onPress={() =>
+                    pending
+                      ? setCancelTarget(room)
+                      : router.push(`/prayer/${room.id}`)
+                  }
+                  style={styles.roomCard}
                 >
-                  <MotionPressable
-                    accessibilityRole="button"
-                    accessibilityLabel={pending ? "참여 신청 취소" : undefined}
-                    disabled={pending && cancelApplication.isPending}
-                    onPress={() =>
-                      pending
-                        ? setCancelTarget(room)
-                        : router.push(`/prayer/${room.id}`)
-                    }
-                    style={styles.roomCard}
-                  >
-                    <View style={styles.roomCardMain}>
-                      <PrayerDayBadge
-                        weekday={room.weekday}
-                        period={room.period}
-                      />
-                      <View style={styles.cardText}>
-                        <View style={styles.badgeRow}>
-                          <AppText variant="body" weight="semibold">
-                            {room.title ??
-                              `${weekdayLabels[room.weekday].long} ${periodLabels[room.period]}`}
-                          </AppText>
-                          <Badge
-                            tone={room.status === "joined" ? "info" : "warning"}
-                          >
-                            {roomStatusLabels[room.status]}
-                          </Badge>
-                        </View>
-                        <AppText
-                          variant="caption"
-                          tone="muted"
-                          style={styles.mutedText}
-                        >
-                          {pending
-                            ? "관리자 승인 후 기도방에 참여해요"
-                            : `멤버 ${room.memberCount}명 · 이번 주 완료 ${room.completedCount ?? 0}명`}
+                  <View style={styles.roomCardMain}>
+                    <PrayerDayBadge
+                      weekday={room.weekday}
+                      period={room.period}
+                    />
+                    <View style={styles.cardText}>
+                      <View style={styles.badgeRow}>
+                        <AppText variant="body" weight="semibold">
+                          {room.title ??
+                            `${weekdayLabels[room.weekday].long} ${periodLabels[room.period]}`}
                         </AppText>
+                        <Badge
+                          tone={room.status === "joined" ? "info" : "warning"}
+                        >
+                          {roomStatusLabels[room.status]}
+                        </Badge>
                       </View>
-                      <View
-                        testID={`prayer-room-${room.id}-action`}
-                        style={styles.roomAction}
+                      <AppText
+                        variant="caption"
+                        tone="muted"
+                        style={styles.mutedText}
                       >
-                        <AppText
-                          variant="caption"
-                          tone="brand"
-                          style={styles.roomActionText}
-                        >
-                          {pending ? "신청 취소" : "기도방 보기"}
-                        </AppText>
-                        {pending ? null : (
-                          <AppIcon
-                            name="chevron-right"
-                            size={16}
-                            color={theme.colors.primaryStrong}
-                          />
-                        )}
-                      </View>
+                        {pending
+                          ? "관리자 승인 후 기도방에 참여해요"
+                          : `멤버 ${room.memberCount}명 · 이번 주 완료 ${room.completedCount ?? 0}명`}
+                      </AppText>
                     </View>
+                    <View
+                      testID={`prayer-room-${room.id}-action`}
+                      style={styles.roomAction}
+                    >
+                      <AppText
+                        variant="caption"
+                        tone="brand"
+                        style={styles.roomActionText}
+                      >
+                        {pending ? "신청 취소" : "기도방 보기"}
+                      </AppText>
+                      {pending ? null : (
+                        <AppIcon
+                          name="chevron-right"
+                          size={16}
+                          color={theme.colors.primaryStrong}
+                        />
+                      )}
+                    </View>
+                  </View>
 
-                    {room.status === "joined" ? (
-                      <ProgressBar
-                        label="이번 주 기도 참여율"
-                        value={rate}
-                        style={styles.roomProgress}
-                        testID={`prayer-room-${room.id}-progress`}
-                      />
-                    ) : null}
-                  </MotionPressable>
-                </MotionEnter>
+                  {room.status === "joined" ? (
+                    <ProgressBar
+                      label="이번 주 기도 참여율"
+                      value={rate}
+                      style={styles.roomProgress}
+                      testID={`prayer-room-${room.id}-progress`}
+                    />
+                  ) : null}
+                </MotionPressable>
               );
             })
           )}
@@ -224,41 +216,35 @@ export function PrayerContent() {
               testID="prayer-requests-empty"
             />
           ) : (
-            data.requests.map((item, index) => (
-              <MotionEnter
+            data.requests.map((item) => (
+              <Card
                 key={item.id}
-                enabled={index < MOTION_STAGGER_LIMIT}
-                mode="fadeUp"
-                delay={motionStaggerDelay(index)}
+                testID={`prayer-request-card-${item.id}`}
+                style={styles.requestCard}
               >
-                <Card
-                  testID={`prayer-request-card-${item.id}`}
-                  style={styles.requestCard}
-                >
-                  <View style={styles.cardText}>
-                    <View style={styles.badgeRow}>
-                      <Badge tone="neutral">{item.category}</Badge>
-                      <Badge tone="info">
-                        {requestStatusLabels[item.status]}
-                      </Badge>
-                    </View>
-                    <AppText
-                      variant="body"
-                      weight="semibold"
-                      style={styles.requestTitle}
-                    >
-                      {item.title}
-                    </AppText>
-                    <AppText
-                      variant="caption"
-                      tone="muted"
-                      style={styles.mutedText}
-                    >
-                      {item.description}
-                    </AppText>
+                <View style={styles.cardText}>
+                  <View style={styles.badgeRow}>
+                    <Badge tone="neutral">{item.category}</Badge>
+                    <Badge tone="info">
+                      {requestStatusLabels[item.status]}
+                    </Badge>
                   </View>
-                </Card>
-              </MotionEnter>
+                  <AppText
+                    variant="body"
+                    weight="semibold"
+                    style={styles.requestTitle}
+                  >
+                    {item.title}
+                  </AppText>
+                  <AppText
+                    variant="caption"
+                    tone="muted"
+                    style={styles.mutedText}
+                  >
+                    {item.description}
+                  </AppText>
+                </View>
+              </Card>
             ))
           )}
         </View>
@@ -274,6 +260,6 @@ export function PrayerContent() {
         onCancel={() => setCancelTarget(null)}
         onConfirm={confirmCancel}
       />
-    </MotionEnter>
+    </FadeInList>
   );
 }

@@ -5,12 +5,7 @@ import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { theme } from "../../constants/theme";
 import { AppText } from "./app-text";
-import {
-  MOTION_STAGGER_LIMIT,
-  MotionEnter,
-  MotionPressable,
-  motionStaggerDelay,
-} from "./motion";
+import { MotionPressable } from "./motion";
 
 /** 나눔 상태. 나눔중(open)은 표시 없음, 예약중·나눔완료는 사진 왼쪽 위 배지. */
 export type ShareCardState = "open" | "reserved" | "done";
@@ -69,7 +64,6 @@ export function ShareCard({
   photo,
   photoCount,
   thumbSeed = 0,
-  enterIndex,
   onPress,
   style,
   testID,
@@ -88,8 +82,6 @@ export function ShareCard({
   photoCount?: number;
   /** 사진이 없을 때 thumb1~6 중 고르는 값. */
   thumbSeed?: number;
-  /** 목록 안 순서. 처음 8개는 60ms 간격으로 떠오른다. 주지 않으면 움직임 없음. */
-  enterIndex?: number;
   onPress?: () => void;
   /** 끝난 항목 흐림(opacity-soft) 같은 모양은 부르는 쪽이 정한다. */
   style?: StyleProp<ViewStyle>;
@@ -98,7 +90,7 @@ export function ShareCard({
   const done = state === "done";
   const thumbColor = thumbColors[Math.abs(thumbSeed) % thumbColors.length];
 
-  const card = (
+  return (
     <MotionPressable
       accessibilityRole="button"
       onPress={onPress}
@@ -200,15 +192,6 @@ export function ShareCard({
         ) : null}
       </View>
     </MotionPressable>
-  );
-
-  if (enterIndex === undefined || enterIndex >= MOTION_STAGGER_LIMIT)
-    return card;
-
-  return (
-    <MotionEnter mode="fadeUp" delay={motionStaggerDelay(enterIndex)}>
-      {card}
-    </MotionEnter>
   );
 }
 

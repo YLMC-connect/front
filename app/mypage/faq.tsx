@@ -9,8 +9,8 @@ import {
   Card,
   Empty,
   ErrorState,
+  FadeInList,
   FilterChips,
-  StaggerItem,
   TopBar,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -85,15 +85,16 @@ export default function FaqScreen() {
                 description="이 카테고리에는 아직 질문이 없어요."
               />
             ) : (
-              activeFaqs.map((faq, index) => (
-                <StaggerItem key={`${faq.id}-${faq.question}`} index={index}>
+              <FadeInList>
+                {activeFaqs.map((faq) => (
                   <FaqItem
+                    key={`${faq.id}-${faq.question}`}
                     question={faq.question}
                     answer={faq.answer}
                     style={styles.faqRow}
                   />
-                </StaggerItem>
-              ))
+                ))}
+              </FadeInList>
             )}
 
             <Card style={styles.contactCard}>

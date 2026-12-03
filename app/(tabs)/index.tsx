@@ -11,8 +11,8 @@ import {
   Badge,
   Card,
   ErrorState,
+  FadeInList,
   ListSkeleton,
-  MotionEnter,
   MotionPressable,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -109,7 +109,7 @@ export default function HomeScreen() {
             />
           </View>
         ) : (
-          <MotionEnter style={styles.cardsWrap}>
+          <FadeInList style={styles.cardsWrap}>
             {sundaySermon ? (
               <Card
                 variant="press"
@@ -289,7 +289,7 @@ export default function HomeScreen() {
                 </View>
               </Card>
             ) : null}
-          </MotionEnter>
+          </FadeInList>
         )}
       </View>
     </StickyHeaderScreen>

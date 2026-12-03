@@ -9,7 +9,7 @@ import {
   Badge,
   Empty,
   ErrorState,
-  StaggerItem,
+  FadeInList,
   TopBar,
   UnderlineTabs,
 } from "../../src/components/ui";
@@ -105,11 +105,15 @@ export default function ActivityScreen() {
                 description="나눔 탭에서 물품을 등록해보세요."
               />
             ) : (
-              posts.map((post, index) => (
-                <StaggerItem key={post.id} index={index}>
-                  <PostRow post={post} last={index === posts.length - 1} />
-                </StaggerItem>
-              ))
+              <FadeInList>
+                {posts.map((post, index) => (
+                  <PostRow
+                    key={post.id}
+                    post={post}
+                    last={index === posts.length - 1}
+                  />
+                ))}
+              </FadeInList>
             )
           ) : activeTab === "comments" ? (
             comments.length === 0 ? (
@@ -119,14 +123,15 @@ export default function ActivityScreen() {
                 description="게시글에 따뜻한 댓글을 남겨보세요."
               />
             ) : (
-              comments.map((comment, index) => (
-                <StaggerItem key={comment.id} index={index}>
+              <FadeInList>
+                {comments.map((comment, index) => (
                   <CommentRow
+                    key={comment.id}
                     comment={comment}
                     last={index === comments.length - 1}
                   />
-                </StaggerItem>
-              ))
+                ))}
+              </FadeInList>
             )
           ) : groups.length === 0 ? (
             <Empty
@@ -135,11 +140,15 @@ export default function ActivityScreen() {
               description="관심 있는 소모임에 참여해보세요."
             />
           ) : (
-            groups.map((group, index) => (
-              <StaggerItem key={group.id} index={index}>
-                <GroupRow group={group} last={index === groups.length - 1} />
-              </StaggerItem>
-            ))
+            <FadeInList>
+              {groups.map((group, index) => (
+                <GroupRow
+                  key={group.id}
+                  group={group}
+                  last={index === groups.length - 1}
+                />
+              ))}
+            </FadeInList>
           )}
         </ScrollView>
       </View>

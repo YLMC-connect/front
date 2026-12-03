@@ -15,12 +15,12 @@ import {
   Badge,
   Empty,
   ErrorState,
+  FadeInList,
   FilterChips,
   FloatingActionButton,
   ListSkeleton,
   LoadMoreFooter,
   SegmentedTabs,
-  StaggerItem,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import {
@@ -288,20 +288,19 @@ export default function GroupScreen() {
               description="새로운 봉사활동이 등록되면 안내해 드릴게요."
             />
           ) : (
-            <View style={styles.myListWrap}>
-              {serviceItems.map((item, index) => (
-                <StaggerItem key={item.id} index={index}>
-                  <CompanionCard
-                    kind="service"
-                    item={item}
-                    onPress={() => openGroupDetail(item.linkedGroupId)}
-                  />
-                </StaggerItem>
+            <FadeInList style={styles.myListWrap}>
+              {serviceItems.map((item) => (
+                <CompanionCard
+                  key={item.id}
+                  kind="service"
+                  item={item}
+                  onPress={() => openGroupDetail(item.linkedGroupId)}
+                />
               ))}
-            </View>
+            </FadeInList>
           )
         ) : section === "mine" ? (
-          <View style={styles.myListWrap} testID="group-my-list">
+          <FadeInList style={styles.myListWrap} testID="group-my-list">
             {myGroups.length === 0 ? (
               <Empty
                 icon="groups"
@@ -309,32 +308,9 @@ export default function GroupScreen() {
                 description="관심 있는 소모임에 참여해 보세요"
               />
             ) : (
-              myGroups.map((group, index) => (
-                <StaggerItem key={group.id} index={index}>
-                  <CompanionCard
-                    kind="group"
-                    item={group}
-                    categoryName={groupCategoryName(
-                      group.category,
-                      categoryOptions,
-                    )}
-                    onPress={() => openGroupDetail(group.id)}
-                  />
-                </StaggerItem>
-              ))
-            )}
-          </View>
-        ) : groups.length === 0 ? (
-          <Empty
-            icon="groups"
-            title="등록된 소모임이 없어요"
-            description="소모임을 개설하거나 관심 있는 모임에 참여해보세요."
-          />
-        ) : (
-          <View testID="group-list">
-            {groups.map((group, index) => (
-              <StaggerItem key={group.id} index={index}>
+              myGroups.map((group) => (
                 <CompanionCard
+                  key={group.id}
                   kind="group"
                   item={group}
                   categoryName={groupCategoryName(
@@ -343,9 +319,30 @@ export default function GroupScreen() {
                   )}
                   onPress={() => openGroupDetail(group.id)}
                 />
-              </StaggerItem>
+              ))
+            )}
+          </FadeInList>
+        ) : groups.length === 0 ? (
+          <Empty
+            icon="groups"
+            title="등록된 소모임이 없어요"
+            description="소모임을 개설하거나 관심 있는 모임에 참여해보세요."
+          />
+        ) : (
+          <FadeInList testID="group-list">
+            {groups.map((group) => (
+              <CompanionCard
+                key={group.id}
+                kind="group"
+                item={group}
+                categoryName={groupCategoryName(
+                  group.category,
+                  categoryOptions,
+                )}
+                onPress={() => openGroupDetail(group.id)}
+              />
             ))}
-          </View>
+          </FadeInList>
         )}
         {section === "groups" && !isLoading && !isError && groups.length > 0 ? (
           <LoadMoreFooter

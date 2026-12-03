@@ -1,12 +1,14 @@
 import { Stack } from "expo-router";
 import { theme } from "../../../src/constants/theme";
+import { useStackAnimation } from "../../../src/hooks/useStackAnimation";
 
 export default function MarketLayout() {
+  const stackAnimation = useStackAnimation();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        animation: "slide_from_right",
+        ...stackAnimation,
         contentStyle: { backgroundColor: theme.colors.bg },
       }}
     />

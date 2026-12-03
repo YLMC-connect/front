@@ -13,8 +13,7 @@ import {
 } from "react-native";
 import { Text, TextInput } from "@/components/ui/text";
 import Animated, {
-  Easing,
-  FadeInDown,
+  FadeIn,
   LinearTransition,
   useReducedMotion,
 } from "react-native-reanimated";
@@ -29,6 +28,7 @@ import {
   MotionEnter,
   MotionFadeIn,
   MotionPop,
+  motionEasing,
   PasswordStrength,
   TopBar,
 } from "../../src/components/ui";
@@ -76,6 +76,15 @@ const animateLayout = (reduceMotion: boolean) => {
 export default function SignupScreen() {
   const { checkAvailability, signup } = useAuth();
   const reduceMotion = useReducedMotion();
+  // 새 단계 카드는 목록 첫 등장과 같게: 투명도만 보통(200ms) standard. 동작 줄이기면 바로 보인다.
+  const sectionEntering = reduceMotion
+    ? undefined
+    : FadeIn.duration(theme.motion.duration.base).easing(motionEasing.standard);
+  const sectionLayout = reduceMotion
+    ? undefined
+    : LinearTransition.duration(theme.motion.duration.base).easing(
+        motionEasing.standard,
+      );
 
   const scrollRef = useRef<ScrollView>(null);
   const idInputRef = useRef<TextInput>(null);
@@ -426,12 +435,8 @@ export default function SignupScreen() {
               {/* 섹션 3: 약관 동의 (새로 작성할 카드가 위쪽에 추가) */}
               {unlockedStep >= 3 ? (
                 <Animated.View
-                  entering={FadeInDown.duration(380).easing(
-                    Easing.out(Easing.cubic),
-                  )}
-                  layout={LinearTransition.duration(350).easing(
-                    Easing.out(Easing.cubic),
-                  )}
+                  entering={sectionEntering}
+                  layout={sectionLayout}
                   style={styles.termsCard}
                 >
                   <View style={styles.sectionHeader}>
@@ -529,12 +534,8 @@ export default function SignupScreen() {
               {/* 섹션 2: 성도 정보 (새로 작성할 카드가 위쪽에 추가) */}
               {unlockedStep >= 2 ? (
                 <Animated.View
-                  entering={FadeInDown.duration(380).easing(
-                    Easing.out(Easing.cubic),
-                  )}
-                  layout={LinearTransition.duration(350).easing(
-                    Easing.out(Easing.cubic),
-                  )}
+                  entering={sectionEntering}
+                  layout={sectionLayout}
                   style={styles.sectionCard}
                 >
                   <View style={styles.sectionHeader}>
@@ -736,12 +737,7 @@ export default function SignupScreen() {
               ) : null}
 
               {/* 섹션 1: 계정 정보 (최하단) */}
-              <Animated.View
-                layout={LinearTransition.duration(350).easing(
-                  Easing.out(Easing.cubic),
-                )}
-                style={styles.sectionCard}
-              >
+              <Animated.View layout={sectionLayout} style={styles.sectionCard}>
                 <View style={styles.sectionHeader}>
                   <View style={styles.sectionBadge}>
                     <Text style={styles.sectionBadgeText}>1</Text>

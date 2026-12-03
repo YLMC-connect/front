@@ -31,16 +31,22 @@ import {
 } from "./screen-header";
 
 /**
- * 반투명 유리 상단바 높이(안전 영역 + 위 여백 20 + 상단바). 본문 스크롤 위 여백에 더한다.
+ * 상단바 위 여백. 안쪽 화면은 상태 표시줄 바로 아래에 붙여(나눔 상세 사진 위 상단바와 같다)
+ * 머리글이 본문을 덜 차지하게 한다. 상태 표시줄이 없는 바텀 모달(`safeArea=false`)은 20 을 둔다.
+ */
+export function glassTopBarTopPadding(safeAreaTop: number, safeArea = true) {
+  return safeArea ? safeAreaTop : SCREEN_HEADER_VERTICAL_PADDING;
+}
+
+/**
+ * 반투명 유리 상단바 높이(위 여백 + 상단바). 본문 스크롤 위 여백에 더한다.
  * `Screen` 은 `applyTopInset={false}` 로 두고, 본문이 이 높이만큼 아래에서 시작하게 한다.
- * 등록 바텀 모달처럼 안전 영역이 필요 없는 곳은 `safeArea=false`(위 여백 20 만).
  */
 export function useGlassTopBarInset(safeArea = true) {
   const insets = useSafeAreaInsets();
   const scaleHeight = useScaleHeightForFont();
   return (
-    (safeArea ? insets.top : 0) +
-    SCREEN_HEADER_VERTICAL_PADDING +
+    glassTopBarTopPadding(insets.top, safeArea) +
     scaleHeight(theme.size.topbarHeight)
   );
 }
@@ -164,8 +170,7 @@ export function GlassTopBar({
       style={[
         styles.wrap,
         {
-          paddingTop:
-            (safeArea ? insets.top : 0) + SCREEN_HEADER_VERTICAL_PADDING,
+          paddingTop: glassTopBarTopPadding(insets.top, safeArea),
         },
       ]}
       testID={testID}

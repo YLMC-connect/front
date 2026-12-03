@@ -132,7 +132,13 @@ export default function MarketDetailScreen() {
 
   if (detail.isError || !detail.data) {
     return (
-      <Screen padded={false} scroll={false} testID="screen-market-detail-error">
+      <Screen
+        padded={false}
+        scroll={false}
+        applyTopInset={false}
+        style={{ paddingTop: insets.top }}
+        testID="screen-market-detail-error"
+      >
         <View style={styles.root}>
           <TopBar title="나눔 상세" back onBack={() => router.back()} />
           <View

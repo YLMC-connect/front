@@ -8,7 +8,6 @@ import LoginScreenRoute from "../login";
 import SignupScreenRoute from "../signup";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import { theme } from "../../../src/constants/theme";
-import { SCREEN_HEADER_VERTICAL_PADDING } from "../../../src/components/ui/screen-header";
 import { useAuthStore } from "../../../src/store/authStore";
 import { ApiError } from "../../../src/lib/apiClient";
 import { authAdapter } from "../../../src/services/authAdapter";
@@ -309,15 +308,11 @@ describe("auth smoke screens", () => {
     ).toBeGreaterThan(0);
     const signupScroll = screen.getByTestId("signup-scroll");
     expect(signupScroll.props.keyboardShouldPersistTaps).toBe("handled");
-    // 안전 영역(테스트 24) + 20 + 상단바 아래에서 시작한다(진행 막대 높이는 onLayout 으로 더해짐).
+    // 안전 영역(테스트 24) + 상단바 아래에서 시작한다(진행 막대 높이는 onLayout 으로 더해짐).
     expect(
       StyleSheet.flatten(signupScroll.props.contentContainerStyle),
     ).toMatchObject({
-      paddingTop:
-        24 +
-        SCREEN_HEADER_VERTICAL_PADDING +
-        theme.size.topbarHeight +
-        theme.spacing[5],
+      paddingTop: 24 + theme.size.topbarHeight + theme.spacing[5],
     });
   });
 

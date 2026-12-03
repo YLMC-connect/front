@@ -448,7 +448,12 @@ function CompanionCard(
             <Badge tone="neutral">{props.categoryName}</Badge>
           ) : null}
         </View>
-        <AppText variant="heading" numberOfLines={2} style={styles.cardTitle}>
+        <AppText
+          variant="body"
+          weight="semibold"
+          numberOfLines={2}
+          style={styles.cardTitle}
+        >
           {props.item.name}
         </AppText>
         {whereWhen ? (

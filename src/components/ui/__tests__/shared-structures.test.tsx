@@ -344,7 +344,12 @@ describe("shared maintenance UI", () => {
     });
     expect(headerStyle).not.toHaveProperty("borderBottomWidth");
     // 고정 컨트롤이 없으면 머리글 아래에 그라데이션을 붙여 내용과 이어 준다.
-    expect(screen.getByTestId("screen-header-fade")).toBeTruthy();
+    // 맨 위에서는 투명(첫 내용을 덮지 않음), 내리면 진해진다.
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("sticky-screen-header-fade").props.style,
+      ),
+    ).toMatchObject({ top: 89, height: 24, opacity: 0 });
     const headerBlurProps = screen.getByTestId("screen-header-blur").props;
     expect(headerBlurProps.blurTarget).toBe(sharedBlurTarget);
     expect(headerBlurProps).toMatchObject({
@@ -395,7 +400,9 @@ describe("shared maintenance UI", () => {
       ),
     ).toMatchObject({ paddingTop: 149 });
     // 고정 컨트롤이 있으면 그라데이션은 컨트롤 아래 가장자리를 따라간다(머리글 89 + 컨트롤 60).
-    expect(screen.queryByTestId("screen-header-fade")).toBeNull();
+    expect(
+      screen.queryByTestId("sticky-controls-screen-header-fade"),
+    ).toBeNull();
     expect(
       StyleSheet.flatten(
         screen.getByTestId("sticky-controls-screen-sticky-controls-fade").props

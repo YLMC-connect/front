@@ -1,5 +1,6 @@
 import { AppIcon } from "@/components/ui/app-icon";
 import { LinearGradient } from "expo-linear-gradient";
+import { HEADER_BOTTOM_FADE_COLORS } from "./screen-header";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -28,6 +29,12 @@ const SEGMENT_GAP = 4;
 const BACK_MIN_WIDTH = 68;
 const SEGMENT_PADDING = 4;
 
+/** 상단바 아래 그라데이션: 화면 배경 → 투명. */
+const TOP_BAR_FADE_HEIGHT = 16;
+const TOP_BAR_FADE_COLORS = [
+  theme.colors.bg,
+  HEADER_BOTTOM_FADE_COLORS[1],
+] as const;
 export function TopBar({
   title,
   subtitle,
@@ -99,7 +106,15 @@ export function TopBar({
           style={StyleSheet.absoluteFill}
           testID={testID ? `${testID}-gradient` : undefined}
         />
-      ) : null}
+      ) : (
+        // 상단바 아래로 내용이 딱 잘리지 않고 흐려지며 이어지게 하는 그라데이션.
+        <LinearGradient
+          colors={TOP_BAR_FADE_COLORS}
+          pointerEvents="none"
+          style={styles.topBarFade}
+          testID={testID ? `${testID}-fade` : "top-bar-fade"}
+        />
+      )}
       {leading === "close" ? (
         <MotionPressable
           accessibilityLabel="닫기"
@@ -297,12 +312,21 @@ export function HorizontalChips<T extends string>({
 
 const styles = StyleSheet.create({
   topBar: {
+    // 아래 그라데이션이 뒤따르는 본문 위에 오도록 한다.
+    zIndex: theme.zIndex.header,
     height: theme.size.topbarHeight,
     paddingHorizontal: theme.layout.screenX,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     position: "relative",
+  },
+  topBarFade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: "100%",
+    height: TOP_BAR_FADE_HEIGHT,
   },
   topTextWrap: { flex: 1, minWidth: 0 },
   topTextWrapCentered: {

@@ -368,7 +368,6 @@ export default function GroupScreen() {
   );
 }
 
-/** "9자리 남음" — 정원이 찼으면 "자리가 없어요". */
 /** 일정·장소 한 줄. 둘 다 없으면 빈 글자(줄을 그리지 않는다). */
 function scheduleLocationLabel(schedule: string, location: string) {
   return [schedule.trim(), location.trim()].filter(Boolean).join(" · ");

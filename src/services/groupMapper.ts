@@ -37,12 +37,10 @@ const GROUP_STATUS_LABEL: Record<GroupStatus, string> = {
 export function toGroupStatus(
   raw: string | null | undefined,
 ): GroupStatus | null {
-  if (!raw) return null;
-  return (
-    COMMUNION_STATUS_TO_DOMAIN[
-      raw as keyof typeof COMMUNION_STATUS_TO_DOMAIN
-    ] ?? null
-  );
+  if (!raw || !Object.hasOwn(COMMUNION_STATUS_TO_DOMAIN, raw)) return null;
+  return COMMUNION_STATUS_TO_DOMAIN[
+    raw as keyof typeof COMMUNION_STATUS_TO_DOMAIN
+  ];
 }
 
 /** 배지 글자. */
@@ -145,10 +143,7 @@ export function mapCommunionOverviewItem(
   if (!isRecord(data)) return null;
   const id = readId(data.id);
   const name = readString(data.title);
-  const status =
-    COMMUNION_STATUS_TO_DOMAIN[
-      readString(data.status) as keyof typeof COMMUNION_STATUS_TO_DOMAIN
-    ];
+  const status = toGroupStatus(readString(data.status));
   // 카테고리는 서버 코드 그대로 둔다. 앱이 모르는 코드여도 모임을 버리지 않는다
   const category = readString(data.categoryCode);
   const currentMembers = readCount(data.currentParticipants);
@@ -219,10 +214,7 @@ export function mapCommunionDetail(
   const content = readString(data.content) ?? "";
   const leaderId = readString(data.leaderId);
   const leaderName = readString(data.leaderName) ?? leaderId;
-  const status =
-    COMMUNION_STATUS_TO_DOMAIN[
-      readString(data.status) as keyof typeof COMMUNION_STATUS_TO_DOMAIN
-    ];
+  const status = toGroupStatus(readString(data.status));
   // 카테고리는 서버 코드 그대로 둔다. 앱이 모르는 코드여도 모임을 버리지 않는다
   const category = readString(data.categoryCode);
   const currentMembers = readCount(data.currentParticipants);

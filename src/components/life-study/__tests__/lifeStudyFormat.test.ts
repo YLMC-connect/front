@@ -71,9 +71,106 @@ describe("lifeStudyFormat", () => {
             cohortId: "3",
             name: "새가족의 삶",
             meta: "5기 · 06.01 ~ 08.31",
+            details: [],
           },
         ],
       },
+    ]);
+  });
+
+  it("shows progress, next class and attendance of an ongoing course", () => {
+    const [ongoing] = buildMyLifeStudySections({
+      completionCount: 0,
+      applications: [],
+      ongoing: [
+        {
+          cohortId: 1,
+          lifeStudyId: 1,
+          name: "생명의 삶",
+          cohortNumber: 5,
+          period: "2026.07",
+          progress: 31,
+          week: "4/13주차",
+          status: "수강 중",
+          nextClass: "다음 수업 2026-06-24",
+          attendCount: 4,
+          totalClassCount: 13,
+        },
+      ],
+      completed: [],
+    });
+    expect(ongoing?.rows[0]).toMatchObject({
+      meta: "5기 · 2026.07",
+      progress: 31,
+      progressLabel: "4/13주차",
+      details: [
+        { kind: "next", text: "다음 수업 06.24" },
+        { kind: "attendance", text: "출석 4 / 13회" },
+      ],
+    });
+  });
+
+  it("orders sections ongoing → applications → completed", () => {
+    const sections = buildMyLifeStudySections({
+      completionCount: 1,
+      applications: [
+        {
+          cohortId: 9,
+          lifeStudyId: 4,
+          name: "새가족의 삶",
+          cohortNumber: 3,
+          startDate: "2026-07-08",
+          status: "신청 접수",
+          description: "관리자 확인 후 수강 여부가 확정됩니다",
+          appliedAt: null,
+        },
+      ],
+      ongoing: [
+        {
+          cohortId: 1,
+          lifeStudyId: 1,
+          name: "생명의 삶",
+          cohortNumber: 5,
+          period: null,
+          progress: null,
+          week: "4/13주차",
+          status: null,
+          nextClass: null,
+          attendCount: 0,
+          totalClassCount: 0,
+        },
+      ],
+      completed: [
+        {
+          lifeStudyId: 2,
+          name: "말씀통독의 삶",
+          cohortId: 3,
+          cohortNumber: 1,
+          status: "완료",
+          completedAt: "2026-02-15",
+          attendCount: 12,
+          totalClassCount: 13,
+        },
+      ],
+    });
+    expect(sections.map((section) => section.key)).toEqual([
+      "ongoing",
+      "applications",
+      "completed",
+    ]);
+    // 진도율이 없으면 막대 대신 주차를 아이콘 줄로, 정규 수업 수가 0 이면 출석 줄은 뺀다
+    expect(sections[0]?.rows[0]).toMatchObject({
+      progress: undefined,
+      details: [{ kind: "week", text: "4/13주차" }],
+    });
+    expect(sections[1]?.rows[0]).toMatchObject({
+      meta: "3기",
+      details: [{ kind: "start", text: "07.08 개강" }],
+      note: "관리자 확인 후 수강 여부가 확정됩니다",
+    });
+    expect(sections[2]?.rows[0]?.details).toEqual([
+      { kind: "done", text: "2026.02.15 수료" },
+      { kind: "attendance", text: "출석 12 / 13회" },
     ]);
   });
 });

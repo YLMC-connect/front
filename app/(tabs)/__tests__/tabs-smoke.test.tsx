@@ -2705,8 +2705,10 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(screen.getByTestId("life-study-segment-mine"));
     expect(await screen.findByTestId("life-study-mine-list")).toBeTruthy();
     expect(screen.getByText("새가족의 삶")).toBeTruthy();
-    expect(screen.getByText("3기 · 07.08 개강")).toBeTruthy();
-    expect(screen.getByText("1기 · 2026-02-15 수료")).toBeTruthy();
+    expect(screen.getByTestId("life-study-mine-summary")).toBeTruthy();
+    expect(screen.getByText("07.08 개강")).toBeTruthy();
+    expect(screen.getByText("2026.02.15 수료")).toBeTruthy();
+    expect(screen.getByText("출석 12 / 13회")).toBeTruthy();
 
     // 신청이 끝난 기수도 강사·장소·정원을 보이도록 기수 ID 를 함께 넘긴다
     jest.mocked(router.push).mockClear();

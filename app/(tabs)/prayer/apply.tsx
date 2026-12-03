@@ -13,7 +13,12 @@ import {
 } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
-import { Badge, FloatingBottomBar, TopBar } from "../../../src/components/ui";
+import {
+  Badge,
+  Card,
+  FloatingBottomBar,
+  TopBar,
+} from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { useMemberMe } from "../../../src/hooks/useMember";
 import { useCreatePrayerApplication } from "../../../src/hooks/usePrayers";
@@ -133,7 +138,7 @@ export default function PrayerApplyScreenRoute() {
                 </View>
               </View>
 
-              <View style={styles.card}>
+              <Card style={styles.card}>
                 <Text style={styles.cardTitle}>신청자 정보</Text>
                 <Field label="이름" value={memberName || "-"} />
                 <Field
@@ -152,7 +157,7 @@ export default function PrayerApplyScreenRoute() {
                     value={memo}
                   />
                 </View>
-              </View>
+              </Card>
 
               <View style={styles.waitingCard}>
                 <View style={styles.waitingHead}>
@@ -228,11 +233,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   card: {
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-    padding: 15,
     gap: 12,
   },
   cardTitle: {

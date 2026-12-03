@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Text, TextInput } from "@/components/ui/text";
 import { theme } from "../../constants/theme";
+import { Card } from "./display";
 import { InputErrorText, InputSurface, inputTextStyles } from "./inputs";
 
 /**
@@ -27,8 +28,8 @@ export function ModalFormSection({
   card?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <View style={card ? styles.sectionCard : styles.section}>
+  const body = (
+    <>
       <View style={[styles.sectionHead, card ? styles.sectionHeadCard : null]}>
         <Text style={styles.sectionLabel}>
           {label}
@@ -37,7 +38,13 @@ export function ModalFormSection({
         {hint ? <Text style={styles.sectionHint}>{hint}</Text> : null}
       </View>
       {children}
-    </View>
+    </>
+  );
+
+  return card ? (
+    <Card style={styles.sectionCard}>{body}</Card>
+  ) : (
+    <View style={styles.section}>{body}</View>
   );
 }
 
@@ -156,10 +163,6 @@ const styles = StyleSheet.create({
   sectionCard: {
     marginHorizontal: theme.layout.screenX,
     marginBottom: theme.spacing["4"],
-    padding: theme.spacing["4"],
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    ...theme.shadow.sm,
   },
   sectionHead: {
     minHeight: 22,

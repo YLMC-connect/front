@@ -49,6 +49,7 @@ export {
   Badge,
   type BadgeTone,
   Card,
+  type CardVariant,
   Chip,
   VisualCover,
   VisualThumb,

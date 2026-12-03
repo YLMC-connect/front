@@ -4,6 +4,7 @@ import { Screen } from "../src/components/layout/Screen";
 import { AppIcon } from "../src/components/ui/app-icon";
 import {
   AppText,
+  Card,
   ErrorState,
   ListSkeleton,
   TopBar,
@@ -111,7 +112,7 @@ export default function DawnPrayerScreen() {
             {detail.data.title}
           </AppText>
 
-          <View style={styles.panel}>
+          <Card style={styles.panel}>
             {paragraphs.length > 0 ? (
               paragraphs.map((paragraph, index) => (
                 <AppText
@@ -127,7 +128,7 @@ export default function DawnPrayerScreen() {
                 등록된 본문 내용이 없어요.
               </AppText>
             )}
-          </View>
+          </Card>
         </ScrollView>
       )}
     </Screen>
@@ -167,10 +168,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
   },
   panel: {
-    borderRadius: theme.radius.md,
-    ...theme.shadow.sm,
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing[5],
     gap: theme.spacing[4],
   },
   bodyText: {

@@ -218,11 +218,8 @@ export const styles = StyleSheet.create({
   actions: {
     marginHorizontal: 16,
     marginBottom: 22,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
     padding: 4,
     flexDirection: "row",
-    ...theme.shadow.sm,
   },
   comments: {
     paddingHorizontal: theme.layout.screenX,

@@ -15,6 +15,7 @@ import type {
   MyPageActivityGroup,
   MyPageActivityList,
   MyPageActivityPost,
+  MyPageActivityPostState,
   MyPageActivityTone,
 } from "../types/mypage";
 import type {
@@ -41,6 +42,12 @@ const POST_TONE: Record<MyPagePostStatus, MyPageActivityTone> = {
   AVAILABLE: "primary",
   RESERVED: "warn",
   COMPLETED: "mute",
+};
+
+const POST_STATE: Record<MyPagePostStatus, MyPageActivityPostState> = {
+  AVAILABLE: "open",
+  RESERVED: "reserved",
+  COMPLETED: "done",
 };
 
 const APPLICATION_KEYS = [
@@ -209,6 +216,7 @@ export function mapMyPagePostRow(post: MyPagePostDto): MyPageActivityPost {
     title: post.title,
     status: post.statusName,
     tone: POST_TONE[post.status],
+    state: POST_STATE[post.status],
     date: formatMyPageActivityDate(post.createdAt),
   };
 }
@@ -218,6 +226,7 @@ export function mapMyPageCommentRow(
 ): MyPageActivityComment {
   return {
     id: String(comment.id),
+    shareId: comment.shareId == null ? null : String(comment.shareId),
     content: comment.content,
     src: comment.shareTitle,
     date: formatMyPageActivityDate(comment.createdAt),

@@ -1,12 +1,5 @@
 import { router } from "expo-router";
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
-import { Text } from "@/components/ui/text";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   cohortLabel,
@@ -14,7 +7,10 @@ import {
   textOf,
 } from "../../src/components/life-study/lifeStudyFormat";
 import {
+  AppText,
+  Badge,
   Button,
+  Card,
   Empty,
   ErrorState,
   FadeInList,
@@ -29,6 +25,8 @@ type CourseRow = {
   name: string;
   meta: string;
 };
+
+const openCourses = () => router.push("/life-study");
 
 export default function LifeStudyHistoryScreen() {
   const history = useMyLifeStudies();
@@ -59,7 +57,7 @@ export default function LifeStudyHistoryScreen() {
   return (
     <Screen scroll={false} padded={false}>
       <View style={styles.root}>
-        <TopBar title="수강 내역" back />
+        <TopBar title="삶공부 수강 내역" back />
         <ScrollView contentContainerStyle={styles.body}>
           {history.isPending ? (
             <ListSkeleton rows={3} thumbnail={false} />
@@ -71,6 +69,7 @@ export default function LifeStudyHistoryScreen() {
             />
           ) : null}
           {isEmpty ? (
+            // 전체 빈 화면: 할 일 버튼은 보조 버튼(높이 48)으로 노약자도 누르기 쉽게.
             <View style={styles.empty} testID="life-study-history-empty">
               <Empty
                 icon="book-open-page-variant-outline"
@@ -78,17 +77,19 @@ export default function LifeStudyHistoryScreen() {
                 description="지금 신청 가능한 과정을 둘러보세요"
                 style={styles.emptyState}
               />
-              <Button
-                variant="secondary"
-                onPress={() => router.push("/life-study")}
-                testID="life-study-history-browse"
-              >
-                과정 보기
-              </Button>
+              <View style={styles.emptyAction}>
+                <Button
+                  variant="secondary"
+                  onPress={openCourses}
+                  testID="life-study-history-browse"
+                >
+                  과정 보기
+                </Button>
+              </View>
             </View>
           ) : null}
           {history.isSuccess && !isEmpty ? (
-            <FadeInList>
+            <FadeInList style={styles.stack}>
               <CourseGroup
                 title="수강 중"
                 rows={ongoing}
@@ -100,7 +101,6 @@ export default function LifeStudyHistoryScreen() {
                 rows={completed}
                 status="completed"
                 emptyText="아직 수료한 과정이 없어요."
-                style={styles.groupGap}
               />
             </FadeInList>
           ) : null}
@@ -115,51 +115,57 @@ function CourseGroup({
   rows,
   status,
   emptyText,
-  style,
 }: {
   title: string;
   rows: CourseRow[];
   status: "ongoing" | "completed";
   emptyText: string;
-  style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={style}>
-      <View style={styles.groupHeader}>
-        <Text style={styles.groupTitle}>{title}</Text>
-        <Text style={styles.groupCount}>{rows.length}</Text>
-      </View>
+    <View style={styles.group} testID={`life-study-history-${status}`}>
+      <AppText
+        variant="label"
+        weight="semibold"
+        tone="muted"
+        style={styles.groupTitle}
+      >
+        {`${title} · ${rows.length}`}
+      </AppText>
       {rows.length === 0 ? (
-        <Text style={styles.groupEmpty}>{emptyText}</Text>
+        // 빈 묶음은 회색 한 줄로 줄여 다른 묶음의 과정이 밀려 내려가지 않게 한다.
+        <Empty
+          size="section"
+          title={emptyText}
+          actionLabel="과정 보기"
+          onAction={openCourses}
+          testID={`life-study-history-${status}-empty`}
+        />
       ) : (
-        rows.map((row, index) => {
-          return (
+        <Card variant="view" style={styles.groupCard}>
+          {rows.map((row, index) => (
             <View
               key={row.key}
               style={[
                 styles.row,
-                index === rows.length - 1 ? styles.rowLast : null,
+                index === rows.length - 1 ? null : styles.rowDivider,
               ]}
             >
               <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{row.name}</Text>
+                <AppText variant="body" weight="semibold">
+                  {row.name}
+                </AppText>
                 {row.meta ? (
-                  <Text style={styles.rowMeta}>{row.meta}</Text>
+                  <AppText variant="label" tone="muted">
+                    {row.meta}
+                  </AppText>
                 ) : null}
               </View>
-              <Text
-                style={[
-                  styles.status,
-                  status === "ongoing"
-                    ? styles.statusOngoing
-                    : styles.statusDone,
-                ]}
-              >
+              <Badge tone={status === "ongoing" ? "info" : "neutral"}>
                 {status === "ongoing" ? "수강중" : "수료"}
-              </Text>
+              </Badge>
             </View>
-          );
-        })
+          ))}
+        </Card>
       )}
     </View>
   );
@@ -177,82 +183,41 @@ const styles = StyleSheet.create({
   },
   empty: {
     flex: 1,
-    alignItems: "center",
     justifyContent: "center",
-    paddingBottom: theme.spacing[8],
+    paddingBottom: theme.spacing["8"],
   },
   emptyState: {
     flex: 0,
-    paddingBottom: theme.spacing[4],
+    paddingBottom: theme.spacing["4"],
   },
-  groupGap: {
-    marginTop: theme.spacing["5"],
+  emptyAction: {
+    alignSelf: "stretch",
+    paddingHorizontal: theme.spacing["6"],
   },
-  groupHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
+  stack: {
+    gap: theme.spacing["6"],
+  },
+  group: {
     gap: theme.spacing["2"],
-    paddingTop: theme.spacing["2"],
   },
   groupTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
+    paddingHorizontal: theme.spacing["1"],
   },
-  groupCount: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  groupEmpty: {
-    paddingVertical: theme.spacing["4"],
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
+  groupCard: {
+    paddingVertical: 0,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing["3"],
     paddingVertical: theme.spacing["4"],
+  },
+  rowDivider: {
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
-  },
-  rowLast: {
-    borderBottomWidth: 0,
   },
   rowText: {
     flex: 1,
     minWidth: 0,
-  },
-  rowTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  rowMeta: {
-    marginTop: 2,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  status: {
-    overflow: "hidden",
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  statusOngoing: {
-    backgroundColor: theme.colors.infoSubtle,
-    color: theme.colors.primaryStrong,
-  },
-  statusDone: {
-    backgroundColor: theme.colors.surfaceSubtle,
-    color: theme.colors.neutral700,
   },
 });

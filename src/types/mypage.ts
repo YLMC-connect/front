@@ -1,5 +1,8 @@
 export type MyPageActivityTone = "mute" | "primary" | "warn";
 
+/** 나눔 상태. 나눔중(open)은 표시 없음, 예약·나눔완료는 사진 왼쪽 위 배지. */
+export type MyPageActivityPostState = "open" | "reserved" | "done";
+
 /** 활동 화면 나눔 행. 화면이 그리는 값만 둔다. */
 export interface MyPageActivityPost {
   id: string;
@@ -9,12 +12,15 @@ export interface MyPageActivityPost {
   title: string;
   status: string;
   tone: MyPageActivityTone;
+  state: MyPageActivityPostState;
   date: string;
 }
 
 /** 활동 화면 댓글 행. */
 export interface MyPageActivityComment {
   id: string;
+  /** 댓글을 단 나눔 글 id. 서버가 주지 않으면 null 이고 줄을 눌러도 이동하지 않는다. */
+  shareId: string | null;
   content: string;
   src: string;
   date: string;

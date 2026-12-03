@@ -9,13 +9,13 @@
 ## 현재 동작
 
 - 하단 탭이 아니라 홈의 `내 정보` 카드에서 `/mypage` 루트 Stack 으로 push 되고, 모든 하위 화면도 같은 Stack 에서 우측 슬라이드로 열린다. 루트에도 뒤로가기를 둔다.
-- 메뉴는 내 활동·계정·고객센터 세 묶음. 프로필 카드 전체를 누르면 프로필 수정으로 간다. 내 정보는 `GET /api/member/me`.
-- 프로필 수정(`/mypage/edit`)은 이름·소속 교회 읽기 전용, 연락처만 `PUT /api/member/me` 로 바꾼다. 맨 아래 `회원 탈퇴` 링크.
+- 루트는 프로필 카드 → 글씨 크기 3칸 → 내 활동 3칸 타일(활동 내역·중보기도·삶공부) → 나머지 메뉴 한 목록(비밀번호 변경·자주 묻는 질문·약관 · 정책) → 로그아웃 보조 버튼 순서다. 글씨 크기는 노약자가 바로 찾도록 프로필 바로 아래에 둔다. 프로필 카드 전체를 누르면 프로필 수정으로 간다. 내 정보는 `GET /api/member/me`.
+- 프로필 수정(`/mypage/edit`)은 연락처 입력을 맨 위에 두고 `PUT /api/member/me` 로 바꾼다. 이름·소속 교회는 '바꿀 수 없는 정보' 카드에 글자로만 보이고, `회원 탈퇴` 는 저장 버튼과 떨어진 화면 맨 끝 작은 글자 버튼이다.
 - 비밀번호 변경(`/mypage/password`)은 현재·새·확인 입력 후 `PUT /api/member/password`.
 - 회원 탈퇴(`/mypage/withdraw`)는 안내 확인 체크 후에만 버튼이 켜지고, 확인 팝업을 한 번 더 거쳐 `DELETE /api/member/me` 후 `/login` 으로 간다. 서버는 탈퇴 후 30일 동안 계정을 보관하고(교회에 요청하면 복구) 그 뒤 개인정보를 파기하므로, 안내 문구도 "즉시 삭제"가 아니라 30일 기준으로 쓴다.
-- 활동 내역(`/mypage/activity`)은 `GET /api/mypage/activities/posts`·`comments`·`groups` 를 한꺼번에 받아 나눔·댓글·소모임 탭으로 보이고, 탭 이름 옆에 `totalElements` 를 적는다. 탭 전환은 로컬 상태라 히스토리가 쌓이지 않는다.
-- 중보기도 활동(`/mypage/prayer-history`)은 `GET /api/prayer/me/history` 로 요약(활동 중·참여 기도방)과 활동 중/지난 기도방 목록을 그린다.
-- 삶공부 수강 내역(`/mypage/life-study-history`)은 `GET /api/mypage/activities/life-studies` 의 `ongoing`/`completed` 를 수강 중/수료로 나눈다.
+- 활동 내역(`/mypage/activity`)은 `GET /api/mypage/activities/posts`·`comments`·`groups` 를 한꺼번에 받아 나눔 글·댓글·소모임 탭으로 보이고, 탭 이름 옆 작은 숫자 배지에 `totalElements` 를 적는다. 탭 전환은 로컬 상태라 히스토리가 쌓이지 않는다. 나눔 줄은 `/market/{id}`, 댓글 줄은 `shareId` 가 있을 때만 `/market/{shareId}`, 소모임 줄은 `/group/{id}` 로 간다.
+- 중보기도 활동(`/mypage/prayer-history`)은 `GET /api/prayer/me/history` 로 활동 중 기도방을 강조 카드(이름·기간·역할·`기도방 가기` → `/prayer/{cohortId}`)로, 지난 기도방을 보기 카드 목록으로 그린다. 날짜는 `yyyy.MM.dd`.
+- 삶공부 수강 내역(`/mypage/life-study-history`)은 `GET /api/mypage/activities/life-studies` 의 `ongoing`/`completed` 를 수강 중/수료로 나눈다. 빈 묶음은 섹션용 회색 한 줄 + `과정 보기` 로 줄인다.
 - FAQ 는 `GET /api/faqs`(카테고리 칩은 응답에서 만든다), 약관 · 정책은 이용약관/개인정보 처리방침 탭 한 화면으로 `GET /api/site-policies/{policyType}`(1=이용약관, 2=개인정보). `/mypage/privacy` 는 개인정보 탭으로 연다.
 - 로그아웃은 확인 다이얼로그 뒤 `useAuth().logout()` 을 부르고, 성공·실패와 관계없이 `/login` 으로 간다 (#191).
 
@@ -23,17 +23,17 @@
 
 - 활동 화면 행은 `MyPageActivityPost`·`MyPageActivityComment`·`MyPageActivityGroup`, DTO(`src/types/mypageApi.ts`)는 Notion 에 적힌 필드만 가진다.
 - 페이지: 요청 `page` 는 0부터, 응답 `currentPage` 는 1부터라 다음 요청 page 는 `currentPage` 다. `currentPage` 가 1 미만이면 잘못된 응답. 기본 `size` 10, 정렬은 글·댓글 `id,desc`, 소모임 `joinedAt,desc`.
-- 나눔 행: `statusName` 을 배지 문구로, `status` `AVAILABLE`/`RESERVED`/`COMPLETED` 를 tone `primary`/`warn`/`mute` 로. 날짜는 `yyyy-MM-dd` → `yyyy.MM.dd`. 댓글 출처는 `shareTitle`, 소모임 인원은 `currentParticipants`.
+- 나눔 행: `status` `AVAILABLE`/`RESERVED`/`COMPLETED` 를 사진 배지 상태 `open`(배지 없음)/`reserved`(예약중)/`done`(나눔완료)로. 댓글 행은 원글 이동용 `shareId`(없으면 null)를 가진다. 날짜는 `yyyy-MM-dd` → `yyyy.MM.dd`. 댓글 출처는 `shareTitle`, 소모임 인원은 `currentParticipants`.
 - 삶공부 이력 원소는 이름만 있고 값 타입이 없어 `unknown` 으로 읽는다.
 
 ## 결정 사항 (지금 유효한 것만)
 
-- **서버가 주지 않는 값은 그리지 않는다** — 중보기도 활동의 이번 달 기도·함께 기도한 제목·피드, 약관 이전 버전, FAQ 문의 카드의 전화번호·운영 시간, `현재 비밀번호를 잊으셨나요?`(재설정 흐름 없음), 소속 교회 변경(API 없음), 수강 내역 행 이동(목적지 미정)은 두지 않는다.
+- **서버가 주지 않는 값은 그리지 않는다** — 중보기도 활동의 이번 달 기도·함께 기도한 제목·피드, 약관 이전 버전, FAQ 문의 안내의 전화번호·운영 시간(교회 사무실 안내 글만 둔다. 질문이 없으면 빈 화면 설명에 담고, 있으면 목록 끝 보기 카드), `현재 비밀번호를 잊으셨나요?`(재설정 흐름 없음), 소속 교회 변경(API 없음), 수강 내역 행 이동(목적지 미정)은 두지 않는다.
 - **차단 기능은 두지 않는다** — 차단 API 가 없어 차단 사용자 화면과 타 성도 프로필의 차단 상태를 지웠다.
 - **원본 없는 MY 화면은 만들지 않는다** — 관심목록·알림설정·고객센터·1:1 문의·계정관리 화면은 디자인 원본이 없어 두지 않는다. 로그아웃은 별도 화면 없이 메뉴에서 처리한다.
 - **로그아웃 토큰 정리는 auth 가 소유한다** — MY 화면은 저장소 삭제 결과로 분기하지 않고 `/login` 으로만 보낸다.
 - **호출 범위** — 이 도메인은 `/api/mypage/activities/*`·`/api/member/*`·약관/FAQ 만 호출한다. 중보기도 이력은 `GET /api/mypage/activities/prayers` 대신 prayer 도메인의 `GET /api/prayer/me/history` 를 쓴다. `/api/admin` 은 호출하지 않는다 (#137).
-- **약관·FAQ 는 서버 데이터만** — 하드코딩 fallback 조항·질문은 두지 않고, 로딩·빈 상태를 따로 그린다.
+- **약관·FAQ 는 서버 데이터만** — 하드코딩 fallback 조항·질문은 두지 않고, 로딩·빈 상태를 따로 그린다. 약관 본문은 `제 N 조` 로 시작하는 줄만 소제목으로 띄우고 나머지는 그대로 둔다.
 
 ## 미결
 

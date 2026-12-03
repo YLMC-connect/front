@@ -10,7 +10,14 @@ import {
 } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
-import { Avatar, Card, ConfirmDialog, TopBar } from "../../src/components/ui";
+import {
+  AppText,
+  Avatar,
+  Button,
+  Card,
+  ConfirmDialog,
+  TopBar,
+} from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useAuth } from "../../src/hooks/useAuth";
 import { useMemberMe } from "../../src/hooks/useMember";
@@ -21,52 +28,40 @@ type IconName = ComponentProps<typeof AppIcon>["name"];
 type MenuItem = {
   label: string;
   icon: IconName;
-  /** 오른쪽 보조 글자(12 text-muted). */
-  meta?: string;
-  href?: Href;
-  action?: "logout";
+  href: Href;
 };
 
-const menuGroups: readonly { title: string; items: MenuItem[] }[] = [
-  {
-    title: "내 활동",
-    items: [
-      {
-        label: "활동 내역",
-        icon: "history",
-        meta: "나눔 · 댓글 · 소모임",
-        href: "/mypage/activity",
-      },
-      {
-        label: "중보기도 활동",
-        icon: "hands-pray",
-        href: "/mypage/prayer-history",
-      },
-      {
-        label: "삶공부 수강 내역",
-        icon: "menu-book",
-        href: "/mypage/life-study-history",
-      },
-    ],
-  },
-  {
-    title: "계정",
-    items: [
-      {
-        label: "비밀번호 변경",
-        icon: "verified-user",
-        href: "/mypage/password",
-      },
-      { label: "로그아웃", icon: "logout", action: "logout" },
-    ],
-  },
-  {
-    title: "고객센터",
-    items: [
-      { label: "자주 묻는 질문", icon: "help-outline", href: "/mypage/faq" },
-      { label: "약관 · 정책", icon: "description", href: "/mypage/terms" },
-    ],
-  },
+/** 내 활동: 가장 자주 여는 세 가지라 3칸 큰 타일로 올린다. */
+const activityTiles: readonly (MenuItem & { short: string; testID: string })[] =
+  [
+    {
+      label: "활동 내역",
+      short: "활동 내역",
+      icon: "history",
+      href: "/mypage/activity",
+      testID: "mypage-tile-activity",
+    },
+    {
+      label: "중보기도 활동",
+      short: "중보기도",
+      icon: "hands-pray",
+      href: "/mypage/prayer-history",
+      testID: "mypage-tile-prayer",
+    },
+    {
+      label: "삶공부 수강 내역",
+      short: "삶공부",
+      icon: "menu-book",
+      href: "/mypage/life-study-history",
+      testID: "mypage-tile-life-study",
+    },
+  ];
+
+/** 나머지 메뉴는 한 목록에 모은다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼. */
+const menuItems: readonly MenuItem[] = [
+  { label: "비밀번호 변경", icon: "verified-user", href: "/mypage/password" },
+  { label: "자주 묻는 질문", icon: "help-outline", href: "/mypage/faq" },
+  { label: "약관 · 정책", icon: "description", href: "/mypage/terms" },
 ];
 
 export default function MyPageScreen() {
@@ -80,17 +75,6 @@ export default function MyPageScreen() {
   const churchLabel = member?.department
     ? `열린문교회 · ${member.department}`
     : "열린문교회";
-
-  const handleMenuPress = (item: MenuItem) => {
-    if (item.action === "logout") {
-      setShowLogoutConfirm(true);
-      return;
-    }
-
-    if (item.href) {
-      router.push(item.href);
-    }
-  };
 
   const handleConfirmLogout = async () => {
     setShowLogoutConfirm(false);
@@ -121,9 +105,9 @@ export default function MyPageScreen() {
         >
           {/* 프로필 줄 전체를 누르면 프로필 수정으로 간다. */}
           <Card
+            variant="press"
             style={styles.profileCard}
             onPress={() => router.push("/mypage/edit")}
-            chevron={false}
             accessibilityLabel="프로필 수정"
             testID="mypage-profile"
           >
@@ -133,16 +117,13 @@ export default function MyPageScreen() {
               seed={member?.id || memberName}
             />
             <View style={styles.profileText}>
-              <Text style={styles.name}>{memberName}</Text>
-              <Text style={styles.church}>{churchLabel}</Text>
-            </View>
-            <View style={styles.editHint}>
-              <Text style={styles.editText}>프로필 수정</Text>
-              <AppIcon
-                name="chevron-right"
-                size={18}
-                color={theme.colors.borderStrong}
-              />
+              <AppText variant="heading">{memberName}</AppText>
+              <AppText variant="label" tone="muted">
+                {churchLabel}
+              </AppText>
+              <AppText variant="label" weight="semibold" tone="brand">
+                프로필 수정
+              </AppText>
             </View>
           </Card>
 
@@ -154,14 +135,58 @@ export default function MyPageScreen() {
             </Card>
           </View>
 
-          {menuGroups.map((group) => (
-            <MenuSection
-              key={group.title}
-              title={group.title}
-              items={group.items}
-              onPress={handleMenuPress}
-            />
-          ))}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>내 활동</Text>
+            <View style={styles.tiles}>
+              {activityTiles.map((tile) => (
+                <View key={tile.label} style={styles.tileCell}>
+                  <Card
+                    variant="press"
+                    chevron={false}
+                    style={styles.tile}
+                    onPress={() => router.push(tile.href)}
+                    accessibilityLabel={tile.label}
+                    testID={tile.testID}
+                  >
+                    <View style={styles.tileIcon}>
+                      <AppIcon
+                        name={tile.icon}
+                        size={24}
+                        color={theme.colors.primaryStrong}
+                      />
+                    </View>
+                    <AppText
+                      variant="label"
+                      weight="semibold"
+                      numberOfLines={2}
+                      style={styles.tileLabel}
+                    >
+                      {tile.short}
+                    </AppText>
+                  </Card>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          <Card style={styles.menuCard}>
+            {menuItems.map((item, index) => (
+              <MenuRow
+                key={item.label}
+                item={item}
+                last={index === menuItems.length - 1}
+                onPress={() => router.push(item.href)}
+              />
+            ))}
+          </Card>
+
+          <Button
+            variant="secondary"
+            onPress={() => setShowLogoutConfirm(true)}
+            testID="mypage-logout"
+          >
+            로그아웃
+          </Button>
 
           <Text style={styles.version}>v 1.0.2 · 열린문커넥트</Text>
         </ScrollView>
@@ -179,32 +204,6 @@ export default function MyPageScreen() {
   );
 }
 
-function MenuSection({
-  title,
-  items,
-  onPress,
-}: {
-  title: string;
-  items: MenuItem[];
-  onPress: (item: MenuItem) => void;
-}) {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <Card style={styles.menuCard}>
-        {items.map((item, index) => (
-          <MenuRow
-            key={item.label}
-            item={item}
-            last={index === items.length - 1}
-            onPress={() => onPress(item)}
-          />
-        ))}
-      </Card>
-    </View>
-  );
-}
-
 function MenuRow({
   item,
   last,
@@ -216,14 +215,12 @@ function MenuRow({
 }) {
   return (
     <Pressable
-      testID={item.action === "logout" ? "mypage-logout" : undefined}
       accessibilityRole="button"
       onPress={onPress}
       style={[styles.menuRow, last ? styles.menuRowLast : null]}
     >
       <AppIcon name={item.icon} size={20} color={theme.colors.textMuted} />
       <Text style={styles.menuLabel}>{item.label}</Text>
-      {item.meta ? <Text style={styles.menuMeta}>{item.meta}</Text> : null}
       <AppIcon
         name="chevron-right"
         size={20}
@@ -251,28 +248,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
-  name: {
-    color: theme.colors.text,
-    fontSize: theme.typography.heading.fontSize,
-    lineHeight: theme.typography.heading.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  church: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  editHint: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  editText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.medium,
-  },
   section: {
     gap: theme.spacing["2"],
   },
@@ -285,6 +260,33 @@ const styles = StyleSheet.create({
   },
   fontSizeCard: {
     padding: theme.spacing["3"],
+  },
+  tiles: {
+    flexDirection: "row",
+    gap: theme.spacing["3"],
+  },
+  tileCell: {
+    flex: 1,
+  },
+  tile: {
+    flexGrow: 1,
+    minHeight: 104,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing["2"],
+    paddingHorizontal: theme.spacing["2"],
+    paddingVertical: theme.spacing["4"],
+  },
+  tileIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.primarySubtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileLabel: {
+    textAlign: "center",
   },
   menuCard: {
     overflow: "hidden",
@@ -309,11 +311,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.label.fontSize,
     lineHeight: theme.typography.label.lineHeight,
     fontWeight: theme.fontWeight.medium,
-  },
-  menuMeta: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
   version: {
     paddingVertical: theme.spacing["1"],

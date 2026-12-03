@@ -1,11 +1,10 @@
-import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
 import { FaqItem } from "../../src/components/mypage/FaqItem";
 import {
+  AppText,
   Card,
   Empty,
   ErrorState,
@@ -56,12 +55,12 @@ export default function FaqScreen() {
             onRetry={() => void refetch()}
           />
         ) : isTotalEmpty ? (
+          // 질문이 없을 때는 문의 안내를 빈 화면 설명에 담아 막다른 길을 없앤다(따로 놀던 문의 카드는 숨김).
           <Empty
             icon="help-outline"
-            title="등록된 FAQ가 없어요"
-            description={
-              "지금은 등록된 질문이 없어요.\n궁금한 점은 교회 사무실로 문의해 주세요."
-            }
+            title="아직 올라온 질문이 없어요"
+            description="궁금한 점은 교회 사무실에 물어봐 주세요."
+            testID="faq-empty"
           />
         ) : (
           <ScrollView contentContainerStyle={styles.body}>
@@ -97,20 +96,18 @@ export default function FaqScreen() {
               </FadeInList>
             )}
 
-            <Card style={styles.contactCard}>
-              <View style={styles.contactIcon}>
-                <AppIcon
-                  name="help-outline"
-                  size={18}
-                  color={theme.colors.textMuted}
-                />
-              </View>
-              <View style={styles.contactText}>
-                <Text style={styles.contactTitle}>찾는 답이 없나요?</Text>
-                <Text style={styles.contactDesc}>
-                  교회 사무실로 문의해 주세요.
-                </Text>
-              </View>
+            {/* 문의 연락처는 서버·설정에 없어 교회 사무실 안내 글만 둔다. */}
+            <Card
+              variant="view"
+              style={styles.contactCard}
+              testID="faq-contact"
+            >
+              <AppText variant="body" weight="semibold">
+                찾는 답이 없나요?
+              </AppText>
+              <AppText variant="label" tone="muted">
+                궁금한 점은 교회 사무실에 물어봐 주세요.
+              </AppText>
             </Card>
           </ScrollView>
         )}
@@ -139,32 +136,7 @@ const styles = StyleSheet.create({
   contactCard: {
     marginTop: theme.spacing["6"],
     marginHorizontal: theme.layout.screenX,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing["3"],
-  },
-  contactIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surfaceSubtle,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  contactText: {
-    flex: 1,
-  },
-  contactTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  contactDesc: {
-    marginTop: 2,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+    gap: theme.spacing["1"],
   },
   emptyWrap: {
     flex: 1,

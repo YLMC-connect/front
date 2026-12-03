@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
+import { router, useRouter } from "expo-router";
 import PrayerHistoryScreen from "../prayer-history";
 import LifeStudyHistoryScreen from "../life-study-history";
 import { renderWithClient } from "../../../src/test/renderWithClient";
@@ -41,13 +42,44 @@ describe("mypage history screens", () => {
 
     expect(screen.getByText("중보기도 활동")).toBeTruthy();
     expect(await screen.findByText("월요일 오전 기도방")).toBeTruthy();
-    expect(screen.getAllByText("활동 중").length).toBe(2);
-    expect(screen.getByText("참여 기도방")).toBeTruthy();
+    // 숫자 요약 카드 없이 지금 기도방을 강조 카드로 올린다.
+    expect(screen.queryByText("참여 기도방")).toBeNull();
+    expect(screen.getByText("지금 활동 중")).toBeTruthy();
+    expect(screen.getByTestId("prayer-history-current")).toBeTruthy();
     expect(screen.getByText("지난 기도방")).toBeTruthy();
-    expect(screen.getByText("2026-01-04 ~ 현재")).toBeTruthy();
+    // 날짜는 다른 화면과 같은 yyyy.MM.dd.
+    expect(screen.getByText("2026.01.04 ~ 현재")).toBeTruthy();
+    expect(screen.getByText("2025.03.02 ~ 2025.12.28")).toBeTruthy();
     expect(screen.getByText("목요일 오후 기도방")).toBeTruthy();
     expect(screen.getByText("팀장")).toBeTruthy();
+    expect(screen.getByText("멤버")).toBeTruthy();
     expect(screen.getByText("종료 사유: 기수 종료")).toBeTruthy();
+  });
+
+  it("opens the current prayer room from the accent card", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    jest.spyOn(prayerService, "fetchMyPrayerHistory").mockResolvedValue([
+      {
+        cohortId: 15,
+        cohortName: "월요일 오전 기도방",
+        cohortYear: 2026,
+        yoil: 1,
+        timeSlot: "AM",
+        memberRole: "MEMBER",
+        joinedAt: "2026-01-04",
+        leftAt: null,
+        leaveReason: null,
+        active: true,
+      },
+    ]);
+    renderWithClient(<PrayerHistoryScreen />);
+
+    fireEvent.press(await screen.findByTestId("prayer-history-open-15"));
+    expect(push).toHaveBeenCalledWith({
+      pathname: "/prayer/[id]",
+      params: { id: "15" },
+    });
   });
 
   it("shows an empty state when there is no prayer history", async () => {
@@ -93,12 +125,47 @@ describe("mypage history screens", () => {
       });
     renderWithClient(<LifeStudyHistoryScreen />);
 
-    expect(screen.getByText("수강 내역")).toBeTruthy();
+    expect(screen.getByText("삶공부 수강 내역")).toBeTruthy();
     expect(await screen.findByText("새가족의 삶")).toBeTruthy();
     expect(screen.getByText("12기 · 2026.09.01 ~ 2026.11.30")).toBeTruthy();
     expect(screen.getByText("수강중")).toBeTruthy();
     expect(screen.getByText("말씀통독의 삶")).toBeTruthy();
     expect(screen.getByText("8기 · 2026.02.15 수료")).toBeTruthy();
+    expect(screen.getByText("수강 중 · 1")).toBeTruthy();
+    expect(screen.getByText("수료 · 1")).toBeTruthy();
+  });
+
+  it("shrinks an empty group to a one-line box with a browse action", async () => {
+    jest
+      .spyOn(mypageService, "fetchMyPageActivityLifeStudies")
+      .mockResolvedValue({
+        completionCount: 0,
+        applications: [],
+        ongoing: [
+          {
+            cohortId: 3,
+            lifeStudyId: 1,
+            name: "새가족의 삶",
+            cohortNumber: 12,
+            period: null,
+            progress: null,
+            week: null,
+            status: null,
+            nextClass: null,
+            attendCount: null,
+            totalClassCount: null,
+          },
+        ],
+        completed: [],
+      });
+    renderWithClient(<LifeStudyHistoryScreen />);
+
+    expect(await screen.findByText("새가족의 삶")).toBeTruthy();
+    expect(screen.getByText("아직 수료한 과정이 없어요.")).toBeTruthy();
+    fireEvent.press(
+      screen.getByTestId("life-study-history-completed-empty-action"),
+    );
+    expect(router.push).toHaveBeenCalledWith("/life-study");
   });
 
   it("shows an empty state when there is no life study history", async () => {

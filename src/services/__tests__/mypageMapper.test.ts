@@ -52,6 +52,7 @@ describe("mypageMapper", () => {
           title: "유아용 카시트",
           status: "예약완료",
           tone: "warn",
+          state: "reserved",
           date: "2026.05.12",
         },
       ],
@@ -107,6 +108,7 @@ describe("mypageMapper", () => {
       items: [
         {
           id: "8",
+          shareId: "4",
           content: "내일 들르겠습니다",
           src: "유아용 카시트 나눔해요",
           date: "2026.05.13",

@@ -1,8 +1,11 @@
-import { AppIcon } from "@/components/ui/app-icon";
+import { useRouter } from "expo-router";
+import { Fragment } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
 import {
+  AppText,
+  Badge,
+  Button,
   Card,
   Empty,
   ErrorState,
@@ -26,10 +29,22 @@ function historyTitle(item: PrayerHistoryItem) {
     : "기도방";
 }
 
+/** 서버 날짜(yyyy-MM-dd…)를 다른 화면과 같은 yyyy.MM.dd 로. 모양이 다르면 그대로 둔다. */
+export function formatHistoryDate(value: string | null) {
+  if (!value) return "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return match ? `${match[1]}.${match[2]}.${match[3]}` : value;
+}
+
 function historyPeriod(item: PrayerHistoryItem) {
-  const end = item.leftAt ?? (item.active ? "현재" : "");
-  if (!item.joinedAt && !end) return undefined;
-  return `${item.joinedAt ?? ""} ~ ${end}`.trim();
+  const start = formatHistoryDate(item.joinedAt);
+  const end = item.leftAt
+    ? formatHistoryDate(item.leftAt)
+    : item.active
+      ? "현재"
+      : "";
+  if (!start && !end) return undefined;
+  return `${start} ~ ${end}`.trim();
 }
 
 function roleLabel(item: PrayerHistoryItem) {
@@ -38,12 +53,16 @@ function roleLabel(item: PrayerHistoryItem) {
   return undefined;
 }
 
+function itemKey(item: PrayerHistoryItem, index: number) {
+  return `${item.cohortId}-${item.joinedAt ?? index}`;
+}
+
 export default function PrayerHistoryScreen() {
+  const router = useRouter();
   const history = useMyPrayerHistory();
   const rows = history.data ?? [];
   const current = rows.filter((item) => item.active);
   const past = rows.filter((item) => !item.active);
-  const roomCount = new Set(rows.map((item) => item.cohortId)).size;
 
   return (
     <Screen scroll={false} padded={false}>
@@ -51,7 +70,9 @@ export default function PrayerHistoryScreen() {
         <TopBar title="중보기도 활동" back />
         <ScrollView contentContainerStyle={styles.body}>
           {history.isPending ? (
-            <Text style={styles.sectionMeta}>불러오는 중이에요.</Text>
+            <AppText variant="label" tone="muted">
+              불러오는 중이에요.
+            </AppText>
           ) : null}
           {history.isError ? (
             <ErrorState
@@ -68,19 +89,57 @@ export default function PrayerHistoryScreen() {
             />
           ) : null}
           {rows.length > 0 ? (
-            <FadeInList>
-              {/* 서버가 주는 참여 기록으로 셀 수 있는 값만 보여 준다. */}
-              <Card style={styles.summary}>
-                <Stat value={`${current.length}곳`} label="활동 중" />
-                <View style={styles.statDivider} />
-                <Stat value={`${roomCount}곳`} label="참여 기도방" />
-              </Card>
-              <HistoryGroup title="활동 중" items={current} offset={0} />
-              <HistoryGroup
-                title="지난 기도방"
-                items={past}
-                offset={current.length}
-              />
+            <FadeInList style={styles.stack}>
+              {current.length > 0 ? (
+                <View style={styles.section}>
+                  <AppText
+                    variant="label"
+                    weight="semibold"
+                    tone="muted"
+                    style={styles.sectionTitle}
+                  >
+                    지금 활동 중
+                  </AppText>
+                  {/* 지금 기도방은 화면의 강조 카드 하나에 담는다(보통 한 곳). */}
+                  <Card variant="accent" testID="prayer-history-current">
+                    {current.map((item, index) => (
+                      <Fragment key={itemKey(item, index)}>
+                        {index > 0 ? <View style={styles.divider} /> : null}
+                        <CurrentRoom
+                          item={item}
+                          onOpen={() =>
+                            router.push({
+                              pathname: "/prayer/[id]",
+                              params: { id: String(item.cohortId) },
+                            })
+                          }
+                        />
+                      </Fragment>
+                    ))}
+                  </Card>
+                </View>
+              ) : null}
+              {past.length > 0 ? (
+                <View style={styles.section}>
+                  <AppText
+                    variant="label"
+                    weight="semibold"
+                    tone="muted"
+                    style={styles.sectionTitle}
+                  >
+                    지난 기도방
+                  </AppText>
+                  <Card variant="view" style={styles.pastCard}>
+                    {past.map((item, index) => (
+                      <PastRoom
+                        key={itemKey(item, index)}
+                        item={item}
+                        last={index === past.length - 1}
+                      />
+                    ))}
+                  </Card>
+                </View>
+              ) : null}
             </FadeInList>
           ) : null}
         </ScrollView>
@@ -89,60 +148,62 @@ export default function PrayerHistoryScreen() {
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function CurrentRoom({
+  item,
+  onOpen,
+}: {
+  item: PrayerHistoryItem;
+  onOpen: () => void;
+}) {
+  const period = historyPeriod(item);
+  const role = roleLabel(item);
   return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+    <View style={styles.currentRoom}>
+      <View style={styles.titleRow}>
+        <AppText variant="heading" style={styles.flexText}>
+          {historyTitle(item)}
+        </AppText>
+        {role ? <Badge tone="info">{role}</Badge> : null}
+      </View>
+      {period ? (
+        <AppText variant="label" tone="muted">
+          {period}
+        </AppText>
+      ) : null}
+      <View style={styles.openAction}>
+        <Button
+          variant="text"
+          onPress={onOpen}
+          testID={`prayer-history-open-${item.cohortId}`}
+        >
+          기도방 가기
+        </Button>
+      </View>
     </View>
   );
 }
 
-function HistoryGroup({
-  title,
-  items,
-  offset,
-}: {
-  title: string;
-  items: PrayerHistoryItem[];
-  offset: number;
-}) {
-  if (items.length === 0) return null;
+function PastRoom({ item, last }: { item: PrayerHistoryItem; last: boolean }) {
+  const period = historyPeriod(item);
+  const role = roleLabel(item);
   return (
-    <View>
-      <Text style={styles.groupTitle}>{title}</Text>
-      {items.map((item, index) => {
-        const order = offset + index;
-        const period = historyPeriod(item);
-        const role = roleLabel(item);
-        return (
-          <View
-            key={`${item.cohortId}-${item.joinedAt ?? order}`}
-            style={[
-              styles.row,
-              index === items.length - 1 ? styles.rowLast : null,
-            ]}
-          >
-            <View style={styles.rowIcon}>
-              <AppIcon
-                name="hands-pray"
-                size={18}
-                color={theme.colors.primaryStrong}
-              />
-            </View>
-            <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>{historyTitle(item)}</Text>
-              {period ? <Text style={styles.rowMeta}>{period}</Text> : null}
-              {item.leaveReason ? (
-                <Text style={styles.rowMeta}>
-                  {`종료 사유: ${item.leaveReason}`}
-                </Text>
-              ) : null}
-            </View>
-            {role ? <Text style={styles.rowTrailing}>{role}</Text> : null}
-          </View>
-        );
-      })}
+    <View style={[styles.pastRow, last ? null : styles.pastRowDivider]}>
+      <View style={styles.flexText}>
+        <AppText variant="body" weight="semibold">
+          {historyTitle(item)}
+        </AppText>
+        {period ? (
+          <AppText variant="label" tone="muted">
+            {period}
+          </AppText>
+        ) : null}
+        {item.leaveReason ? (
+          <AppText variant="label" tone="muted">
+            {`종료 사유: ${item.leaveReason}`}
+          </AppText>
+        ) : null}
+      </View>
+      {role ? <Badge tone="neutral">{role}</Badge> : null}
     </View>
   );
 }
@@ -157,86 +218,47 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing["2"],
     paddingBottom: theme.spacing["8"],
   },
-  sectionMeta: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+  stack: {
+    gap: theme.spacing["6"],
   },
-  summary: {
-    flexDirection: "row",
-    padding: 0,
-    marginBottom: theme.spacing["1"],
+  section: {
+    gap: theme.spacing["2"],
   },
-  stat: {
-    flex: 1,
-    alignItems: "center",
-    gap: 2,
-    paddingVertical: theme.spacing["4"],
+  sectionTitle: {
+    paddingHorizontal: theme.spacing["1"],
   },
-  statDivider: {
-    width: 1,
+  divider: {
+    height: 1,
     marginVertical: theme.spacing["4"],
     backgroundColor: theme.colors.border,
   },
-  statValue: {
-    color: theme.colors.text,
-    fontSize: theme.typography.heading.fontSize,
-    lineHeight: theme.typography.heading.lineHeight,
-    fontWeight: theme.fontWeight.bold,
+  currentRoom: {
+    gap: theme.spacing["1"],
   },
-  statLabel: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  groupTitle: {
-    paddingTop: theme.spacing["4"],
-    paddingBottom: theme.spacing["1"],
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  row: {
+  titleRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.spacing["3"],
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  rowLast: {
-    borderBottomWidth: 0,
-  },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.infoSubtle,
     alignItems: "center",
-    justifyContent: "center",
+    gap: theme.spacing["2"],
   },
-  rowText: {
+  flexText: {
     flex: 1,
     minWidth: 0,
-    paddingTop: 1,
   },
-  rowTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
+  openAction: {
+    alignItems: "flex-start",
+    marginTop: theme.spacing["1"],
   },
-  rowMeta: {
-    marginTop: 2,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+  pastCard: {
+    paddingVertical: 0,
   },
-  rowTrailing: {
-    paddingTop: 2,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+  pastRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing["3"],
+    paddingVertical: theme.spacing["4"],
+  },
+  pastRowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
 });

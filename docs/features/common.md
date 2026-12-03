@@ -53,6 +53,7 @@
 - **체크 모양** — 여러 개 고르기·동의는 둥근 네모(`Checkbox`, 직접 그리면 `CheckboxMark`), 하나만 고르기는 동그라미(`Radio`).
 - **빈 화면·오류는 크기 2단** — 화면 전체는 `Empty`·`ErrorState` 기본(전체용: 아이콘 64·제목 20·설명 17·버튼 48, 오류는 ↻ 다시 시도 주 버튼). 카드·섹션 안은 `size="section"`(아이콘 없는 회색 상자 한 줄 + 오른쪽 글자 버튼). 오류 제목은 원인을 말한다: 오프라인(`useIsOnline`)이거나 `isNetworkError(error)` 면 "인터넷 연결이 끊겼어요", 그 밖에는 "불러오지 못했어요". 목록 로딩 `ListSkeleton` 은 `ListRow` 와 같은 모양에 빛이 지나가는 shimmer(동작 줄이기면 정지).
 - **sticky 헤더 기본 숨김은 direction(아래 12px / 위 4px)** — 화면이 `past-inset` / `never` 로 바꿀 수 있다. 숨긴 route 의 0 크기 layout 은 탭·필터 geometry 로 쓰지 않는다.
+- **앱 로고는 흰 바탕 '열린 ㅁ'** — 오른쪽이 열린 ㅁ(ㄷ 획, primary600) + 열린 문짝(primary200) + 점 눈·살짝 비대칭 미소(primary900), 흰 바탕, 그라데이션 없음. 'AI 느낌' 을 빼려고 단색·한글 소재로 정했다. 원본은 `assets/brand/*.svg`, 아이콘 PNG 는 그 SVG 에서 만든다(macOS `sips`). 앱 안 시작 화면도 같은 아이콘을 쓴다.
 - **런타임 설정** — Node 는 `package.json` `engines`. iOS 는 `expo-build-properties` 의 `ios.enableSceneSupport` 로 scene lifecycle 을 켠다. `ios/`·`android/` 는 gitignore 이며 prebuild 로 다시 만든다.
 
 ## 미결

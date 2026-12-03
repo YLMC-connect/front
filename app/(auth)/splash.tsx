@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { theme } from "../../src/constants/theme";
@@ -8,10 +9,13 @@ export default function SplashScreenRoute() {
       <View style={styles.topOrb} />
       <View style={styles.bottomOrb} />
 
-      <View style={styles.logo}>
-        <View style={styles.doorLeft} />
-        <View style={styles.doorRight} />
-        <View style={styles.knob} />
+      {/* iOS 는 모서리를 자른 Image 의 그림자도 잘라서, 그림자는 바깥 View 에 준다. */}
+      <View style={styles.logoShadow}>
+        <Image
+          source={require("../../assets/brand/icon.png")}
+          style={styles.logo}
+          accessible={false}
+        />
       </View>
 
       <Text style={styles.title}>열린문 커넥트</Text>
@@ -52,41 +56,15 @@ const styles = StyleSheet.create({
     borderRadius: 160,
     backgroundColor: "rgba(255,255,255,0.06)",
   },
+  logoShadow: {
+    borderRadius: 25,
+    ...theme.shadow.md,
+  },
   logo: {
     width: 112,
     height: 112,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.16)",
-    ...theme.shadow.md,
-  },
-  doorLeft: {
-    position: "absolute",
-    left: 36,
-    top: 28,
-    width: 32,
-    height: 56,
-    borderRadius: 2,
-    backgroundColor: theme.colors.onPrimary,
-    transform: [{ skewY: "-6deg" }],
-  },
-  doorRight: {
-    position: "absolute",
-    left: 66,
-    top: 30,
-    width: 16,
-    height: 52,
-    borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.70)",
-    transform: [{ skewY: "10deg" }],
-  },
-  knob: {
-    position: "absolute",
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: theme.colors.primaryStrong,
+    // 앱 아이콘과 같은 모서리 비율(120 중 27).
+    borderRadius: 25,
   },
   title: {
     marginTop: 22,

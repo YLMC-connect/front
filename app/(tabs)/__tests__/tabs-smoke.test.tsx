@@ -3106,7 +3106,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<ActivityScreen />);
 
     fireEvent.press(await screen.findByTestId("activity-post-post-1"));
-    expect(push).toHaveBeenCalledWith("/market/post-1");
+    expect(push).toHaveBeenCalledWith("/mypage/market/post-1");
 
     fireEvent.press(screen.getByText("소모임"));
     // 동행 탭과 같은 카드: 상태·카테고리 배지, 가입일, 인원 막대
@@ -3115,7 +3115,7 @@ describe("v1 tab smoke screens", () => {
     expect(within(groupCard).getByText("2026.10.21 가입")).toBeTruthy();
     expect(groupCard.props.accessibilityLabel).toContain("6 / 10명");
     fireEvent.press(groupCard);
-    expect(push).toHaveBeenCalledWith("/group/group-1");
+    expect(push).toHaveBeenCalledWith("/mypage/group/group-1");
   });
 
   it("shows an error with retry instead of an empty list when activity fails", async () => {

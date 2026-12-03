@@ -36,6 +36,7 @@ import {
   useUpdateGroupNotice,
 } from "../../../src/hooks/useGroups";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { useRouteBase } from "../../../src/lib/routeBase";
 
 /**
  * `/group/notices?id=` 는 지난 공지 목록, `&mode=write` 는 새 공지 쓰기,
@@ -57,6 +58,7 @@ export default function GroupNoticesScreenRoute() {
 /** 지난 공지 목록. 소모임장은 맨 위 '새 공지 쓰기'와 카드를 눌러 고치기, 멤버는 읽기만. */
 function GroupNoticeList({ groupId }: { groupId: string }) {
   const router = useRouter();
+  const routeBase = useRouteBase();
   const detail = useGroupDetail(groupId);
   const isLeader = detail.data?.isLeader ?? false;
   const notices = detail.data?.notices ?? [];
@@ -102,7 +104,9 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
                   testID="group-notice-write"
                   icon="add"
                   onPress={() =>
-                    router.push(`/group/notices?id=${groupId}&mode=write`)
+                    router.push(
+                      `${routeBase}/group/notices?id=${groupId}&mode=write`,
+                    )
                   }
                 >
                   새 공지 쓰기
@@ -127,7 +131,7 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
                         accessibilityLabel={`${notice.title}, ${when}. 공지 수정`}
                         onPress={() =>
                           router.push(
-                            `/group/notices?id=${groupId}&noticeId=${notice.id}`,
+                            `${routeBase}/group/notices?id=${groupId}&noticeId=${notice.id}`,
                           )
                         }
                         testID={`group-notice-card-${notice.id}`}

@@ -37,6 +37,7 @@ import {
 } from "../../../src/components/prayer/detail/PrayerDetailParts";
 import { styles } from "../../../src/components/prayer/detail/prayerDetailStyles";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { useRouteBase } from "../../../src/lib/routeBase";
 
 const tabs: readonly { key: TabKey; label: string }[] = [
   { key: "pray", label: "기도" },
@@ -50,6 +51,7 @@ function routeId(value: string | string[] | undefined) {
 
 export default function PrayerDetailScreen() {
   const router = useRouter();
+  const routeBase = useRouteBase();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = routeId(params.id);
   const [completedOverride, setCompletedOverride] = useState<boolean | null>(
@@ -258,7 +260,7 @@ export default function PrayerDetailScreen() {
               <AnswersPanel
                 empty={isAnswersEmpty}
                 items={answerItems}
-                onShowAll={() => router.push("/prayer/answers")}
+                onShowAll={() => router.push(`${routeBase}/prayer/answers`)}
               />
             ) : (
               <PrayerPanel

@@ -313,7 +313,8 @@ describe("mypageMapper", () => {
         "https://api.example.test/uploads/share/a.jpg",
       );
     } finally {
-      process.env.EXPO_PUBLIC_API_URL = previous;
+      if (previous === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+      else process.env.EXPO_PUBLIC_API_URL = previous;
     }
   });
 });

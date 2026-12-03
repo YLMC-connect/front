@@ -206,6 +206,27 @@ function PrayerMineSegment({
           )}
         </View>
       </View>
+
+      <View style={styles.bottomActions}>
+        <View style={styles.bottomAction}>
+          <Button
+            variant="secondary"
+            onPress={onOpenApply}
+            testID="prayer-open-apply"
+          >
+            기도방 신청
+          </Button>
+        </View>
+        <View style={styles.bottomAction}>
+          <Button
+            variant="secondary"
+            onPress={() => router.push("/modal/prayer-new")}
+            testID="prayer-write"
+          >
+            기도제목 작성
+          </Button>
+        </View>
+      </View>
     </FadeInList>
   );
 }

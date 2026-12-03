@@ -12,7 +12,7 @@
 - 루트 overview 는 `GET /api/prayer/cohorts/my`·`topics/my`·`applications/my` 를 `Promise.allSettled` 로 함께 받아, 일부가 실패해도 나머지로 그린다 (#185).
 - 루트는 위에 고정된 세그먼트 `내 기도` / `기도방 신청` 으로 나눈다. 탭을 다시 누르면 `내 기도` 로 돌아온다.
   - `내 기도`: 참여 중인 기도방(`cohorts/my`)과 내 기도제목. 첫 기도방은 강조 카드 하나에 참여율과 내 이번 주 상태(`myCompleted` 가 있을 때 `완료 전`/`완료` 배지)를 보이고, 카드를 누르면 상세로 간다. 나머지 기도방은 누르기 카드로 상세에 간다.
-- 기도 탭은 두 세그먼트 모두 떠 있는 버튼 `신청 및 작성` 을 둔다. 누르면 `기도방 신청`(`/prayer/apply`)·`기도제목 작성`(`/modal/prayer-new`) 메뉴가 펼쳐지고, 바깥 덮개를 누르면 닫힌다.
+- 기도 탭에는 떠 있는 버튼(FAB)을 두지 않는다. `내 기도` 세그먼트 맨 아래 보조 버튼 두 개로 `기도방 신청`(신청 세그먼트로 전환)·`기도제목 작성`(`/modal/prayer-new`)을 연다.
   - `기도방 신청`: 승인 대기 신청(`applications/my` 의 PENDING)과 신청 가능한 기도방(`GET /api/prayer/cohorts/open`, 이 세그먼트를 볼 때만 받음). 승인 대기는 `신청 취소` 보조 버튼 → 확인 후 `DELETE /api/prayer/applications/{id}`. 신청 가능한 방을 누르면 그 요일·시간을 미리 고른 신청 화면을 연다. 이미 멤버이거나 같은 요일·시간으로 승인 대기인 방은 배지만 달고 누르지 않는다.
 - 신청 화면은 요일·시간만 고르고 `다음` → 확인 창(`한 번 신청하면 다시 신청할 수 없어요`)의 `신청하기` 로 `POST /api/prayer/applications`(`yoil`·`timeSlot`·회원 이름·연락처). 신청자 정보·메모 입력은 두지 않는다.
 - 기도방 상세(`/prayer/[id]`)는 `GET /api/prayer/cohorts/{id}/status` 와 `GET /api/prayer/topics/board` 로 기도·응답·현황 탭을 그린다. 완료 버튼은 `POST`/`DELETE /api/prayer/cohorts/{id}/completion` 이고, 상세의 `기도` 탭에서 현황을 받았으면 기도제목이 없어도 보인다. 당겨서 새로고침으로 둘 다 다시 받는다. 위 요약 카드(`기도제목 N개` + 내 상태 `완료 전`/`완료` + 이번 주 완료 진행 바)는 스크롤과 함께 올라가고 탭 줄만 상단에 고정된다.

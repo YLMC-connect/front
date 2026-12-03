@@ -2371,26 +2371,17 @@ describe("v1 tab smoke screens", () => {
     // 이번 주 기도 완료는 기도방 상세에서만 누른다: 첫 화면에는 완료 버튼이 없다
     expect(screen.queryByTestId("prayer-room-complete")).toBeNull();
     expect(screen.queryByText("이번 주 기도 완료")).toBeNull();
-    // 맨 아래 보조 버튼 대신 떠 있는 '신청 및 작성' 메뉴
-    expect(screen.queryByTestId("prayer-open-apply")).toBeNull();
-    expect(screen.queryByTestId("prayer-write")).toBeNull();
-    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
-    expect(screen.getByTestId("prayer-fab-backdrop")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("prayer-fab-backdrop"));
-    expect(screen.queryByTestId("prayer-fab-backdrop")).toBeNull();
-
-    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
-    fireEvent.press(screen.getByLabelText("기도제목 작성"));
+    // 떠 있는 메뉴 없이 맨 아래 보조 버튼 두 개로 신청·작성
+    expect(screen.queryByLabelText("기도 신청 메뉴")).toBeNull();
+    fireEvent.press(screen.getByTestId("prayer-write"));
     expect(router.push).toHaveBeenCalledWith("/modal/prayer-new");
-    expect(screen.queryByTestId("prayer-fab-backdrop")).toBeNull();
-
-    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
-    fireEvent.press(screen.getByTestId("prayer-fab-apply-item"));
-    expect(router.push).toHaveBeenCalledWith("/prayer/apply");
     expect(
       screen.getByTestId("prayer-request-section-header-view-all-icon"),
     ).toBeTruthy();
     expect(screen.queryByText("삶공부")).toBeNull();
+    // '기도방 신청' 버튼은 신청 세그먼트로 바꾼다
+    fireEvent.press(screen.getByTestId("prayer-open-apply"));
+    expect(screen.getByTestId("prayer-apply-pick")).toBeTruthy();
   });
 
   it("shows the prayer error message for the server code when completion fails in the room", async () => {

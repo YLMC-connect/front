@@ -12,7 +12,6 @@ import {
   prayerSegments,
   type PrayerSegment,
 } from "./FaithPrayerContent";
-import { PrayerFloatingMenu } from "./FaithParts";
 import { styles } from "./faithSectionsStyles";
 
 const SEGMENT_STICKY_HEIGHT = 60;
@@ -52,7 +51,6 @@ export function FaithSectionsScreen() {
       }
       stickyControlsHeight={scaleForFont(SEGMENT_STICKY_HEIGHT)}
       stickyControlsHideMode="direction"
-      overlay={<PrayerFloatingMenu />}
     >
       <PrayerContent segment={segment} onChangeSegment={setSegment} />
     </StickyHeaderScreen>

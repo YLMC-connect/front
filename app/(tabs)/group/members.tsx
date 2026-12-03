@@ -1,10 +1,10 @@
+import { AppIcon } from "@/components/ui/app-icon";
 import { Radio } from "@/components/ui/checkbox";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -14,12 +14,21 @@ import {
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
+  GroupActionSheet,
+  type GroupSheetAction,
+} from "../../../src/components/group/GroupActionSheet";
+import {
   Avatar,
+  Button,
+  Card,
   ConfirmDialog,
+  Empty,
   ErrorState,
   FloatingBottomBar,
+  MotionPressable,
   Toast,
   TopBar,
+  UnderlineTabs,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { communionApiErrorMessages } from "../../../src/constants/apiErrorMessages";
@@ -38,6 +47,7 @@ export default function GroupMembersScreenRoute() {
     id?: string;
     groupId?: string;
     mode?: string;
+    tab?: string;
   }>();
   const groupId = params.groupId ?? params.id ?? "1";
   const membersQuery = useGroupMembers(groupId);
@@ -50,6 +60,14 @@ export default function GroupMembersScreenRoute() {
   const [selectedTransferMember, setSelectedTransferMember] =
     useState<GroupMemberDetail | null>(null);
   const [showTransferConfirm, setShowTransferConfirm] = useState(false);
+  // 소모임장에게만 보이는 '멤버 | 가입 신청' 탭. 상세의 가입 신청 배너로 오면 신청 탭부터.
+  const [tab, setTab] = useState<"members" | "requests">(
+    params.tab === "requests" ? "requests" : "members",
+  );
+  // 멤버 줄을 누르면 여는 시트(이관·내보내기)의 대상
+  const [sheetMember, setSheetMember] = useState<GroupMemberDetail | null>(
+    null,
+  );
   const [toastMessage, setToastMessage] = useState<string>();
   const transferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -99,6 +117,28 @@ export default function GroupMembersScreenRoute() {
     members.some((member) => member.isMine && member.isLeader);
   const isTransfer = params.mode === "transfer";
   const transferTargetName = selectedTransferMember?.userName ?? null;
+  const showTabs = canManage && !isTransfer && Boolean(membersQuery.data);
+  const showRequests = showTabs && tab === "requests";
+  const memberActions: GroupSheetAction[] = sheetMember
+    ? [
+        {
+          key: "transfer",
+          label: "소모임장으로 이관",
+          icon: "person-outline",
+          onPress: () => {
+            setSelectedTransferMember(sheetMember);
+            setShowTransferConfirm(true);
+          },
+        },
+        {
+          key: "kick",
+          label: "내보내기",
+          icon: "person-remove",
+          danger: true,
+          onPress: () => setKickingMember(sheetMember),
+        },
+      ]
+    : [];
 
   return (
     <Screen scroll={false} padded={false}>
@@ -128,76 +168,112 @@ export default function GroupMembersScreenRoute() {
               onRetry={() => void membersQuery.refetch()}
             />
           ) : isTransfer ? (
-            <InfoBox
-              tone="warning"
-              description="이관 후에는 일반 멤버로 변경되며 권한이 즉시 사라집니다."
-              style={styles.warningBox}
-            />
+            <>
+              <InfoBox
+                tone="warning"
+                description="이관 후에는 일반 멤버로 변경되며 권한이 즉시 사라집니다."
+                style={styles.warningBox}
+              />
+              {members.map((member, index) => (
+                <MemberRow
+                  key={member.userId}
+                  member={member}
+                  transfer
+                  canManage={canManage}
+                  selected={selectedTransferMember?.userId === member.userId}
+                  last={index === members.length - 1}
+                  onSelect={() => setSelectedTransferMember(member)}
+                />
+              ))}
+            </>
           ) : (
             <>
-              {canManage && pendingMembers.length > 0 ? (
-                <View testID="group-pending-section">
-                  <Text style={styles.total}>
-                    가입 신청 {pendingMembers.length}명
-                  </Text>
-                  {pendingMembers.map((member, index) => (
-                    <MemberInfo
-                      key={member.userId}
-                      member={member}
-                      style={[
-                        styles.memberRow,
-                        index < pendingMembers.length - 1
-                          ? styles.rowBorder
-                          : null,
-                      ]}
-                      trailing={
-                        <View style={styles.decisionRow}>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`${member.userName} 가입 반려`}
-                            disabled={memberStatusMutation.isPending}
-                            hitSlop={{ top: 6, bottom: 6 }}
-                            onPress={() => decide(member, false)}
-                            style={styles.kickButton}
-                            testID={`member-reject-${member.userId}`}
-                          >
-                            <Text style={styles.kickText}>반려</Text>
-                          </Pressable>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`${member.userName} 가입 승인`}
-                            disabled={memberStatusMutation.isPending}
-                            hitSlop={{ top: 6, bottom: 6 }}
-                            onPress={() => decide(member, true)}
-                            style={[styles.kickButton, styles.approveButton]}
-                            testID={`member-approve-${member.userId}`}
-                          >
-                            <Text style={[styles.kickText, styles.approveText]}>
-                              승인
-                            </Text>
-                          </Pressable>
-                        </View>
-                      }
-                    />
-                  ))}
-                </View>
+              {showTabs ? (
+                <UnderlineTabs
+                  items={[
+                    { key: "members", label: `멤버 ${members.length}` },
+                    {
+                      key: "requests",
+                      label: `가입 신청 ${pendingMembers.length}`,
+                    },
+                  ]}
+                  active={tab}
+                  onChange={setTab}
+                  testIDPrefix="group-members-tabs"
+                />
               ) : null}
-              <Text style={styles.total}>전체 {members.length}명</Text>
+              {showRequests ? (
+                <View style={styles.cardList} testID="group-pending-section">
+                  {pendingMembers.length === 0 ? (
+                    <Empty
+                      size="section"
+                      title="기다리는 가입 신청이 없어요"
+                      testID="group-pending-empty"
+                    />
+                  ) : (
+                    pendingMembers.map((member) => (
+                      <Card
+                        key={member.userId}
+                        variant="view"
+                        testID={`member-request-${member.userId}`}
+                      >
+                        <MemberInfo member={member} requested />
+                        <View style={styles.decisionRow}>
+                          <View style={styles.decisionItem}>
+                            <Button
+                              variant="secondary"
+                              accessibilityLabel={`${member.userName} 가입 반려`}
+                              disabled={memberStatusMutation.isPending}
+                              onPress={() => decide(member, false)}
+                              testID={`member-reject-${member.userId}`}
+                            >
+                              반려
+                            </Button>
+                          </View>
+                          <View style={styles.decisionItem}>
+                            <Button
+                              accessibilityLabel={`${member.userName} 가입 승인`}
+                              disabled={memberStatusMutation.isPending}
+                              onPress={() => decide(member, true)}
+                              testID={`member-approve-${member.userId}`}
+                            >
+                              승인
+                            </Button>
+                          </View>
+                        </View>
+                      </Card>
+                    ))
+                  )}
+                </View>
+              ) : (
+                <>
+                  {showTabs ? null : (
+                    <Text style={styles.total}>전체 {members.length}명</Text>
+                  )}
+                  <Card
+                    variant="view"
+                    style={[
+                      styles.memberCard,
+                      showTabs ? styles.memberCardTop : null,
+                    ]}
+                    testID="group-member-list"
+                  >
+                    {members.map((member, index) => (
+                      <MemberRow
+                        key={member.userId}
+                        member={member}
+                        transfer={false}
+                        canManage={canManage}
+                        selected={false}
+                        last={index === members.length - 1}
+                        onOpenActions={() => setSheetMember(member)}
+                      />
+                    ))}
+                  </Card>
+                </>
+              )}
             </>
           )}
-
-          {members.map((member, index) => (
-            <MemberRow
-              key={member.userId}
-              member={member}
-              transfer={isTransfer}
-              canManage={canManage}
-              selected={selectedTransferMember?.userId === member.userId}
-              last={index === members.length - 1}
-              onKick={() => setKickingMember(member)}
-              onSelect={() => setSelectedTransferMember(member)}
-            />
-          ))}
         </ScrollView>
 
         {isTransfer && membersQuery.data ? (
@@ -209,6 +285,13 @@ export default function GroupMembersScreenRoute() {
           />
         ) : null}
 
+        <GroupActionSheet
+          visible={Boolean(sheetMember)}
+          title={sheetMember ? `${sheetMember.userName}님` : "멤버"}
+          actions={memberActions}
+          onClose={() => setSheetMember(null)}
+          testID="group-member-sheet"
+        />
         <ConfirmDialog
           visible={Boolean(kickingMember)}
           title={`${kickingMember?.userName ?? ""}님을 내보낼까요?`}
@@ -284,32 +367,19 @@ function MemberRow({
   canManage,
   selected,
   last,
-  onKick,
   onSelect,
+  onOpenActions,
 }: {
   member: GroupMemberDetail;
   transfer: boolean;
   canManage: boolean;
   selected: boolean;
   last: boolean;
-  onKick?: () => void;
   onSelect?: () => void;
+  /** 소모임장이 다른 멤버 줄을 누르면 이관·내보내기 시트를 연다. */
+  onOpenActions?: () => void;
 }) {
   const candidate = transfer && !member.isLeader;
-  // 내보내기: Outline 작은 버튼(높이 32, surface + 1px border-button, 12/600 text).
-  const kickButton =
-    !transfer && canManage && !member.isLeader ? (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${member.userName} 내보내기`}
-        hitSlop={{ top: 6, bottom: 6 }}
-        style={styles.kickButton}
-        onPress={onKick}
-        testID={`member-kick-${member.userId}`}
-      >
-        <Text style={styles.kickText}>내보내기</Text>
-      </Pressable>
-    ) : null;
 
   if (candidate && onSelect) {
     // 소모임장 이관 후보: 줄 전체가 작은 라디오(디자인 시스템 Checkbox radio).
@@ -325,12 +395,39 @@ function MemberRow({
     );
   }
 
+  // 작은 내보내기 버튼 대신 줄 전체를 눌러 시트에서 고른다(잘못 누름 방지).
+  if (!transfer && canManage && !member.isLeader && onOpenActions) {
+    return (
+      <MotionPressable
+        accessibilityRole="button"
+        accessibilityLabel={`${member.userName} 관리`}
+        accessibilityHint="소모임장 이관이나 내보내기를 고를 수 있어요"
+        onPress={onOpenActions}
+        style={({ pressed }) => [
+          !last ? styles.rowBorder : null,
+          pressed ? styles.rowPressed : null,
+        ]}
+        testID={`member-row-${member.userId}`}
+      >
+        <MemberInfo
+          member={member}
+          trailing={
+            <AppIcon
+              name="chevron-right"
+              size={20}
+              color={theme.colors.borderStrong}
+            />
+          }
+        />
+      </MotionPressable>
+    );
+  }
+
   return (
     <MemberInfo
       member={member}
-      trailing={kickButton}
       style={[
-        styles.memberRow,
+        transfer ? styles.memberRow : null,
         !last ? styles.rowBorder : null,
         // 이관 화면의 현재 소모임장은 고를 수 없어 흐리게 둔다(opacity-disabled).
         transfer && member.isLeader ? styles.rowDisabled : null,
@@ -343,10 +440,13 @@ function MemberRow({
 function MemberInfo({
   member,
   trailing,
+  requested = false,
   style,
 }: {
   member: GroupMemberDetail;
   trailing?: ReactNode;
+  /** 가입 신청 카드면 '신청', 멤버면 '가입'. */
+  requested?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -371,7 +471,7 @@ function MemberInfo({
           ) : null}
         </View>
         <Text numberOfLines={1} style={styles.joined}>
-          {member.joinedLabel} 가입
+          {member.joinedLabel} {requested ? "신청" : "가입"}
         </Text>
       </View>
       {trailing}
@@ -409,6 +509,32 @@ const styles = StyleSheet.create({
   rowBorder: {
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+  },
+  rowPressed: {
+    backgroundColor: theme.colors.surfaceSubtle,
+  },
+  cardList: {
+    marginHorizontal: theme.layout.screenX,
+    marginTop: theme.spacing[4],
+    gap: theme.spacing[3],
+  },
+  // 승인·반려는 카드 아래 반 칸씩 큰 버튼(높이 48·52)으로.
+  decisionRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: theme.spacing[2],
+    marginTop: theme.spacing[3],
+  },
+  decisionItem: {
+    flex: 1,
+  },
+  // 멤버 목록을 보기 카드 하나에 담는다. 줄마다 위아래 12 라 카드 안쪽 위아래는 줄인다.
+  memberCard: {
+    marginHorizontal: theme.layout.screenX,
+    paddingVertical: theme.spacing[1],
+  },
+  memberCardTop: {
+    marginTop: theme.spacing[4],
   },
   rowDisabled: {
     opacity: theme.opacity.disabled,
@@ -468,31 +594,5 @@ const styles = StyleSheet.create({
   },
   tagTextLeader: {
     color: theme.colors.primaryStrong,
-  },
-  kickButton: {
-    height: theme.size.chipHeight,
-    borderRadius: theme.radius.full,
-    borderWidth: 1,
-    borderColor: theme.colors.borderButton,
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: theme.spacing[3],
-    justifyContent: "center",
-  },
-  decisionRow: {
-    flexDirection: "row",
-    gap: theme.spacing[2],
-  },
-  approveButton: {
-    borderColor: theme.colors.primarySubtle,
-    backgroundColor: theme.colors.primarySubtle,
-  },
-  approveText: {
-    color: theme.colors.primaryStrong,
-  },
-  kickText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
 });

@@ -12,14 +12,17 @@ import {
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
+  GroupActionSheet,
+  type GroupSheetAction,
+} from "../../../src/components/group/GroupActionSheet";
+import {
   Avatar,
   AppText,
   Badge,
   Button,
   Card,
   ConfirmDialog,
-  DetailAction,
-  DetailMiniAction,
+  Empty,
   ErrorState,
   FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
@@ -38,7 +41,6 @@ import {
 import {
   useCancelGroupApplication,
   useDeleteGroup,
-  useDeleteGroupNotice,
   useGroupCategories,
   useGroupDetail,
   useJoinGroup,
@@ -55,16 +57,12 @@ export default function GroupDetailScreen() {
   const id = params.id ?? "1";
   const detail = useGroupDetail(id);
   const categoriesQuery = useGroupCategories();
-  const deleteNotice = useDeleteGroupNotice(id);
   const deleteGroupMutation = useDeleteGroup(id);
   const updateStatusMutation = useUpdateGroupStatus(id);
   const joinGroupMutation = useJoinGroup(id);
   const leaveGroupMutation = useLeaveGroup(id);
   const cancelApplicationMutation = useCancelGroupApplication(id);
-  const [deletingNotice, setDeletingNotice] = useState<{
-    id: string;
-    title: string;
-  } | null>(null);
+  const [showManageSheet, setShowManageSheet] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showCancelApplyConfirm, setShowCancelApplyConfirm] = useState(false);
@@ -156,6 +154,60 @@ export default function GroupDetailScreen() {
       : group.members;
   const hiddenMemberCount = group.members.length - visibleMembers.length;
   const openMembers = () => router.push(`/group/members?id=${id}`);
+  const openNotices = () => router.push(`/group/notices?id=${id}`);
+  const latestNotice = group.notices[0];
+  // 가입 승인을 받는 모임이면 가입 버튼 바로 위에 결과를 미리 알려 준다
+  const showApprovalHint =
+    isNonMember &&
+    group.requiresApproval &&
+    !isApplicationPending &&
+    !isApplicationRejected &&
+    !joinBlockedLabel;
+  // 소모임장 동작은 '소모임 관리' 시트 하나로 묶는다. 삭제는 맨 아래 빨간색.
+  const manageActions: GroupSheetAction[] = [
+    {
+      key: "edit",
+      label: "소모임 수정",
+      icon: "edit",
+      onPress: () => router.push(`/modal/group-new?id=${id}`),
+    },
+    {
+      key: "notices",
+      label: "공지 관리",
+      icon: "campaign",
+      onPress: openNotices,
+    },
+    {
+      key: "members",
+      label: "멤버 관리",
+      icon: "groups",
+      onPress: openMembers,
+    },
+    ...(isApproved
+      ? [
+          {
+            key: "status",
+            label: isClosed ? "다시 모집하기" : "모집 마감하기",
+            icon: "sync-alt",
+            onPress: () =>
+              updateStatusMutation.mutate(isClosed ? "open" : "closed"),
+          } satisfies GroupSheetAction,
+        ]
+      : []),
+    {
+      key: "transfer",
+      label: "소모임장 이관",
+      icon: "person-outline",
+      onPress: () => router.push(`/group/members?id=${id}&mode=transfer`),
+    },
+    {
+      key: "delete",
+      label: "소모임 삭제",
+      icon: "delete-outline",
+      danger: true,
+      onPress: () => setShowDeleteConfirm(true),
+    },
+  ];
   // 상태 색 뜻: 진행 중(모집중) = success, 끝남(모집완료) = neutral.
   const statusBadge = (
     <Badge tone={groupStatusTone(group.status)}>
@@ -169,10 +221,7 @@ export default function GroupDetailScreen() {
         {/* 동행에는 사진이 없다(서버에 이미지 필드 없음). 대표 사진 자리 없이 일반 상단 바로 둔다. */}
         <TopBar title="소모임" back onBack={() => router.back()} />
         <ScrollView
-          contentContainerStyle={[
-            styles.body,
-            isMember || isNonMember ? styles.bodyWithBottomBar : null,
-          ]}
+          contentContainerStyle={[styles.body, styles.bodyWithBottomBar]}
           refreshControl={
             <RefreshControl
               refreshing={detail.isRefetching}
@@ -206,13 +255,64 @@ export default function GroupDetailScreen() {
               </View>
 
               <AppText variant="title">{group.name}</AppText>
+            </View>
 
+            {/* 가입한 분이 가장 자주 볼 최근 공지를 이름 바로 아래에 둔다 */}
+            {group.isJoined ? (
+              latestNotice ? (
+                <Card
+                  variant="accent"
+                  chevron
+                  onPress={openNotices}
+                  accessibilityLabel={`최근 공지 ${latestNotice.title}, ${latestNotice.createdLabel}. 공지 전체보기`}
+                  style={styles.noticeCard}
+                  testID="group-recent-notice"
+                >
+                  <AppText variant="caption" tone="muted">
+                    최근 공지 · {latestNotice.createdLabel}
+                    {latestNotice.isEdited ? " · 수정됨" : ""}
+                  </AppText>
+                  <AppText
+                    variant="body"
+                    weight="semibold"
+                    numberOfLines={1}
+                    style={styles.noticeTitle}
+                  >
+                    {latestNotice.title}
+                  </AppText>
+                  {latestNotice.preview ? (
+                    <AppText variant="label" tone="muted" numberOfLines={2}>
+                      {latestNotice.preview}
+                    </AppText>
+                  ) : null}
+                </Card>
+              ) : (
+                <Empty
+                  size="section"
+                  title="아직 공지가 없어요"
+                  actionLabel={isLeader ? "공지 쓰기" : undefined}
+                  onAction={
+                    isLeader
+                      ? () => router.push(`/group/notices?id=${id}&mode=write`)
+                      : undefined
+                  }
+                  style={styles.noticeCard}
+                  testID="group-notice-empty"
+                />
+              )
+            ) : null}
+
+            {group.description ? (
               <AppText variant="body" style={styles.description}>
                 {group.description}
               </AppText>
-            </View>
+            ) : null}
 
-            <View testID="group-detail-info">
+            <Card
+              variant="view"
+              style={styles.infoCard}
+              testID="group-detail-info"
+            >
               <InfoLine icon="star" label="소모임장" first>
                 <Avatar name={leaderName} size={24} />
                 <Text style={styles.infoValue}>{leaderName}</Text>
@@ -233,13 +333,15 @@ export default function GroupDetailScreen() {
                   <Text style={styles.infoValue}>{group.location}</Text>
                 </InfoLine>
               ) : null}
-            </View>
+            </Card>
 
             {isLeader && group.pendingMembers.length > 0 ? (
               <MotionPressable
                 accessibilityRole="button"
                 accessibilityLabel={`가입 신청 ${group.pendingMembers.length}명 확인하기`}
-                onPress={openMembers}
+                onPress={() =>
+                  router.push(`/group/members?id=${id}&tab=requests`)
+                }
                 style={styles.pendingBanner}
                 testID="group-pending-members"
               >
@@ -253,41 +355,6 @@ export default function GroupDetailScreen() {
                   color={theme.colors.textMuted}
                 />
               </MotionPressable>
-            ) : null}
-
-            {isLeader ? (
-              <Card style={styles.actionCard}>
-                <DetailAction
-                  icon="edit"
-                  label="수정"
-                  onPress={() => router.push(`/modal/group-new?id=${id}`)}
-                />
-                <DetailAction
-                  testID="group-notice-open-create"
-                  icon="campaign"
-                  label="공지"
-                  onPress={() => router.push(`/group/notices?id=${id}`)}
-                />
-                <DetailAction
-                  icon="groups"
-                  label="멤버"
-                  onPress={openMembers}
-                />
-                <DetailAction
-                  testID="group-transfer-open"
-                  icon="sync-alt"
-                  label="이관"
-                  onPress={() =>
-                    router.push(`/group/members?id=${id}&mode=transfer`)
-                  }
-                />
-                <DetailAction
-                  icon="delete-outline"
-                  label="삭제"
-                  danger
-                  onPress={() => setShowDeleteConfirm(true)}
-                />
-              </Card>
             ) : null}
 
             <SectionTitle
@@ -322,155 +389,109 @@ export default function GroupDetailScreen() {
                 </Pressable>
               ) : null}
             </View>
-
-            <SectionTitle title="공지사항" />
-            {group.notices.length === 0 ? (
-              <View style={styles.noticeEmpty} testID="group-notice-empty">
-                <Text style={styles.noticeEmptyTitle}>아직 공지가 없어요</Text>
-                <Text style={styles.noticeEmptyText}>
-                  소모임장이 공지를 올리면 여기에 보여요
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.noticeList}>
-                {group.notices.map((notice, index) => (
-                  <View
-                    key={notice.id}
-                    style={[
-                      styles.noticeItem,
-                      index < group.notices.length - 1
-                        ? styles.noticeDivider
-                        : null,
-                    ]}
-                  >
-                    <View style={styles.noticeTitleRow}>
-                      <Text numberOfLines={1} style={styles.noticeTitle}>
-                        {notice.title}
-                      </Text>
-                      {notice.isEdited ? (
-                        <Text style={styles.editedText}>수정됨</Text>
-                      ) : null}
-                    </View>
-                    <Text numberOfLines={1} style={styles.noticePreview}>
-                      {notice.preview}
-                    </Text>
-                    <Text style={styles.noticeWhen}>{notice.createdLabel}</Text>
-                    {isLeader ? (
-                      <View style={styles.noticeActions}>
-                        <DetailMiniAction
-                          testID={`group-notice-edit-${notice.id}`}
-                          icon="edit"
-                          label="수정"
-                          accessibilityLabel={`${notice.title} 공지 수정`}
-                          onPress={() =>
-                            router.push(
-                              `/group/notices?id=${id}&noticeId=${notice.id}`,
-                            )
-                          }
-                        />
-                        <DetailMiniAction
-                          testID={`group-notice-delete-${notice.id}`}
-                          icon="delete-outline"
-                          label="삭제"
-                          accessibilityLabel={`${notice.title} 공지 삭제`}
-                          danger
-                          onPress={() =>
-                            setDeletingNotice({
-                              id: notice.id,
-                              title: notice.title,
-                            })
-                          }
-                        />
-                      </View>
-                    ) : null}
-                  </View>
-                ))}
-              </View>
-            )}
           </View>
         </ScrollView>
 
-        {deleteNotice.isError ? (
-          <Text style={styles.noticeError}>공지를 삭제하지 못했어요.</Text>
-        ) : null}
-        {isMember || isNonMember ? (
-          <FloatingBottomBar testID="group-detail-bottom-bar">
-            {membershipError ? (
-              <AppText
-                variant="caption"
-                tone="danger"
-                style={styles.membershipError}
-              >
-                {membershipError}
-              </AppText>
-            ) : null}
-            {isApplicationPending ? (
-              <AppText
-                variant="caption"
-                tone="muted"
-                style={styles.membershipHint}
-              >
-                가입 신청을 보냈어요. 소모임장이 승인하면 참여돼요.
-              </AppText>
-            ) : isApplicationRejected && !joinBlockedLabel ? (
-              <AppText
-                variant="caption"
-                tone="muted"
-                style={styles.membershipHint}
-              >
-                지난 가입 신청이 반려됐어요. 다시 신청할 수 있어요.
-              </AppText>
-            ) : null}
-            {isMember ? (
-              <Button
-                testID="group-leave-button"
-                variant="outline"
-                size="lg"
-                accessibilityLabel="소모임 나가기"
-                disabled={membershipBusy}
-                onPress={() => setShowLeaveConfirm(true)}
-              >
-                소모임 나가기
-              </Button>
-            ) : isApplicationPending ? (
-              <Button
-                testID="group-cancel-application-button"
-                variant="outline"
-                size="lg"
-                accessibilityLabel="가입 신청 취소"
-                loading={membershipBusy}
-                onPress={() => setShowCancelApplyConfirm(true)}
-              >
-                가입 신청 취소
-              </Button>
-            ) : (
-              <Button
-                testID="group-join-button"
-                size="lg"
-                accessibilityLabel={joinLabel}
-                disabled={joinBlockedLabel !== null}
-                loading={membershipBusy}
-                onPress={() => {
-                  if (joinBlockedLabel) return;
-                  resetMembershipErrors();
-                  joinGroupMutation.mutate(undefined, {
-                    onSuccess: (next) => {
-                      // 승인이 필요한 모임은 신청만 되고 아직 멤버가 아니다
-                      if (next.requiresApproval && !next.isJoined) {
-                        Alert.alert(
-                          "가입 신청 완료",
-                          "신청했어요. 소모임장이 승인하면 참여돼요.",
-                        );
-                      }
-                    },
-                  });
-                }}
-              >
-                {joinLabel}
-              </Button>
-            )}
-          </FloatingBottomBar>
-        ) : null}
+        <FloatingBottomBar testID="group-detail-bottom-bar">
+          {membershipError ? (
+            <AppText
+              variant="caption"
+              tone="danger"
+              style={styles.membershipError}
+            >
+              {membershipError}
+            </AppText>
+          ) : null}
+          {showApprovalHint ? (
+            <AppText
+              variant="caption"
+              tone="muted"
+              style={styles.membershipHint}
+              testID="group-approval-hint"
+            >
+              소모임장이 승인하면 참여돼요.
+            </AppText>
+          ) : isApplicationPending ? (
+            <AppText
+              variant="caption"
+              tone="muted"
+              style={styles.membershipHint}
+            >
+              가입 신청을 보냈어요. 소모임장이 승인하면 참여돼요.
+            </AppText>
+          ) : isApplicationRejected && !joinBlockedLabel ? (
+            <AppText
+              variant="caption"
+              tone="muted"
+              style={styles.membershipHint}
+            >
+              지난 가입 신청이 반려됐어요. 다시 신청할 수 있어요.
+            </AppText>
+          ) : null}
+          {isLeader ? (
+            <Button
+              testID="group-manage-button"
+              variant="secondary"
+              onPress={() => setShowManageSheet(true)}
+            >
+              소모임 관리
+            </Button>
+          ) : isMember ? (
+            <Button
+              testID="group-leave-button"
+              variant="outline"
+              size="lg"
+              accessibilityLabel="소모임 나가기"
+              disabled={membershipBusy}
+              onPress={() => setShowLeaveConfirm(true)}
+            >
+              소모임 나가기
+            </Button>
+          ) : isApplicationPending ? (
+            <Button
+              testID="group-cancel-application-button"
+              variant="outline"
+              size="lg"
+              accessibilityLabel="가입 신청 취소"
+              loading={membershipBusy}
+              onPress={() => setShowCancelApplyConfirm(true)}
+            >
+              가입 신청 취소
+            </Button>
+          ) : (
+            <Button
+              testID="group-join-button"
+              size="lg"
+              accessibilityLabel={joinLabel}
+              disabled={joinBlockedLabel !== null}
+              loading={membershipBusy}
+              onPress={() => {
+                if (joinBlockedLabel) return;
+                resetMembershipErrors();
+                joinGroupMutation.mutate(undefined, {
+                  onSuccess: (next) => {
+                    // 승인이 필요한 모임은 신청만 되고 아직 멤버가 아니다
+                    if (next.requiresApproval && !next.isJoined) {
+                      Alert.alert(
+                        "가입 신청 완료",
+                        "신청했어요. 소모임장이 승인하면 참여돼요.",
+                      );
+                    }
+                  },
+                });
+              }}
+            >
+              {joinLabel}
+            </Button>
+          )}
+        </FloatingBottomBar>
+        <GroupActionSheet
+          visible={showManageSheet}
+          title="소모임 관리"
+          actions={manageActions}
+          onClose={() => setShowManageSheet(false)}
+          testID="group-manage-sheet"
+        />
         <ConfirmDialog
           visible={showLeaveConfirm}
           title="소모임에서 나갈까요?"
@@ -498,25 +519,6 @@ export default function GroupDetailScreen() {
             resetMembershipErrors();
             cancelApplicationMutation.mutate(undefined, {
               onSettled: () => setShowCancelApplyConfirm(false),
-            });
-          }}
-        />
-        <ConfirmDialog
-          visible={Boolean(deletingNotice)}
-          title="공지를 삭제할까요?"
-          message={
-            deletingNotice
-              ? `“${deletingNotice.title}” 공지는 삭제하면 되돌릴 수 없어요.`
-              : ""
-          }
-          confirmText="삭제"
-          danger
-          onCancel={() => setDeletingNotice(null)}
-          onConfirm={() => {
-            if (!deletingNotice || deleteNotice.isPending) return;
-            deleteNotice.mutate(deletingNotice.id, {
-              onSuccess: () => setDeletingNotice(null),
-              onError: () => setDeletingNotice(null),
             });
           }}
         />
@@ -622,6 +624,7 @@ const styles = StyleSheet.create({
     minHeight: theme.layout.touchTarget,
     paddingHorizontal: theme.spacing[4],
     paddingVertical: theme.spacing[3],
+    marginHorizontal: theme.layout.screenX,
     marginTop: theme.spacing[4],
     borderRadius: theme.radius.sm,
     backgroundColor: theme.colors.warningSubtle,
@@ -664,7 +667,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingTop: theme.spacing[2],
     paddingBottom: theme.spacing[4],
-    backgroundColor: theme.colors.surface,
   },
   header: {
     paddingHorizontal: theme.layout.screenX,
@@ -678,20 +680,31 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing[3],
   },
   description: {
-    marginTop: theme.spacing[3],
+    marginHorizontal: theme.layout.screenX,
+    marginBottom: theme.spacing[4],
+  },
+  noticeCard: {
+    marginHorizontal: theme.layout.screenX,
+    marginBottom: theme.spacing[4],
+  },
+  noticeTitle: {
+    marginTop: theme.spacing[1],
+  },
+  // 정보 줄을 보기 카드 하나에 담는다. 줄마다 위아래 12 라 카드 안쪽 위아래는 줄인다.
+  infoCard: {
+    marginHorizontal: theme.layout.screenX,
+    paddingVertical: theme.spacing[1],
   },
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
-    marginHorizontal: theme.layout.screenX,
     paddingVertical: theme.spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surfaceSubtle,
-  },
-  infoRowFirst: {
     borderTopWidth: 1,
     borderTopColor: theme.colors.surfaceSubtle,
+  },
+  infoRowFirst: {
+    borderTopWidth: 0,
   },
   infoLabel: {
     ...theme.typography.label,
@@ -712,12 +725,6 @@ const styles = StyleSheet.create({
   },
   memberCount: {
     color: theme.colors.primaryStrong,
-  },
-  actionCard: {
-    flexDirection: "row",
-    marginHorizontal: theme.layout.screenX,
-    marginTop: theme.spacing[4],
-    padding: theme.spacing[1],
   },
   sectionTitleWrap: {
     flexDirection: "row",
@@ -771,66 +778,6 @@ const styles = StyleSheet.create({
     fontWeight: theme.fontWeight.semibold,
   },
   moreLabel: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  noticeList: {
-    paddingHorizontal: theme.layout.screenX,
-  },
-  noticeItem: {
-    paddingVertical: theme.spacing[3],
-  },
-  noticeDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surfaceSubtle,
-  },
-  noticeTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  noticeTitle: {
-    flexShrink: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  editedText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  noticePreview: {
-    marginTop: 2,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-  },
-  noticeWhen: {
-    marginTop: theme.spacing[1],
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  noticeActions: {
-    marginTop: theme.spacing[2],
-    flexDirection: "row",
-    gap: 14,
-  },
-  noticeEmpty: {
-    paddingHorizontal: theme.layout.screenX,
-    paddingVertical: theme.spacing[3],
-    gap: 2,
-  },
-  noticeEmptyTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  noticeEmptyText: {
     color: theme.colors.textMuted,
     fontSize: theme.typography.caption.fontSize,
     lineHeight: theme.typography.caption.lineHeight,

@@ -30,6 +30,7 @@ import { theme } from "../../src/constants/theme";
 import { useChangePassword } from "../../src/hooks/useMember";
 import { useStepForm } from "../../src/hooks/useStepForm";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 
 /** 가입과 같은 규칙: 8자 이상 + 영문·숫자 조합. */
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
@@ -43,15 +44,12 @@ function PasswordInput({
   onChangeText,
   placeholder,
   error,
-  kind,
   testID,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
   error?: string;
-  /** 암호 자동 채움: 지금 비밀번호 칸인지, 새로 정하는 칸인지. */
-  kind: "current" | "new";
   testID?: string;
 }) {
   return (
@@ -135,7 +133,11 @@ export default function PasswordChangeScreen() {
       } else {
         Alert.alert(
           "비밀번호 변경 실패",
-          err.message || "비밀번호를 바꾸지 못했어요. 다시 시도해주세요.",
+          getApiErrorMessage(
+            error,
+            {},
+            "비밀번호를 바꾸지 못했어요. 다시 시도해주세요.",
+          ),
         );
       }
     }
@@ -169,7 +171,6 @@ export default function PasswordChangeScreen() {
                   }}
                   placeholder="현재 비밀번호"
                   error={currentError ?? undefined}
-                  kind="current"
                   testID="password-current"
                 />
               </Card>
@@ -184,7 +185,6 @@ export default function PasswordChangeScreen() {
                   }}
                   placeholder="새 비밀번호"
                   error={newError ?? undefined}
-                  kind="new"
                   testID="password-new"
                 />
                 {newPassword.length > 0 ? (
@@ -203,7 +203,6 @@ export default function PasswordChangeScreen() {
                   }}
                   placeholder="한 번 더 입력"
                   error={confirmError ?? undefined}
-                  kind="new"
                   testID="password-confirm"
                 />
               </Card>

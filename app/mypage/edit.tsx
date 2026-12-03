@@ -31,6 +31,7 @@ import { theme } from "../../src/constants/theme";
 import { useMemberMe, useUpdateMemberMe } from "../../src/hooks/useMember";
 import { useStepForm } from "../../src/hooks/useStepForm";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 
 const PHONE_DUP_MESSAGE = "이미 사용 중인 연락처예요";
 /** 저장 토스트가 보일 만큼 기다렸다가 화면을 닫는다. */
@@ -83,7 +84,11 @@ export default function EditProfileScreen() {
       } else {
         Alert.alert(
           "저장 실패",
-          err.message || "저장하지 못했어요. 다시 시도해주세요.",
+          getApiErrorMessage(
+            error,
+            {},
+            "저장하지 못했어요. 다시 시도해주세요.",
+          ),
         );
       }
     }

@@ -6,8 +6,6 @@ import { Platform, StyleSheet } from "react-native";
 import MyPageScreen from "../../mypage";
 import LoginScreenRoute from "../login";
 import SignupScreenRoute from "../signup";
-import TermsSheetScreenRoute from "../terms-sheet";
-import TermsScreenRoute from "../terms";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import { theme } from "../../../src/constants/theme";
 import { useAuthStore } from "../../../src/store/authStore";
@@ -92,42 +90,6 @@ describe("auth smoke screens", () => {
             : "개인정보 처리방침 전문입니다.",
         enforcedAt: "2026-01-01",
       }));
-  });
-
-  it("renders the terms agreement screen", () => {
-    const back = jest.fn();
-    jest.mocked(useRouter).mockReturnValue({ back } as never);
-    renderWithClient(<TermsScreenRoute />);
-
-    expect(screen.getByText("약관에 동의해주세요")).toBeTruthy();
-    expect(screen.getByText("전체 동의하기")).toBeTruthy();
-    expect(screen.getAllByText("전문 보기").length).toBe(4);
-    fireEvent.press(screen.getByLabelText("뒤로"));
-    expect(back).toHaveBeenCalledTimes(1);
-  });
-
-  it("renders the terms sheet screen", async () => {
-    const back = jest.fn();
-    jest.mocked(useRouter).mockReturnValue({ back } as never);
-    renderWithClient(<TermsSheetScreenRoute />);
-
-    expect(await screen.findByText("서비스 이용약관")).toBeTruthy();
-    expect(await screen.findByText("시행일자: 2026년 1월 1일")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("닫기"));
-    expect(screen.queryByText("시행일자: 2026년 1월 1일")).toBeNull();
-    expect(back).not.toHaveBeenCalled();
-  });
-
-  it("shows an error instead of empty terms text when the policy fetch fails", async () => {
-    jest
-      .spyOn(siteContentService, "getActiveSitePolicy")
-      .mockRejectedValue(new Error("INVALID_RESPONSE"));
-    renderWithClient(<TermsSheetScreenRoute />);
-
-    expect(
-      await screen.findByText("약관을 불러오지 못했어요. 다시 시도해주세요."),
-    ).toBeTruthy();
-    expect(screen.queryByText("등록된 약관 내용이 없어요.")).toBeNull();
   });
 
   it("validates login inputs before calling the session service", () => {
@@ -599,15 +561,73 @@ describe("auth smoke screens", () => {
     expect(
       screen.getByTestId("signup-submit").props.accessibilityState.disabled,
     ).toBe(true);
-    expect(screen.getByText("약관 전체 동의하기")).toBeTruthy();
-    const viewButtons = screen.getAllByText("보기");
-    expect(viewButtons.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("전체 동의하기")).toBeTruthy();
+    // 약관은 서버에 있는 필수 2개만, "꼭 동의해야 해요" 묶음으로
+    expect(screen.getByText("꼭 동의해야 해요")).toBeTruthy();
+    expect(screen.getAllByText("전문 보기")).toHaveLength(2);
 
-    // Open terms sheet
-    fireEvent.press(viewButtons[0]);
+    // 전문 보기 → 하단 시트
+    fireEvent.press(screen.getByTestId("signup-terms-tos-view"));
     expect(await screen.findByText("시행일자: 2026년 1월 1일")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("닫기"));
     expect(screen.queryByText("시행일자: 2026년 1월 1일")).toBeNull();
+
+    // 필수 두 개를 하나씩 체크하면 전체 동의도 켜지고 가입 버튼이 켜진다
+    fireEvent.press(screen.getByTestId("signup-terms-tos"));
+    expect(
+      screen.getByTestId("signup-submit").props.accessibilityState.disabled,
+    ).toBe(true);
+    fireEvent.press(screen.getByTestId("signup-terms-privacy"));
+    expect(
+      screen.getByTestId("signup-terms-all").props.accessibilityState.checked,
+    ).toBe(true);
+    expect(
+      screen.getByTestId("signup-submit").props.accessibilityState.disabled,
+    ).toBe(false);
+  });
+
+  it("shows an error in the terms sheet when the policy fetch fails", async () => {
+    jest
+      .spyOn(siteContentService, "getActiveSitePolicy")
+      .mockRejectedValue(new Error("INVALID_RESPONSE"));
+    renderWithClient(<SignupScreenRoute />);
+    fireEvent.changeText(screen.getByTestId("signup-id-input"), "newmember");
+    fireEvent(screen.getByTestId("signup-id-input"), "blur");
+    await screen.findByText("사용할 수 있는 아이디예요");
+    fireEvent.changeText(
+      screen.getByTestId("signup-password-input"),
+      "password1",
+    );
+    fireEvent.changeText(screen.getByTestId("signup-name-input"), "새성도");
+    fireEvent.changeText(
+      screen.getByTestId("signup-email-input"),
+      "new-member@example.com",
+    );
+
+    fireEvent.press(screen.getByTestId("signup-terms-privacy-view"));
+    expect(
+      await screen.findByText("약관을 불러오지 못했어요. 다시 시도해주세요."),
+    ).toBeTruthy();
+    expect(screen.queryByText("등록된 약관 내용이 없어요.")).toBeNull();
+  });
+
+  it("shows the signup step progress above the form", async () => {
+    renderWithClient(<SignupScreenRoute />);
+    const progress = () => screen.getByTestId("signup-progress");
+
+    expect(progress().props.accessibilityLabel).toBe("1 / 3단계 · 계정 정보");
+    expect(progress().props.accessibilityValue.now).toBe(0);
+
+    fireEvent.changeText(screen.getByTestId("signup-id-input"), "newmember");
+    fireEvent(screen.getByTestId("signup-id-input"), "blur");
+    await screen.findByText("사용할 수 있는 아이디예요");
+    fireEvent.changeText(
+      screen.getByTestId("signup-password-input"),
+      "password1",
+    );
+
+    expect(progress().props.accessibilityLabel).toBe("2 / 3단계 · 성도 정보");
+    expect(progress().props.accessibilityValue.text).toBe("1단계 완료");
   });
 
   it("reveals cards progressively as each section is completed", async () => {

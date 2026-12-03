@@ -149,7 +149,7 @@ export default function CalendarScreen() {
         ) : query.isError ? (
           <View style={[styles.state, glass.belowBarStyle]}>
             <ErrorState
-              message="일정을 불러오지 못했어요."
+              message="일정을 불러오지 못했어요. 다시 시도해주세요."
               onRetry={() => query.refetch()}
             />
           </View>
@@ -380,8 +380,11 @@ function ScheduleRow({
   );
 }
 
-/** 칸 안 막대 높이. 빈 줄도 같은 높이로 비워 두어 여러 날 막대가 줄 맞춰 이어진다. */
-const BAR_HEIGHT = 18;
+/**
+ * 칸 안 막대 높이. 빈 줄도 같은 높이로 비워 두어 여러 날 막대가 줄 맞춰 이어진다.
+ * 막대 글자는 caption(13/18). 글자 배율이 점 모드 문턱(1.1) 아래에서 조금 커져도 잘리지 않게 2 를 더 둔다.
+ */
+const BAR_HEIGHT = theme.typography.caption.lineHeight + 2;
 
 function DayCell({
   cell,
@@ -482,11 +485,7 @@ function DayCell({
               ]}
             >
               {starts ? (
-                <AppText
-                  numberOfLines={1}
-                  variant="caption"
-                  style={styles.barText}
-                >
+                <AppText numberOfLines={1} variant="caption">
                   {item.title}
                 </AppText>
               ) : null}
@@ -496,7 +495,7 @@ function DayCell({
       )}
       {/* 막대 모드는 줄 밖으로 밀린 일정 수, 점 모드는 점 3개를 넘는 일정 수. */}
       {(dotMode ? items.length - dots.length : hidden) > 0 ? (
-        <AppText variant="caption" tone="muted" style={styles.more}>
+        <AppText variant="caption" tone="muted">
           +{dotMode ? items.length - dots.length : hidden}
         </AppText>
       ) : null}
@@ -572,7 +571,7 @@ const styles = StyleSheet.create({
   dayNumber: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: theme.radius.full,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -610,12 +609,6 @@ const styles = StyleSheet.create({
   barJoinRight: {
     marginRight: 0,
   },
-  barText: {
-    // 칸 폭이 좁아(약 50pt) 막대 글자만 한 단계 작게 둔다. 큰 글씨 설정이면 점으로 바뀐다.
-    fontSize: 11,
-    lineHeight: 14,
-    color: theme.colors.text,
-  },
   dots: {
     flexDirection: "row",
     gap: 4,
@@ -624,10 +617,6 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-  },
-  more: {
-    fontSize: 11,
-    lineHeight: 14,
   },
   dayList: {
     paddingHorizontal: theme.layout.screenX,

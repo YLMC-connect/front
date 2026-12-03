@@ -1,14 +1,21 @@
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Screen } from "../src/components/layout/Screen";
 import { AppIcon } from "../src/components/ui/app-icon";
-import { Button, Card, MotionEnter, TopBar } from "../src/components/ui";
+import {
+  AppText,
+  Button,
+  Card,
+  GlassTopBar,
+  MotionEnter,
+  useGlassTopBarInset,
+} from "../src/components/ui";
 import { theme } from "../src/constants/theme";
 
 export default function NotFoundScreen() {
   const insets = useSafeAreaInsets();
+  const barInset = useGlassTopBarInset();
 
   const handleBack = () => {
     if (typeof router.canGoBack === "function" && router.canGoBack()) {
@@ -19,18 +26,21 @@ export default function NotFoundScreen() {
   };
 
   return (
-    <Screen
-      scroll={false}
-      padded={false}
-      applyTopInset={false}
-      style={{ paddingTop: insets.top }}
-    >
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="" back onBack={handleBack} testID="not-found-topbar" />
-
-        <MotionEnter mode="fadeUp" style={styles.contentWrap}>
+        <MotionEnter
+          mode="fadeUp"
+          style={[styles.contentWrap, { marginTop: barInset }]}
+        >
           <View style={styles.content} testID="not-found-empty">
-            <Text style={styles.code}>404</Text>
+            <AppText
+              variant="label"
+              weight="semibold"
+              tone="muted"
+              style={styles.code}
+            >
+              404
+            </AppText>
 
             <View style={styles.illustration}>
               <AppIcon
@@ -41,17 +51,24 @@ export default function NotFoundScreen() {
             </View>
 
             <View style={styles.textBlock}>
-              <Text style={styles.title}>페이지를 찾을 수 없어요</Text>
-              <Text style={styles.description}>
+              <AppText variant="title" style={styles.title}>
+                페이지를 찾을 수 없어요
+              </AppText>
+              <AppText variant="body" tone="muted" style={styles.centered}>
                 주소가 잘못됐거나{"\n"}
                 페이지가 옮겨졌거나 삭제됐을 수 있어요
-              </Text>
+              </AppText>
             </View>
 
             <Card style={styles.tipCard}>
-              <Text style={styles.tipText}>
-                주소를 다시 확인하거나 홈으로 이동해 주세요
-              </Text>
+              <AppText
+                variant="caption"
+                weight="regular"
+                tone="muted"
+                style={styles.centered}
+              >
+                주소를 다시 확인하거나 홈으로 이동해주세요
+              </AppText>
             </Card>
           </View>
 
@@ -86,6 +103,12 @@ export default function NotFoundScreen() {
             </View>
           </View>
         </MotionEnter>
+        <GlassTopBar
+          title=""
+          back
+          onBack={handleBack}
+          testID="not-found-topbar"
+        />
       </View>
     </Screen>
   );
@@ -109,10 +132,6 @@ const styles = StyleSheet.create({
   },
   code: {
     marginBottom: theme.spacing[3],
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-    color: theme.colors.textMuted,
   },
   // 빈 상태 일러스트 규격: 84 원, primary-subtle 바탕, primary-strong 아이콘.
   illustration: {
@@ -129,30 +148,16 @@ const styles = StyleSheet.create({
     gap: theme.spacing[2],
   },
   title: {
-    fontSize: theme.typography.title.fontSize,
-    lineHeight: theme.typography.title.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-    color: theme.colors.text,
     textAlign: "center",
     letterSpacing: -0.4,
   },
-  description: {
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.regular,
-    color: theme.colors.textMuted,
+  centered: {
     textAlign: "center",
   },
   tipCard: {
     marginTop: theme.spacing[6],
     paddingHorizontal: theme.spacing[4],
     paddingVertical: theme.spacing[3],
-  },
-  tipText: {
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    color: theme.colors.textMuted,
-    textAlign: "center",
   },
   actionContainer: {
     paddingHorizontal: theme.layout.screenX,

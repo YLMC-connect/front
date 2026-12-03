@@ -2361,50 +2361,35 @@ describe("v1 tab smoke screens", () => {
 
     expect(screen.getByText("함께 기도하고 응답을 나눠요")).toBeTruthy();
     expect(await screen.findByText("내 기도방")).toBeTruthy();
-    // 기도방은 세그먼트로 나눈다: 내 기도 / 기도방 신청. 떠 있는 메뉴는 없다.
+    // 기도방은 세그먼트로 나눈다: 내 기도 / 기도방 신청
     expect(screen.getByTestId("prayer-segment-mine")).toBeTruthy();
     expect(screen.getByTestId("prayer-segment-apply")).toBeTruthy();
-    expect(screen.queryByLabelText("기도 신청 메뉴")).toBeNull();
-    // 진행 카드 없이 기도방 강조 카드 하나에 참여율과 완료 버튼
+    // 진행 카드 없이 기도방 강조 카드 하나에 참여율. 완료 버튼은 기도방 상세에만 있다.
     expect(screen.queryByText("이번 주 기도 진행")).toBeNull();
     expect(
       screen.getByTestId("prayer-room-prayer-overview-room-mon-am-progress"),
     ).toBeTruthy();
-    expect(screen.getByText("이번 주 기도 완료")).toBeTruthy();
+    expect(screen.queryByTestId("prayer-room-complete")).toBeNull();
+    expect(screen.queryByText("이번 주 기도 완료")).toBeNull();
+    // 맨 아래 보조 버튼 대신 떠 있는 '신청 및 작성' 메뉴
+    expect(screen.queryByTestId("prayer-open-apply")).toBeNull();
+    expect(screen.queryByTestId("prayer-write")).toBeNull();
+    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
+    expect(screen.getByTestId("prayer-fab-backdrop")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("prayer-fab-backdrop"));
+    expect(screen.queryByTestId("prayer-fab-backdrop")).toBeNull();
 
-    fireEvent.press(screen.getByTestId("prayer-write"));
+    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
+    fireEvent.press(screen.getByLabelText("기도제목 작성"));
     expect(router.push).toHaveBeenCalledWith("/modal/prayer-new");
+
+    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
+    fireEvent.press(screen.getByTestId("prayer-fab-apply-item"));
+    expect(router.push).toHaveBeenCalledWith("/prayer/apply");
     expect(
       screen.getByTestId("prayer-request-section-header-view-all-icon"),
     ).toBeTruthy();
     expect(screen.queryByText("삶공부")).toBeNull();
-  });
-
-  it("completes this week from the prayer tab room card", async () => {
-    const completeSpy = jest
-      .spyOn(prayerService, "completePrayerCohort")
-      .mockResolvedValueOnce({
-        cohortId: 1,
-        cohortName: "월요일 오전 기도방",
-        yoil: 1,
-        timeSlot: "AM",
-        weekStartDate: null,
-        scheduledDate: null,
-        totalMembers: 24,
-        completedCount: 17,
-        notCompletedCount: 7,
-        completionRate: 71,
-        myCompleted: true,
-        canComplete: true,
-        completed: [],
-        notCompleted: [],
-      });
-    renderWithClient(<PrayerScreen />);
-
-    fireEvent.press(await screen.findByTestId("prayer-room-complete"));
-    await waitFor(() =>
-      expect(completeSpy).toHaveBeenCalledWith("prayer-overview-room-mon-am"),
-    );
   });
 
   it("shows the prayer error message for the server code when completion fails in the room", async () => {
@@ -2447,26 +2432,6 @@ describe("v1 tab smoke screens", () => {
     );
 
     jest.mocked(useLocalSearchParams).mockReturnValue({});
-  });
-
-  it("shows the prayer error message for the server code when completion fails", async () => {
-    jest.spyOn(prayerService, "completePrayerCohort").mockRejectedValueOnce(
-      new ApiError({
-        code: "PRY011",
-        message: "server raw message",
-        status: 409,
-      }),
-    );
-    const alertSpy = jest.spyOn(Alert, "alert");
-    renderWithClient(<PrayerScreen />);
-
-    fireEvent.press(await screen.findByTestId("prayer-room-complete"));
-    await waitFor(() =>
-      expect(alertSpy).toHaveBeenCalledWith(
-        "기도 완료 실패",
-        "이번 주 기도 완료는 이미 처리되었어요.",
-      ),
-    );
   });
 
   it("opens prayer cards and application actions", async () => {
@@ -2518,7 +2483,7 @@ describe("v1 tab smoke screens", () => {
     expect(requestCard.props.accessibilityRole).toBeUndefined();
     expect(requestCard.props.onPress).toBeUndefined();
 
-    fireEvent.press(screen.getByTestId("prayer-open-apply"));
+    fireEvent.press(screen.getByTestId("prayer-segment-apply"));
     expect(await screen.findByText("승인 대기 중인 신청")).toBeTruthy();
     expect(await screen.findByText("금요일 오전 기도방")).toBeTruthy();
     // 이미 참여 중이거나 같은 요일·시간으로 승인 대기면 누르지 않는 카드

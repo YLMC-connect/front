@@ -41,6 +41,7 @@ export function TopBar({
   back,
   close,
   overPhoto,
+  bottomFade = true,
   right,
   onBack,
   returnUrl: returnUrlProp,
@@ -53,6 +54,11 @@ export function TopBar({
   close?: boolean;
   /** 사진 위 헤더: 흰 글자·아이콘 + 위쪽 어두운 그라데이션. */
   overPhoto?: boolean;
+  /**
+   * 아래 가장자리 그라데이션(16)으로 스크롤하는 내용과 이어 준다. 기본 켬.
+   * 바로 아래에 붙는 얇은 요소(단계 진행 막대 등)를 가리면 끈다.
+   */
+  bottomFade?: boolean;
   right?: ReactNode;
   onBack?: () => void;
   returnUrl?: string;
@@ -106,7 +112,7 @@ export function TopBar({
           style={StyleSheet.absoluteFill}
           testID={testID ? `${testID}-gradient` : undefined}
         />
-      ) : (
+      ) : bottomFade ? (
         // 상단바 아래로 내용이 딱 잘리지 않고 흐려지며 이어지게 하는 그라데이션.
         <LinearGradient
           colors={TOP_BAR_FADE_COLORS}
@@ -114,7 +120,7 @@ export function TopBar({
           style={styles.topBarFade}
           testID={testID ? `${testID}-fade` : "top-bar-fade"}
         />
-      )}
+      ) : null}
       {leading === "close" ? (
         <MotionPressable
           accessibilityLabel="닫기"

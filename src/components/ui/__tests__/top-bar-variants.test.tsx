@@ -64,3 +64,19 @@ describe("ScreenHeader bottom fade", () => {
     ).toMatchObject({ top: "100%", height: 24 });
   });
 });
+
+describe("TopBar bottom fade", () => {
+  it("fades into the content below by default and can be turned off", () => {
+    const { rerender } = render(
+      <TopBar title="마이페이지" back testID="bar" />,
+    );
+    expect(
+      StyleSheet.flatten(screen.getByTestId("bar-fade").props.style),
+    ).toMatchObject({ top: "100%", height: 16 });
+
+    rerender(
+      <TopBar title="나눔 등록" close bottomFade={false} testID="bar" />,
+    );
+    expect(screen.queryByTestId("bar-fade")).toBeNull();
+  });
+});

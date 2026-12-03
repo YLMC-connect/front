@@ -6,6 +6,7 @@ import { Linking, StyleSheet, View } from "react-native";
 import { UpcomingScheduleCard } from "../../src/components/home/UpcomingScheduleCard";
 import { AnimatedLogoMark } from "../../src/components/brand/AnimatedLogoMark";
 import { StickyHeaderScreen } from "../../src/components/layout/StickyHeaderScreen";
+import { HEADER_LOGO_HEIGHT } from "../../src/components/ui/screen-header";
 import {
   AppText,
   Avatar,
@@ -310,8 +311,6 @@ export default function HomeScreen() {
 }
 
 /** 머리줄 로고 높이(pt). 좁은 머리줄(60) 안 글자 줄 높이에 맞춘다. */
-const HEADER_LOGO_HEIGHT = 30;
-
 const styles = StyleSheet.create({
   brand: {
     flexDirection: "row",

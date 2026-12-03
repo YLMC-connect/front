@@ -45,6 +45,7 @@ import {
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import type { GroupMemberDetail } from "../../../src/types/group";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 const TOAST_MS = 2400;
 
@@ -78,6 +79,7 @@ export default function GroupMembersScreenRoute() {
   const [toastMessage, setToastMessage] = useState<string>();
   const transferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => membersQuery.refetch());
   const glass = useGlassTopBarScroll({ refreshable: true });
 
   useEffect(() => {
@@ -169,8 +171,8 @@ export default function GroupMembersScreenRoute() {
             ]}
             refreshControl={
               <RefreshControl
-                refreshing={membersQuery.isRefetching}
-                onRefresh={() => void membersQuery.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

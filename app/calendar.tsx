@@ -43,6 +43,7 @@ import {
 import { isScheduleEnabled } from "../src/services/scheduleService";
 import type { ScheduleItem } from "../src/types/schedule";
 import { PageScrollView } from "../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../src/hooks/usePullRefresh";
 
 /** 칸 안 일정 막대 최대 개수. 넘치면 "+n". */
 const MAX_CHIPS = 2;
@@ -79,6 +80,7 @@ export default function CalendarScreen() {
   );
   const query = useMonthSchedules(month.year, month.month + 1);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => query.refetch());
   const glass = useGlassTopBarScroll({ refreshable: true });
   const monthRange = useMemo(() => {
     const inMonth = cells.filter((cell) => cell.inMonth);
@@ -159,8 +161,8 @@ export default function CalendarScreen() {
             contentContainerStyle={[styles.scroll, glass.contentStyle]}
             refreshControl={
               <RefreshControl
-                refreshing={query.isRefetching}
-                onRefresh={() => void query.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

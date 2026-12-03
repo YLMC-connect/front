@@ -45,6 +45,7 @@ import {
 } from "../../../src/hooks/useLifeStudyCourses";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { theme } from "../../../src/constants/theme";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 const TOAST_MS = 2400;
 /** 커리큘럼은 처음에 3주까지만 보이고 나머지는 "전체 보기" 로 편다. */
@@ -133,11 +134,13 @@ function LiveLifeStudyDetail({
   const seats = openCohort ? seatsLeft(openCohort) : undefined;
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({ refreshable: true });
-  const refresh = () => {
-    void overview.refetch();
-    if (activeCohortId) void cohortDetailQuery.refetch();
-    if (course?.id) void courseLessonsQuery.refetch();
-  };
+  const refresh = () =>
+    Promise.all([
+      overview.refetch(),
+      activeCohortId ? cohortDetailQuery.refetch() : undefined,
+      course?.id ? courseLessonsQuery.refetch() : undefined,
+    ]);
+  const pull = usePullRefresh(refresh);
   const openAttendance = () =>
     router.push({
       pathname: "/life-study/attendance",
@@ -167,8 +170,8 @@ function LiveLifeStudyDetail({
             ]}
             refreshControl={
               <RefreshControl
-                refreshing={overview.isRefetching}
-                onRefresh={refresh}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

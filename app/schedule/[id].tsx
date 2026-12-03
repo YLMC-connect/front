@@ -30,6 +30,7 @@ import { addScheduleToDeviceCalendar } from "../../src/services/deviceCalendar";
 import { isScheduleEnabled } from "../../src/services/scheduleService";
 import type { ScheduleItem } from "../../src/types/schedule";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
 function firstParam(value: string | string[] | undefined) {
   return typeof value === "string" ? value : undefined;
@@ -46,6 +47,7 @@ export default function ScheduleDetailScreen() {
   const query = useMonthSchedules(date.getFullYear(), date.getMonth() + 1);
   const item = query.data?.find((schedule) => schedule.id === id);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => query.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.layout.screenX,
     refreshable: true,
@@ -117,8 +119,8 @@ export default function ScheduleDetailScreen() {
             contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
               <RefreshControl
-                refreshing={query.isRefetching}
-                onRefresh={() => void query.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

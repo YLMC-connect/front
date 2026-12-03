@@ -18,12 +18,14 @@ import {
 import { theme } from "../../../src/constants/theme";
 import { usePrayerAnswers } from "../../../src/hooks/usePrayers";
 import { NoScrollEdge } from "../../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 /** 응답완료된 기도제목 전체(최신순). 기도방 상세 응답 탭의 "응답 전체 보기" 에서 연다. */
 export default function PrayerAnswersScreen() {
   const router = useRouter();
   const answers = usePrayerAnswers();
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => answers.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing[2],
     refreshable: true,
@@ -57,8 +59,8 @@ export default function PrayerAnswersScreen() {
         contentContainerStyle={[styles.list, glass.contentStyle]}
         refreshControl={
           <RefreshControl
-            refreshing={answers.isRefetching && !answers.isFetchingNextPage}
-            onRefresh={() => void answers.refetch()}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={theme.colors.primary}
             progressViewOffset={glass.progressViewOffset}
           />

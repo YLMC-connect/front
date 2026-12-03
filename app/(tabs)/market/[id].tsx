@@ -67,6 +67,7 @@ import {
 import { styles } from "../../../src/components/market/detail/marketDetailStyles";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 const STATUS_OPTIONS: readonly {
   value: MarketStatus;
@@ -103,6 +104,7 @@ export default function MarketDetailScreen() {
     useState<MarketDetailComment | null>(null);
   const [showManageSheet, setShowManageSheet] = useState(false);
   // 로딩·오류 화면은 사진이 없으니 다른 상세와 같은 유리 상단바를 쓴다
+  const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -361,8 +363,8 @@ export default function MarketDetailScreen() {
           keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
-              refreshing={detail.isRefetching}
-              onRefresh={() => void detail.refetch()}
+              refreshing={pull.refreshing}
+              onRefresh={pull.onRefresh}
               tintColor={theme.colors.primary}
               colors={[theme.colors.primary]}
               progressViewOffset={insets.top + theme.size.topbarHeight}

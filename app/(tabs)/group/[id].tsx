@@ -50,6 +50,7 @@ import {
 } from "../../../src/hooks/useGroups";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 /** 멤버 줄에 아바타를 몇 명까지 보이고 나머지는 "+N 더보기" 로 묶을지. */
 const MEMBER_PREVIEW_LIMIT = 4;
@@ -80,6 +81,7 @@ export default function GroupDetailScreen() {
     return () => clearTimeout(timer);
   }, [toastMessage]);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll({ refreshable: true });
   const membershipBusy =
     joinGroupMutation.isPending ||
@@ -259,8 +261,8 @@ export default function GroupDetailScreen() {
             ]}
             refreshControl={
               <RefreshControl
-                refreshing={detail.isRefetching}
-                onRefresh={() => void detail.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

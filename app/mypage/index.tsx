@@ -19,6 +19,7 @@ import { useMemberMe } from "../../src/hooks/useMember";
 import { MotionPressable } from "../../src/components/ui/motion";
 import { FontSizePicker } from "../../src/components/font-size";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
 type IconName = ComponentProps<typeof AppIcon>["name"];
 
@@ -68,6 +69,7 @@ export default function MyPageScreen() {
   const member = memberQuery.data;
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => memberQuery.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing["2"],
     refreshable: true,
@@ -99,8 +101,8 @@ export default function MyPageScreen() {
             contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
               <RefreshControl
-                refreshing={memberQuery.isRefetching}
-                onRefresh={() => void memberQuery.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}
@@ -130,21 +132,6 @@ export default function MyPageScreen() {
                 </AppText>
               </View>
             </Card>
-
-            {/* 노약자도 바로 찾도록 글씨 크기는 맨 위에서 그 자리에서 고른다. */}
-            <View style={styles.section} testID="mypage-font-size">
-              <AppText
-                variant="label"
-                weight="semibold"
-                tone="muted"
-                style={styles.sectionTitle}
-              >
-                글씨 크기
-              </AppText>
-              <Card style={styles.fontSizeCard}>
-                <FontSizePicker testIDPrefix="mypage-font-size" />
-              </Card>
-            </View>
 
             <View style={styles.section}>
               <AppText
@@ -185,6 +172,21 @@ export default function MyPageScreen() {
                   </View>
                 ))}
               </View>
+            </View>
+
+            {/* 노약자도 바로 찾도록 글씨 크기는 메뉴 목록에 숨기지 않고 그 자리에서 고른다. */}
+            <View style={styles.section} testID="mypage-font-size">
+              <AppText
+                variant="label"
+                weight="semibold"
+                tone="muted"
+                style={styles.sectionTitle}
+              >
+                글씨 크기
+              </AppText>
+              <Card style={styles.fontSizeCard}>
+                <FontSizePicker testIDPrefix="mypage-font-size" />
+              </Card>
             </View>
 
             <Card style={styles.menuCard}>

@@ -19,6 +19,7 @@ import {
   useDawnPrayerNeighbors,
 } from "../src/hooks/useHome";
 import { PageScrollView } from "../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../src/hooks/usePullRefresh";
 
 function splitReaderParagraphs(body: string): string[] {
   if (!body) return [];
@@ -42,10 +43,8 @@ export default function DawnPrayerScreen() {
     contentPaddingTop: theme.spacing[3],
     refreshable: true,
   });
-  const refresh = () => {
-    void detail.refetch();
-    void neighbors.refetch();
-  };
+  const refresh = () => Promise.all([detail.refetch(), neighbors.refetch()]);
+  const pull = usePullRefresh(refresh);
   const goTo = (id: number | null) => {
     if (id != null) router.setParams({ id: String(id) });
   };
@@ -76,8 +75,8 @@ export default function DawnPrayerScreen() {
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
-                refreshing={detail.isRefetching}
-                onRefresh={refresh}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

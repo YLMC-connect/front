@@ -39,6 +39,7 @@ import {
 import { useStepForm } from "../../../src/hooks/useStepForm";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 /**
  * `/group/notices?id=` 는 지난 공지 목록, `&mode=write` 는 새 공지 쓰기,
@@ -65,6 +66,7 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
   const isLeader = detail.data?.isLeader ?? false;
   const notices = detail.data?.notices ?? [];
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing[2],
     refreshable: true,
@@ -96,8 +98,8 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
               contentContainerStyle={[styles.listBody, glass.contentStyle]}
               refreshControl={
                 <RefreshControl
-                  refreshing={detail.isRefetching}
-                  onRefresh={() => void detail.refetch()}
+                  refreshing={pull.refreshing}
+                  onRefresh={pull.onRefresh}
                   tintColor={theme.colors.primary}
                   colors={[theme.colors.primary]}
                   progressViewOffset={glass.progressViewOffset}

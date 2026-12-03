@@ -39,6 +39,7 @@ import {
   fetchMyPageActivityPosts,
 } from "../../src/services/mypageService";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
 type ActivityTab = "posts" | "comments" | "groups";
 
@@ -60,7 +61,7 @@ export default function ActivityScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [activeTab, setActiveTab] = useState<ActivityTab>(tabOf(params.tab));
-  const { data, isLoading, isError, isRefetching, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.mypage.activity(),
     queryFn: async () => {
       const [nextPosts, nextComments, nextGroups] = await Promise.all([
@@ -97,6 +98,13 @@ export default function ActivityScreen() {
   const openPost = (id: string) => router.push(`/mypage/market/${id}`);
   const openGroup = (id: string) => router.push(`/mypage/group/${id}`);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() =>
+    Promise.all([
+      refetch(),
+      groupCategories.refetch(),
+      marketCategories.refetch(),
+    ]),
+  );
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing["3"],
     refreshable: true,
@@ -111,12 +119,8 @@ export default function ActivityScreen() {
             contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
               <RefreshControl
-                refreshing={isRefetching}
-                onRefresh={() => {
-                  void refetch();
-                  void groupCategories.refetch();
-                  void marketCategories.refetch();
-                }}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

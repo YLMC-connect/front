@@ -20,6 +20,7 @@ import { useMyPrayerHistory } from "../../src/hooks/usePrayers";
 import { formatMyPageActivityDate } from "../../src/services/mypageMapper";
 import type { PrayerHistoryItem } from "../../src/types/prayerApi";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
 /** yoil 0(일)~6(토). */
 const YOIL_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -62,6 +63,7 @@ export default function PrayerHistoryScreen() {
   const current = rows.filter((item) => item.active);
   const past = rows.filter((item) => !item.active);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => history.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing["2"],
     refreshable: true,
@@ -76,8 +78,8 @@ export default function PrayerHistoryScreen() {
             contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
               <RefreshControl
-                refreshing={history.isRefetching}
-                onRefresh={() => void history.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

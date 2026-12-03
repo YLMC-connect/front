@@ -22,6 +22,7 @@ import {
 import { theme } from "../../src/constants/theme";
 import { useMyLifeStudies } from "../../src/hooks/useLifeStudyCourses";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
 type CourseRow = {
   key: string;
@@ -57,6 +58,7 @@ export default function LifeStudyHistoryScreen() {
   const isEmpty =
     history.isSuccess && ongoing.length === 0 && completed.length === 0;
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => history.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing["2"],
     refreshable: true,
@@ -71,8 +73,8 @@ export default function LifeStudyHistoryScreen() {
             contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
               <RefreshControl
-                refreshing={history.isRefetching}
-                onRefresh={() => void history.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

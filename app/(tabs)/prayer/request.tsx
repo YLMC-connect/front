@@ -29,6 +29,7 @@ import type {
   PrayerTopicStatus,
 } from "../../../src/types/prayerApi";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 const TOAST_MS = 2400;
 
@@ -83,6 +84,7 @@ export default function PrayerRequestScreenRoute() {
   });
   const rows = topics.data ?? [];
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => topics.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing[1],
     refreshable: true,
@@ -130,8 +132,8 @@ export default function PrayerRequestScreenRoute() {
             contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
               <RefreshControl
-                refreshing={topics.isRefetching}
-                onRefresh={() => void topics.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}

@@ -282,9 +282,20 @@ export function AnimatedSplash({
       {fontsReady ? (
         <Animated.View style={[styles.name, nameStyle]}>
           {/* 이름 색은 홈 머리줄과 같다: "열린문" 글자색, "커넥트" 브랜드색. */}
-          <AppText variant="display" numberOfLines={1}>
+          <AppText
+            variant="display"
+            numberOfLines={1}
+            // 로고처럼 크기를 고정한다. 글씨 크기 설정·아이폰 배율을 받으면 말줄임되거나 도중에 크기가 바뀐다.
+            scaleWithSetting={false}
+            allowFontScaling={false}
+          >
             열린문
-            <AppText variant="display" tone="brand">
+            <AppText
+              variant="display"
+              tone="brand"
+              scaleWithSetting={false}
+              allowFontScaling={false}
+            >
               커넥트
             </AppText>
           </AppText>

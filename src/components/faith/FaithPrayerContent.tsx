@@ -12,7 +12,6 @@ import {
   useCancelPrayerApplication,
   usePrayerOpenCohorts,
   usePrayerOverview,
-  useTogglePrayerCompletion,
 } from "../../hooks/usePrayers";
 import {
   AppText,
@@ -207,59 +206,39 @@ function PrayerMineSegment({
           )}
         </View>
       </View>
-
-      <View style={styles.bottomActions}>
-        <View style={styles.bottomAction}>
-          <Button
-            variant="secondary"
-            onPress={onOpenApply}
-            testID="prayer-open-apply"
-          >
-            기도방 신청
-          </Button>
-        </View>
-        <View style={styles.bottomAction}>
-          <Button
-            variant="secondary"
-            onPress={() => router.push("/modal/prayer-new")}
-            testID="prayer-write"
-          >
-            기도제목 작성
-          </Button>
-        </View>
-      </View>
     </FadeInList>
   );
 }
 
-/** 첫 번째 참여 기도방. 화면의 강조 카드 하나에 참여율과 이번 주 완료를 함께 둔다. */
+/**
+ * 첫 번째 참여 기도방. 강조 카드에 참여율과 내 이번 주 완료 여부를 보여 주고, 누르면 기도방으로 들어간다.
+ * 이번 주 기도 완료는 기도방 상세 화면에서만 누른다.
+ */
 function FocusRoomCard({ room }: { room: PrayerOverviewRoom }) {
-  const toggleCompletion = useTogglePrayerCompletion(room.id);
-  const completed = room.myCompleted === true;
-
-  const handleToggle = () => {
-    toggleCompletion.mutate(completed, {
-      onError: (err) => {
-        Alert.alert(
-          "기도 완료 실패",
-          getApiErrorMessage(
-            err,
-            prayerApiErrorMessages,
-            "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
-          ),
-        );
-      },
-    });
-  };
-
   return (
-    <Card variant="accent" testID={`prayer-room-${room.id}`}>
+    <Card
+      variant="accent"
+      chevron
+      onPress={() => router.push(`/prayer/${room.id}`)}
+      accessibilityLabel={`${roomTitle(room)} 보기`}
+      testID={`prayer-room-${room.id}`}
+    >
       <View style={styles.roomCardMain}>
         <PrayerDayBadge weekday={room.weekday} period={room.period} />
         <View style={styles.cardText}>
-          <AppText variant="body" weight="semibold">
-            {roomTitle(room)}
-          </AppText>
+          <View style={styles.badgeRow}>
+            <AppText variant="body" weight="semibold">
+              {roomTitle(room)}
+            </AppText>
+            {room.myCompleted != null ? (
+              <Badge
+                tone={room.myCompleted ? "info" : "warning"}
+                icon={room.myCompleted ? "check" : undefined}
+              >
+                {room.myCompleted ? "완료" : "완료 전"}
+              </Badge>
+            ) : null}
+          </View>
           <AppText variant="caption" tone="muted" style={styles.mutedText}>
             {`멤버 ${room.memberCount}명 · 이번 주 완료 ${room.completedCount ?? 0}명`}
           </AppText>
@@ -271,25 +250,6 @@ function FocusRoomCard({ room }: { room: PrayerOverviewRoom }) {
         style={styles.focusProgress}
         testID={`prayer-room-${room.id}-progress`}
       />
-      <View style={styles.focusActions}>
-        <Button
-          variant={completed ? "secondary" : "primary"}
-          icon="check"
-          loading={toggleCompletion.isPending}
-          disabled={toggleCompletion.isPending}
-          onPress={handleToggle}
-          testID="prayer-room-complete"
-        >
-          {completed ? "이번 주 기도 완료됨" : "이번 주 기도 완료"}
-        </Button>
-        <Button
-          variant="text"
-          onPress={() => router.push(`/prayer/${room.id}`)}
-          testID={`prayer-room-${room.id}-action`}
-        >
-          기도방 보기
-        </Button>
-      </View>
     </Card>
   );
 }

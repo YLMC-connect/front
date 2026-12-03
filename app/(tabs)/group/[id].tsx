@@ -571,21 +571,16 @@ function SectionTitle({
         ) : null}
       </Text>
       {onViewAll ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${title} 전체보기`}
-          hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-          onPress={onViewAll}
-          style={styles.viewAll}
-          testID={testID ? `${testID}-view-all` : undefined}
-        >
-          <Text style={styles.viewAllText}>전체보기</Text>
-          <AppIcon
-            name="chevron-right"
-            size={18}
-            color={theme.colors.primaryStrong}
-          />
-        </Pressable>
+        <View style={styles.viewAll}>
+          <Button
+            variant="text"
+            accessibilityLabel={`${title} 전체보기`}
+            onPress={onViewAll}
+            testID={testID ? `${testID}-view-all` : undefined}
+          >
+            전체보기
+          </Button>
+        </View>
       ) : null}
     </View>
   );
@@ -738,16 +733,10 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.body.lineHeight,
     fontWeight: theme.fontWeight.bold,
   },
+  /** 글자 버튼 누름 영역(44)이 섹션 머리 높이를 늘리지 않고, › 가 화면 여백에 맞게. */
   viewAll: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[1],
-  },
-  viewAllText: {
-    ...theme.typography.label,
-    color: theme.colors.primaryStrong,
-    fontFamily: theme.font.semibold,
-    fontWeight: "normal",
+    marginVertical: -theme.spacing[2],
+    marginRight: -theme.spacing[2],
   },
   memberRail: {
     flexDirection: "row",

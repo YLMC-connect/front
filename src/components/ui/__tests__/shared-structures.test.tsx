@@ -200,7 +200,7 @@ describe("shared maintenance UI", () => {
     expect(
       StyleSheet.flatten(screen.getByTestId("detail-header").props.style),
     ).toMatchObject({
-      height: 56,
+      height: theme.size.topbarHeight,
       paddingHorizontal: theme.layout.screenX,
     });
     expect(

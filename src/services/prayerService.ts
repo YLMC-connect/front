@@ -1,6 +1,7 @@
 import { httpPrayerDataSource as http } from "./prayerHttpDataSource";
 
 export const fetchPrayerOverview = http.getOverview;
+export const fetchPrayerOpenCohorts = http.getOpenCohorts;
 export const fetchPrayerCohortStatus = http.getCohortStatus;
 export const completePrayerCohort = http.completeCohort;
 export const cancelPrayerCohortCompletion = http.cancelCohortCompletion;

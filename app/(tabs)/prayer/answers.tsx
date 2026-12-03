@@ -2,8 +2,8 @@ import { useRouter } from "expo-router";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
+  AnswerItem,
   EmptyMessage,
-  PrayerItem,
   toAnswerItem,
 } from "../../../src/components/prayer/detail/PrayerDetailParts";
 import {
@@ -36,7 +36,7 @@ export default function PrayerAnswersScreen() {
       testID="prayer-answers-list"
       data={answers.items}
       keyExtractor={(topic) => String(topic.id)}
-      renderItem={({ item }) => <PrayerItem item={toAnswerItem(item)} answer />}
+      renderItem={({ item }) => <AnswerItem item={toAnswerItem(item)} />}
       contentContainerStyle={styles.list}
       refreshControl={
         <RefreshControl

@@ -15,6 +15,7 @@ import {
   fetchMyPrayerHistory,
   fetchPrayerAnswerPage,
   fetchPrayerCategories,
+  fetchPrayerOpenCohorts,
   fetchPrayerOverview,
   requestPrayerTopicAnswer,
 } from "../services/prayerService";
@@ -46,6 +47,15 @@ export function usePrayerOverview() {
   return useQuery({
     queryKey: queryKeys.prayer.overview(),
     queryFn: fetchPrayerOverview,
+  });
+}
+
+/** 신청 가능한 기도방. 기도 탭 '기도방 신청' 세그먼트를 볼 때만 받는다. */
+export function usePrayerOpenCohorts({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: queryKeys.prayer.openCohorts(),
+    queryFn: fetchPrayerOpenCohorts,
+    enabled,
   });
 }
 

@@ -1,30 +1,23 @@
 import { RadioRow } from "@/components/ui/checkbox";
 import { InfoBox } from "@/components/ui/info-box";
-import { ModalFormTextInput } from "@/components/ui/modal-form-layout";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
-  Badge,
-  Card,
+  ConfirmDialog,
   FloatingBottomBar,
   TopBar,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { useMemberMe } from "../../../src/hooks/useMember";
 import { useCreatePrayerApplication } from "../../../src/hooks/usePrayers";
+import type { PrayerPeriod, PrayerWeekday } from "../../../src/types/prayer";
 
 const days = ["월", "화", "수", "목", "금", "토"] as const;
-const dayToYoil: Record<(typeof days)[number], number> = {
+type Day = (typeof days)[number];
+const dayToYoil: Record<Day, number> = {
   월: 1,
   화: 2,
   수: 3,
@@ -32,7 +25,7 @@ const dayToYoil: Record<(typeof days)[number], number> = {
   금: 5,
   토: 6,
 };
-const dayNames: Record<(typeof days)[number], string> = {
+const dayNames: Record<Day, string> = {
   월: "월요일",
   화: "화요일",
   수: "수요일",
@@ -41,20 +34,44 @@ const dayNames: Record<(typeof days)[number], string> = {
   토: "토요일",
 };
 const times = ["오전", "오후"] as const;
+type Time = (typeof times)[number];
+
+/** 기도 탭 '신청할 수 있는 기도방'에서 넘어오면 그 요일·시간을 미리 고른다. */
+const weekdayToDay: Record<PrayerWeekday, Day> = {
+  mon: "월",
+  tue: "화",
+  wed: "수",
+  thu: "목",
+  fri: "금",
+  sat: "토",
+};
+const periodToTime: Record<PrayerPeriod, Time> = {
+  morning: "오전",
+  afternoon: "오후",
+};
+
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 export default function PrayerApplyScreenRoute() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ weekday?: string; period?: string }>();
   const { data: member } = useMemberMe();
-  const [selectedDay, setSelectedDay] = useState<(typeof days)[number]>("월");
-  const [selectedTime, setSelectedTime] =
-    useState<(typeof times)[number]>("오전");
-  const [memo, setMemo] = useState("");
+  const [selectedDay, setSelectedDay] = useState<Day>(
+    weekdayToDay[firstParam(params.weekday) as PrayerWeekday] ?? "월",
+  );
+  const [selectedTime, setSelectedTime] = useState<Time>(
+    periodToTime[firstParam(params.period) as PrayerPeriod] ?? "오전",
+  );
+  const [confirming, setConfirming] = useState(false);
   const createApplication = useCreatePrayerApplication();
   const selectedLabel = `${dayNames[selectedDay]} ${selectedTime} 기도방`;
   const memberName = member?.name ?? "";
   const memberPhone = member?.phone ?? "";
 
-  const handleSubmit = () => {
+  // 1단계: 요일·시간을 고르고 '다음' → 2단계: 확인 창에서 경고를 보고 신청한다.
+  const handleNext = () => {
     if (!memberName || !memberPhone) {
       Alert.alert(
         "신청자 정보 없음",
@@ -62,19 +79,25 @@ export default function PrayerApplyScreenRoute() {
       );
       return;
     }
+    setConfirming(true);
+  };
+
+  const handleSubmit = () => {
+    setConfirming(false);
     createApplication.mutate(
       {
         yoil: dayToYoil[selectedDay],
         timeSlot: selectedTime === "오전" ? "AM" : "PM",
         applicantName: memberName,
         applicantPhone: memberPhone,
-        applyMemo: memo.trim() || undefined,
       },
       {
         onSuccess: () => {
-          Alert.alert("신청 완료", `${selectedLabel} 참여를 신청했어요.`, [
-            { text: "확인", onPress: () => router.back() },
-          ]);
+          Alert.alert(
+            "신청 완료",
+            `${selectedLabel} 참여를 신청했어요. 관리자가 승인하면 내 기도방에 보여요.`,
+            [{ text: "확인", onPress: () => router.back() }],
+          );
         },
         onError: (err) => {
           Alert.alert(
@@ -92,111 +115,65 @@ export default function PrayerApplyScreenRoute() {
     <Screen scroll={false} padded={false}>
       <View style={styles.root}>
         <TopBar title="기도방 참여 신청" close onBack={() => router.back()} />
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={[styles.body, { flexGrow: 1 }]}
-        >
-          <Pressable
-            accessible={false}
-            onPress={Keyboard.dismiss}
-            style={{ flexGrow: 1 }}
-          >
-            <InfoBox
-              description="요일을 고른 뒤 오전·오후 중 하나를 선택해 주세요. 승인 전에는 기도제목을 볼 수 없어요."
-              style={styles.notice}
-            />
+        <ScrollView contentContainerStyle={styles.body}>
+          <Text style={styles.heading}>요일과 시간을 골라 주세요</Text>
+          <InfoBox
+            description="승인 전에는 기도제목을 볼 수 없어요."
+            style={styles.notice}
+          />
 
-            <View style={styles.stack}>
-              <View>
-                <Text style={styles.sectionLabel}>1. 요일 선택</Text>
-                <View style={styles.optionStack}>
-                  {days.map((day) => (
-                    <RadioRow
-                      key={day}
-                      label={dayNames[day]}
-                      selected={day === selectedDay}
-                      onPress={() => setSelectedDay(day)}
-                    />
-                  ))}
-                </View>
-              </View>
-
-              <View>
-                <Text style={styles.sectionLabel}>2. 시간 선택</Text>
-                <View style={styles.timeGrid}>
-                  {times.map((time) => (
-                    <RadioRow
-                      accessibilityLabel={`${time} 기도방`}
-                      key={time}
-                      label={`${time} 기도방`}
-                      onPress={() => setSelectedTime(time)}
-                      selected={time === selectedTime}
-                      style={styles.timeOption}
-                    />
-                  ))}
-                </View>
-              </View>
-
-              <Card style={styles.card}>
-                <Text style={styles.cardTitle}>신청자 정보</Text>
-                <Field label="이름" value={memberName || "-"} />
-                <Field
-                  label="연락처"
-                  value={memberPhone || "등록된 전화번호 없음"}
-                />
-                <View>
-                  <Text style={styles.fieldLabel}>신청 메모</Text>
-                  <ModalFormTextInput
-                    accessibilityLabel="신청 메모"
-                    editable={!createApplication.isPending}
-                    multiline
-                    onChangeText={setMemo}
-                    placeholder="기도방 참여를 희망하는 이유를 적어주세요"
-                    style={styles.input}
-                    value={memo}
+          <View style={styles.stack}>
+            <View>
+              <Text style={styles.sectionLabel}>요일</Text>
+              <View style={styles.optionStack}>
+                {days.map((day) => (
+                  <RadioRow
+                    key={day}
+                    label={dayNames[day]}
+                    selected={day === selectedDay}
+                    onPress={() => setSelectedDay(day)}
                   />
-                </View>
-              </Card>
-
-              <View style={styles.waitingCard}>
-                <View style={styles.waitingHead}>
-                  <Badge tone="warning">승인 대기</Badge>
-                  <Text style={styles.waitingTitle}>
-                    한 번 신청하면 다시 신청할 수 없어요
-                  </Text>
-                </View>
-                <Text style={styles.waitingText}>
-                  중보기도 관리자가 승인하면 내 기도방에 보여요.
-                </Text>
+                ))}
               </View>
             </View>
-          </Pressable>
+
+            <View>
+              <Text style={styles.sectionLabel}>시간</Text>
+              <View style={styles.timeGrid}>
+                {times.map((time) => (
+                  <RadioRow
+                    accessibilityLabel={`${time} 기도방`}
+                    key={time}
+                    label={`${time} 기도방`}
+                    onPress={() => setSelectedTime(time)}
+                    selected={time === selectedTime}
+                    style={styles.timeOption}
+                  />
+                ))}
+              </View>
+            </View>
+          </View>
         </ScrollView>
 
         <FloatingBottomBar
           disabled={createApplication.isPending}
-          label={`${selectedLabel} 신청하기`}
+          label="다음"
           loading={createApplication.isPending}
-          onPress={handleSubmit}
+          onPress={handleNext}
           testID="prayer-apply"
+        />
+
+        <ConfirmDialog
+          visible={confirming}
+          title={selectedLabel}
+          message="한 번 신청하면 다시 신청할 수 없어요. 신청할까요?"
+          confirmText="신청하기"
+          cancelText="취소"
+          onCancel={() => setConfirming(false)}
+          onConfirm={handleSubmit}
         />
       </View>
     </Screen>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <View>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <ModalFormTextInput
-        accessibilityLabel={label}
-        editable={false}
-        style={styles.input}
-        value={value}
-      />
-    </View>
   );
 }
 
@@ -205,75 +182,39 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   body: {
-    paddingHorizontal: 18,
-    paddingTop: 4,
+    flexGrow: 1,
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing[1],
     paddingBottom: 118,
   },
+  heading: {
+    marginBottom: theme.spacing[3],
+    color: theme.colors.text,
+    fontSize: theme.typography.heading.fontSize,
+    lineHeight: theme.typography.heading.lineHeight,
+    fontWeight: theme.fontWeight.bold,
+  },
   notice: {
-    marginBottom: 18,
+    marginBottom: theme.spacing[5],
   },
   stack: {
-    gap: 18,
+    gap: theme.spacing[5],
   },
   sectionLabel: {
-    marginBottom: 8,
+    marginBottom: theme.spacing[2],
     color: theme.colors.text,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
     fontWeight: theme.fontWeight.bold,
   },
   optionStack: {
-    gap: 8,
+    gap: theme.spacing[2],
   },
   timeGrid: {
     flexDirection: "row",
-    gap: 10,
+    gap: theme.spacing[3],
   },
   timeOption: {
     flex: 1,
-  },
-  card: {
-    gap: 12,
-  },
-  cardTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  fieldLabel: {
-    marginBottom: 6,
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.typography.label.fontWeight,
-  },
-  input: {
-    marginHorizontal: 0,
-  },
-  waitingCard: {
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-    padding: 14,
-  },
-  waitingHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  waitingTitle: {
-    flex: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  waitingText: {
-    marginTop: 8,
-    color: theme.colors.text,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
 });

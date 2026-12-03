@@ -55,6 +55,7 @@ export const queryKeys = {
     cohortStatus: (cohortId: string) =>
       [...queryKeys.prayer.all, "cohort-status", cohortId] as const,
     myApplications: () => [...queryKeys.prayer.all, "my-applications"] as const,
+    openCohorts: () => [...queryKeys.prayer.all, "open-cohorts"] as const,
     myHistory: () => [...queryKeys.prayer.all, "my-history"] as const,
     myTopics: () => [...queryKeys.prayer.all, "my-topics"] as const,
     topicBoard: () => [...queryKeys.prayer.all, "topic-board"] as const,

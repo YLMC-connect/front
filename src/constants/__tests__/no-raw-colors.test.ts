@@ -13,10 +13,6 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
     count: 3,
     reason: "댓글 입력 아래 bg 그라데이션",
   },
-  "src/components/faith/faithSectionsStyles.ts": {
-    count: 1,
-    reason: "사진 위 어두운 덮개",
-  },
   "src/components/home/HomeHeroVisual.tsx": {
     count: 5,
     reason: "bg 반투명 그라데이션",

@@ -1,5 +1,4 @@
 import type {
-  PrayerOverviewRoomStatus,
   PrayerPeriod,
   PrayerRequestStatus,
   PrayerWeekday,
@@ -20,11 +19,6 @@ export const weekdayLabels: Record<
 export const periodLabels: Record<PrayerPeriod, string> = {
   morning: "오전",
   afternoon: "오후",
-};
-
-export const roomStatusLabels: Record<PrayerOverviewRoomStatus, string> = {
-  joined: "참여중",
-  pending: "승인 대기",
 };
 
 export const requestStatusLabels: Record<PrayerRequestStatus, string> = {

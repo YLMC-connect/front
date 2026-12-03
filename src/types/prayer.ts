@@ -23,6 +23,19 @@ export interface PrayerOverviewRoom {
   status: PrayerOverviewRoomStatus;
   /** 승인 대기 행의 참여 신청 ID. 신청 취소에 쓴다. */
   applicationId?: string;
+  /** 내 이번 주 완료 여부(`myCompleted`). 서버가 주지 않으면 없다. */
+  myCompleted?: boolean;
+}
+
+/** 신청 가능한 기도방(`GET /api/prayer/cohorts/open`) 한 줄. */
+export interface PrayerOpenRoom {
+  id: string;
+  title: string;
+  weekday: PrayerWeekday;
+  period: PrayerPeriod;
+  memberCount: number;
+  /** 이미 멤버(LEADER/MEMBER)인 방. */
+  joined: boolean;
 }
 
 export interface PrayerRequestSummary {

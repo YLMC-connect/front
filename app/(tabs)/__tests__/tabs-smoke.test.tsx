@@ -43,6 +43,7 @@ import * as homeService from "../../../src/services/homeService";
 import * as lifeStudyService from "../../../src/services/lifeStudyService";
 import * as marketService from "../../../src/services/marketService";
 import * as mypageService from "../../../src/services/mypageService";
+import * as memberHooks from "../../../src/hooks/useMember";
 import * as prayerService from "../../../src/services/prayerService";
 import * as siteContentService from "../../../src/services/siteContentService";
 import type { GroupDetail, GroupOverview } from "../../../src/types/group";
@@ -509,6 +510,7 @@ describe("v1 tab smoke screens", () => {
           completedCount: 16,
           participationRate: 67,
           status: "joined",
+          myCompleted: false,
         },
         {
           id: "prayer-overview-room-thu-pm",
@@ -534,6 +536,7 @@ describe("v1 tab smoke screens", () => {
       .mockResolvedValue(null);
     jest.spyOn(prayerService, "fetchPrayerTopicBoard").mockResolvedValue(null);
     jest.spyOn(prayerService, "fetchMyPrayerTopics").mockResolvedValue([]);
+    jest.spyOn(prayerService, "fetchPrayerOpenCohorts").mockResolvedValue([]);
 
     jest.spyOn(lifeStudyService, "fetchLifeStudyOverview").mockResolvedValue({
       path: {
@@ -1920,11 +1923,17 @@ describe("v1 tab smoke screens", () => {
     expect(await screen.findByText("화요일 오후 기도방")).toBeTruthy();
     expect(screen.getByText("긴급 기도제목")).toBeTruthy();
     expect(screen.getByText("이번 주 기도 완료")).toBeTruthy();
-    expect(screen.getByText("이번 주 완료 3명 / 전체 4명")).toBeTruthy();
+    expect(screen.getByText("이번 주 완료 3명 / 4명")).toBeTruthy();
     expect(screen.getByText("긴급 1건")).toBeTruthy();
-    expect(screen.getAllByText("10월 28일").length).toBeGreaterThan(0);
+    // 요약: 남은 기도제목 수와 내 완료 상태(요일 상자는 제목과 겹쳐 뺐다)
+    expect(screen.getByText(/^기도제목 \d+개$/)).toBeTruthy();
+    expect(screen.getByText("완료 전")).toBeTruthy();
+    expect(screen.queryByText("화")).toBeNull();
+    // 기도 탭에는 응답을 두지 않는다(응답 탭에만)
+    expect(screen.queryByText("최근 기도응답")).toBeNull();
+    expect(screen.queryByText("함께 기도")).toBeNull();
+    expect(screen.getAllByText(/10월 28일/).length).toBeGreaterThan(0);
     expect(screen.queryByText("오늘")).toBeNull();
-    expect(screen.getByText("화")).toBeTruthy();
     expect(screen.getByText("75%")).toBeTruthy();
 
     // BUG-32: 요약 카드는 함께 올라가고 탭 줄(자식 1번)만 고정
@@ -1938,7 +1947,7 @@ describe("v1 tab smoke screens", () => {
         .map((header) => header.props.children[0].props.children),
     ).toEqual(["건강", "진로"]);
     // 접수일(receivedAt)이 있으면 등록일 대신 보인다
-    expect(screen.getByText("10월 20일")).toBeTruthy();
+    expect(screen.getAllByText(/10월 20일/).length).toBeGreaterThan(0);
 
     // Toggle prayer completion
     const completedStatus = {
@@ -1987,10 +1996,11 @@ describe("v1 tab smoke screens", () => {
       .mockResolvedValueOnce(completedStatus);
     fireEvent.press(screen.getByText("이번 주 기도 완료"));
     expect(await screen.findByText("이번 주 기도 완료됨")).toBeTruthy();
+    expect(screen.getByText("완료")).toBeTruthy();
 
     // Switch to answers tab
     fireEvent.press(screen.getByRole("tab", { name: "응답" }));
-    expect(screen.getByText("취업 응답 감사")).toBeTruthy();
+    expect(screen.getByText("직장 · 취업 응답 감사")).toBeTruthy();
     expect(
       screen.getByText(
         "첫 주를 잘 마쳤고 팀 안에서 좋은 도움을 받고 있습니다.",
@@ -2046,12 +2056,15 @@ describe("v1 tab smoke screens", () => {
       });
     renderWithClient(<PrayerAnswersScreen />);
 
-    expect(await screen.findByText("첫 응답")).toBeTruthy();
+    // 응답 글이 맨 위, 원래 기도제목은 아래 회색 줄
+    expect(await screen.findByText("첫 응답 응답")).toBeTruthy();
     expect(screen.getByText("기도 응답")).toBeTruthy();
-    expect(screen.getByText("익명")).toBeTruthy();
+    expect(screen.getByText("익명 · 11월 20일 응답")).toBeTruthy();
+    expect(screen.getByText("감사 · 첫 응답")).toBeTruthy();
+    expect(screen.queryByText("응답완료")).toBeNull();
     fireEvent(screen.getByTestId("prayer-answers-list"), "onEndReached");
 
-    expect(await screen.findByText("두번째 응답")).toBeTruthy();
+    expect(await screen.findByText("두번째 응답 응답")).toBeTruthy();
     expect(fetchPage).toHaveBeenNthCalledWith(2, { lastId: 9 });
   });
 
@@ -2129,8 +2142,6 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<PrayerDetailScreen />);
 
     expect(await screen.findByText("월요일 오전 기도방")).toBeTruthy();
-    expect(screen.getByText("월")).toBeTruthy();
-    expect(screen.queryByText("일")).toBeNull();
     expect(screen.getByTestId("prayer-detail-complete-hint")).toBeTruthy();
     expect(
       screen.getByTestId("prayer-detail-complete").props.accessibilityState
@@ -2148,13 +2159,18 @@ describe("v1 tab smoke screens", () => {
 
     expect(screen.getByText("함께 기도하고 응답을 나눠요")).toBeTruthy();
     expect(await screen.findByText("내 기도방")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
-    expect(screen.getByTestId("prayer-fab-backdrop")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("prayer-fab-backdrop"));
-    expect(screen.queryByTestId("prayer-fab-backdrop")).toBeNull();
+    // 기도방은 세그먼트로 나눈다: 내 기도 / 기도방 신청. 떠 있는 메뉴는 없다.
+    expect(screen.getByTestId("prayer-segment-mine")).toBeTruthy();
+    expect(screen.getByTestId("prayer-segment-apply")).toBeTruthy();
+    expect(screen.queryByLabelText("기도 신청 메뉴")).toBeNull();
+    // 진행 카드 없이 기도방 강조 카드 하나에 참여율과 완료 버튼
+    expect(screen.queryByText("이번 주 기도 진행")).toBeNull();
+    expect(
+      screen.getByTestId("prayer-room-prayer-overview-room-mon-am-progress"),
+    ).toBeTruthy();
+    expect(screen.getByText("이번 주 기도 완료")).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
-    fireEvent.press(screen.getByLabelText("기도제목 작성"));
+    fireEvent.press(screen.getByTestId("prayer-write"));
     expect(router.push).toHaveBeenCalledWith("/modal/prayer-new");
     expect(
       screen.getByTestId("prayer-request-section-header-view-all-icon"),
@@ -2162,49 +2178,108 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("삶공부")).toBeNull();
   });
 
+  it("completes this week from the prayer tab room card", async () => {
+    const completeSpy = jest
+      .spyOn(prayerService, "completePrayerCohort")
+      .mockResolvedValueOnce({
+        cohortId: 1,
+        cohortName: "월요일 오전 기도방",
+        yoil: 1,
+        timeSlot: "AM",
+        weekStartDate: null,
+        scheduledDate: null,
+        totalMembers: 24,
+        completedCount: 17,
+        notCompletedCount: 7,
+        completionRate: 71,
+        myCompleted: true,
+        canComplete: true,
+        completed: [],
+        notCompleted: [],
+      });
+    renderWithClient(<PrayerScreen />);
+
+    fireEvent.press(await screen.findByTestId("prayer-room-complete"));
+    await waitFor(() =>
+      expect(completeSpy).toHaveBeenCalledWith("prayer-overview-room-mon-am"),
+    );
+  });
+
   it("opens prayer cards and application actions", async () => {
     jest.mocked(router.push).mockClear();
+    jest.spyOn(prayerService, "fetchPrayerOpenCohorts").mockResolvedValue([
+      {
+        id: "11",
+        title: "월요일 오전 기도방",
+        weekday: "mon",
+        period: "morning",
+        memberCount: 24,
+        joined: true,
+      },
+      {
+        id: "12",
+        title: "목요일 오후 기도방",
+        weekday: "thu",
+        period: "afternoon",
+        memberCount: 5,
+        joined: false,
+      },
+      {
+        id: "13",
+        title: "금요일 오전 기도방",
+        weekday: "fri",
+        period: "morning",
+        memberCount: 8,
+        joined: false,
+      },
+    ]);
     renderWithClient(<PrayerScreen />);
     await screen.findByText("내 기도방");
 
+    // 내 기도: 참여 중인 방만. 승인 대기는 '기도방 신청' 세그먼트에 있다.
     expect(screen.getAllByText("기도방 보기")).toHaveLength(1);
-    expect(screen.getByText("이번 주 기도 진행")).toBeTruthy();
-    expect(screen.getByText("승인 대기")).toBeTruthy();
-    expect(
+    expect(screen.queryByText("승인 대기")).toBeNull();
+    fireEvent.press(
       screen.getByTestId("prayer-room-prayer-overview-room-mon-am-action"),
-    ).toBeTruthy();
-
-    fireEvent.press(screen.getByText("월요일 오전"));
+    );
     expect(router.push).toHaveBeenCalledWith(
       "/prayer/prayer-overview-room-mon-am",
     );
-    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
-    fireEvent.press(screen.getByLabelText("중보기도 신청"));
-    expect(router.push).toHaveBeenCalledWith("/prayer/apply");
     fireEvent.press(screen.getByLabelText("내 기도제목 전체보기"));
     expect(router.push).toHaveBeenCalledWith("/prayer/request");
-
-    const cancelSpy = jest
-      .spyOn(prayerService, "cancelPrayerApplication")
-      .mockResolvedValueOnce(undefined);
-    fireEvent.press(screen.getByLabelText("참여 신청 취소"));
-    expect(router.push).not.toHaveBeenCalledWith(
-      "/prayer/prayer-overview-room-thu-pm",
-    );
-    // 카드 글자와 확인 창 버튼이 같은 "신청 취소"라 마지막(확인 창 버튼)을 누른다.
-    const cancelTexts = await screen.findAllByText("신청 취소");
-    fireEvent.press(cancelTexts[cancelTexts.length - 1]);
-    await waitFor(() => expect(cancelSpy).toHaveBeenCalledWith("app-9"));
 
     const requestCard = screen.getByTestId(
       "prayer-request-card-prayer-overview-request-1",
     );
     expect(requestCard.props.accessibilityRole).toBeUndefined();
     expect(requestCard.props.onPress).toBeUndefined();
+
+    fireEvent.press(screen.getByTestId("prayer-open-apply"));
+    expect(await screen.findByText("승인 대기 중인 신청")).toBeTruthy();
+    expect(await screen.findByText("금요일 오전 기도방")).toBeTruthy();
+    // 이미 참여 중이거나 같은 요일·시간으로 승인 대기면 누르지 않는 카드
+    expect(screen.getByText("참여중")).toBeTruthy();
+    expect(screen.getByTestId("prayer-open-11").props.onPress).toBeUndefined();
+    expect(screen.getByTestId("prayer-open-12").props.onPress).toBeUndefined();
+    fireEvent.press(screen.getByTestId("prayer-open-13"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/prayer/apply",
+      params: { weekday: "fri", period: "morning" },
+    });
+    fireEvent.press(screen.getByTestId("prayer-apply-pick"));
+    expect(router.push).toHaveBeenCalledWith("/prayer/apply");
+
+    const cancelSpy = jest
+      .spyOn(prayerService, "cancelPrayerApplication")
+      .mockResolvedValueOnce(undefined);
+    fireEvent.press(screen.getByLabelText("참여 신청 취소"));
+    fireEvent.press(await screen.findByTestId("confirm-dialog-confirm"));
+    await waitFor(() => expect(cancelSpy).toHaveBeenCalledWith("app-9"));
   });
 
   it("renders empty states when prayer rooms and requests are empty", async () => {
-    jest.spyOn(prayerService, "fetchPrayerOverview").mockResolvedValueOnce({
+    jest.mocked(router.push).mockClear();
+    jest.spyOn(prayerService, "fetchPrayerOverview").mockResolvedValue({
       rooms: [],
       requests: [],
     });
@@ -2215,51 +2290,100 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("참여 중인 기도방이 없어요")).toBeTruthy();
     expect(screen.getByTestId("prayer-requests-empty")).toBeTruthy();
     expect(screen.getByText("등록된 기도제목이 없어요")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("prayer-requests-empty-action"));
+    expect(router.push).toHaveBeenCalledWith("/modal/prayer-new");
+
+    // 빈 상자의 '기도방 신청'은 신청 세그먼트로 옮긴다
+    fireEvent.press(screen.getByTestId("prayer-rooms-empty-action"));
+    expect(await screen.findByTestId("prayer-open-empty")).toBeTruthy();
+    expect(screen.queryByText("승인 대기 중인 신청")).toBeNull();
   });
 
   it("renders the prayer apply screen", () => {
     renderWithClient(<PrayerApplyScreenRoute />);
 
     expect(screen.getByText("기도방 참여 신청")).toBeTruthy();
-    expect(screen.getByText("1. 요일 선택")).toBeTruthy();
-    expect(screen.getByText("월요일 오전 기도방 신청하기")).toBeTruthy();
+    expect(screen.getByText("요일과 시간을 골라 주세요")).toBeTruthy();
+    expect(screen.getByText("다음")).toBeTruthy();
+    // 신청자 정보 카드는 뺀다
+    expect(screen.queryByText("신청자 정보")).toBeNull();
   });
 
-  it("renders the prayer request screen", () => {
+  it("asks for confirmation with the warning before applying", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      weekday: "fri",
+      period: "afternoon",
+    });
+    jest.spyOn(memberHooks, "useMemberMe").mockReturnValue({
+      data: { name: "홍길동", phone: "010-1234-5678" },
+    } as never);
+    const createSpy = jest
+      .spyOn(prayerService, "createPrayerApplication")
+      .mockResolvedValueOnce(1);
+    renderWithClient(<PrayerApplyScreenRoute />);
+
+    fireEvent.press(screen.getByTestId("prayer-apply"));
+    expect(await screen.findByText("금요일 오후 기도방")).toBeTruthy();
+    expect(
+      screen.getByText("한 번 신청하면 다시 신청할 수 없어요. 신청할까요?"),
+    ).toBeTruthy();
+    expect(createSpy).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("신청하기"));
+    await waitFor(() =>
+      expect(createSpy).toHaveBeenCalledWith({
+        yoil: 5,
+        timeSlot: "PM",
+        applicantName: "홍길동",
+        applicantPhone: "010-1234-5678",
+      }),
+    );
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+  });
+
+  it("renders the prayer request screen", async () => {
+    jest.mocked(router.push).mockClear();
     renderWithClient(<PrayerRequestScreenRoute />);
 
     expect(screen.getByText("내 기도제목")).toBeTruthy();
     expect(screen.getByText("기도제목은 승인 후 공개돼요")).toBeTruthy();
-    expect(screen.getByText("응답완료 요청하기")).toBeTruthy();
+    // 아래 고정 버튼은 없고, 빈 화면에서 바로 작성으로 간다
+    expect(screen.queryByText("응답완료 요청하기")).toBeNull();
+    fireEvent.press(await screen.findByTestId("prayer-request-empty-action"));
+    expect(router.push).toHaveBeenCalledWith("/modal/prayer-new");
   });
 
-  it("sends the typed answer content when requesting an answer", async () => {
+  it("sends the typed answer content from inside the open topic card", async () => {
+    const topic = {
+      categoryId: 1,
+      categoryName: "건강",
+      content: "수술이 잘 끝나기를",
+      rejectReason: null,
+      writerName: null,
+      mine: true,
+      emergency: false,
+      emergencyEndAt: null,
+      answerContent: null,
+      answeredAt: null,
+      receivedAt: null,
+      createdAt: null,
+    };
     jest.spyOn(prayerService, "fetchMyPrayerTopics").mockResolvedValue([
-      {
-        id: 7,
-        categoryId: 1,
-        categoryName: "건강",
-        title: "어머니 회복",
-        content: "수술이 잘 끝나기를",
-        status: "OPEN",
-        rejectReason: null,
-        writerName: null,
-        mine: true,
-        emergency: false,
-        emergencyEndAt: null,
-        answerContent: null,
-        answeredAt: null,
-        receivedAt: null,
-        createdAt: null,
-      },
+      { ...topic, id: 7, title: "어머니 회복", status: "OPEN" },
+      { ...topic, id: 8, title: "취업", status: "REVIEW" },
     ]);
     const answerSpy = jest
       .spyOn(prayerService, "requestPrayerTopicAnswer")
       .mockResolvedValueOnce(undefined);
-    const alertSpy = jest.spyOn(Alert, "alert");
     renderWithClient(<PrayerRequestScreenRoute />);
 
-    fireEvent.press(await screen.findByText("어머니 회복"));
+    expect(await screen.findByText("어머니 회복")).toBeTruthy();
+    // 이동하지 않는 카드라 › 화살표가 없고, 공개중 카드에만 '응답받았어요'
+    expect(screen.queryByTestId("card-chevron")).toBeNull();
+    expect(screen.getAllByText("응답받았어요")).toHaveLength(1);
+    expect(screen.getByText("승인되면 응답을 나눌 수 있어요")).toBeTruthy();
+    expect(screen.queryByTestId("prayer-request")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("prayer-request-open-7"));
     expect(
       screen.getByTestId("prayer-request").props.accessibilityState?.disabled,
     ).toBe(true);
@@ -2268,8 +2392,6 @@ describe("v1 tab smoke screens", () => {
       "  수술이 잘 끝났습니다  ",
     );
     fireEvent.press(screen.getByTestId("prayer-request"));
-    const buttons = alertSpy.mock.calls.at(-1)?.[2] ?? [];
-    buttons.find((b) => b.text === "요청하기")?.onPress?.();
 
     await waitFor(() =>
       expect(answerSpy).toHaveBeenCalledWith("7", {

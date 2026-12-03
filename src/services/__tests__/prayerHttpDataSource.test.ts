@@ -109,6 +109,7 @@ describe("httpPrayerDataSource", () => {
           completedCount: 30,
           participationRate: 75,
           status: "joined",
+          myCompleted: true,
         },
       ],
       requests: [
@@ -302,6 +303,31 @@ describe("httpPrayerDataSource", () => {
       "/api/prayer/categories",
       "/api/prayer/topics/board",
     ]);
+  });
+
+  it("reads open cohorts from cohorts/open", async () => {
+    const { request, dataSource } = setup();
+    request.mockResolvedValueOnce([openCohort, cohort]);
+
+    await expect(dataSource.getOpenCohorts()).resolves.toEqual([
+      {
+        id: "16",
+        title: "월요일 오전 기도방",
+        weekday: "thu",
+        period: "afternoon",
+        memberCount: 8,
+        joined: false,
+      },
+      {
+        id: "15",
+        title: "월요일 오전 기도방",
+        weekday: "mon",
+        period: "morning",
+        memberCount: 40,
+        joined: true,
+      },
+    ]);
+    expect(pathsOf(request)).toEqual(["/api/prayer/cohorts/open"]);
   });
 
   it("pages answered topics with the lastId cursor", async () => {

@@ -136,7 +136,8 @@ export default function PrayerDetailScreen() {
       ? room.notCompleted.map((m) => m.userName)
       : [];
 
-  const isPrayEmpty = urgentItems.length === 0 && ongoingItems.length === 0;
+  const topicCount = urgentItems.length + ongoingItems.length;
+  const isPrayEmpty = topicCount === 0;
   const isStatusEmpty =
     completedPeople.length === 0 && pendingPeople.length === 0;
   const isAnswersEmpty = answerItems.length === 0;
@@ -181,30 +182,36 @@ export default function PrayerDetailScreen() {
           testID="prayer-detail-scroll"
         >
           <View style={styles.heroSection}>
-            <Card style={styles.heroCard}>
-              <View style={styles.heroTopRow}>
-                <View style={styles.dayBadge}>
-                  <Text style={styles.dayText}>{day}</Text>
-                  <Text style={styles.timeText}>{period}</Text>
-                </View>
-                <View style={styles.heroMetaCol}>
-                  <View style={styles.badges}>
-                    {/* 배지는 둘만: 참여중 + 긴급. 인원·완료 수는 아래 진행 바에 있다. */}
-                    {room ? <Badge tone="info">참여중</Badge> : null}
-                    {urgentItems.length > 0 ? (
-                      <Badge
-                        tone="warning"
-                        icon="warning-amber"
-                      >{`긴급 ${urgentItems.length}건`}</Badge>
-                    ) : null}
-                  </View>
+            {/* 요약: 남은 기도제목 수와 내 이번 주 완료 상태를 한 줄로 */}
+            <Card variant="view" style={styles.heroCard}>
+              <View style={styles.heroRow}>
+                <Text
+                  style={styles.heroTitle}
+                  testID="prayer-detail-topic-count"
+                >
+                  {board ? `기도제목 ${topicCount}개` : "이번 주 기도"}
+                </Text>
+                <View style={styles.badges}>
+                  {urgentItems.length > 0 ? (
+                    <Badge
+                      tone="danger"
+                      icon="warning-amber"
+                    >{`긴급 ${urgentItems.length}건`}</Badge>
+                  ) : null}
+                  {room ? (
+                    <Badge
+                      tone={isCompleted ? "info" : "warning"}
+                      icon={isCompleted ? "check" : undefined}
+                    >
+                      {isCompleted ? "완료" : "완료 전"}
+                    </Badge>
+                  ) : null}
                 </View>
               </View>
 
               <ProgressBar
-                label={`이번 주 완료 ${completedCount}명 / 전체 ${totalMembers}명`}
+                label={`이번 주 완료 ${completedCount}명 / ${totalMembers}명`}
                 value={completionRate}
-                style={styles.heroProgress}
                 testID="prayer-detail-progress"
               />
             </Card>
@@ -250,7 +257,6 @@ export default function PrayerDetailScreen() {
                 empty={isPrayEmpty}
                 urgent={urgentItems}
                 progress={ongoingItems}
-                answers={answerItems}
               />
             )}
           </View>

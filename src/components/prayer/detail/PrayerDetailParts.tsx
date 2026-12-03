@@ -1,5 +1,5 @@
-import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
-import { useState, type ReactNode } from "react";
+import type { AppIconName } from "@/components/ui/app-icon";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "@/components/ui/text";
 import {
@@ -10,10 +10,8 @@ import {
   Card,
   Empty,
   FadeInList,
-  MotionPressable,
 } from "../../ui";
 import { ProgressBar } from "../../ui/progress-bar";
-import { theme } from "../../../constants/theme";
 import { formatPrayerDate } from "../../../services/prayerMapper";
 import type { PrayerTopicDto } from "../../../types/prayerApi";
 import { styles } from "./prayerDetailStyles";
@@ -31,16 +29,15 @@ export interface PrayerItemData {
   urgent?: boolean;
 }
 
+/** 기도 탭: 기도할 제목만 보인다(응답은 응답 탭에만). */
 export function PrayerPanel({
   empty,
   urgent,
   progress,
-  answers,
 }: {
   empty: boolean;
   urgent: readonly PrayerItemData[];
   progress: readonly PrayerItemData[];
-  answers: readonly PrayerItemData[];
 }) {
   if (empty) {
     return (
@@ -58,13 +55,6 @@ export function PrayerPanel({
         <Section title="긴급 기도제목">
           {urgent.map((item) => (
             <PrayerItem key={item.title} item={item} />
-          ))}
-        </Section>
-      ) : null}
-      {answers.length > 0 ? (
-        <Section title="최근 기도응답">
-          {answers.slice(0, 1).map((item) => (
-            <PrayerItem key={item.title} item={item} answer />
           ))}
         </Section>
       ) : null}
@@ -147,8 +137,8 @@ export function AnswersPanel({
 
   return (
     <FadeInList style={styles.stack}>
-      {items.map((item) => (
-        <PrayerItem key={item.title} item={item} answer />
+      {items.map((item, index) => (
+        <AnswerItem key={`${item.title}-${index}`} item={item} />
       ))}
       {onShowAll ? (
         <Button
@@ -262,83 +252,50 @@ export function Section({
   );
 }
 
-export function PrayerItem({
-  item,
-  answer = false,
-}: {
-  item: PrayerItemData;
-  answer?: boolean;
-}) {
-  const [prayed, setPrayed] = useState(false);
-
+/** 기도제목 보기 카드. 이름·날짜는 회색 한 줄로 줄인다. */
+export function PrayerItem({ item }: { item: PrayerItemData }) {
   return (
-    <Card style={styles.prayerCard}>
+    <Card variant="view" style={styles.prayerCard}>
       <View style={styles.prayerTop}>
-        <View style={styles.authorRow}>
-          <Avatar name={item.author} size={22} />
-          <Text style={styles.authorName}>{item.author}</Text>
-          {item.when ? (
-            <>
-              <Text style={styles.dot}>·</Text>
-              <Text style={styles.smallMuted}>{item.when}</Text>
-            </>
-          ) : null}
-        </View>
-
+        <Text style={styles.prayerTitle}>{item.title}</Text>
         <View style={styles.chipRow}>
           {item.urgent ? (
             <Badge tone="danger" icon="warning-amber">
               긴급
             </Badge>
           ) : null}
-          <Badge tone={item.urgent ? "warning" : "info"}>{item.category}</Badge>
+          <Badge tone={item.urgent ? "warning" : "neutral"}>
+            {item.category}
+          </Badge>
         </View>
       </View>
-
-      <Text style={styles.prayerTitle}>{item.title}</Text>
+      <Text style={styles.smallMuted}>
+        {item.when ? `${item.author} · ${item.when}` : item.author}
+      </Text>
       <Text style={styles.prayerText}>{item.text}</Text>
+    </Card>
+  );
+}
 
-      {answer && item.answer ? (
-        <View style={styles.answerBox}>
-          <View style={styles.answerHeader}>
-            <AppIcon
-              name="check-circle"
-              size={14}
-              color={theme.colors.primaryStrong}
-            />
-            <Text style={styles.answerLabel}>응답</Text>
-          </View>
-          <Text style={styles.answerText}>{item.answer}</Text>
-        </View>
-      ) : null}
-
-      <View style={styles.prayerFooter}>
-        <MotionPressable
-          accessibilityRole="button"
-          hitSlop={{ top: 7, bottom: 7 }}
-          onPress={() => setPrayed((prev) => !prev)}
-          pressedScale={0.94}
-          style={[styles.pillAction, prayed ? styles.pillActionActive : null]}
-        >
-          <AppIcon
-            name={answer ? "check" : "favorite"}
-            size={14}
-            color={
-              answer || prayed
-                ? theme.colors.primaryStrong
-                : theme.colors.textMuted
-            }
-          />
-          <Text
-            style={[
-              styles.pillActionText,
-              prayed ? styles.pillActionTextActive : null,
-            ]}
-          >
-            {answer ? "응답완료" : prayed ? "기도 중" : "함께 기도"}
-          </Text>
-        </MotionPressable>
-      </View>
+/**
+ * 응답 보기 카드. 맨 위에 응답 글을 본문 크기로 두고,
+ * 원래 기도제목·내용은 아래 회색 두 줄로 줄인다. 응답 글이 없으면 제목을 크게 둔다.
+ */
+export function AnswerItem({ item }: { item: PrayerItemData }) {
+  const meta = item.when
+    ? `${item.author} · ${item.when} 응답`
+    : `${item.author} · 응답`;
+  return (
+    <Card variant="view" style={styles.prayerCard} testID="prayer-answer-card">
+      <Text style={styles.smallMuted}>{meta}</Text>
+      <Text style={styles.answerText}>{item.answer ?? item.title}</Text>
+      <View style={styles.answerDivider} />
+      <Text style={styles.answerSource} numberOfLines={1}>
+        {`${item.category} · ${item.title}`}
+      </Text>
+      <Text style={styles.answerSource} numberOfLines={1}>
+        {item.text}
+      </Text>
     </Card>
   );
 }

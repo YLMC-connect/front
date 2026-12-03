@@ -83,4 +83,15 @@ describe("homeHttpDataSource", () => {
     );
     await expect(dataSource.fetchWeekdayPrayers(3)).resolves.toEqual([]);
   });
+
+  it("fetches every weekday's prayers when weekday is omitted", async () => {
+    const mockRequest = jest.fn().mockResolvedValue([]);
+    const dataSource = createHttpHomeDataSource({ request: mockRequest });
+
+    await dataSource.fetchWeekdayPrayers();
+    expect(mockRequest).toHaveBeenCalledWith("/api/prayer/weekday-topics", {
+      auth: false,
+      method: "GET",
+    });
+  });
 });

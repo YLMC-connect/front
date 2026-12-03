@@ -57,23 +57,23 @@ export async function fetchHomeOverview(
   };
 }
 
-/** 어제부터 6일 전까지 요일별 기도를 함께 받아, 가장 가까운 날의 기도를 지난 기도로 돌려준다. */
+/**
+ * 모든 요일의 기도를 한 번에 받아, 어제부터 6일 전까지 거슬러 가장 가까운 날의 기도를
+ * 지난 기도로 돌려준다. 요청이 실패하면 null(카드를 숨긴다).
+ */
 async function findRecentDailyPrayer(
   date: Date,
 ): Promise<HomeDailyPrayer | null> {
-  const pastDates = Array.from({ length: 6 }, (_, index) => {
+  const all = await httpHomeDataSource.fetchWeekdayPrayers().catch(() => null);
+  if (!all) return null;
+  for (let daysAgo = 1; daysAgo <= 6; daysAgo += 1) {
     const past = new Date(date);
-    past.setDate(date.getDate() - (index + 1));
-    return past;
-  });
-  const results = await Promise.allSettled(
-    pastDates.map((past) =>
-      httpHomeDataSource.fetchWeekdayPrayers(toWeekdayTopicNumber(past)),
-    ),
-  );
-  for (const [index, result] of results.entries()) {
-    if (result.status !== "fulfilled") continue;
-    const prayer = buildHomeDailyPrayer(result.value, pastDates[index]);
+    past.setDate(date.getDate() - daysAgo);
+    const weekday = toWeekdayTopicNumber(past);
+    const prayer = buildHomeDailyPrayer(
+      all.filter((topic) => topic.weekday === weekday),
+      past,
+    );
     if (prayer) return { ...prayer, isToday: false };
   }
   return null;

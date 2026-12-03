@@ -1160,17 +1160,31 @@ describe("v1 tab smoke screens", () => {
     );
     expect(screen.queryByTestId("group-card-2-where")).toBeNull();
     const firstCard = screen.getByTestId("group-card-1");
-    expect(within(firstCard).getByText("6 / 12명")).toBeTruthy();
-    expect(within(firstCard).getByText("6자리 남음")).toBeTruthy();
+    // 막대 글자는 화면에 보이고, 낭독은 카드 이름 하나로 한 번만 읽는다
     expect(
-      within(screen.getByTestId("group-card-2")).getByText("2자리 남음"),
+      within(firstCard).getByText("6 / 12명", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(
+      within(firstCard).getByText("6자리 남음", {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+    expect(firstCard.props.accessibilityLabel).toBe(
+      "토요 산악회, 모집중, 매주 토요일 · 북한산, 6 / 12명, 6자리 남음",
+    );
+    expect(
+      within(screen.getByTestId("group-card-2")).getByText("2자리 남음", {
+        includeHiddenElements: true,
+      }),
     ).toBeTruthy();
 
     fireEvent.press(screen.getByTestId("group-section-service"));
     expect(
       await screen.findByTestId("group-service-card-service-1-where"),
     ).toHaveTextContent("주일 10:30 · 교회 식당");
-    expect(screen.getByText("참여 18 / 24명")).toBeTruthy();
+    expect(
+      screen.getByText("참여 18 / 24명", { includeHiddenElements: true }),
+    ).toBeTruthy();
   });
 
   it("renders the joined groups when mine segment is selected", async () => {
@@ -1353,8 +1367,13 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("주일 10:30 · 교회 식당")).toBeTruthy();
     const serviceCount = screen.getByTestId(
       "group-service-card-service-1-member-count",
+      { includeHiddenElements: true },
     );
-    expect(within(serviceCount).getByText("참여 18 / 24명")).toBeTruthy();
+    expect(
+      within(serviceCount).getByText("참여 18 / 24명", {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
     fireEvent.press(serviceCard);
     expect(dispatch).toHaveBeenCalledWith({
       type: "PUSH",
@@ -1374,13 +1393,99 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByTestId("group-detail-sheet")).toBeTruthy();
     expect(screen.getByText("소모임")).toBeTruthy();
     expect(screen.getByText("모집중")).toBeTruthy();
-    // 소모임장·인원은 정보 줄.
-    expect(screen.getByText("인원")).toBeTruthy();
+    // 가입한 분에게는 최근 공지를 이름 바로 아래 강조 카드로 먼저 보인다.
+    const recent = screen.getByTestId("group-recent-notice");
+    expect(within(recent).getByText("5월 18일 토요일 모임 안내")).toBeTruthy();
+    expect(within(recent).getByText("최근 공지 · 2일 전")).toBeTruthy();
+    expect(screen.queryByText("신규 멤버 환영합니다")).toBeNull();
+    // 소모임장·인원은 보기 카드 안 정보 줄.
+    expect(
+      within(screen.getByTestId("group-detail-info")).getByText("인원"),
+    ).toBeTruthy();
     // 멤버는 4명까지 아바타, 나머지는 +N 더보기 · 전체보기.
     expect(screen.getByText("멤버 6")).toBeTruthy();
     expect(screen.getByText("+2")).toBeTruthy();
     expect(screen.getByLabelText("멤버 전체보기")).toBeTruthy();
-    expect(screen.getByText("공지사항")).toBeTruthy();
+    // 소모임장 버튼 5개 대신 '소모임 관리' 하나.
+    expect(screen.queryByLabelText("수정")).toBeNull();
+    expect(screen.getByTestId("group-manage-button")).toBeTruthy();
+  });
+
+  it("opens the recent notice list from the detail", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    renderWithClient(<GroupDetailScreen />);
+
+    fireEvent.press(await screen.findByTestId("group-recent-notice"));
+    expect(push).toHaveBeenCalledWith("/group/notices?id=1");
+  });
+
+  it("groups the leader actions into the manage sheet with delete last", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    renderWithClient(<GroupDetailScreen />);
+
+    fireEvent.press(await screen.findByTestId("group-manage-button"));
+    const sheet = await screen.findByTestId("group-manage-sheet");
+    const labels = within(sheet)
+      .getAllByRole("button")
+      .map((button) => button.props.accessibilityLabel);
+    expect(labels).toEqual([
+      "소모임 수정",
+      "공지 관리",
+      "멤버 관리",
+      "모집 마감하기",
+      "소모임장 이관",
+      "소모임 삭제",
+    ]);
+
+    fireEvent.press(screen.getByTestId("group-manage-sheet-notices"));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/group/notices?id=1"),
+    );
+
+    fireEvent.press(screen.getByTestId("group-manage-button"));
+    fireEvent.press(await screen.findByTestId("group-manage-sheet-delete"));
+    expect(await screen.findByText("소모임을 삭제할까요?")).toBeTruthy();
+  });
+
+  it("tells a non-member above the join button that the leader approves", async () => {
+    jest.spyOn(groupService, "fetchGroupDetail").mockResolvedValue({
+      id: "1",
+      name: "토요 산악회",
+      description: "함께 산을 오르며 교제해요",
+      category: "HOBBY_CULTURE",
+      schedule: "",
+      location: "",
+      requiresApproval: true,
+      pendingMembers: [],
+      myApplicationStatus: null,
+      currentMembers: 6,
+      maxMembers: 12,
+      status: "open",
+      leaderName: "김은혜",
+      isLeader: false,
+      isJoined: false,
+      members: ["김은혜"],
+      notices: [
+        {
+          id: "n",
+          title: "멤버에게만 보일 공지",
+          content: "내용",
+          preview: "내용",
+          createdLabel: "1일 전",
+          isEdited: false,
+        },
+      ],
+    });
+    renderWithClient(<GroupDetailScreen />);
+
+    expect(await screen.findByTestId("group-approval-hint")).toHaveTextContent(
+      "소모임장이 승인하면 참여돼요.",
+    );
+    // 가입 전에는 소개 → 정보 → 멤버만. 공지는 보이지 않는다.
+    expect(screen.queryByTestId("group-recent-notice")).toBeNull();
+    expect(screen.queryByText("멤버에게만 보일 공지")).toBeNull();
   });
 
   it("shows schedule and location and sends a join request for approval groups", async () => {
@@ -1558,9 +1663,11 @@ describe("v1 tab smoke screens", () => {
       .mockResolvedValue(undefined);
     renderWithClient(<GroupMembersScreen />);
 
-    expect(await screen.findByText("가입 신청 1명")).toBeTruthy();
-    // 대기 신청자는 멤버 수에 넣지 않는다
-    expect(screen.getByText("전체 1명")).toBeTruthy();
+    // 소모임장은 '멤버 | 가입 신청' 탭. 대기 신청자는 멤버 수에 넣지 않는다
+    expect(await screen.findByText("멤버 1")).toBeTruthy();
+    fireEvent.press(screen.getByText("가입 신청 1"));
+    expect(await screen.findByTestId("member-request-applicant")).toBeTruthy();
+    expect(screen.getByText("방금 전 신청")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("박한나 가입 승인"));
 
     await waitFor(() =>
@@ -1573,18 +1680,85 @@ describe("v1 tab smoke screens", () => {
   });
 
   it("renders the group notice editor screen", () => {
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ id: "1", mode: "write" });
     renderWithClient(<GroupNoticesScreen />);
 
     expect(screen.getByText("공지 작성")).toBeTruthy();
     expect(screen.getByLabelText("닫기")).toBeTruthy();
     expect(screen.queryByText("닫기")).toBeNull();
-    expect(screen.getByText("소모임 멤버에게만 보여요.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "등록하면 소모임 화면 맨 위에 보여요. 멤버만 볼 수 있어요.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByPlaceholderText("공지 제목 (최대 30자)")).toBeTruthy();
+    expect(screen.queryByTestId("group-notice-delete")).toBeNull();
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+  });
+
+  it("opens the notice screen as a list with a write button for the leader", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: "1" });
+    renderWithClient(<GroupNoticesScreen />);
+
+    expect(await screen.findByText("신규 멤버 환영합니다")).toBeTruthy();
+    expect(screen.getByText("5월 18일 토요일 모임 안내")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("group-notice-write"));
+    expect(push).toHaveBeenCalledWith("/group/notices?id=1&mode=write");
+    fireEvent.press(screen.getByTestId("group-notice-card-notice-2"));
+    expect(push).toHaveBeenCalledWith("/group/notices?id=1&noticeId=notice-2");
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+  });
+
+  it("shows notices read-only to members without a write button", async () => {
+    jest.spyOn(groupService, "fetchGroupDetail").mockResolvedValue({
+      id: "1",
+      name: "토요 산악회",
+      description: "",
+      category: "HOBBY_CULTURE",
+      schedule: "",
+      location: "",
+      requiresApproval: false,
+      pendingMembers: [],
+      myApplicationStatus: "approved",
+      currentMembers: 6,
+      maxMembers: 12,
+      status: "open",
+      leaderName: "김은혜",
+      isLeader: false,
+      isJoined: true,
+      members: ["김은혜"],
+      notices: [
+        {
+          id: "n1",
+          title: "교재 준비해 주세요",
+          content: "이번 주는 3장까지 읽어 와요.",
+          preview: "이번 주는 3장까지 읽어 와요.",
+          createdLabel: "1일 전",
+          isEdited: true,
+        },
+      ],
+    });
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: "1" });
+    renderWithClient(<GroupNoticesScreen />);
+
+    expect(
+      await screen.findByText("이번 주는 3장까지 읽어 와요."),
+    ).toBeTruthy();
+    expect(screen.getByText("1일 전 · 수정됨")).toBeTruthy();
+    expect(screen.queryByTestId("group-notice-write")).toBeNull();
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
   it("creates a group notice and persists it in the detail", async () => {
-    const replace = jest.fn();
-    jest.mocked(useRouter).mockReturnValue({ replace } as never);
+    const back = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ back } as never);
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ id: "1", mode: "write" });
     const editor = renderWithClient(<GroupNoticesScreen />);
 
     fireEvent.changeText(
@@ -1592,22 +1766,24 @@ describe("v1 tab smoke screens", () => {
       "새 모임 공지",
     );
     fireEvent.changeText(
-      screen.getByPlaceholderText("공지 내용을 입력해주세요"),
+      screen.getByPlaceholderText(/공지 내용을 입력해주세요/),
       "이번 주 모임 장소가 변경되었습니다.",
     );
     fireEvent.press(screen.getByTestId("group-notice-submit"));
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/group/1"), {
-      timeout: 5000,
-    });
+    // 저장하면 쓰기 전 화면(공지 목록·상세)으로 돌아간다
+    await waitFor(() => expect(back).toHaveBeenCalled(), { timeout: 5000 });
     editor.unmount();
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
     renderWithClient(<GroupDetailScreen />);
-    expect(await screen.findByText("새 모임 공지")).toBeTruthy();
+    // 새 공지가 상세 맨 위 최근 공지가 된다
+    const recent = await screen.findByTestId("group-recent-notice");
+    expect(within(recent).getByText("새 모임 공지")).toBeTruthy();
   });
 
   it("updates and deletes a group notice from the editor", async () => {
-    const replace = jest.fn();
-    jest.mocked(useRouter).mockReturnValue({ replace } as never);
+    const back = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ back } as never);
     jest.mocked(useLocalSearchParams).mockReturnValue({
       id: "1",
       noticeId: "notice-1",
@@ -1624,16 +1800,18 @@ describe("v1 tab smoke screens", () => {
       "수정된 산악회 공지",
     );
     fireEvent.press(screen.getByTestId("group-notice-submit"));
-    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1), {
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1), {
       timeout: 5000,
     });
     editor.unmount();
 
+    // 삭제는 오른쪽 위 작은 글자가 아니라 저장 버튼 아래 '공지 삭제'
     const deleteEditor = renderWithClient(<GroupNoticesScreen />);
     await screen.findByTestId("group-notice-delete");
+    expect(screen.getByLabelText("공지 삭제")).toBeTruthy();
     fireEvent.press(screen.getByTestId("group-notice-delete"));
     fireEvent.press(screen.getAllByText("삭제").at(-1)!);
-    await waitFor(() => expect(replace).toHaveBeenCalledTimes(2), {
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(2), {
       timeout: 5000,
     });
     deleteEditor.unmount();
@@ -1644,36 +1822,57 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("수정된 산악회 공지")).toBeNull();
   });
 
-  it("deletes a group notice directly from the detail", async () => {
-    renderWithClient(<GroupDetailScreen />);
-
-    await screen.findByTestId("group-notice-delete-notice-2");
-    fireEvent.press(screen.getByTestId("group-notice-delete-notice-2"));
-    expect(screen.getByText("공지를 삭제할까요?")).toBeTruthy();
-    fireEvent.press(screen.getAllByText("삭제").at(-1)!);
-
-    await waitFor(
-      () =>
-        expect(screen.queryByTestId("group-notice-delete-notice-2")).toBeNull(),
-      { timeout: 5000 },
-    );
-    expect(screen.queryByText("신규 멤버 환영합니다")).toBeNull();
-  });
-
   it("renders the group members screen", async () => {
     renderWithClient(<GroupMembersScreen />);
 
     expect(screen.getByText("멤버 관리")).toBeTruthy();
-    expect(await screen.findByText("전체 8명")).toBeTruthy();
+    // 소모임장에게는 '멤버 | 가입 신청' 탭
+    expect(await screen.findByText("멤버 8")).toBeTruthy();
+    expect(screen.getByText("가입 신청 0")).toBeTruthy();
     expect(screen.getByText("소모임장")).toBeTruthy();
     expect(screen.getByText("나")).toBeTruthy();
-    // 강퇴 대신 "내보내기" Outline 작은 버튼 + 해요체 확인 창.
+    // 줄마다 붙던 작은 내보내기 버튼은 없고, 줄을 누르면 시트에서 고른다.
     expect(screen.queryByText("강퇴")).toBeNull();
-    fireEvent.press(screen.getByLabelText("이요셉 내보내기"));
-    expect(screen.getByText("이요셉님을 내보낼까요?")).toBeTruthy();
+    expect(screen.queryByText("내보내기")).toBeNull();
+    expect(screen.queryByTestId("member-row-member-001")).toBeNull();
+    fireEvent.press(screen.getByTestId("member-row-member-002"));
+    fireEvent.press(await screen.findByTestId("group-member-sheet-kick"));
+    expect(await screen.findByText("이요셉님을 내보낼까요?")).toBeTruthy();
     expect(
       screen.getByText("내보낸 멤버는 다시 신청해야 들어올 수 있어요."),
     ).toBeTruthy();
+  });
+
+  it("transfers the leader from the member sheet", async () => {
+    const transferLeader = jest
+      .spyOn(groupService, "transferGroupLeader")
+      .mockResolvedValue(undefined);
+    renderWithClient(<GroupMembersScreen />);
+
+    fireEvent.press(await screen.findByTestId("member-row-member-003"));
+    fireEvent.press(await screen.findByTestId("group-member-sheet-transfer"));
+    expect(
+      await screen.findByText("박한나님께 소모임장을 이관할까요?"),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByText("이관"));
+    await waitFor(() =>
+      expect(transferLeader).toHaveBeenCalledWith({
+        groupId: "1",
+        newLeaderUserId: "member-003",
+      }),
+    );
+  });
+
+  it("opens the request tab first from the pending banner", async () => {
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ id: "1", tab: "requests" });
+    renderWithClient(<GroupMembersScreen />);
+
+    expect(await screen.findByTestId("group-pending-empty")).toHaveTextContent(
+      "기다리는 가입 신청이 없어요",
+    );
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
   it("hides member removal for non-leaders opened from view all", async () => {
@@ -1699,6 +1898,9 @@ describe("v1 tab smoke screens", () => {
 
     expect(await screen.findByText("전체 2명")).toBeTruthy();
     expect(screen.getByText("멤버")).toBeTruthy();
+    // 일반 멤버에게는 탭도, 누를 줄도 없다
+    expect(screen.queryByText("가입 신청 0")).toBeNull();
+    expect(screen.queryByTestId("member-row-member-002")).toBeNull();
     expect(screen.queryByText("내보내기")).toBeNull();
   });
 

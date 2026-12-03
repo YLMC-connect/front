@@ -461,13 +461,19 @@ function CompanionCard(
             {whereWhen}
           </AppText>
         ) : null}
-        <ProgressBar
-          testID={`${testID}-member-count`}
-          value={maxMembers > 0 ? (currentMembers / maxMembers) * 100 : 0}
-          label={memberLabel}
-          valueText={seatsLabel}
-          style={styles.cardProgress}
-        />
+        {/* 인원·남은 자리는 카드 낭독 이름에 이미 있어 막대는 따로 읽지 않는다(TalkBack 중복 방지). */}
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <ProgressBar
+            testID={`${testID}-member-count`}
+            value={maxMembers > 0 ? (currentMembers / maxMembers) * 100 : 0}
+            label={memberLabel}
+            valueText={seatsLabel}
+            style={styles.cardProgress}
+          />
+        </View>
       </Card>
     </View>
   );

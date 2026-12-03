@@ -5,7 +5,7 @@ import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState, useRef } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
@@ -27,6 +27,7 @@ import type {
   PrayerTopicDto,
   PrayerTopicStatus,
 } from "../../../src/types/prayerApi";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 type RequestStatusTone = "info" | "neutral" | "warning" | "danger";
 
@@ -113,7 +114,7 @@ export default function PrayerRequestScreenRoute() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             keyboardShouldPersistTaps="handled"
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
@@ -215,7 +216,7 @@ export default function PrayerRequestScreenRoute() {
                 })}
               </FadeInList>
             )}
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title="내 기도제목"

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { BlurTargetView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../src/components/layout/Screen";
 import {
   AppText,
@@ -18,6 +18,7 @@ import {
   useDawnPrayerDetail,
   useDawnPrayerNeighbors,
 } from "../src/hooks/useHome";
+import { PageScrollView } from "../src/components/ui/no-scroll-edge";
 
 function splitReaderParagraphs(body: string): string[] {
   if (!body) return [];
@@ -62,7 +63,7 @@ export default function DawnPrayerScreen() {
             />
           </View>
         ) : (
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
             showsVerticalScrollIndicator={false}
@@ -104,7 +105,7 @@ export default function DawnPrayerScreen() {
                 </AppText>
               )}
             </Card>
-          </ScrollView>
+          </PageScrollView>
         )}
       </BlurTargetView>
       <GlassTopBar

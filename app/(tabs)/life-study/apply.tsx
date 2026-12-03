@@ -3,7 +3,7 @@ import { AppText } from "@/components/ui/app-text";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useRef } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   formatMonthDay,
@@ -29,6 +29,7 @@ import {
   findOpenCohort,
   openCohortKey,
 } from "../../../src/lib/lifeStudyCohort";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 export default function LifeStudyApplyScreenRoute() {
   const router = useRouter();
@@ -141,7 +142,7 @@ export default function LifeStudyApplyScreenRoute() {
         ) : (
           <>
             <BlurTargetView ref={blurTarget} style={styles.root}>
-              <ScrollView
+              <PageScrollView
                 {...glass.scrollProps}
                 contentContainerStyle={[styles.body, glass.contentStyle]}
               >
@@ -217,7 +218,7 @@ export default function LifeStudyApplyScreenRoute() {
                     {formError}
                   </AppText>
                 ) : null}
-              </ScrollView>
+              </PageScrollView>
             </BlurTargetView>
 
             <FloatingBottomBar

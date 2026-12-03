@@ -11,7 +11,6 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -63,6 +62,7 @@ import {
   StatusBanner,
 } from "../../../src/components/market/detail/MarketDetailParts";
 import { styles } from "../../../src/components/market/detail/marketDetailStyles";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 const STATUS_OPTIONS: readonly {
   value: MarketStatus;
@@ -286,7 +286,7 @@ export default function MarketDetailScreen() {
           ) : null}
         </View>
 
-        <ScrollView
+        <PageScrollView
           contentContainerStyle={styles.content}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
@@ -502,7 +502,7 @@ export default function MarketDetailScreen() {
               onDelete={onDeleteComment}
             />
           </View>
-        </ScrollView>
+        </PageScrollView>
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}

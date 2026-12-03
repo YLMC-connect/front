@@ -60,6 +60,7 @@ import {
   SignupInput,
 } from "../../src/components/auth/signup/SignupParts";
 import { styles } from "../../src/components/auth/signup/signupStyles";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 const AUTO_ADVANCE_DEBOUNCE = process.env.NODE_ENV === "test" ? 0 : 500;
 
@@ -416,7 +417,7 @@ export default function SignupScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             ref={scrollRef}
             testID="signup-scroll"
@@ -890,7 +891,7 @@ export default function SignupScreen() {
                 </MotionFadeIn>
               ) : null}
             </Pressable>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         {/* 단계 진행 막대는 상단바와 함께 유리 안에 고정하고, 입력 카드가 그 아래로 지나간다. */}
         <GlassTopBar

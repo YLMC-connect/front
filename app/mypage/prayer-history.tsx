@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { Fragment, useRef } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
@@ -18,6 +18,7 @@ import { theme } from "../../src/constants/theme";
 import { useMyPrayerHistory } from "../../src/hooks/usePrayers";
 import { formatMyPageActivityDate } from "../../src/services/mypageMapper";
 import type { PrayerHistoryItem } from "../../src/types/prayerApi";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 /** yoil 0(일)~6(토). */
 const YOIL_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -66,7 +67,7 @@ export default function PrayerHistoryScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
           >
@@ -143,7 +144,7 @@ export default function PrayerHistoryScreen() {
                 ) : null}
               </FadeInList>
             ) : null}
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title="중보기도 활동"

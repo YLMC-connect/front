@@ -6,7 +6,6 @@ import {
   Alert,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -49,6 +48,7 @@ import {
   useLeaveGroup,
   useUpdateGroupStatus,
 } from "../../../src/hooks/useGroups";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 /** 멤버 줄에 아바타를 몇 명까지 보이고 나머지는 "+N 더보기" 로 묶을지. */
 const MEMBER_PREVIEW_LIMIT = 4;
@@ -230,7 +230,7 @@ export default function GroupDetailScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[
               styles.body,
@@ -409,7 +409,7 @@ export default function GroupDetailScreen() {
                 ) : null}
               </View>
             </View>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         {/* 동행에는 사진이 없다(서버에 이미지 필드 없음). 대표 사진 자리 없이 일반 상단 바로 둔다. */}
         <GlassTopBar

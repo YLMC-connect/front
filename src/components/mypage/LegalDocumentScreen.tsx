@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { useState, useRef } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Screen } from "../layout/Screen";
 import {
   AppText,
@@ -16,6 +16,7 @@ import { theme } from "../../constants/theme";
 import { LegalBlocks } from "../legal/LegalBlocks";
 import { useActiveSitePolicy } from "../../hooks/useSiteContent";
 import type { SitePolicyType } from "../../types/siteContentApi";
+import { PageScrollView } from "../ui/no-scroll-edge";
 
 export type LegalTab = "terms" | "privacy";
 
@@ -89,7 +90,7 @@ export function LegalDocumentScreen({
           </View>
         ) : (
           <BlurTargetView ref={blurTarget} style={styles.root}>
-            <ScrollView
+            <PageScrollView
               {...glass.scrollProps}
               contentContainerStyle={[styles.body, glass.contentStyle]}
             >
@@ -103,7 +104,7 @@ export function LegalDocumentScreen({
               ) : null}
               {/* 조 제목은 굵은 소제목으로 띄워 어디서 조가 시작되는지 보이게 한다. */}
               <LegalBlocks content={policy.content} gapBeforeFirst />
-            </ScrollView>
+            </PageScrollView>
           </BlurTargetView>
         )}
         {/* 탭 줄은 상단바와 함께 유리 안에 고정하고, 본문이 그 아래로 지나간다. */}

@@ -6,7 +6,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   View,
   type StyleProp,
@@ -42,6 +41,7 @@ import {
 } from "../../../src/hooks/useGroups";
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import type { GroupMemberDetail } from "../../../src/types/group";
+import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 export default function GroupMembersScreenRoute() {
   const router = useRouter();
@@ -148,7 +148,7 @@ export default function GroupMembersScreenRoute() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[
               styles.body,
@@ -273,7 +273,7 @@ export default function GroupMembersScreenRoute() {
                 )}
               </>
             )}
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title={

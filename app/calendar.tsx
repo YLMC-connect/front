@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState, useRef } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../src/components/layout/Screen";
 import {
   SchedulePart,
@@ -42,6 +42,7 @@ import {
 } from "../src/services/scheduleMapper";
 import { isScheduleEnabled } from "../src/services/scheduleService";
 import type { ScheduleItem } from "../src/types/schedule";
+import { PageScrollView } from "../src/components/ui/no-scroll-edge";
 
 /** 칸 안 일정 막대 최대 개수. 넘치면 "+n". */
 const MAX_CHIPS = 2;
@@ -153,7 +154,7 @@ export default function CalendarScreen() {
             />
           </View>
         ) : (
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.scroll, glass.contentStyle]}
             refreshControl={
@@ -307,7 +308,7 @@ export default function CalendarScreen() {
                 </View>
               </>
             )}
-          </ScrollView>
+          </PageScrollView>
         )}
       </BlurTargetView>
       <GlassTopBar

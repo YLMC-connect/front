@@ -4,7 +4,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   TouchableWithoutFeedback,
   View,
@@ -19,6 +18,7 @@ import {
 } from "./floating-bottom-bar";
 import { GlassTopBar, useGlassTopBarScroll } from "./glass-top-bar";
 import { AnimatedProgressFill } from "./motion";
+import { PageScrollView } from "./no-scroll-edge";
 
 /** 단계 진행 막대. 위 상단 바 오른쪽의 "1/3" 과 함께 지금 위치를 알린다. */
 export function StepProgress({
@@ -105,7 +105,7 @@ export function StepFormLayout({
       testID={testID}
     >
       <BlurTargetView ref={blurTarget} style={styles.scrollArea}>
-        <ScrollView
+        <PageScrollView
           // 단계가 바뀌면 맨 위부터 보이게 새로 그린다.
           key={step}
           {...glass.scrollProps}
@@ -138,7 +138,7 @@ export function StepFormLayout({
               ) : null}
             </View>
           </TouchableWithoutFeedback>
-        </ScrollView>
+        </PageScrollView>
       </BlurTargetView>
       <GlassTopBar
         title={title}

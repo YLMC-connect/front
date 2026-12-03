@@ -2,13 +2,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter, type Href } from "expo-router";
 import { useRef, useState, type ComponentProps } from "react";
 import { BlurTargetView } from "expo-blur";
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
@@ -23,6 +17,7 @@ import { theme } from "../../src/constants/theme";
 import { useAuth } from "../../src/hooks/useAuth";
 import { useMemberMe } from "../../src/hooks/useMember";
 import { FontSizePicker } from "../../src/components/font-size";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 type IconName = ComponentProps<typeof AppIcon>["name"];
 
@@ -98,7 +93,7 @@ export default function MyPageScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
-          <ScrollView
+          <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
@@ -213,7 +208,7 @@ export default function MyPageScreen() {
             <AppText variant="caption" tone="muted" style={styles.version}>
               v 1.0.2 · 열린문커넥트
             </AppText>
-          </ScrollView>
+          </PageScrollView>
         </BlurTargetView>
         {/* 탭 머리글처럼 본문이 아래로 지나가며 흐려 보이는 반투명 상단바 */}
         <GlassTopBar

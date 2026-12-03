@@ -115,6 +115,8 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
+    // 보조(48)와 주(52) 버튼 높이가 달라 가운데로 맞춘다.
+    alignItems: "center",
     gap: theme.spacing["2"],
   },
   rowItem: {

@@ -10,6 +10,7 @@ import { TabBlurTargetContext } from "../../layout/TabBlurTargetContext";
 import { GlassBackdrop } from "../glass-backdrop";
 import {
   DetailAction,
+  DetailMiniAction,
   DetailBadge,
   FloatingActionButton,
   ModalFormSection,
@@ -74,6 +75,45 @@ describe("shared maintenance UI", () => {
 
     fireEvent.press(screen.getByTestId("detail-action"));
 
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws DetailMiniAction as the shared text button (blue 15 + ›, 44 tall)", () => {
+    const onPress = jest.fn();
+    render(
+      <>
+        <DetailMiniAction
+          icon="edit"
+          label="수정"
+          testID="mini-edit"
+          onPress={onPress}
+        />
+        <DetailMiniAction
+          icon="delete-outline"
+          label="삭제"
+          danger
+          testID="mini-delete"
+          onPress={onPress}
+        />
+      </>,
+    );
+
+    expect(
+      StyleSheet.flatten(screen.getByTestId("mini-edit").props.style),
+    ).toMatchObject({ minHeight: theme.layout.touchTarget });
+    expect(
+      StyleSheet.flatten(screen.getByText("수정").props.style),
+    ).toMatchObject({
+      fontSize: theme.typography.label.fontSize,
+      color: theme.colors.primaryStrong,
+    });
+    expect(screen.getByTestId("mini-edit-chevron")).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByText("삭제").props.style),
+    ).toMatchObject({ color: theme.colors.dangerText });
+    expect(screen.queryByTestId("mini-delete-chevron")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("mini-edit"));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 

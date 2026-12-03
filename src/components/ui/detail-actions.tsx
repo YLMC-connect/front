@@ -4,12 +4,6 @@ import { Text } from "@/components/ui/text";
 import { theme } from "../../constants/theme";
 import { MotionPressable } from "./motion";
 
-/**
- * 작은 글자 버튼(높이 약 18)의 누르는 곳을 세로 44 로 맞춘다.
- * 옆 버튼과는 6 씩만 넓혀, 쓰는 곳의 간격(12·14)에서 서로 겹치지 않게 한다.
- */
-const MINI_ACTION_HIT_SLOP = { top: 13, bottom: 13, left: 6, right: 6 };
-
 type DetailActionProps = {
   icon: AppIconName;
   label: string;
@@ -45,31 +39,37 @@ export function DetailAction({
   );
 }
 
+/**
+ * 상세 화면의 작은 행동(댓글·공지 수정/삭제 등). 공통 글자 버튼 모양:
+ * 바탕 없이 파랑 글자 15 + ›, 누름 영역 높이 44. 위험(삭제)은 빨강 글자에 › 없이.
+ * `icon` 은 예전 호출과 맞추려고 받기만 한다(글자 버튼은 앞 아이콘을 두지 않는다).
+ */
 export function DetailMiniAction({
-  icon,
   label,
   danger = false,
   onPress,
   testID,
   accessibilityLabel,
 }: DetailActionProps) {
+  const color = danger ? theme.colors.dangerText : theme.colors.primaryStrong;
+
   return (
     <MotionPressable
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={onPress ? "button" : undefined}
-      hitSlop={onPress ? MINI_ACTION_HIT_SLOP : undefined}
       onPress={onPress}
       style={styles.miniAction}
     >
-      <AppIcon
-        name={icon}
-        size={14}
-        color={danger ? theme.colors.dangerText : theme.colors.textMuted}
-      />
-      <Text style={[styles.miniActionText, danger ? styles.dangerText : null]}>
-        {label}
-      </Text>
+      <Text style={[styles.miniActionText, { color }]}>{label}</Text>
+      {danger ? null : (
+        <AppIcon
+          name="chevron-right"
+          size={18}
+          color={color}
+          testID={testID ? `${testID}-chevron` : undefined}
+        />
+      )}
     </MotionPressable>
   );
 }
@@ -93,14 +93,14 @@ const styles = StyleSheet.create({
     color: theme.colors.dangerText,
   },
   miniAction: {
+    minHeight: theme.layout.touchTarget,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: theme.spacing["1"],
   },
   miniActionText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
+    ...theme.typography.label,
+    fontFamily: theme.font.semibold,
+    fontWeight: "normal",
   },
 });

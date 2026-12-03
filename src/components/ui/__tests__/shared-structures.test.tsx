@@ -52,7 +52,7 @@ describe("shared maintenance UI", () => {
 
     expect(screen.getByTestId("bottom-glass-blur").props).toMatchObject({
       blurMethod: "dimezisBlurViewSdk31Plus",
-      intensity: 32,
+      intensity: 48,
     });
     expect(
       StyleSheet.flatten(screen.getByTestId("bottom-glass-tint").props.style),
@@ -355,7 +355,7 @@ describe("shared maintenance UI", () => {
     expect(headerBlurProps.blurTarget).toBe(sharedBlurTarget);
     expect(headerBlurProps).toMatchObject({
       blurMethod: "dimezisBlurViewSdk31Plus",
-      intensity: 32,
+      intensity: 48,
       tint: "light",
     });
     expect(
@@ -367,7 +367,7 @@ describe("shared maintenance UI", () => {
       StyleSheet.flatten(screen.getByTestId("screen-header-tint").props.style),
     ).toMatchObject({
       backgroundColor: theme.colors.bg,
-      opacity: 0.72,
+      opacity: 0.86,
     });
   });
 
@@ -415,7 +415,7 @@ describe("shared maintenance UI", () => {
     ).props;
     expect(stickyBlurProps.blurTarget).toBe(sharedBlurTarget);
     expect(stickyBlurProps).toMatchObject({
-      intensity: 32,
+      intensity: 48,
       tint: "light",
     });
     expect(
@@ -425,7 +425,7 @@ describe("shared maintenance UI", () => {
       ),
     ).toMatchObject({
       backgroundColor: theme.colors.bg,
-      opacity: 0.72,
+      opacity: 0.86,
     });
 
     fireEvent.scroll(screen.getByTestId("sticky-controls-screen-scroll"), {

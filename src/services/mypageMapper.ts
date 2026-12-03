@@ -16,7 +16,6 @@ import type {
   MyPageActivityList,
   MyPageActivityPost,
   MyPageActivityPostState,
-  MyPageActivityTone,
 } from "../types/mypage";
 import type {
   MyPageActivityPage,
@@ -37,12 +36,6 @@ import type {
 const POST_STATUSES = ["AVAILABLE", "RESERVED", "COMPLETED"] as const;
 const POST_STATUS_NAMES = ["나눔중", "예약완료", "나눔완료"] as const;
 const GROUP_TYPES = ["GROUP", "VOLUNTEER"] as const;
-
-const POST_TONE: Record<MyPagePostStatus, MyPageActivityTone> = {
-  AVAILABLE: "primary",
-  RESERVED: "warn",
-  COMPLETED: "mute",
-};
 
 const POST_STATE: Record<MyPagePostStatus, MyPageActivityPostState> = {
   AVAILABLE: "open",
@@ -214,8 +207,6 @@ export function mapMyPagePostRow(post: MyPagePostDto): MyPageActivityPost {
     thumb: post.id,
     thumbnailUri: post.thumbnailUrl,
     title: post.title,
-    status: post.statusName,
-    tone: POST_TONE[post.status],
     state: POST_STATE[post.status],
     date: formatMyPageActivityDate(post.createdAt),
   };

@@ -622,8 +622,6 @@ describe("v1 tab smoke screens", () => {
           thumb: 0,
           thumbnailUri: null,
           title: "유아용 카시트 나눔해요",
-          status: "나눔중",
-          tone: "primary",
           state: "open",
           date: "2026.10.22",
         },

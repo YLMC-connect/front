@@ -1,5 +1,3 @@
-export type MyPageActivityTone = "mute" | "primary" | "warn";
-
 /** 나눔 상태. 나눔중(open)은 표시 없음, 예약·나눔완료는 사진 왼쪽 위 배지. */
 export type MyPageActivityPostState = "open" | "reserved" | "done";
 
@@ -10,8 +8,6 @@ export interface MyPageActivityPost {
   /** 나눔 첫 사진. 없으면 thumb 색 칸. */
   thumbnailUri: string | null;
   title: string;
-  status: string;
-  tone: MyPageActivityTone;
   state: MyPageActivityPostState;
   date: string;
 }

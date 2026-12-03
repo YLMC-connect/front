@@ -42,22 +42,115 @@ describe("Button (디자인 시스템 v2)", () => {
     ).toMatchObject({ busy: true });
   });
 
-  it("covers the background with surface-subtle only while disabled", () => {
+  it("keeps the shape and dims to theme.opacity.disabled while disabled", () => {
     const { rerender } = render(
       <Button disabled testID="submit">
         등록
       </Button>,
     );
-    expect(flat("submit-disabled-cover")).toMatchObject({
-      backgroundColor: theme.colors.surfaceSubtle,
-      opacity: 1,
+    expect(flat("submit-dim")).toMatchObject({
+      opacity: theme.opacity.disabled,
     });
     expect(flat("submit")).toMatchObject({
       backgroundColor: theme.colors.primary,
     });
+    expect(screen.queryByTestId("submit-disabled-cover")).toBeNull();
+    expect(
+      StyleSheet.flatten(screen.getByText("등록").props.style),
+    ).toMatchObject({ color: theme.colors.onPrimary });
 
     rerender(<Button testID="submit-2">등록</Button>);
-    expect(flat("submit-2-disabled-cover")).toMatchObject({ opacity: 0 });
+    expect(flat("submit-2-dim")).toMatchObject({ opacity: 1 });
+  });
+
+  it("maps variants to main 52 / sub 48 / text 44 and ignores size", () => {
+    render(
+      <>
+        <Button size="md" testID="main">
+          저장
+        </Button>
+        <Button variant="secondary" size="lg" testID="secondary">
+          취소
+        </Button>
+        <Button variant="outline" size="dialog" testID="outline">
+          닫기
+        </Button>
+        <Button variant="ghost" testID="ghost">
+          전체보기
+        </Button>
+        <Button variant="text" testID="text">
+          더 보기
+        </Button>
+      </>,
+    );
+
+    expect(flat("main")).toMatchObject({
+      minHeight: 52,
+      backgroundColor: theme.colors.primary,
+    });
+    expect(
+      StyleSheet.flatten(screen.getByText("저장").props.style),
+    ).toMatchObject({
+      fontSize: theme.typography.body.fontSize,
+      fontFamily: theme.font.semibold,
+    });
+
+    ["secondary", "outline"].forEach((id) =>
+      expect(flat(id)).toMatchObject({
+        minHeight: 48,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1.5,
+        borderColor: theme.colors.borderStrong,
+      }),
+    );
+    expect(
+      StyleSheet.flatten(screen.getByText("취소").props.style),
+    ).toMatchObject({
+      fontSize: theme.typography.label.fontSize,
+      fontFamily: theme.font.semibold,
+      color: theme.colors.text,
+    });
+
+    ["ghost", "text"].forEach((id) => {
+      expect(flat(id)).toMatchObject({
+        minHeight: 44,
+        backgroundColor: "transparent",
+      });
+      expect(flat(id).borderWidth).toBeUndefined();
+      expect(screen.getByTestId(`${id}-chevron`)).toBeTruthy();
+    });
+    expect(
+      StyleSheet.flatten(screen.getByText("더 보기").props.style),
+    ).toMatchObject({
+      fontSize: theme.typography.label.fontSize,
+      color: theme.colors.primaryStrong,
+    });
+  });
+
+  it("keeps the danger button as before: size heights and disabled cover", () => {
+    const { rerender } = render(
+      <Button variant="danger" size="dialog" disabled testID="del">
+        삭제
+      </Button>,
+    );
+    expect(flat("del")).toMatchObject({
+      minHeight: theme.size.inputHeight,
+      backgroundColor: theme.colors.dangerBold,
+    });
+    expect(flat("del-disabled-cover")).toMatchObject({
+      backgroundColor: theme.colors.surfaceSubtle,
+      opacity: 1,
+    });
+    expect(flat("del-dim")?.opacity).toBeUndefined();
+
+    rerender(
+      <Button variant="danger" testID="del-md">
+        삭제
+      </Button>,
+    );
+    expect(flat("del-md")).toMatchObject({
+      minHeight: theme.size.buttonHeightSm,
+    });
   });
 });
 
@@ -115,7 +208,7 @@ describe("FloatingBottomBar (디자인 시스템 v2)", () => {
     expect(flat("bar").backgroundColor).toBe(theme.colors.dangerBold);
 
     rerender(<FloatingBottomBar disabled label="탈퇴하기" testID="bar" />);
-    expect(flat("bar-disabled-cover")).toMatchObject({ opacity: 1 });
+    expect(flat("bar-dim")).toMatchObject({ opacity: theme.opacity.disabled });
 
     rerender(<FloatingBottomBar loading label="탈퇴하기" testID="bar" />);
     expect(screen.getByTestId("bar-loading")).toBeTruthy();
@@ -140,7 +233,11 @@ describe("FloatingBottomBar (디자인 시스템 v2)", () => {
       .getAllByRole("button")
       .map((button) => button.props.accessibilityLabel);
     expect(labels).toEqual(["취소", "저장하기"]);
-    expect(flat("bar-cancel").backgroundColor).toBe(theme.colors.primarySubtle);
+    expect(flat("bar-cancel")).toMatchObject({
+      backgroundColor: theme.colors.surface,
+      borderColor: theme.colors.borderStrong,
+      minHeight: theme.size.inputHeight,
+    });
 
     fireEvent.press(screen.getByTestId("bar-cancel"));
     expect(onSecondary).toHaveBeenCalledTimes(1);

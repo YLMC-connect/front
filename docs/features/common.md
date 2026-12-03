@@ -43,7 +43,7 @@
 - **글꼴·아이콘은 공통 컴포넌트가 고른다** — 글자는 `AppText` 나 `@/components/ui/text` 의 `Text`·`TextInput` 으로 그려야 굵기에 맞는 Pretendard 파일이 쓰인다(react-native `Text` 를 바로 쓰면 시스템 글꼴). 한국어 줄바꿈은 `AppText` 기본값 `lineBreakStrategyIOS="hangul-word"`. 아이콘은 `AppIcon`(Lucide).
 - **스타일은 React Native StyleSheet + `theme` 단일 표준 (ADR 0006)** — Gluestack UI·NativeWind 는 쓰지 않는다. 공통 UI 는 `src/components/ui` 에 있고 `index.tsx` 가 barrel export 한다.
 - **끝난 항목은 일부러 흐리게 둔다** — 모집완료 카드는 `theme.opacity.disabled`(0.5), 나눔완료는 `theme.opacity.soft`(0.8). 대비가 4.5:1 아래로 내려가는 것은 접근성 점검(#237)에서 확인 후 의도적으로 유지했고, 배지 글자로 상태를 함께 알린다.
-- **버튼 높이 규격** — 다이얼로그 `Button size="dialog"`(48), 카드 안 `md`(44), 화면 하단 주 버튼 `lg`(52).
+- **버튼은 역할 3단계 + 위험** — 높이·글자는 `variant` 가 정한다. 주(`primary`): 파랑 꽉 참 52·body 17, 화면당 하나. 보조(`secondary`·`outline`): 흰 바탕 + 1.5 테두리(border-strong) 48·label 15. 글자(`ghost`·`text`): 바탕 없이 파랑 15 + ›, 누름 영역 44 — 상세의 작은 행동(`DetailMiniAction`)·전체보기 류. 위험(`danger`)과 처리 중(점 세 개) 모습은 예전 그대로이고 `size`(md 44·dialog 48·lg 52)는 위험 버튼에만 쓰인다. 비활성은 모양 그대로 50% 흐림(`theme.opacity.disabled`, 위험은 예전 덮개). 비활성 이유는 Button 이 받지 않고, 화면이 알맞은 자리(입력칸 아래·섹션 위 안내)에 적는다.
 - **화면 상단은 `safe area + 20px`** — 이미지 hero overlay 는 예외, 등록 바텀 모달(`presentation: "modal"`)은 safe area 대신 좌우 여백과 같은 20px.
 - **작성 입력은 `ModalFormTextInput` 소유** — 화면은 값·제약만 넘긴다. 검색은 `SearchField`.
 - **입력 화면의 선택 칩은 줄바꿈** — 목록 필터는 가로 스크롤, 개설·등록 화면 카테고리는 `FilterChips wrap` 으로 모든 선택지를 한눈에 보인다.

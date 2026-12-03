@@ -550,7 +550,7 @@ export default function GroupDetailScreen() {
   );
 }
 
-/** 섹션 머리: 제목 16/700(+ primary-strong 숫자) · 오른쪽 전체보기 12/600 text-muted. */
+/** 섹션 머리: 제목 16/700(+ primary-strong 숫자) · 오른쪽 전체보기는 글자 버튼(파랑 15 + ›). */
 function SectionTitle({
   title,
   count,
@@ -582,8 +582,8 @@ function SectionTitle({
           <Text style={styles.viewAllText}>전체보기</Text>
           <AppIcon
             name="chevron-right"
-            size={16}
-            color={theme.colors.textMuted}
+            size={18}
+            color={theme.colors.primaryStrong}
           />
         </Pressable>
       ) : null}
@@ -741,13 +741,13 @@ const styles = StyleSheet.create({
   viewAll: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    gap: theme.spacing[1],
   },
   viewAllText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
+    ...theme.typography.label,
+    color: theme.colors.primaryStrong,
+    fontFamily: theme.font.semibold,
+    fontWeight: "normal",
   },
   memberRail: {
     flexDirection: "row",

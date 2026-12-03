@@ -207,7 +207,7 @@ function Roster({
       </View>
       {roster.students.length === 0 ? (
         <Empty
-          icon="account-multiple-outline"
+          size="section"
           title="수강생이 없어요"
           testID="attendance-empty"
         />

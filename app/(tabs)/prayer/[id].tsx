@@ -221,8 +221,10 @@ export default function PrayerDetailScreen() {
           <View style={styles.body}>
             {activeTab === "status" && statusFailed ? (
               <ErrorState
-                message="기도 현황을 불러오지 못했어요. 다시 시도해주세요."
+                size="section"
+                error={statusQuery.error}
                 onRetry={() => void statusQuery.refetch()}
+                testID="prayer-status-error"
               />
             ) : activeTab === "status" ? (
               <StatusPanel

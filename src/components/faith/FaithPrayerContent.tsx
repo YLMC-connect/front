@@ -108,10 +108,8 @@ export function PrayerContent() {
         <View style={styles.stack}>
           {data.rooms.length === 0 ? (
             <Empty
-              icon="groups"
+              size="section"
               title="참여 중인 기도방이 없어요"
-              description="중보기도 신청을 통해 기도방에 참여해보세요."
-              style={styles.inlineEmpty}
               testID="prayer-rooms-empty"
             />
           ) : (
@@ -217,18 +215,11 @@ export function PrayerContent() {
           style={styles.sectionHeader}
           testID="prayer-request-section-header"
         />
-        <View
-          style={[
-            styles.stack,
-            data.requests.length === 0 ? styles.stackEmpty : null,
-          ]}
-        >
+        <View style={styles.stack}>
           {data.requests.length === 0 ? (
             <Empty
-              icon="hands-pray"
+              size="section"
               title="등록된 기도제목이 없어요"
-              description="기도제목 작성을 통해 기도제목을 나눠보세요."
-              style={styles.inlineEmpty}
               testID="prayer-requests-empty"
             />
           ) : (

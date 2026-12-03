@@ -391,11 +391,14 @@ export function EmptyMessage({
   icon,
   title,
   desc,
+  compact,
 }: {
   icon: AppIconName;
   title: string;
   desc: string;
+  /** 카드 안처럼 좁은 자리: 아이콘 없는 섹션용 회색 상자 한 줄. */
   compact?: boolean;
 }) {
+  if (compact) return <Empty size="section" title={title} />;
   return <Empty icon={icon} title={title} description={desc} />;
 }

@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -17,11 +18,14 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { theme } from "../../constants/theme";
+import { useScaleHeightForFont } from "../../lib/fontScale";
 import { AppText } from "./app-text";
 import { Chip } from "./display";
 import { MotionPressable } from "./motion";
 
 const SEGMENT_GAP = 4;
+/** 상단 바 뒤로 버튼 최소 누름 폭(디자인 시스템: 44×68). */
+const BACK_MIN_WIDTH = 68;
 const SEGMENT_PADDING = 4;
 
 export function TopBar({
@@ -68,9 +72,25 @@ export function TopBar({
 
   const leading = close ? "close" : back ? "back" : null;
   const tint = overPhoto ? theme.colors.onPrimary : null;
+  const scaleHeight = useScaleHeightForFont();
+  // 제목 칸 좌우 여백 = 왼쪽(뒤로·닫기)·오른쪽 실제 폭 중 큰 값. 재기 전에는 뒤로 최소 폭.
+  const [leadingWidth, setLeadingWidth] = useState(BACK_MIN_WIDTH);
+  const [rightWidth, setRightWidth] = useState(0);
+  const titleInset =
+    theme.layout.screenX + Math.max(leadingWidth, right ? rightWidth : 0);
+  const measure =
+    (setWidth: (update: (current: number) => number) => void) =>
+    (event: LayoutChangeEvent) => {
+      const { width } = event.nativeEvent.layout;
+      if (!Number.isFinite(width) || width <= 0) return;
+      setWidth((current) => (current === width ? current : width));
+    };
 
   return (
-    <View testID={testID} style={styles.topBar}>
+    <View
+      testID={testID}
+      style={[styles.topBar, { height: scaleHeight(theme.size.topbarHeight) }]}
+    >
       {overPhoto ? (
         <LinearGradient
           colors={theme.scrim.photoHeader.colors}
@@ -84,6 +104,7 @@ export function TopBar({
         <MotionPressable
           accessibilityLabel="닫기"
           accessibilityRole="button"
+          onLayout={measure(setLeadingWidth)}
           onPress={handleBack}
           style={styles.closeButton}
         >
@@ -94,15 +115,20 @@ export function TopBar({
           accessibilityLabel="뒤로"
           accessibilityRole="button"
           hitSlop={8}
+          onLayout={measure(setLeadingWidth)}
           onPress={handleBack}
           style={styles.backButton}
         >
           <AppIcon
             name="chevron-left"
-            size={22}
-            color={tint ?? theme.colors.textMuted}
+            size={24}
+            color={tint ?? theme.colors.text}
           />
-          <AppText variant="caption" tone={overPhoto ? "inverse" : "muted"}>
+          <AppText
+            variant="label"
+            weight="semibold"
+            tone={overPhoto ? "inverse" : "primary"}
+          >
             뒤로
           </AppText>
         </MotionPressable>
@@ -112,7 +138,12 @@ export function TopBar({
         pointerEvents={leading ? "none" : "auto"}
         style={[
           styles.topTextWrap,
-          leading ? styles.topTextWrapCentered : null,
+          leading
+            ? [
+                styles.topTextWrapCentered,
+                { left: titleInset, right: titleInset },
+              ]
+            : null,
         ]}
       >
         <AppText
@@ -133,7 +164,15 @@ export function TopBar({
           </AppText>
         ) : null}
       </View>
-      {right ? <View style={styles.topRight}>{right}</View> : null}
+      {right ? (
+        <View
+          onLayout={measure(setRightWidth)}
+          style={styles.topRight}
+          testID={testID ? `${testID}-right` : undefined}
+        >
+          {right}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -268,8 +307,6 @@ const styles = StyleSheet.create({
   topTextWrap: { flex: 1, minWidth: 0 },
   topTextWrapCentered: {
     position: "absolute",
-    left: theme.layout.screenX + 68,
-    right: theme.layout.screenX + 68,
     alignItems: "center",
   },
   topRight: { marginLeft: 8, zIndex: 1 },
@@ -277,8 +314,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   backButton: {
-    minWidth: 68,
-    height: theme.layout.touchTarget,
+    minWidth: BACK_MIN_WIDTH,
+    minHeight: theme.layout.touchTarget,
     marginRight: 4,
     alignItems: "center",
     justifyContent: "flex-start",

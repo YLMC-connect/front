@@ -9,11 +9,14 @@ export default function SplashScreenRoute() {
       <View style={styles.topOrb} />
       <View style={styles.bottomOrb} />
 
-      <Image
-        source={require("../../assets/brand/icon.png")}
-        style={styles.logo}
-        accessible={false}
-      />
+      {/* iOS 는 모서리를 자른 Image 의 그림자도 잘라서, 그림자는 바깥 View 에 준다. */}
+      <View style={styles.logoShadow}>
+        <Image
+          source={require("../../assets/brand/icon.png")}
+          style={styles.logo}
+          accessible={false}
+        />
+      </View>
 
       <Text style={styles.title}>열린문 커넥트</Text>
       <Text style={styles.subtitle}>성도와 성도, 마음과 마음을 이어요</Text>
@@ -53,12 +56,15 @@ const styles = StyleSheet.create({
     borderRadius: 160,
     backgroundColor: "rgba(255,255,255,0.06)",
   },
+  logoShadow: {
+    borderRadius: 25,
+    ...theme.shadow.md,
+  },
   logo: {
     width: 112,
     height: 112,
     // 앱 아이콘과 같은 모서리 비율(120 중 27).
     borderRadius: 25,
-    ...theme.shadow.md,
   },
   title: {
     marginTop: 22,

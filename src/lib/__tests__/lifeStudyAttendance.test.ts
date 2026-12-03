@@ -3,6 +3,8 @@ import {
   attendanceClassLabel,
   defaultAttendanceClass,
   firstRegularClass,
+  mergeAttendanceResponse,
+  sortStudentsByName,
 } from "../lifeStudyAttendance";
 import type { LifeStudyClassDto } from "../../types/lifeStudyApi";
 
@@ -57,5 +59,56 @@ describe("firstRegularClass / attendanceClassLabel", () => {
     expect(firstRegularClass(classes)?.id).toBe(1);
     expect(attendanceClassLabel(cls(1, "2026-12-01", 1))).toBe("1주차");
     expect(attendanceClassLabel(cls(5, "2026-12-29", null))).toBe("12-29");
+  });
+});
+
+describe("sortStudentsByName / mergeAttendanceResponse", () => {
+  const student = (userId: string, userName: string, attended = false) => ({
+    userId,
+    userName,
+    attended,
+    attendCount: attended ? 1 : 0,
+  });
+  const rosterOf = (
+    students: ReturnType<typeof student>[],
+    totalClassCount = 3,
+  ) => ({
+    classId: 1,
+    cohortId: 1,
+    classNum: 1,
+    classDate: "2026-12-01",
+    classStatus: 1,
+    totalClassCount,
+    students,
+  });
+
+  it("이름 가나다순으로 고정한다", () => {
+    expect(
+      sortStudentsByName([
+        student("1", "최성도"),
+        student("2", "김성도"),
+        student("3", "박성도"),
+      ]).map((s) => s.userName),
+    ).toEqual(["김성도", "박성도", "최성도"]);
+  });
+
+  it("저장한 사람 줄만 응답으로 바꾸고 다른 줄은 지금 값을 지킨다", () => {
+    const current = rosterOf([
+      student("a", "김가"),
+      student("b", "이나", true),
+    ]);
+    // a 저장 응답은 b 저장 전에 만들어져 b 가 아직 미출석이다
+    const response = rosterOf(
+      [student("a", "김가", true), student("b", "이나")],
+      4,
+    );
+    const merged = mergeAttendanceResponse(current, response, "a");
+    expect(merged.students.map((s) => s.attended)).toEqual([true, true]);
+    expect(merged.totalClassCount).toBe(4);
+  });
+
+  it("지금 출석부가 없으면 응답을 그대로 쓴다", () => {
+    const response = rosterOf([student("a", "김가", true)]);
+    expect(mergeAttendanceResponse(undefined, response, "a")).toBe(response);
   });
 });

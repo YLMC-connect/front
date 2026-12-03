@@ -144,6 +144,64 @@ describe("삶공부 출석체크 화면", () => {
     await waitFor(() => expect(week2Calls()).toBeGreaterThan(before));
   });
 
+  it("저장 중에도 다른 수강생 줄은 바로 누를 수 있고, 저장 중인 줄만 잠긴다", async () => {
+    jest.spyOn(lifeStudyService, "fetchLifeStudyClasses").mockResolvedValue([
+      {
+        id: 2,
+        classNum: 1,
+        classDate: daysFromToday(-1),
+        classStatus: 1,
+        attendCount: 0,
+      },
+    ]);
+    jest
+      .spyOn(lifeStudyService, "fetchLifeStudyAttendanceRoster")
+      .mockImplementation(async (classId) => roster(Number(classId), {}));
+    const finishes: Record<string, () => void> = {};
+    const setAttendance = jest
+      .spyOn(lifeStudyService, "setLifeStudyAttendance")
+      .mockImplementation(
+        (_classId, input) =>
+          new Promise((resolve) => {
+            finishes[input.userId] = () =>
+              resolve(roster(2, { [input.userId]: true }));
+          }),
+      );
+
+    renderWithClient(<LifeStudyAttendanceScreen />);
+    expect(await screen.findByText("김가")).toBeTruthy();
+    expect(screen.getByText("아직 안 온 분 2명")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("attendance-row-a"));
+    await waitFor(() => expect(setAttendance).toHaveBeenCalledTimes(1));
+    // 저장 중인 김가 줄은 잠기고, 이나 줄은 눌린다
+    fireEvent.press(screen.getByTestId("attendance-row-a"));
+    fireEvent.press(screen.getByTestId("attendance-row-b"));
+    await waitFor(() => expect(setAttendance).toHaveBeenCalledTimes(2));
+    expect(setAttendance).toHaveBeenLastCalledWith("2", {
+      userId: "b",
+      attended: true,
+    });
+
+    // 응답이 거꾸로 와도 두 사람 모두 출석으로 남는다
+    await act(async () => finishes.b?.());
+    await act(async () => finishes.a?.());
+    await waitFor(() => expect(screen.getAllByText("출석함")).toHaveLength(2));
+    expect(screen.getByText("모두 출석했어요")).toBeTruthy();
+  });
+
+  it("기수 정보 없이 열면 상세로 돌아가기 버튼을 보인다", () => {
+    const back = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ back } as never);
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+
+    renderWithClient(<LifeStudyAttendanceScreen />);
+
+    expect(screen.getByText("기수 정보를 찾을 수 없어요")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("attendance-no-cohort-back"));
+    expect(back).toHaveBeenCalled();
+  });
+
   it("첫 수업 전이면 안내만 보인다", async () => {
     jest.spyOn(lifeStudyService, "fetchLifeStudyClasses").mockResolvedValue([
       {

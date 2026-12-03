@@ -27,9 +27,9 @@ import {
 } from "../ui";
 import {
   buildMyLifeStudySections,
-  courseKindLabel,
+  courseDeadlineLine,
   courseScheduleLabel,
-  formatMonthDay,
+  groupCoursesByKind,
   joinParts,
 } from "./lifeStudyFormat";
 
@@ -111,6 +111,7 @@ function CourseList({
   segment: Exclude<LifeStudySegment, "mine">;
 }) {
   const courses = segment === "open" ? data.openCourses : data.courses;
+  const sections = groupCoursesByKind(courses);
 
   return (
     <View style={styles.fill}>
@@ -132,14 +133,33 @@ function CourseList({
         />
       ) : (
         <FadeInList testID={`life-study-${segment}-list`}>
-          {courses.map((course) => (
-            <CourseRow
-              key={
-                segment === "open" ? (course.cohortId ?? course.id) : course.id
-              }
-              course={course}
-              open={segment === "open"}
-            />
+          {sections.map((section) => (
+            <View
+              key={section.kind}
+              style={styles.kindSection}
+              testID={`life-study-section-${section.kind}`}
+            >
+              <AppText
+                variant="label"
+                weight="semibold"
+                tone="muted"
+                accessibilityRole="header"
+                style={styles.kindTitle}
+              >
+                {section.title}
+              </AppText>
+              {section.courses.map((course) => (
+                <CourseCard
+                  key={
+                    segment === "open"
+                      ? (course.cohortId ?? course.id)
+                      : course.id
+                  }
+                  course={course}
+                  open={segment === "open"}
+                />
+              ))}
+            </View>
           ))}
         </FadeInList>
       )}
@@ -147,17 +167,20 @@ function CourseList({
   );
 }
 
-/** 얇은 진행 카드: 필수 과정 수료 수, 6px 막대, 다음 추천. */
+/**
+ * 진행 강조 카드(화면당 하나): 필수 과정 수료 수와 막대, 다음 추천.
+ * 0% 면 빈 막대 대신 "아직 수료한 과정이 없어요" 한 줄을 보인다.
+ */
 function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
   const percent = Math.round(
     (path.completedRequired / path.totalRequired) * 100,
   );
   return (
-    <Card style={styles.pathCard} testID="life-study-path">
+    <Card variant="accent" style={styles.pathCard} testID="life-study-path">
       <View style={styles.pathTop}>
-        <AppText variant="label" weight="semibold">
+        <AppText variant="body" weight="semibold" style={styles.pathTitle}>
           필수 과정{" "}
-          <AppText variant="label" weight="bold" tone="brand">
+          <AppText variant="body" weight="bold" tone="brand">
             {path.completedRequired}
           </AppText>{" "}
           / {path.totalRequired} 수료
@@ -167,28 +190,39 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
           onPress={() => router.push("/mypage/life-study-history")}
           style={styles.historyLink}
         >
-          <AppText variant="caption" tone="muted">
+          <AppText variant="label" weight="semibold" tone="brand">
             수강 내역
           </AppText>
           <AppIcon
             name="chevron-right"
-            size={16}
-            color={theme.colors.borderStrong}
+            size={18}
+            color={theme.colors.primaryStrong}
           />
         </MotionPressable>
       </View>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: 100, now: percent }}
-        style={styles.track}
-        testID="life-study-path-progress"
-      >
-        <View style={[styles.trackFill, { width: `${percent}%` }]} />
-      </View>
+      {percent > 0 ? (
+        <View
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: percent }}
+          style={styles.track}
+          testID="life-study-path-progress"
+        >
+          <View style={[styles.trackFill, { width: `${percent}%` }]} />
+        </View>
+      ) : (
+        <AppText
+          variant="label"
+          tone="muted"
+          testID="life-study-path-none"
+          style={styles.pathNone}
+        >
+          아직 수료한 과정이 없어요
+        </AppText>
+      )}
       {path.nextRecommendation ? (
-        <AppText variant="caption" tone="muted" style={styles.pathNext}>
+        <AppText variant="label" tone="muted" style={styles.pathNext}>
           다음 추천 ·{" "}
-          <AppText variant="caption" weight="semibold">
+          <AppText variant="label" weight="semibold">
             {path.nextRecommendation}
           </AppText>
         </AppText>
@@ -197,8 +231,8 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
   );
 }
 
-/** 과정 한 줄(썸네일 없음): 구분 · 이름 · 주 수·강사 · 신청 마감·정원. */
-function CourseRow({
+/** 과정 누르기 카드(썸네일 없음): 이름 → 주 수·강사 → 마감·남은 자리(신청 가능) 또는 수료 여부. */
+function CourseCard({
   course,
   open,
 }: {
@@ -210,23 +244,31 @@ function CourseRow({
       ? (`/life-study/${course.id}?cohortId=${course.cohortId}` as const)
       : (`/life-study/${course.id}` as const);
   const completed = !open && course.status === "completed";
-  const deadline = formatMonthDay(course.applicationEndDate);
   const meta = joinParts([
     course.weekCount > 0 ? `${course.weekCount}주` : undefined,
     course.instructorName,
   ]);
+  const footer = open
+    ? courseDeadlineLine(course)
+    : completed
+      ? "수료했어요"
+      : course.cohortId
+        ? "지금 신청할 수 있어요"
+        : undefined;
 
   return (
-    <MotionPressable
-      accessibilityRole="button"
+    <Card
+      variant="press"
       onPress={() => router.push(href)}
-      style={[styles.row, completed ? styles.rowDone : null]}
+      style={styles.courseCard}
       testID={`life-study-row-${open ? (course.cohortId ?? course.id) : course.id}`}
     >
-      <AppText variant="caption" weight="semibold" tone="brand">
-        {courseKindLabel(course.kind)}
-      </AppText>
-      <AppText variant="body" weight="semibold" numberOfLines={2}>
+      <AppText
+        variant="body"
+        weight="semibold"
+        tone={completed ? "muted" : "primary"}
+        numberOfLines={2}
+      >
         {course.title}
       </AppText>
       {meta ? (
@@ -234,31 +276,17 @@ function CourseRow({
           {meta}
         </AppText>
       ) : null}
-      <View style={styles.rowFooter}>
-        <AppText variant="caption" tone="muted">
-          {open
-            ? deadline
-              ? `신청 ${deadline}까지`
-              : "신청 가능"
-            : completed
-              ? "수료했어요"
-              : course.cohortId
-                ? "지금 신청할 수 있어요"
-                : ""}
+      {footer ? (
+        <AppText
+          variant="label"
+          weight={open ? "semibold" : undefined}
+          tone={completed ? "success" : "primary"}
+          style={styles.courseFooter}
+        >
+          {footer}
         </AppText>
-        {open && course.capacity != null ? (
-          <View style={styles.capacity}>
-            <AppIcon name="groups" size={14} color={theme.colors.textMuted} />
-            <AppText variant="caption" tone="muted">
-              <AppText variant="caption" weight="semibold" tone="brand">
-                {course.enrolledCount ?? 0}
-              </AppText>
-              /{course.capacity}명
-            </AppText>
-          </View>
-        ) : null}
-      </View>
-    </MotionPressable>
+      ) : null}
+    </Card>
   );
 }
 
@@ -412,17 +440,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: theme.spacing[2],
     marginBottom: theme.spacing[3],
   },
+  pathTitle: {
+    flexShrink: 1,
+  },
   historyLink: {
+    minHeight: theme.layout.touchTarget,
+    marginVertical: -theme.spacing[2],
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
   },
   track: {
-    height: 6,
+    height: theme.spacing[2],
     borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surfaceSubtle,
+    backgroundColor: theme.colors.surface,
     overflow: "hidden",
   },
   trackFill: {
@@ -430,8 +464,25 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.full,
     backgroundColor: theme.colors.primary,
   },
+  pathNone: {
+    marginTop: -theme.spacing[1],
+  },
   pathNext: {
     marginTop: theme.spacing[3],
+  },
+  kindSection: {
+    marginTop: theme.spacing[4],
+    gap: theme.layout.listGap,
+  },
+  kindTitle: {
+    marginHorizontal: theme.layout.screenX,
+  },
+  courseCard: {
+    gap: 2,
+    marginHorizontal: theme.layout.screenX,
+  },
+  courseFooter: {
+    marginTop: theme.spacing[1],
   },
   row: {
     gap: 2,
@@ -439,20 +490,6 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing[4],
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
-  },
-  rowDone: {
-    opacity: 0.55,
-  },
-  rowFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: theme.spacing[1],
-  },
-  capacity: {
-    marginLeft: "auto",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[1],
   },
   mineSection: {
     marginBottom: theme.spacing[4],

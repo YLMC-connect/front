@@ -13,6 +13,9 @@ import { formatMonthDay } from "../../../src/components/life-study/lifeStudyForm
 import { AppIcon } from "../../../src/components/ui/app-icon";
 import {
   AppText,
+  Avatar,
+  Button,
+  Card,
   Empty,
   ErrorState,
   FilterChips,
@@ -34,6 +37,7 @@ import {
   attendanceClassLabel,
   defaultAttendanceClass,
   firstRegularClass,
+  sortStudentsByName,
 } from "../../../src/lib/lifeStudyAttendance";
 import type { LifeStudyAttendanceStudentDto } from "../../../src/types/lifeStudyApi";
 
@@ -68,10 +72,23 @@ export default function LifeStudyAttendanceScreen() {
           onBack={() => router.back()}
         />
         {!cohortId ? (
-          <Empty
-            icon="book-open-page-variant-outline"
-            title="기수 정보를 찾을 수 없어요"
-          />
+          <View style={styles.noCohort}>
+            <Empty
+              icon="book-open-page-variant-outline"
+              title="기수 정보를 찾을 수 없어요"
+              description="삶공부 상세에서 다시 출석체크를 눌러 주세요"
+              testID="attendance-no-cohort"
+            />
+            <View style={styles.noCohortAction}>
+              <Button
+                variant="secondary"
+                onPress={() => router.back()}
+                testID="attendance-no-cohort-back"
+              >
+                상세로 돌아가기
+              </Button>
+            </View>
+          </View>
         ) : classesQuery.isPending ? (
           <ListSkeleton
             rows={5}
@@ -144,9 +161,10 @@ function Roster({
 }) {
   const rosterQuery = useLifeStudyAttendanceRoster(classId);
   const mutation = useSetLifeStudyAttendance(classId, cohortId);
-  const pendingUserId = mutation.isPending
-    ? mutation.variables?.userId
-    : undefined;
+  // 저장 중인 줄만 잠근다. 다른 수강생은 저장을 기다리지 않고 바로 누를 수 있다.
+  const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
 
   if (rosterQuery.isPending) {
     return (
@@ -167,129 +185,148 @@ function Roster({
   }
 
   const roster = rosterQuery.data;
-  const attendedCount = roster.students.filter((s) => s.attended).length;
+  // 이름순 고정: 출석을 눌러도 줄 자리가 바뀌지 않는다
+  const students = sortStudentsByName(roster.students);
+  const attendedCount = students.filter((s) => s.attended).length;
+  const absentCount = students.length - attendedCount;
+  const date = formatMonthDay(classDate);
 
   const toggle = (student: LifeStudyAttendanceStudentDto) => {
-    if (mutation.isPending) return;
-    mutation.mutate(
-      { userId: student.userId, attended: !student.attended },
-      {
-        onError: (err) =>
-          Alert.alert(
-            "출석 처리 실패",
-            getApiErrorMessage(
-              err,
-              lifeStudyApiErrorMessages,
-              "출석을 처리하지 못했어요. 다시 시도해주세요.",
-            ),
+    if (savingIds.has(student.userId)) return;
+    setSavingIds((current) => new Set(current).add(student.userId));
+    mutation
+      .mutateAsync({ userId: student.userId, attended: !student.attended })
+      .catch((err: unknown) =>
+        Alert.alert(
+          "출석 처리 실패",
+          getApiErrorMessage(
+            err,
+            lifeStudyApiErrorMessages,
+            "출석을 처리하지 못했어요. 다시 시도해주세요.",
           ),
-      },
-    );
+        ),
+      )
+      .finally(() =>
+        setSavingIds((current) => {
+          const next = new Set(current);
+          next.delete(student.userId);
+          return next;
+        }),
+      );
   };
 
   return (
     <ScrollView contentContainerStyle={styles.body} testID="attendance-roster">
-      <View style={styles.summary}>
-        <AppText variant="body" weight="bold">
-          {classLabel}
-          <AppText variant="label" tone="muted">
-            {"  "}
-            {formatMonthDay(classDate)}
-          </AppText>
-        </AppText>
+      <Card variant="accent" style={styles.summary} testID="attendance-summary">
         <AppText variant="label" tone="muted">
+          {date ? `${classLabel} · ${date}` : classLabel}
+        </AppText>
+        <AppText variant="heading">
           출석{" "}
-          <AppText variant="label" weight="semibold" tone="brand">
+          <AppText variant="heading" tone="brand">
             {attendedCount}
           </AppText>{" "}
-          / {roster.students.length}명
+          / {students.length}명
         </AppText>
-      </View>
-      {roster.students.length === 0 ? (
+        {students.length > 0 ? (
+          <AppText variant="label">
+            {absentCount > 0
+              ? `아직 안 온 분 ${absentCount}명`
+              : "모두 출석했어요"}
+          </AppText>
+        ) : null}
+      </Card>
+      {students.length === 0 ? (
         <Empty
           size="section"
           title="수강생이 없어요"
+          style={styles.emptySection}
           testID="attendance-empty"
         />
       ) : (
-        roster.students.map((student) => (
-          <View
+        students.map((student) => (
+          <StudentRow
             key={student.userId}
-            style={styles.row}
-            testID={`attendance-row-${student.userId}`}
-          >
-            <View style={styles.rowText}>
-              <AppText variant="body" weight="semibold" numberOfLines={1}>
-                {student.userName || "이름 없음"}
-              </AppText>
-              <AppText variant="caption" tone="muted">
-                출석 {student.attendCount}
-                {roster.totalClassCount > 0
-                  ? ` / ${roster.totalClassCount}회`
-                  : "회"}
-              </AppText>
-            </View>
-            <AttendToggle
-              attended={student.attended}
-              loading={pendingUserId === student.userId}
-              disabled={mutation.isPending}
-              name={student.userName}
-              onPress={() => toggle(student)}
-              testID={`attendance-toggle-${student.userId}`}
-            />
-          </View>
+            student={student}
+            totalClassCount={roster.totalClassCount}
+            saving={savingIds.has(student.userId)}
+            onPress={() => toggle(student)}
+          />
         ))
       )}
     </ScrollView>
   );
 }
 
-/** 오른쪽 출석 버튼: 미출석은 테두리 "출석", 출석은 채운 "출석함". 다시 누르면 취소된다. */
-function AttendToggle({
-  attended,
-  loading,
-  disabled,
-  name,
+/**
+ * 수강생 한 줄. 줄 전체가 누름 영역이고, 다시 누르면 출석이 취소된다.
+ * 출석한 줄은 옅은 초록 바탕 + ✓ 출석함, 안 온 줄은 흰 바탕 + 테두리 "출석".
+ */
+function StudentRow({
+  student,
+  totalClassCount,
+  saving,
   onPress,
-  testID,
 }: {
-  attended: boolean;
-  loading: boolean;
-  disabled: boolean;
-  name: string;
+  student: LifeStudyAttendanceStudentDto;
+  totalClassCount: number;
+  saving: boolean;
   onPress: () => void;
-  testID?: string;
 }) {
+  const name = student.userName || "이름 없음";
+  const attended = student.attended;
   return (
     <MotionPressable
       accessibilityRole="button"
       accessibilityLabel={attended ? `${name} 출석 취소` : `${name} 출석`}
-      accessibilityState={{ selected: attended, busy: loading, disabled }}
-      disabled={disabled}
-      hitSlop={6}
+      accessibilityState={{
+        selected: attended,
+        busy: saving,
+        disabled: saving,
+      }}
+      disabled={saving}
       onPress={onPress}
-      style={[styles.toggle, attended ? styles.toggleOn : styles.toggleOff]}
-      testID={testID}
+      style={[styles.row, attended ? styles.rowOn : null]}
+      testID={`attendance-row-${student.userId}`}
     >
-      {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={attended ? theme.colors.onPrimary : theme.colors.primary}
-        />
-      ) : (
-        <>
-          {attended ? (
-            <AppIcon name="check" size={16} color={theme.colors.onPrimary} />
-          ) : null}
-          <AppText
-            variant="label"
-            weight="semibold"
-            tone={attended ? "inverse" : "brand"}
-          >
-            {attended ? "출석함" : "출석"}
-          </AppText>
-        </>
-      )}
+      <Avatar name={name} size={40} seed={student.userId} />
+      <View style={styles.rowText}>
+        <AppText variant="body" weight="semibold" numberOfLines={1}>
+          {name}
+        </AppText>
+        <AppText variant="label" tone="muted">
+          출석 {student.attendCount}
+          {totalClassCount > 0 ? ` / ${totalClassCount}회` : "회"}
+        </AppText>
+      </View>
+      <View
+        style={[styles.mark, attended ? styles.markOn : styles.markOff]}
+        testID={`attendance-toggle-${student.userId}`}
+      >
+        {saving ? (
+          <ActivityIndicator
+            size="small"
+            color={attended ? theme.colors.successText : theme.colors.primary}
+          />
+        ) : (
+          <>
+            {attended ? (
+              <AppIcon
+                name="check"
+                size={16}
+                color={theme.colors.successText}
+              />
+            ) : null}
+            <AppText
+              variant="label"
+              weight="semibold"
+              tone={attended ? "success" : "brand"}
+            >
+              {attended ? "출석함" : "출석"}
+            </AppText>
+          </>
+        )}
+      </View>
     </MotionPressable>
   );
 }
@@ -304,32 +341,49 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing[1],
     marginBottom: theme.spacing[2],
   },
+  noCohort: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  noCohortAction: {
+    alignItems: "center",
+    marginTop: theme.spacing[2],
+  },
   body: {
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.layout.screenX,
     paddingBottom: theme.spacing[8],
   },
   summary: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginHorizontal: theme.layout.screenX,
-    paddingVertical: theme.spacing[3],
+    gap: 2,
+    marginBottom: theme.spacing[2],
+  },
+  emptySection: {
+    marginTop: theme.spacing[2],
   },
   row: {
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[3],
-    marginHorizontal: theme.layout.screenX,
+    paddingHorizontal: theme.spacing[4],
     paddingVertical: theme.spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+  rowOn: {
+    backgroundColor: theme.colors.successSubtle,
+    borderColor: theme.colors.successSubtle,
   },
   rowText: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
-  toggle: {
-    minWidth: 76,
+  mark: {
+    minWidth: 80,
     height: 36,
     paddingHorizontal: theme.spacing[3],
     borderRadius: theme.radius.full,
@@ -337,14 +391,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: theme.spacing[1],
-    borderWidth: 1,
   },
-  toggleOn: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  toggleOff: {
+  markOn: {
     backgroundColor: theme.colors.surface,
+  },
+  markOff: {
+    borderWidth: 1,
     borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.surface,
   },
 });

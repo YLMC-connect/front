@@ -1,10 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
-import { AppIcon } from "../../../src/components/ui/app-icon";
-import { theme } from "../../../src/constants/theme";
-import { InfoLine } from "../../../src/components/life-study/detail/LifeStudyDetailParts";
+import { InfoCell } from "../../../src/components/life-study/detail/LifeStudyDetailParts";
 import {
   findOpenCohort,
   openCohortKey,
@@ -20,6 +18,7 @@ import {
   formatMonthDay,
   formatPeriod,
   joinParts,
+  lessonTitle,
   seatsLeft,
 } from "../../../src/components/life-study/lifeStudyFormat";
 import { InfoBox } from "@/components/ui/info-box";
@@ -28,6 +27,7 @@ import {
   AppText,
   Badge,
   Button,
+  Card,
   Empty,
   ErrorState,
   FloatingBottomBar,
@@ -43,6 +43,8 @@ import {
 } from "../../../src/hooks/useLifeStudyCourses";
 
 const TOAST_MS = 2400;
+/** 커리큘럼은 처음에 3주까지만 보이고 나머지는 "전체 보기" 로 편다. */
+const LESSON_PREVIEW_COUNT = 3;
 
 function LiveLifeStudyDetail({
   id,
@@ -85,6 +87,11 @@ function LiveLifeStudyDetail({
   // 커리큘럼은 과정 단위 API 로 받는다. 모집 중인 기수가 없어도 보인다.
   const courseLessonsQuery = useLifeStudyCourseLessons(course?.id);
   const lessons = courseLessonsQuery.data ?? cohortDetail?.lessons ?? [];
+  const [showAllLessons, setShowAllLessons] = useState(false);
+  const visibleLessons = showAllLessons
+    ? lessons
+    : lessons.slice(0, LESSON_PREVIEW_COUNT);
+  const hiddenLessonCount = lessons.length - visibleLessons.length;
 
   // 신청을 마치고 돌아오면 토스트를 잠깐 보이고 표시를 지운다
   useEffect(() => {
@@ -111,21 +118,54 @@ function LiveLifeStudyDetail({
       ])
     : "";
   const period = formatPeriod(openCohort?.applicationPeriod);
+  // 신청 기간·마감은 요약 카드의 "마감" 칸에 둔다. 안내 상자는 대상·조건만.
   const notice = course
     ? joinParts([
-        period ? `신청 기간 ${period}` : undefined,
         course.target ? `대상 ${course.target}` : undefined,
         course.eligibility ? `조건 ${course.eligibility}` : undefined,
       ])
     : "";
   const deadline = formatMonthDay(openCohort?.applicationEndDate);
   const seats = openCohort ? seatsLeft(openCohort) : undefined;
-  const showBarCaption = !isAlreadyApplied && (deadline || seats != null);
+  const openAttendance = () =>
+    router.push({
+      pathname: "/life-study/attendance",
+      params: {
+        cohortId: activeCohortId,
+        title: course
+          ? joinParts([
+              course.title,
+              cohortDetail?.cohortNumber != null
+                ? `${cohortDetail.cohortNumber}기`
+                : undefined,
+            ])
+          : undefined,
+      },
+    });
 
   return (
     <Screen scroll={false} padded={false}>
       <View style={styles.root}>
-        <TopBar title="삶공부" back onBack={() => router.back()} />
+        <TopBar
+          title="삶공부"
+          back
+          onBack={() => router.back()}
+          right={
+            course && canManageAttendance ? (
+              <MotionPressable
+                accessibilityRole="button"
+                accessibilityLabel="출석체크"
+                onPress={openAttendance}
+                style={styles.attendanceButton}
+                testID="life-study-detail-attendance"
+              >
+                <AppText variant="label" weight="semibold" tone="brand">
+                  출석체크
+                </AppText>
+              </MotionPressable>
+            ) : null
+          }
+        />
         <ScrollView
           contentContainerStyle={[
             styles.body,
@@ -170,88 +210,62 @@ function LiveLifeStudyDetail({
                 </AppText>
               ) : null}
 
-              <View style={styles.infoLines}>
-                {instructor ? (
-                  <InfoLine
-                    icon="person-outline"
-                    label="강사"
-                    value={instructor}
-                  />
-                ) : null}
-                {schedule ? (
-                  <InfoLine icon="schedule" label="일정" value={schedule} />
-                ) : null}
-                {course.studyPlace ? (
-                  <InfoLine
-                    icon="place"
-                    label="장소"
-                    value={course.studyPlace}
-                  />
-                ) : null}
-                {course.capacity != null ? (
-                  <InfoLine
-                    icon="groups"
-                    label="정원"
-                    value={
-                      <View style={styles.capacityValue}>
-                        <AppText variant="label" weight="semibold">
-                          <AppText
-                            variant="label"
-                            weight="semibold"
-                            tone="brand"
-                          >
-                            {course.enrolledCount ?? 0}
-                          </AppText>{" "}
-                          / {course.capacity}명
-                        </AppText>
-                        {canManageAttendance ? (
-                          <MotionPressable
-                            accessibilityRole="button"
-                            accessibilityLabel="출석체크"
-                            hitSlop={8}
-                            onPress={() =>
-                              router.push({
-                                pathname: "/life-study/attendance",
-                                params: {
-                                  cohortId: activeCohortId,
-                                  title: joinParts([
-                                    course.title,
-                                    cohortDetail?.cohortNumber != null
-                                      ? `${cohortDetail.cohortNumber}기`
-                                      : undefined,
-                                  ]),
-                                },
-                              })
-                            }
-                            style={styles.attendanceButton}
-                            testID="life-study-detail-attendance"
-                          >
-                            <AppIcon
-                              name="check-circle"
-                              size={16}
-                              color={theme.colors.primary}
-                            />
+              <Card variant="view" style={styles.infoCard}>
+                <View style={styles.infoGrid} testID="life-study-detail-info">
+                  {instructor ? (
+                    <InfoCell label="강사" value={instructor} />
+                  ) : null}
+                  {schedule ? <InfoCell label="일정" value={schedule} /> : null}
+                  {course.capacity != null ? (
+                    <InfoCell
+                      label="정원"
+                      value={
+                        <View>
+                          <AppText variant="body" weight="semibold">
                             <AppText
-                              variant="caption"
+                              variant="body"
                               weight="semibold"
                               tone="brand"
                             >
-                              출석체크
+                              {course.enrolledCount ?? 0}
+                            </AppText>{" "}
+                            / {course.capacity}명
+                          </AppText>
+                          {seats != null && !isAlreadyApplied ? (
+                            <AppText variant="label" tone="muted">
+                              {seats}자리 남음
                             </AppText>
-                          </MotionPressable>
-                        ) : null}
-                      </View>
-                    }
-                  />
-                ) : null}
-                {course.bookName ? (
-                  <InfoLine
-                    icon="menu-book"
-                    label="교재"
-                    value={course.bookName}
-                  />
-                ) : null}
-              </View>
+                          ) : null}
+                        </View>
+                      }
+                    />
+                  ) : null}
+                  {deadline ? (
+                    <InfoCell
+                      label="마감"
+                      testID="life-study-detail-deadline"
+                      value={
+                        <View>
+                          <AppText variant="body" weight="semibold">
+                            {deadline}까지
+                          </AppText>
+                          {period ? (
+                            <AppText variant="label" tone="muted">
+                              {period}
+                            </AppText>
+                          ) : null}
+                        </View>
+                      }
+                    />
+                  ) : null}
+                  {course.studyPlace ? (
+                    <InfoCell label="장소" value={course.studyPlace} />
+                  ) : null}
+                  {course.bookName ? (
+                    <InfoCell label="교재" value={course.bookName} />
+                  ) : null}
+                </View>
+              </Card>
 
               {/* 진행 중 기수(담당 기수 등)로 들어왔으면 "모집 중인 기수가 없어요" 대신 안내만 */}
               {openCohort || cohortCourse ? (
@@ -286,31 +300,44 @@ function LiveLifeStudyDetail({
                   ) : null}
                 </View>
                 {lessons.length > 0 ? (
-                  lessons.map((lesson, index) => (
-                    <View
-                      key={lesson.id}
-                      style={[
-                        styles.lessonRow,
-                        index < lessons.length - 1 ? styles.rowBorder : null,
-                      ]}
-                    >
-                      <AppText
-                        variant="caption"
-                        weight="semibold"
-                        tone="muted"
-                        style={styles.lessonWeek}
+                  <View testID="life-study-curriculum">
+                    {visibleLessons.map((lesson, index) => (
+                      <View
+                        key={lesson.id}
+                        style={[
+                          styles.lessonRow,
+                          index < visibleLessons.length - 1
+                            ? styles.rowBorder
+                            : null,
+                        ]}
                       >
-                        {lesson.orderNum}주차
-                      </AppText>
-                      <AppText
-                        variant="label"
-                        weight="medium"
-                        style={styles.lessonName}
-                      >
-                        {lesson.lessonName}
-                      </AppText>
-                    </View>
-                  ))
+                        <AppText
+                          variant="label"
+                          weight="semibold"
+                          tone="brand"
+                          style={styles.lessonWeek}
+                        >
+                          {lesson.orderNum}주차
+                        </AppText>
+                        <AppText variant="body" style={styles.lessonName}>
+                          {lessonTitle(lesson.lessonName)}
+                        </AppText>
+                      </View>
+                    ))}
+                    {lessons.length > LESSON_PREVIEW_COUNT ? (
+                      <View style={styles.lessonToggle}>
+                        <Button
+                          variant="text"
+                          onPress={() => setShowAllLessons((value) => !value)}
+                          testID="life-study-curriculum-toggle"
+                        >
+                          {showAllLessons
+                            ? "접기"
+                            : `전체 보기 (${hiddenLessonCount}주 더)`}
+                        </Button>
+                      </View>
+                    ) : null}
+                  </View>
                 ) : courseLessonsQuery.isError ? (
                   <ErrorState
                     size="section"
@@ -332,25 +359,6 @@ function LiveLifeStudyDetail({
 
         {openCohort ? (
           <FloatingBottomBar>
-            {showBarCaption ? (
-              <AppText
-                variant="caption"
-                tone="muted"
-                style={styles.barCaption}
-                testID="life-study-detail-deadline"
-              >
-                {deadline ? `${deadline} 마감` : null}
-                {deadline && seats != null ? " · " : null}
-                {seats != null ? (
-                  <>
-                    <AppText variant="caption" weight="semibold" tone="brand">
-                      {seats}자리
-                    </AppText>{" "}
-                    남았어요
-                  </>
-                ) : null}
-              </AppText>
-            ) : null}
             <Button
               size="lg"
               disabled={isAlreadyApplied}

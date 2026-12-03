@@ -23,7 +23,8 @@
 
 - 활동 화면 행은 `MyPageActivityPost`·`MyPageActivityComment`·`MyPageActivityGroup`, DTO(`src/types/mypageApi.ts`)는 Notion 에 적힌 필드만 가진다.
 - 페이지: 요청 `page` 는 0부터, 응답 `currentPage` 는 1부터라 다음 요청 page 는 `currentPage` 다. `currentPage` 가 1 미만이면 잘못된 응답. 기본 `size` 10, 정렬은 글·댓글 `id,desc`, 소모임 `joinedAt,desc`.
-- 나눔 행: `status` `AVAILABLE`/`RESERVED`/`COMPLETED` 를 사진 배지 상태 `open`(배지 없음)/`reserved`(예약중)/`done`(나눔완료)로. 댓글 행은 원글 이동용 `shareId`(없으면 null)를 가진다. 날짜는 `yyyy-MM-dd` → `yyyy.MM.dd`. 댓글 출처는 `shareTitle`, 소모임 인원은 `currentParticipants`.
+- 나눔 행: `status` `AVAILABLE`/`RESERVED`/`COMPLETED` 를 사진 배지 상태 `open`(배지 없음)/`reserved`(예약중)/`done`(나눔완료)로. 댓글 행은 원글 이동용 `shareId`(없으면 null)를 가진다. 날짜는 `yyyy-MM-dd` → `yyyy.MM.dd`. 댓글 출처는 `shareTitle`. 썸네일 상대 경로는 나눔 탭과 같이 API 주소를 붙인다.
+- 소모임 행: 인원 `currentParticipants`, 정원 `maxParticipants`(0 이하·없으면 null → 진행 막대 없이 인원만), 상태 `status` 는 동행과 같은 `GroupStatus` 로(모르는 값은 배지 없음), 카테고리는 봉사(`type` VOLUNTEER)면 "봉사", 아니면 `categoryCode` 를 동행 카테고리 목록 이름으로. 카드는 동행 탭과 같은 `GroupSummaryCard`, 나눔 글은 나눔 탭과 같은 `ShareCard` 를 쓴다.
 - 삶공부 이력 원소는 이름만 있고 값 타입이 없어 `unknown` 으로 읽는다.
 
 ## 결정 사항 (지금 유효한 것만)

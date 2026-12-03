@@ -39,7 +39,8 @@ const ITEM_STATUS_TO_SHARE = {
   "파손 있음": "DAMAGED",
 } as const;
 
-function resolveImageUrl(raw: string): string {
+/** 서버가 준 상대 경로 사진 주소를 API 주소 기준 전체 주소로 바꾼다. */
+export function resolveImageUrl(raw: string): string {
   if (/^(https?:|file:|content:|data:)/.test(raw)) return raw;
   const apiUrl = readApiUrl();
   if (apiUrl) {

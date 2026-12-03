@@ -8,9 +8,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { StickyHeaderScreen } from "../../../src/components/layout/StickyHeaderScreen";
 import {
-  AppText,
-  Badge,
-  Card,
   Empty,
   ErrorState,
   FAB_BOTTOM,
@@ -19,10 +16,10 @@ import {
   FloatingActionButton,
   ListSkeleton,
   LoadMoreFooter,
-  ProgressBar,
   SegmentedTabs,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
+import { GroupSummaryCard } from "../../../src/components/group/GroupSummaryCard";
 import {
   FALLBACK_GROUP_CATEGORIES,
   groupCategoryName,
@@ -372,20 +369,12 @@ export default function GroupScreen() {
 }
 
 /** "9자리 남음" — 정원이 찼으면 "자리가 없어요". */
-function remainingSeatsLabel(current: number, max: number) {
-  const remaining = max - current;
-  return remaining > 0 ? `${remaining}자리 남음` : "자리가 없어요";
-}
-
 /** 일정·장소 한 줄. 둘 다 없으면 빈 글자(줄을 그리지 않는다). */
 function scheduleLocationLabel(schedule: string, location: string) {
   return [schedule.trim(), location.trim()].filter(Boolean).join(" · ");
 }
 
-/**
- * 모임 한 장 = 누르기 카드: 배지 → 이름 → 일정·장소 → 인원 막대와 남은 자리.
- * 동행에는 사진이 없다(서버에 이미지 필드 없음).
- */
+/** 동행 탭 카드. 모양은 `GroupSummaryCard`(마이페이지 활동 내역과 같은 카드). */
 function CompanionCard(
   props:
     | {
@@ -403,10 +392,6 @@ function CompanionCard(
 ) {
   const isService = props.kind === "service";
   const groupStatus = props.kind === "group" ? props.item.status : null;
-  const closed = groupStatus === "closed" || groupStatus === "rejected";
-  const testID = isService
-    ? `group-service-card-${props.item.id}`
-    : `group-card-${props.item.id}`;
   const statusLabel = groupStatus
     ? groupStatusLabel(groupStatus)
     : props.kind === "service"
@@ -417,70 +402,25 @@ function CompanionCard(
     : props.kind === "service" && props.item.statusLabel === "모집중"
       ? "success"
       : "neutral";
-  const { currentMembers, maxMembers } = props.item;
-  const whereWhen = scheduleLocationLabel(
-    props.item.schedule,
-    props.item.location,
-  );
-  const memberLabel = `${isService ? "참여 " : ""}${currentMembers} / ${maxMembers}명`;
-  const seatsLabel = remainingSeatsLabel(currentMembers, maxMembers);
 
   return (
-    // 끝난 모임은 일부러 덜 보이게 카드 전체를 흐린다(디자인 시스템 opacity-disabled).
-    <View style={[styles.cardWrap, closed ? styles.closedCard : null]}>
-      <Card
-        variant="press"
-        testID={testID}
-        onPress={props.onPress}
-        accessibilityLabel={[
-          props.item.name,
-          statusLabel,
-          whereWhen,
-          memberLabel,
-          seatsLabel,
-        ]
-          .filter(Boolean)
-          .join(", ")}
-      >
-        <View style={styles.cardBadges}>
-          <Badge tone={statusTone}>{statusLabel}</Badge>
-          {props.kind === "group" ? (
-            <Badge tone="neutral">{props.categoryName}</Badge>
-          ) : null}
-        </View>
-        <AppText
-          variant="body"
-          weight="semibold"
-          numberOfLines={2}
-          style={styles.cardTitle}
-        >
-          {props.item.name}
-        </AppText>
-        {whereWhen ? (
-          <AppText
-            variant="label"
-            tone="muted"
-            numberOfLines={1}
-            testID={`${testID}-where`}
-          >
-            {whereWhen}
-          </AppText>
-        ) : null}
-        {/* 인원·남은 자리는 카드 낭독 이름에 이미 있어 막대는 따로 읽지 않는다(TalkBack 중복 방지). */}
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <ProgressBar
-            testID={`${testID}-member-count`}
-            value={maxMembers > 0 ? (currentMembers / maxMembers) * 100 : 0}
-            label={memberLabel}
-            valueText={seatsLabel}
-            style={styles.cardProgress}
-          />
-        </View>
-      </Card>
-    </View>
+    <GroupSummaryCard
+      testID={
+        isService
+          ? `group-service-card-${props.item.id}`
+          : `group-card-${props.item.id}`
+      }
+      name={props.item.name}
+      statusLabel={statusLabel}
+      statusTone={statusTone}
+      categoryName={props.kind === "group" ? props.categoryName : undefined}
+      info={scheduleLocationLabel(props.item.schedule, props.item.location)}
+      currentMembers={props.item.currentMembers}
+      maxMembers={props.item.maxMembers}
+      memberPrefix={isService ? "참여 " : ""}
+      dimmed={groupStatus === "closed" || groupStatus === "rejected"}
+      onPress={props.onPress}
+    />
   );
 }
 
@@ -516,24 +456,6 @@ const styles = StyleSheet.create({
   cardList: {
     marginHorizontal: theme.layout.screenX,
     gap: theme.spacing[3],
-  },
-  cardWrap: {
-    alignSelf: "stretch",
-  },
-  closedCard: {
-    opacity: theme.opacity.disabled,
-  },
-  cardBadges: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: theme.spacing[2],
-  },
-  cardTitle: {
-    marginTop: theme.spacing[2],
-  },
-  cardProgress: {
-    marginTop: theme.spacing[3],
   },
   emptyWrap: {
     flex: 1,

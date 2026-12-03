@@ -33,6 +33,18 @@ const GROUP_STATUS_LABEL: Record<GroupStatus, string> = {
   rejected: "반려",
 };
 
+/** 서버 모임 상태(RECRUITING 등)를 앱 상태로. 모르는 값이면 null. */
+export function toGroupStatus(
+  raw: string | null | undefined,
+): GroupStatus | null {
+  if (!raw) return null;
+  return (
+    COMMUNION_STATUS_TO_DOMAIN[
+      raw as keyof typeof COMMUNION_STATUS_TO_DOMAIN
+    ] ?? null
+  );
+}
+
 /** 배지 글자. */
 export function groupStatusLabel(status: GroupStatus) {
   return GROUP_STATUS_LABEL[status];

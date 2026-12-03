@@ -11,12 +11,19 @@ import {
   ErrorState,
   FadeInList,
   ShareCard,
+  ShareList,
   GlassTopBar,
   useGlassTopBarScroll,
   UnderlineTabs,
 } from "../../src/components/ui";
 import { MotionPressable } from "../../src/components/ui/motion";
-import { ListRow } from "../../src/components/ui/list-row";
+import { GroupSummaryCard } from "../../src/components/group/GroupSummaryCard";
+import { useGroupCategories } from "../../src/hooks/useGroups";
+import {
+  groupCategoryName,
+  groupStatusLabel,
+  groupStatusTone,
+} from "../../src/services/groupMapper";
 import { theme } from "../../src/constants/theme";
 import { queryKeys } from "../../src/lib/queryKeys";
 import type {
@@ -74,6 +81,8 @@ export default function ActivityScreen() {
   const posts: readonly MyPageActivityPost[] = data?.posts ?? [];
   const comments: readonly MyPageActivityComment[] = data?.comments ?? [];
   const groups: readonly MyPageActivityGroup[] = data?.groups ?? [];
+  // 소모임 카테고리 이름은 동행 탭과 같은 목록에서 찾는다(못 받으면 기본 이름).
+  const groupCategories = useGroupCategories();
   // 탭 이름 옆 개수는 서버가 주는 전체 개수(totalElements)다. 이름의 일부처럼 읽히지 않게
   // 작은 숫자 배지로 따로 붙이고, 불러오기 전에는 붙이지 않는다.
   const tabItems = tabs.map((tab) => ({
@@ -112,15 +121,17 @@ export default function ActivityScreen() {
                   description="나눔 탭에서 물품을 등록해보세요."
                 />
               ) : (
-                <FadeInList>
-                  {posts.map((post, index) => (
-                    <PostRow
-                      key={post.id}
-                      post={post}
-                      last={index === posts.length - 1}
-                      onPress={() => openPost(post.id)}
-                    />
-                  ))}
+                <FadeInList style={styles.cardSection}>
+                  {/* 나눔 탭 목록과 같은 카드 묶음 */}
+                  <ShareList testID="activity-post-list">
+                    {posts.map((post) => (
+                      <PostRow
+                        key={post.id}
+                        post={post}
+                        onPress={() => openPost(post.id)}
+                      />
+                    ))}
+                  </ShareList>
                 </FadeInList>
               )
             ) : activeTab === "comments" ? (
@@ -153,12 +164,22 @@ export default function ActivityScreen() {
                 description="관심 있는 소모임에 참여해보세요."
               />
             ) : (
-              <FadeInList>
-                {groups.map((group, index) => (
+              <FadeInList style={[styles.cardSection, styles.groupList]}>
+                {/* 동행 탭 목록과 같은 카드 */}
+                {groups.map((group) => (
                   <GroupRow
                     key={group.id}
                     group={group}
-                    last={index === groups.length - 1}
+                    categoryName={
+                      group.isVolunteer
+                        ? "봉사"
+                        : group.categoryCode
+                          ? groupCategoryName(
+                              group.categoryCode,
+                              groupCategories.data,
+                            )
+                          : undefined
+                    }
                     onPress={() => openGroup(group.id)}
                   />
                 ))}
@@ -204,28 +225,23 @@ function RowChevron() {
 
 function PostRow({
   post,
-  last,
   onPress,
 }: {
   post: MyPageActivityPost;
-  last: boolean;
   onPress: () => void;
 }) {
-  // 상태(예약중·나눔완료)는 나눔 목록과 같게 사진 왼쪽 위 배지로 보인다.
+  // 나눔 탭 목록과 같은 줄: 상태(예약중·나눔완료)는 사진 왼쪽 위 배지, 나눔완료는 흐리게.
   return (
-    <View style={[styles.rowWrap, last ? null : styles.rowDivider]}>
-      <ShareCard
-        title={post.title}
-        state={post.state}
-        meta={post.date}
-        photo={post.thumbnailUri}
-        thumbSeed={post.thumb}
-        onPress={onPress}
-        style={styles.postRow}
-        testID={`activity-post-${post.id}`}
-      />
-      <RowChevron />
-    </View>
+    <ShareCard
+      title={post.title}
+      state={post.state}
+      meta={post.date}
+      photo={post.thumbnailUri}
+      thumbSeed={post.thumb}
+      onPress={onPress}
+      style={post.state === "done" ? styles.rowDone : null}
+      testID={`activity-post-${post.id}`}
+    />
   );
 }
 
@@ -276,29 +292,26 @@ function CommentRow({
 
 function GroupRow({
   group,
-  last,
+  categoryName,
   onPress,
 }: {
   group: MyPageActivityGroup;
-  last: boolean;
+  categoryName?: string;
   onPress: () => void;
 }) {
   return (
-    <ListRow
-      title={group.name}
-      meta={`멤버 ${group.members}명 · ${group.joined} 가입`}
-      thumbnailSeed={group.seed}
-      divider={!last}
-      onPress={onPress}
-      accessibilityLabel={`${group.name} 소모임 보기`}
+    <GroupSummaryCard
       testID={`activity-group-${group.id}`}
-      trailing={
-        <AppIcon
-          name="chevron-right"
-          size={20}
-          color={theme.colors.borderStrong}
-        />
-      }
+      name={group.name}
+      statusLabel={group.status ? groupStatusLabel(group.status) : undefined}
+      statusTone={group.status ? groupStatusTone(group.status) : "neutral"}
+      categoryName={categoryName}
+      info={`${group.joined} 가입`}
+      currentMembers={group.members}
+      maxMembers={group.maxMembers}
+      memberPrefix={group.isVolunteer ? "참여 " : ""}
+      dimmed={group.status === "closed" || group.status === "rejected"}
+      onPress={onPress}
     />
   );
 }
@@ -307,24 +320,21 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  rowWrap: {
-    position: "relative",
-  },
-  rowDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  postRow: {
-    paddingHorizontal: theme.layout.screenX,
-    // 오른쪽 › 자리: 화살표 20 + 간격 8.
-    paddingRight: theme.layout.screenX + 20 + theme.spacing["2"],
-  },
   chevron: {
     position: "absolute",
     top: 0,
     bottom: 0,
     right: theme.layout.screenX,
     justifyContent: "center",
+  },
+  cardSection: {
+    marginHorizontal: theme.layout.screenX,
+  },
+  groupList: {
+    gap: theme.spacing[3],
+  },
+  rowDone: {
+    opacity: theme.opacity.soft,
   },
   body: {
     flexGrow: 1,

@@ -10,6 +10,7 @@ import {
   requireString,
 } from "../lib/parse";
 import { invalidResponse as invalid } from "../lib/reportResponseIssue";
+import { resolveImageUrl } from "./marketMapper";
 import type {
   MyPageActivityComment,
   MyPageActivityGroup,
@@ -32,6 +33,7 @@ import type {
   MyPagePostStatus,
   MyPagePostStatusName,
 } from "../types/mypageApi";
+import { toGroupStatus } from "./groupMapper";
 
 const POST_STATUSES = ["AVAILABLE", "RESERVED", "COMPLETED"] as const;
 const POST_STATUS_NAMES = ["나눔중", "예약완료", "나눔완료"] as const;
@@ -205,7 +207,7 @@ export function mapMyPagePostRow(post: MyPagePostDto): MyPageActivityPost {
   return {
     id: String(post.id),
     thumb: post.id,
-    thumbnailUri: post.thumbnailUrl,
+    thumbnailUri: post.thumbnailUrl ? resolveImageUrl(post.thumbnailUrl) : null,
     title: post.title,
     state: POST_STATE[post.status],
     date: formatMyPageActivityDate(post.createdAt),
@@ -229,6 +231,13 @@ export function mapMyPageGroupRow(group: MyPageGroupDto): MyPageActivityGroup {
     id: String(group.id),
     name: group.title,
     members: group.currentParticipants,
+    maxMembers:
+      typeof group.maxParticipants === "number" && group.maxParticipants > 0
+        ? group.maxParticipants
+        : null,
+    status: toGroupStatus(group.status),
+    categoryCode: group.type === "VOLUNTEER" ? null : group.categoryCode,
+    isVolunteer: group.type === "VOLUNTEER",
     joined: formatMyPageActivityDate(group.joinedAt),
     seed: group.id,
   };

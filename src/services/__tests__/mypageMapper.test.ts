@@ -138,6 +138,11 @@ describe("mypageMapper", () => {
           id: "3",
           name: "토요 산악회",
           members: 18,
+          maxMembers: 20,
+          // 앱이 모르는 상태(PAUSED)는 배지를 그리지 않게 null
+          status: null,
+          categoryCode: "HOBBY",
+          isVolunteer: false,
           joined: "2024.11.02",
           seed: 3,
         },
@@ -294,5 +299,21 @@ describe("mypageMapper", () => {
     expect(() =>
       readMyPageLifeStudyHistory({ applications: [], ongoing: [] }),
     ).toThrow(ApiError);
+  });
+
+  it("상대 경로 썸네일은 나눔 탭처럼 API 주소를 붙여 전체 주소로 바꾼다", () => {
+    const previous = process.env.EXPO_PUBLIC_API_URL;
+    process.env.EXPO_PUBLIC_API_URL = "https://api.example.test";
+    try {
+      const page = readMyPagePostList({
+        ...pageMeta,
+        content: [{ ...post, thumbnailUrl: "/uploads/share/a.jpg" }],
+      });
+      expect(page.items[0]?.thumbnailUri).toBe(
+        "https://api.example.test/uploads/share/a.jpg",
+      );
+    } finally {
+      process.env.EXPO_PUBLIC_API_URL = previous;
+    }
   });
 });

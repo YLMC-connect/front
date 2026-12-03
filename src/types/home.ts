@@ -14,6 +14,8 @@ export interface HomeDailyPrayerItem {
 
 /** 오늘 요일의 요일별 기도(관리자가 등록). 노출 순서대로 하나 이상. */
 export interface HomeDailyPrayer {
+  /** 오늘 요일의 기도면 true. 오늘 등록된 것이 없어 가장 가까운 지난 요일 기도를 보이면 false. */
+  isToday: boolean;
   dateLabel: string;
   weekday: HomeWeekday;
   weekdayLabel: string;

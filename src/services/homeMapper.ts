@@ -71,6 +71,7 @@ export function buildHomeDailyPrayer(
   if (items.length === 0) return null;
   const weekday = resolveHomeWeekday(date);
   return {
+    isToday: true,
     dateLabel: formatHomeDateLabel(date),
     weekday,
     weekdayLabel: weekdayLabels[weekday],

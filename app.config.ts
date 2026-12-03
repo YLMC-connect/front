@@ -31,12 +31,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version: "0.1.0",
     orientation: "portrait",
     userInterfaceStyle: "light",
+    // 앱 아이콘 원본은 assets/brand/*.svg. PNG 는 그 SVG 에서 만든다.
+    icon: "./assets/brand/icon.png",
     ios: {
       supportsTablet: false,
       bundleIdentifier: bundleIds[resolvedVariant],
     },
     android: {
       package: bundleIds[resolvedVariant],
+      adaptiveIcon: {
+        foregroundImage: "./assets/brand/adaptive-icon.png",
+        monochromeImage: "./assets/brand/adaptive-icon-monochrome.png",
+        backgroundColor: "#ffffff",
+      },
       // expo-calendar 플러그인이 넣는 캘린더 권한을 막는다. 일정 추가는 시스템 화면(Intent)만 써서 권한이 필요 없다.
       blockedPermissions: [
         "android.permission.READ_CALENDAR",
@@ -45,6 +52,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     web: {
       bundler: "metro",
+      favicon: "./assets/brand/favicon.png",
     },
     experiments: {
       ...(process.env.EXPO_BASE_URL

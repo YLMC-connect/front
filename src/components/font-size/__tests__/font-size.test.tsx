@@ -82,6 +82,31 @@ describe("FirstFontSizePrompt", () => {
     expect(screen.queryByText("글씨 크기를 골라 주세요")).toBeNull();
   });
 
+  it("lists one sample line per size, each at its own size, with a check on the chosen one", () => {
+    useFontSizeStore.setState({ level: "xlarge", promptSeen: false });
+    render(<FirstFontSizePrompt />);
+    const sizeOf = (key: string) =>
+      StyleSheet.flatten(
+        screen.getByTestId(`first-font-size-option-${key}-sample`).props.style,
+      ).fontSize as number;
+    // 예문은 지금 설정(아주 크게)을 겹쳐 곱하지 않고 그 단계 크기 그대로.
+    expect(sizeOf("normal")).toBe(17);
+    expect(sizeOf("normal")).toBeLessThan(sizeOf("large"));
+    expect(sizeOf("large")).toBeLessThan(sizeOf("xlarge"));
+    // 세 칸 "가" 견본이 아니라 세로 목록이다.
+    expect(screen.queryByText("가")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("first-font-size-option-large"));
+    expect(
+      screen.getByTestId("first-font-size-option-large").props
+        .accessibilityState,
+    ).toMatchObject({ checked: true });
+    expect(
+      screen.getByTestId("first-font-size-option-xlarge").props
+        .accessibilityState,
+    ).toMatchObject({ checked: false });
+  });
+
   it("does not ask before login", () => {
     useAuthStore.getState().setAnonymous();
     render(<FirstFontSizePrompt />);

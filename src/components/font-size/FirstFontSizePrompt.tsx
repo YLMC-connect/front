@@ -8,6 +8,7 @@ import { FontSizeSheet } from "./FontSizeSheet";
 /**
  * 로그인한 뒤 한 번만 글씨 크기를 묻는다. 확인이나 닫기를 누르면 기기에 저장해 다시 띄우지 않는다.
  * 기기 저장 값을 다 읽기 전에는 띄우지 않는다(이미 본 사람에게 깜빡 뜨지 않게).
+ * 바텀시트 안은 크기별 예문 세 줄을 세로로 쌓아, 읽기 편한 줄을 바로 누르게 한다.
  */
 export function FirstFontSizePrompt() {
   const isAuthenticated = useAuthStore(
@@ -22,7 +23,8 @@ export function FirstFontSizePrompt() {
       visible={isAuthenticated && hydrated && !promptSeen}
       onClose={markPromptSeen}
       title="글씨 크기를 골라 주세요"
-      message="편하게 읽히는 크기를 눌러 보세요. 마이페이지 맨 위에서 언제든 다시 바꿀 수 있어요."
+      message="마이페이지에서 언제든 다시 바꿀 수 있어요."
+      pickerLayout="list"
       testID="first-font-size"
     />
   );

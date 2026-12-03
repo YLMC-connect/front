@@ -96,3 +96,21 @@ export function eachDateKey(
   }
   return keys;
 }
+
+/** from 에서 to 까지 며칠(같은 날 0, 다음 날 1, 지난날은 음수). 형식이 틀리면 null. */
+export function daysBetween(fromKey: string, toKey: string): number | null {
+  const from = parseDateKey(fromKey);
+  const to = parseDateKey(toKey);
+  if (!from || !to) return null;
+  // 서머타임이 있는 기기에서도 하루가 23·25시간으로 어긋나지 않게 날짜 숫자만으로 센다.
+  const utc = (date: Date) =>
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
+}
+
+/** "12월 7일(월)" */
+export function formatMonthDay(key: string): string {
+  const date = parseDateKey(key);
+  if (!date) return key;
+  return `${date.getMonth() + 1}월 ${date.getDate()}일(${WEEKDAY_LABELS[date.getDay()]})`;
+}

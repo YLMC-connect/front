@@ -13,9 +13,9 @@ import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
   Avatar,
+  Button,
   Card,
   ConfirmDialog,
-  MotionPressable,
   TopBar,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -180,14 +180,13 @@ export default function MyPageScreen() {
             ))}
           </Card>
 
-          <MotionPressable
-            accessibilityRole="button"
+          <Button
+            variant="quiet"
             onPress={() => setShowLogoutConfirm(true)}
-            style={styles.logout}
             testID="mypage-logout"
           >
-            <Text style={styles.logoutLabel}>로그아웃</Text>
-          </MotionPressable>
+            로그아웃
+          </Button>
 
           <Text style={styles.version}>v 1.0.2 · 열린문커넥트</Text>
         </ScrollView>
@@ -309,18 +308,6 @@ const styles = StyleSheet.create({
   menuLabel: {
     flex: 1,
     color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.medium,
-  },
-  logout: {
-    alignSelf: "center",
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing["4"],
-  },
-  logoutLabel: {
-    color: theme.colors.textMuted,
     fontSize: theme.typography.label.fontSize,
     lineHeight: theme.typography.label.lineHeight,
     fontWeight: theme.fontWeight.medium,

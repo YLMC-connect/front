@@ -21,6 +21,8 @@ import {
 
 /** 이 높이(px) 이하인 바텀시트는 보통(200ms), 더 높으면 느림(300ms)으로 연다. */
 const SHEET_SHORT_MAX_HEIGHT = 200;
+/** 바텀시트 취소 버튼 테두리. 공통 보조 버튼(Button outline)과 같은 1.5. */
+const SHEET_CANCEL_BORDER_WIDTH = 1.5;
 
 export function ConfirmDialog({
   visible,
@@ -265,15 +267,27 @@ export function RadioSheet({
       onClose={onClose}
       footer={
         <>
+          {/* 나란히 둔 두 버튼은 아래 끝이 맞게 둘 다 52 로 맞춘다(보조 버튼 기본은 48). */}
           <View style={styles.sheetAction}>
-            <Button variant="outline" onPress={onClose}>
-              취소
-            </Button>
+            <MotionPressable
+              accessibilityRole="button"
+              accessibilityLabel="취소"
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.sheetCancel,
+                pressed ? styles.sheetCancelPressed : null,
+              ]}
+              testID="radio-sheet-cancel"
+            >
+              <Text style={styles.sheetCancelText}>취소</Text>
+            </MotionPressable>
           </View>
           <View style={styles.sheetAction}>
             <Button
               variant={danger ? "danger" : "primary"}
+              size="lg"
               onPress={onConfirm}
+              testID="radio-sheet-confirm"
               disabled={confirmDisabled}
             >
               {confirmText}
@@ -456,6 +470,23 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sheetAction: { flex: 1 },
+  sheetCancel: {
+    minHeight: theme.size.buttonHeight,
+    paddingHorizontal: theme.spacing["5"],
+    borderRadius: theme.radius.full,
+    borderWidth: SHEET_CANCEL_BORDER_WIDTH,
+    borderColor: theme.colors.borderStrong,
+    backgroundColor: theme.colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sheetCancelPressed: { backgroundColor: theme.colors.surfaceSubtle },
+  sheetCancelText: {
+    ...theme.typography.label,
+    fontFamily: theme.font.semibold,
+    fontWeight: "normal",
+    color: theme.colors.text,
+  },
   radioList: {},
   radioOption: {
     minHeight: 48,

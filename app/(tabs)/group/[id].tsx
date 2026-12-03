@@ -550,7 +550,7 @@ export default function GroupDetailScreen() {
   );
 }
 
-/** 섹션 머리: 제목 16/700(+ primary-strong 숫자) · 오른쪽 전체보기 12/600 text-muted. */
+/** 섹션 머리: 제목 16/700(+ primary-strong 숫자) · 오른쪽 전체보기는 글자 버튼(파랑 15 + ›). */
 function SectionTitle({
   title,
   count,
@@ -571,21 +571,16 @@ function SectionTitle({
         ) : null}
       </Text>
       {onViewAll ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${title} 전체보기`}
-          hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-          onPress={onViewAll}
-          style={styles.viewAll}
-          testID={testID ? `${testID}-view-all` : undefined}
-        >
-          <Text style={styles.viewAllText}>전체보기</Text>
-          <AppIcon
-            name="chevron-right"
-            size={16}
-            color={theme.colors.textMuted}
-          />
-        </Pressable>
+        <View style={styles.viewAll}>
+          <Button
+            variant="text"
+            accessibilityLabel={`${title} 전체보기`}
+            onPress={onViewAll}
+            testID={testID ? `${testID}-view-all` : undefined}
+          >
+            전체보기
+          </Button>
+        </View>
       ) : null}
     </View>
   );
@@ -738,16 +733,10 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.body.lineHeight,
     fontWeight: theme.fontWeight.bold,
   },
+  /** 글자 버튼 누름 영역(44)이 섹션 머리 높이를 늘리지 않고, › 가 화면 여백에 맞게. */
   viewAll: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  viewAllText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
+    marginVertical: -theme.spacing[2],
+    marginRight: -theme.spacing[2],
   },
   memberRail: {
     flexDirection: "row",

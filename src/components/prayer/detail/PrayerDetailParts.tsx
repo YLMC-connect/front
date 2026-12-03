@@ -152,7 +152,7 @@ export function AnswersPanel({
       ))}
       {onShowAll ? (
         <Button
-          variant="outline"
+          variant="text"
           onPress={onShowAll}
           testID="prayer-answers-show-all"
         >

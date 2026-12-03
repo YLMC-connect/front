@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
 import * as Reanimated from "react-native-reanimated";
 import { theme } from "../../../constants/theme";
-import { BottomSheet, ConfirmDialog } from "../dialog";
+import { BottomSheet, ConfirmDialog, RadioSheet } from "../dialog";
 import { Toast } from "../feedback";
 import { stackAnimationOptions } from "../../../hooks/useStackAnimation";
 import {
@@ -361,4 +361,28 @@ describe("스택 화면 넘어감", () => {
       animationDuration: 200,
     });
   });
+});
+
+describe("바텀시트 나란히 버튼", () => {
+  it.each([false, true])(
+    "취소와 확인은 아래 끝이 맞게 둘 다 52 (위험=%s)",
+    (danger) => {
+      render(
+        <RadioSheet
+          visible
+          danger={danger}
+          title="상태 변경"
+          options={[{ value: "a", label: "가" }]}
+          value="a"
+          onClose={jest.fn()}
+          onConfirm={jest.fn()}
+        />,
+      );
+      for (const id of ["radio-sheet-cancel", "radio-sheet-confirm"]) {
+        expect(
+          StyleSheet.flatten(screen.getByTestId(id).props.style),
+        ).toMatchObject({ minHeight: theme.size.buttonHeight });
+      }
+    },
+  );
 });

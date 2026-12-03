@@ -65,7 +65,8 @@ export default function HomeScreen() {
       contentContainerStyle={styles.content}
       testID="screen-home"
       title="열린문커넥트"
-      // 소제목 없이도 다른 탭과 같은 머리글 높이·제목 자리(위 기준 정렬)를 쓴다.
+      // 소제목·고정 컨트롤이 없어 좁은 머리글. 제목 자리는 다른 탭과 같다(위 여백 20).
+      compact
       titleContent={
         <View style={styles.brand}>
           <AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />

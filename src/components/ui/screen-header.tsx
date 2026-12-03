@@ -12,7 +12,11 @@ export const HEADER_LOGO_HEIGHT = 30;
 export const SCREEN_HEADER_HEIGHT = 89;
 export const SCREEN_HEADER_COMPACT_HEIGHT = 60;
 export const SCREEN_HEADER_VERTICAL_PADDING = 20;
-export const SCREEN_HEADER_COMPACT_VERTICAL_PADDING = 15;
+/**
+ * 좁은 머리글(홈, 소제목·고정 컨트롤 없음) 아래 여백. 위 여백은 넓은 머리글과 같은 20 이라
+ * 제목 자리는 다른 탭과 같고, 높이만 제목(32) 바로 아래까지로 줄인다: 20 + 32 + 8 = 60.
+ */
+export const SCREEN_HEADER_COMPACT_BOTTOM_PADDING = 8;
 /** 머리글(또는 그 아래 고정 컨트롤) 아래로 이어지는 그라데이션 높이. 끊기지 않고 내용으로 스며들게 한다. */
 export const HEADER_BOTTOM_FADE_HEIGHT = 24;
 /** 아래 가장자리 그라데이션 끝 색(bg 투명). 디자인 시스템에 토큰이 없는 값. */
@@ -53,8 +57,8 @@ export function ScreenHeader({
   testID?: string;
 }) {
   const headerHeight = useScreenHeaderHeight(compact);
-  const verticalPadding = compact
-    ? SCREEN_HEADER_COMPACT_VERTICAL_PADDING
+  const bottomPadding = compact
+    ? SCREEN_HEADER_COMPACT_BOTTOM_PADDING
     : SCREEN_HEADER_VERTICAL_PADDING;
   const actionTop = (headerHeight - theme.layout.touchTarget) / 2;
 
@@ -64,12 +68,12 @@ export function ScreenHeader({
       style={[
         styles.header,
         bottomFade ? styles.headerWithFade : null,
-        // 넓은 머리글은 제목을 위에서부터 둔다. 소제목이 없는 화면(홈)도 다른 탭과 제목 자리가 같다.
-        compact ? null : styles.headerTopAligned,
+        // 제목을 위(여백 20)에서부터 둬서 넓은·좁은 머리글 모두 제목 자리가 같다.
+        styles.headerTopAligned,
         {
           height: headerHeight + topInset,
-          paddingTop: verticalPadding + topInset,
-          paddingBottom: verticalPadding,
+          paddingTop: SCREEN_HEADER_VERTICAL_PADDING + topInset,
+          paddingBottom: bottomPadding,
         },
       ]}
     >

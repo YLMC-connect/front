@@ -30,43 +30,25 @@ export const styles = StyleSheet.create({
   desc: {
     marginTop: theme.spacing[2],
   },
-  infoLines: {
+  infoCard: {
     marginTop: theme.spacing[4],
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.surfaceSubtle,
   },
-  infoLine: {
+  /** 2칸 격자: 칸마다 폭 반, 줄 사이 16. */
+  infoGrid: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[2],
-    paddingVertical: theme.spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surfaceSubtle,
+    flexWrap: "wrap",
+    rowGap: theme.spacing[4],
   },
-  infoLabel: {
-    width: 64,
-    flexShrink: 0,
+  infoCell: {
+    width: "50%",
+    paddingRight: theme.spacing[2],
+    gap: 2,
   },
-  infoValue: {
-    flex: 1,
-    minWidth: 0,
-  },
-  /** 정원 값 + 오른쪽 출석체크 버튼 */
-  capacityValue: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.spacing[2],
-  },
+  /** 상단 바 오른쪽 "출석체크" 글자 버튼(누름 영역 44). */
   attendanceButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[1],
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[1],
-    borderRadius: theme.radius.full,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
+    minHeight: theme.layout.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing[2],
   },
   notice: {
     marginTop: theme.spacing[5],
@@ -93,18 +75,16 @@ export const styles = StyleSheet.create({
     borderBottomColor: theme.colors.surfaceSubtle,
   },
   lessonWeek: {
-    width: 44,
+    width: 52,
     flexShrink: 0,
+  },
+  lessonToggle: {
+    alignItems: "flex-start",
   },
   lessonName: {
     flex: 1,
   },
   sectionFill: {
     flex: 1,
-  },
-  barCaption: {
-    textAlign: "center",
-    marginTop: -theme.spacing[2],
-    marginBottom: theme.spacing[2],
   },
 });

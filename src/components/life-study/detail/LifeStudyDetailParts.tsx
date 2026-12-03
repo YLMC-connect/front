@@ -1,35 +1,30 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { theme } from "../../../constants/theme";
-import { AppIcon, type AppIconName } from "../../ui/app-icon";
 import { AppText } from "../../ui/app-text";
 import { styles } from "./lifeStudyDetailStyles";
 
-/** 상세 정보 한 줄: 아이콘 18 · 라벨(폭 64) 14 muted · 값 14/600. 줄 사이는 구분선. */
-export function InfoLine({
-  icon,
+/** 2칸 요약 카드의 한 칸: 라벨(15 muted) 위 · 값(17/600) 아래. */
+export function InfoCell({
   label,
   value,
+  testID,
 }: {
-  icon: AppIconName;
   label: string;
   value: ReactNode;
+  testID?: string;
 }) {
   return (
-    <View style={styles.infoLine}>
-      <AppIcon name={icon} size={18} color={theme.colors.textMuted} />
-      <AppText variant="label" tone="muted" style={styles.infoLabel}>
+    <View style={styles.infoCell} testID={testID}>
+      <AppText variant="label" tone="muted">
         {label}
       </AppText>
-      <View style={styles.infoValue}>
-        {typeof value === "string" ? (
-          <AppText variant="label" weight="semibold">
-            {value}
-          </AppText>
-        ) : (
-          value
-        )}
-      </View>
+      {typeof value === "string" ? (
+        <AppText variant="body" weight="semibold">
+          {value}
+        </AppText>
+      ) : (
+        value
+      )}
     </View>
   );
 }

@@ -2334,7 +2334,9 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("전체 과정")).toBeTruthy();
     expect(screen.getByText("내 수강")).toBeTruthy();
     expect(screen.getByTestId("life-study-path")).toBeTruthy();
-    expect(screen.getByText("신청 07.05까지")).toBeTruthy();
+    expect(screen.getByText("07.05까지 신청 · 6자리 남음")).toBeTruthy();
+    expect(screen.getByTestId("life-study-section-required")).toBeTruthy();
+    expect(screen.queryByTestId("life-study-section-optional")).toBeNull();
     expect(screen.queryByText("수강 기준")).toBeNull();
     expect(screen.queryByText("중보기도")).toBeNull();
   });
@@ -2415,7 +2417,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<LifeStudyApplyScreenRoute />);
 
     expect(screen.getByText("수강 신청")).toBeTruthy();
-    expect(screen.getByText("수강 신청하기")).toBeTruthy();
+    expect(screen.getByText("동의하고 신청하기")).toBeTruthy();
     expect(screen.queryByText("생년")).toBeNull();
     expect(screen.queryByText("소속 부서")).toBeNull();
     expect(screen.queryByText("신앙 연차")).toBeNull();
@@ -2435,11 +2437,13 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<LifeStudyApplyScreenRoute />);
 
     expect(await screen.findByText("생명의 삶")).toBeTruthy();
+    // 약속 전에는 버튼이 흐리고, 이유는 동의 칸 바로 아래에 있다
+    expect(screen.getByText("약속에 체크하면 신청할 수 있어요")).toBeTruthy();
     fireEvent.press(screen.getByTestId("life-study-apply"));
-    expect(await screen.findByText("수강 약속에 동의해주세요.")).toBeTruthy();
     expect(apply).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByText("수강 약속에 동의합니다"));
+    expect(screen.queryByText("약속에 체크하면 신청할 수 있어요")).toBeNull();
     fireEvent.press(screen.getByTestId("life-study-apply"));
     await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
     expect(apply.mock.calls[0]?.[1]).toEqual({});
@@ -2457,9 +2461,8 @@ describe("v1 tab smoke screens", () => {
     jest.spyOn(lifeStudyService, "applyLifeStudyCohort").mockResolvedValue(1);
     renderWithClient(<LifeStudyApplyScreenRoute />);
 
-    expect(
-      await screen.findByText("신청 기간 06.24 ~ 07.05 · 정원 18 / 24명"),
-    ).toBeTruthy();
+    expect(await screen.findByText("06.24 ~ 07.05")).toBeTruthy();
+    expect(screen.getByText("18 / 24명")).toBeTruthy();
     fireEvent.press(screen.getByText("수강 약속에 동의합니다"));
     fireEvent.press(screen.getByTestId("life-study-apply"));
 
@@ -2484,8 +2487,54 @@ describe("v1 tab smoke screens", () => {
 
     expect(await screen.findByText("07.08 개강 · 수요일 · 13주")).toBeTruthy();
     expect(screen.getByTestId("life-study-detail-deadline")).toBeTruthy();
-    expect(screen.getByText("6자리")).toBeTruthy();
+    expect(screen.getByText("07.05까지")).toBeTruthy();
+    expect(screen.getByText("6자리 남음")).toBeTruthy();
     expect(screen.getByText("수강 신청했어요")).toBeTruthy();
+  });
+
+  it("커리큘럼은 3주까지 보이고 주차를 두 번 쓰지 않으며, 팀장은 상단 바에서 출석체크로 간다", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({
+      back: jest.fn(),
+      push,
+      setParams: jest.fn(),
+    } as never);
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-open-1",
+    });
+    jest
+      .spyOn(lifeStudyService, "fetchLifeStudyCourseLessons")
+      .mockResolvedValue(
+        [1, 2, 3, 4, 5].map((week) => ({
+          id: week,
+          lessonName: `${week}주 - 수업${week}`,
+          orderNum: week,
+        })),
+      );
+    jest
+      .spyOn(lifeStudyService, "fetchLifeStudyCohortDetail")
+      .mockResolvedValue({
+        id: 1,
+        lifeStudyId: 1,
+        lifeStudyName: "생명의 삶",
+        weekCount: 13,
+        applied: false,
+        canManageAttendance: true,
+        lessons: [],
+      });
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    expect(await screen.findByText("수업1")).toBeTruthy();
+    expect(screen.queryByText("1주 - 수업1")).toBeNull();
+    expect(screen.getByText("수업3")).toBeTruthy();
+    expect(screen.queryByText("수업4")).toBeNull();
+    fireEvent.press(screen.getByTestId("life-study-curriculum-toggle"));
+    expect(screen.getByText("수업5")).toBeTruthy();
+
+    fireEvent.press(await screen.findByTestId("life-study-detail-attendance"));
+    expect(push).toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: "/life-study/attendance" }),
+    );
   });
 
   it("does not apply to another cohort when the requested cohort is not open", async () => {

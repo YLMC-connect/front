@@ -1,4 +1,8 @@
-import type { LifeStudyClassDto } from "../types/lifeStudyApi";
+import type {
+  LifeStudyAttendanceRosterDto,
+  LifeStudyAttendanceStudentDto,
+  LifeStudyClassDto,
+} from "../types/lifeStudyApi";
 
 const REGULAR_CLASS = 1;
 
@@ -40,4 +44,35 @@ export function firstRegularClass(
 /** 칩 이름: "3주차" (차수가 없으면 날짜) */
 export function attendanceClassLabel(c: LifeStudyClassDto) {
   return c.classNum != null ? `${c.classNum}주차` : c.classDate.slice(5);
+}
+
+/** 출석부 이름순(가나다). 같은 이름은 userId 순. 출석을 눌러도 줄 자리가 바뀌지 않게 한다. */
+export function sortStudentsByName(
+  students: readonly LifeStudyAttendanceStudentDto[],
+): LifeStudyAttendanceStudentDto[] {
+  return [...students].sort(
+    (a, b) =>
+      (a.userName || "").localeCompare(b.userName || "", "ko") ||
+      a.userId.localeCompare(b.userId),
+  );
+}
+
+/**
+ * 한 명 출석 저장 응답을 지금 출석부에 합친다. 여러 명을 연달아 눌러 응답 순서가 뒤섞여도
+ * 다른 수강생 줄을 예전 응답으로 덮지 않도록, 저장한 그 사람 줄만 응답 값으로 바꾼다.
+ * 지금 출석부가 없거나 그 사람이 없으면 응답을 그대로 쓴다.
+ */
+export function mergeAttendanceResponse(
+  current: LifeStudyAttendanceRosterDto | undefined,
+  response: LifeStudyAttendanceRosterDto,
+  userId: string,
+): LifeStudyAttendanceRosterDto {
+  const updated = response.students.find((s) => s.userId === userId);
+  if (!current || !updated) return response;
+  if (!current.students.some((s) => s.userId === userId)) return response;
+  return {
+    ...current,
+    totalClassCount: response.totalClassCount,
+    students: current.students.map((s) => (s.userId === userId ? updated : s)),
+  };
 }

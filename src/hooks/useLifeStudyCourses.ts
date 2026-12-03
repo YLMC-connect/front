@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { mergeAttendanceResponse } from "../lib/lifeStudyAttendance";
 import { queryKeys } from "../lib/queryKeys";
 import {
   applyLifeStudyCohort,
@@ -122,9 +123,13 @@ export function useSetLifeStudyAttendance(classId: string, cohortId: string) {
   return useMutation({
     mutationFn: (input: { userId: string; attended: boolean }) =>
       setLifeStudyAttendance(classId, input),
-    onSuccess: (roster: LifeStudyAttendanceRosterDto) => {
+    onSuccess: (roster: LifeStudyAttendanceRosterDto, input) => {
       const currentKey = queryKeys.lifeStudy.attendance(classId);
-      queryClient.setQueryData(currentKey, roster);
+      // 여러 명을 연달아 저장할 수 있어, 저장한 사람 줄만 응답으로 바꾼다
+      queryClient.setQueryData<LifeStudyAttendanceRosterDto>(
+        currentKey,
+        (current) => mergeAttendanceResponse(current, roster, input.userId),
+      );
       // 다른 주차 출석부의 누적 출석 횟수(attendCount)도 바뀌므로 다시 받게 한다
       queryClient.invalidateQueries({
         queryKey: queryKeys.lifeStudy.attendanceAll(),

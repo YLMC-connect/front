@@ -1,6 +1,5 @@
 import { AppText } from "@/components/ui/app-text";
 import { Checkbox } from "@/components/ui/checkbox";
-import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
@@ -11,7 +10,6 @@ import {
   joinParts,
 } from "../../../src/components/life-study/lifeStudyFormat";
 import {
-  Avatar,
   Card,
   Empty,
   FloatingBottomBar,
@@ -58,17 +56,24 @@ export default function LifeStudyApplyScreenRoute() {
     weekCount > 0 ? `${weekCount}주` : null,
   ]);
   const period = formatPeriod(openCohort?.applicationPeriod);
-  const notice = joinParts([
-    period ? `신청 기간 ${period}` : null,
+  const capacity =
     openCohort?.capacity != null
-      ? `정원 ${openCohort.enrolledCount ?? 0} / ${openCohort.capacity}명`
-      : null,
-    openCohort?.eligibility ? `조건 ${openCohort.eligibility}` : null,
-  ]);
+      ? `${openCohort.enrolledCount ?? 0} / ${openCohort.capacity}명`
+      : undefined;
   const hasNoOpenCourse = !isPending && !openCohort;
 
   const memberName = member?.name || "사용자";
   const memberPhone = member?.phone || "등록된 전화번호 없음";
+  // 신청서 한 장의 라벨-값 줄. 값이 없는 줄은 뺀다.
+  const summaryRows = [
+    { label: "신청 기간", value: period },
+    { label: "정원", value: capacity },
+    { label: "조건", value: openCohort?.eligibility },
+    { label: "신청자", value: memberName },
+    { label: "연락처", value: memberPhone },
+  ].filter((row): row is { label: string; value: string } =>
+    Boolean(row.value),
+  );
   const promiseDetail = `${weekCount > 0 ? `${weekCount}주 과정 중 ` : ""}80% 이상 출석하며, 매주 묵상 과제를 성실히 수행하겠습니다.`;
 
   const [promiseAgreed, setPromiseAgreed] = useState(false);
@@ -133,73 +138,83 @@ export default function LifeStudyApplyScreenRoute() {
         ) : (
           <>
             <ScrollView contentContainerStyle={styles.body}>
-              {notice ? <InfoBox description={notice} /> : null}
-
-              <Card style={styles.card} testID="life-study-apply-summary">
-                <AppText variant="body" weight="semibold">
-                  {courseTitle}
-                </AppText>
+              <Card
+                variant="view"
+                style={styles.card}
+                testID="life-study-apply-summary"
+              >
+                <AppText variant="title">{courseTitle}</AppText>
                 {courseMeta ? (
-                  <AppText variant="caption" tone="muted">
+                  <AppText variant="label" tone="muted">
                     {courseMeta}
                   </AppText>
                 ) : null}
-              </Card>
-
-              <Card style={styles.card}>
-                <AppText variant="caption" weight="semibold" tone="muted">
-                  신청자
-                </AppText>
-                <View style={styles.applicant}>
-                  <Avatar
-                    name={memberName}
-                    size={40}
-                    seed={member?.id}
-                    uri={member?.profileImage}
-                  />
-                  <View style={styles.applicantText}>
-                    <AppText variant="label" weight="semibold">
-                      {memberName}
+                <View style={styles.divider} />
+                {summaryRows.map((row) => (
+                  <View key={row.label} style={styles.summaryRow}>
+                    <AppText
+                      variant="label"
+                      tone="muted"
+                      style={styles.summaryLabel}
+                    >
+                      {row.label}
                     </AppText>
-                    <AppText variant="caption" tone="muted">
-                      {memberPhone}
+                    <AppText
+                      variant="body"
+                      weight="semibold"
+                      style={styles.summaryValue}
+                    >
+                      {row.value}
                     </AppText>
                   </View>
-                </View>
-                <AppText variant="caption" tone="muted">
-                  바꾸려면 마이페이지 › 프로필 수정에서 바꿔 주세요.
+                ))}
+                <AppText variant="label" tone="muted" style={styles.hint}>
+                  신청자 정보는 마이페이지 › 프로필 수정에서 바꿀 수 있어요.
                 </AppText>
               </Card>
 
-              <Card style={styles.card}>
+              {/* 약속 동의는 강조 카드 전체가 누름 칸이다 */}
+              <Card variant="accent" style={styles.promiseCard}>
                 <Checkbox
                   checked={promiseAgreed}
-                  onChange={setPromiseAgreed}
+                  onChange={(next) => {
+                    setPromiseAgreed(next);
+                    setFormError(null);
+                  }}
                   accessibilityLabel={`수강 약속에 동의합니다. ${promiseDetail}`}
                   style={styles.promise}
+                  testID="life-study-apply-promise"
                   label={
                     <>
-                      <AppText variant="label" weight="semibold">
+                      <AppText variant="body" weight="semibold">
                         수강 약속에 동의합니다
                       </AppText>
-                      <AppText variant="caption" tone="muted">
-                        {promiseDetail}
-                      </AppText>
+                      <AppText variant="label">{promiseDetail}</AppText>
                     </>
                   }
                 />
               </Card>
+              {!promiseAgreed ? (
+                <AppText
+                  variant="label"
+                  tone="muted"
+                  style={styles.reason}
+                  testID="life-study-apply-reason"
+                >
+                  약속에 체크하면 신청할 수 있어요
+                </AppText>
+              ) : null}
 
               {formError ? (
-                <AppText variant="caption" weight="semibold" tone="danger">
+                <AppText variant="label" weight="semibold" tone="danger">
                   {formError}
                 </AppText>
               ) : null}
             </ScrollView>
 
             <FloatingBottomBar
-              disabled={applyMutation.isPending || !cohortId}
-              label="수강 신청하기"
+              disabled={applyMutation.isPending || !cohortId || !promiseAgreed}
+              label="동의하고 신청하기"
               loading={applyMutation.isPending}
               onPress={handleSubmit}
               testID="life-study-apply"
@@ -229,17 +244,38 @@ const styles = StyleSheet.create({
   card: {
     gap: theme.spacing[1],
   },
-  applicant: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[3],
-    marginVertical: theme.spacing[2],
+  divider: {
+    height: 1,
+    backgroundColor: theme.colors.border,
+    marginVertical: theme.spacing[3],
   },
-  applicantText: {
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing[3],
+    paddingVertical: theme.spacing[1],
+  },
+  summaryLabel: {
+    width: 72,
+    flexShrink: 0,
+    paddingTop: 2,
+  },
+  summaryValue: {
     flex: 1,
     minWidth: 0,
   },
+  hint: {
+    marginTop: theme.spacing[2],
+  },
+  /** 체크 줄이 카드 전체를 덮도록 카드 안쪽 여백을 줄 쪽으로 옮긴다. */
+  promiseCard: {
+    padding: 0,
+  },
   promise: {
     alignItems: "flex-start",
+    padding: theme.layout.cardPadding,
+  },
+  reason: {
+    marginTop: -theme.spacing[2],
   },
 });

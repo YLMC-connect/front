@@ -127,3 +127,56 @@ export function buildMyLifeStudySections(
   ];
   return sections.filter((section) => section.rows.length > 0);
 }
+
+export type CourseKindSection = {
+  kind: LifeStudyOverviewCourse["kind"];
+  title: string;
+  courses: LifeStudyOverviewCourse[];
+};
+
+/**
+ * 과정 목록을 필수 → 선택 두 묶음으로 나눈다. 빈 묶음은 뺀다.
+ * 묶음 안에서는 신청 마감이 가까운 과정이 위로 오고, 마감일이 없는 과정은 원래 순서대로 뒤에 둔다.
+ */
+export function groupCoursesByKind(
+  courses: readonly LifeStudyOverviewCourse[],
+): CourseKindSection[] {
+  const kinds: LifeStudyOverviewCourse["kind"][] = ["required", "optional"];
+  return kinds
+    .map((kind) => ({
+      kind,
+      title: courseKindLabel(kind),
+      courses: courses
+        .map((course, index) => ({ course, index }))
+        .filter(({ course }) => course.kind === kind)
+        .sort((a, b) => {
+          const left = a.course.applicationEndDate ?? "";
+          const right = b.course.applicationEndDate ?? "";
+          if (left && right && left !== right) return left < right ? -1 : 1;
+          if (left && !right) return -1;
+          if (!left && right) return 1;
+          return a.index - b.index;
+        })
+        .map(({ course }) => course),
+    }))
+    .filter((section) => section.courses.length > 0);
+}
+
+/** 신청 가능 과정의 마감 줄: "01.01까지 신청 · 28자리 남음". 있는 값만 잇는다. */
+export function courseDeadlineLine(course: LifeStudyOverviewCourse) {
+  const deadline = formatMonthDay(course.applicationEndDate);
+  const seats = seatsLeft(course);
+  return joinParts([
+    deadline ? `${deadline}까지 신청` : "신청 가능",
+    seats != null ? `${seats}자리 남음` : undefined,
+  ]);
+}
+
+/**
+ * 커리큘럼 수업 이름에서 앞에 붙은 주차("1주 - ", "1주차: ")를 뗀다. 화면이 "1주차" 를 따로 보여서
+ * "1주차 · 1주 - 생명" 처럼 두 번 보이지 않게 한다. 떼고 나면 비는 이름은 그대로 둔다.
+ */
+export function lessonTitle(name: string) {
+  const stripped = name.replace(/^\s*\d+\s*주\s*차?\s*[-–—:.·)]?\s*/, "");
+  return stripped.trim() ? stripped.trim() : name.trim();
+}

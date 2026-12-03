@@ -439,8 +439,7 @@ export default function GroupDetailScreen() {
           ) : isMember ? (
             <Button
               testID="group-leave-button"
-              variant="outline"
-              size="lg"
+              variant="secondary"
               accessibilityLabel="소모임 나가기"
               disabled={membershipBusy}
               onPress={() => setShowLeaveConfirm(true)}
@@ -450,8 +449,7 @@ export default function GroupDetailScreen() {
           ) : isApplicationPending ? (
             <Button
               testID="group-cancel-application-button"
-              variant="outline"
-              size="lg"
+              variant="secondary"
               accessibilityLabel="가입 신청 취소"
               loading={membershipBusy}
               onPress={() => setShowCancelApplyConfirm(true)}

@@ -181,7 +181,7 @@ export default function MyPageScreen() {
           </Card>
 
           <Button
-            variant="quiet"
+            variant="secondary"
             onPress={() => setShowLogoutConfirm(true)}
             testID="mypage-logout"
           >

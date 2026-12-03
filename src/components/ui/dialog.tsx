@@ -21,8 +21,6 @@ import {
 
 /** 이 높이(px) 이하인 바텀시트는 보통(200ms), 더 높으면 느림(300ms)으로 연다. */
 const SHEET_SHORT_MAX_HEIGHT = 200;
-/** 바텀시트 취소 버튼 테두리. 공통 보조 버튼(Button outline)과 같은 1.5. */
-const SHEET_CANCEL_BORDER_WIDTH = 1.5;
 
 export function ConfirmDialog({
   visible,
@@ -474,13 +472,12 @@ const styles = StyleSheet.create({
     minHeight: theme.size.buttonHeight,
     paddingHorizontal: theme.spacing["5"],
     borderRadius: theme.radius.full,
-    borderWidth: SHEET_CANCEL_BORDER_WIDTH,
-    borderColor: theme.colors.borderStrong,
-    backgroundColor: theme.colors.surface,
+    // 공통 보조 버튼(Button secondary)과 같은 연회색 채움.
+    backgroundColor: theme.colors.surfaceSubtle,
     alignItems: "center",
     justifyContent: "center",
   },
-  sheetCancelPressed: { backgroundColor: theme.colors.surfaceSubtle },
+  sheetCancelPressed: { backgroundColor: theme.colors.border },
   sheetCancelText: {
     ...theme.typography.label,
     fontFamily: theme.font.semibold,

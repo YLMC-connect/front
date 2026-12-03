@@ -29,7 +29,7 @@ export type ButtonVariant =
 /**
  * 버튼 역할 4단계 + 위험. 변형 이름은 그대로 받고 역할로 묶는다.
  * - main(주): primary — 파랑 꽉 참, 높이 52, 글자 body 17. 화면당 하나.
- * - sub(보조): secondary·outline — 흰 바탕 + 1.5 테두리(border-strong), 높이 48, 글자 label 15.
+ * - sub(보조): secondary·outline — 연회색 채움(surface-subtle), 테두리 없음, 높이 48, 글자 label 15.
  * - text(글자): ghost·text — 바탕 없음, 파랑 글자 15 + ›, 누름 영역 44.
  * - quiet(조용한 글자): quiet — 바탕·테두리·› 없음, 회색 글자 15 medium, 누름 영역 44. 로그아웃처럼 덜 눈에 띄어야 하는 동작.
  * - danger(위험): 예전 모양 그대로(높이는 size 를 따른다).
@@ -55,9 +55,6 @@ export function buttonRole(variant: ButtonVariant): ButtonRole {
 
 const { colors } = theme;
 
-/** 보조 버튼 테두리 두께. */
-const SUB_BORDER_WIDTH = 1.5;
-
 /** 역할별 바탕·눌림·글자 색. */
 const roleColors: Record<
   ButtonRole,
@@ -66,7 +63,6 @@ const roleColors: Record<
     /** 없으면 눌러도 바탕은 그대로(97% 작아짐만). */
     pressedBg?: string;
     fg: string;
-    border?: string;
   }
 > = {
   main: {
@@ -75,10 +71,9 @@ const roleColors: Record<
     fg: colors.onPrimary,
   },
   sub: {
-    bg: colors.surface,
-    pressedBg: colors.surfaceSubtle,
+    bg: colors.surfaceSubtle,
+    pressedBg: colors.border,
     fg: colors.text,
-    border: colors.borderStrong,
   },
   text: {
     bg: "transparent",
@@ -173,7 +168,10 @@ export function Button({
   return (
     // 비활성 흐림은 바깥 층에서 바탕·테두리·글자를 함께 흐린다(위험 버튼은 예전 덮개 방식).
     <Animated.View
-      style={isDanger ? null : dimStyle}
+      style={[
+        isDanger ? null : dimStyle,
+        role === "quiet" ? styles.buttonQuiet : null,
+      ]}
       testID={testID ? `${testID}-dim` : undefined}
     >
       <MotionPressable
@@ -193,9 +191,6 @@ export function Button({
             backgroundColor:
               pressed && tone.pressedBg ? tone.pressedBg : tone.bg,
           },
-          tone.border
-            ? { borderWidth: SUB_BORDER_WIDTH, borderColor: tone.border }
-            : null,
         ]}
       >
         {isDanger ? (
@@ -359,6 +354,10 @@ const styles = StyleSheet.create({
     minHeight: theme.layout.touchTarget,
     paddingHorizontal: theme.spacing["2"],
     gap: theme.spacing["1"],
+  },
+  // 글자 둘레만 눌리게 가운데 둔다(줄 전체가 눌리지 않게).
+  buttonQuiet: {
+    alignSelf: "center",
   },
   buttonMd: {
     minHeight: theme.size.buttonHeightSm,

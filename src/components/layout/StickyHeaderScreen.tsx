@@ -24,6 +24,7 @@ import Animated, {
   cancelAnimation,
   type SharedValue,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withTiming,
@@ -209,7 +210,18 @@ export function StickyHeaderScreen({
     setControlsHidden(false);
   }
 
+  // 머리글 아래 그라데이션 진하기. 맨 위에서는 0 이라 첫 내용·새로고침 표시를 덮지 않고,
+  // 내리면서 그라데이션 높이만큼 가는 동안 진해진다.
+  const fadeOpacity = useSharedValue(0);
+
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    fadeOpacity.set(
+      Math.min(
+        Math.max(event.nativeEvent.contentOffset.y, 0) /
+          HEADER_BOTTOM_FADE_HEIGHT,
+        1,
+      ),
+    );
     if (onRefresh) {
       // 매 프레임 다시 그리지 않도록 4px 단위로, 다 진해지는 64 까지만 센다.
       const pull = Math.min(
@@ -347,9 +359,17 @@ export function StickyHeaderScreen({
             top={totalTopPadding}
           />
         ) : null}
+        {hasStickyControls ? null : (
+          <HeaderFade
+            opacity={fadeOpacity}
+            testID={`${testID}-header-fade`}
+            top={headerHeight + topInset}
+          />
+        )}
         {hasStickyControls ? (
           <StickyControlsLayer
             blurTarget={blurTarget}
+            fadeOpacity={fadeOpacity}
             collapsedHeight={stickyControlsCollapsedHeight}
             height={stickyControlsHeight}
             heightProgress={stickyControlsHeightProgress}
@@ -363,8 +383,6 @@ export function StickyHeaderScreen({
         ) : null}
         <ScreenHeader
           blurTarget={blurTarget}
-          // 고정 컨트롤이 있으면 그 아래(또는 숨었을 때 머리글 바로 아래)에 컨트롤 층이 그라데이션을 둔다.
-          bottomFade={!hasStickyControls}
           compact={compact}
           right={right}
           subtitle={subtitle}
@@ -469,8 +487,38 @@ function PullRefreshLayer({
   );
 }
 
+/** 머리글(또는 고정 컨트롤) 아래 가장자리 그라데이션. 유리 배경이 딱 끊기지 않고 내용으로 이어지게 한다. */
+function HeaderFade({
+  opacity,
+  testID,
+  top,
+}: {
+  opacity: SharedValue<number>;
+  testID: string;
+  top: number | SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    top: typeof top === "number" ? top : top.value,
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.stickyFade, style]}
+      testID={testID}
+    >
+      <LinearGradient
+        colors={HEADER_BOTTOM_FADE_COLORS}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
+    </Animated.View>
+  );
+}
+
 function StickyControlsLayer({
   blurTarget,
+  fadeOpacity,
   children,
   height,
   collapsedHeight = height,
@@ -481,6 +529,7 @@ function StickyControlsLayer({
   top,
 }: {
   blurTarget: RefObject<View | null>;
+  fadeOpacity: SharedValue<number>;
   children: ReactNode;
   collapsedHeight?: number;
   height: number;
@@ -522,11 +571,11 @@ function StickyControlsLayer({
 
   // 컨트롤 아래 가장자리(숨으면 머리글 아래 가장자리)를 따라가는 그라데이션.
   // 유리 배경이 딱 끊기지 않고 아래 내용으로 이어지게 한다.
-  const fadeStyle = useAnimatedStyle(() => {
+  const fadeTop = useDerivedValue(() => {
     const visibleHeight = heightProgress
       ? collapsedHeight + (height - collapsedHeight) * heightProgress.value
       : height;
-    return { top: top + visibleHeight + translateY.value };
+    return top + visibleHeight + translateY.value;
   });
 
   return (
@@ -541,17 +590,11 @@ function StickyControlsLayer({
         <GlassBackdrop blurTarget={blurTarget} testID={`${testID}-glass`} />
         {children}
       </Animated.View>
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.stickyFade, fadeStyle]}
+      <HeaderFade
+        opacity={fadeOpacity}
         testID={`${testID}-fade`}
-      >
-        <LinearGradient
-          colors={HEADER_BOTTOM_FADE_COLORS}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
+        top={fadeTop}
+      />
     </>
   );
 }

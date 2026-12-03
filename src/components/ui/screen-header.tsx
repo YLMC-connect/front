@@ -3,9 +3,12 @@ import type { ReactNode, RefObject } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import { useScaleHeightForFont } from "../../lib/fontScale";
+import { AnimatedLogoMark } from "../brand/AnimatedLogoMark";
 import { AppText } from "./app-text";
 import { GlassBackdrop } from "./glass-backdrop";
 
+/** 머리글 로고 높이. 홈 머리줄과 같다. */
+export const HEADER_LOGO_HEIGHT = 30;
 export const SCREEN_HEADER_HEIGHT = 89;
 export const SCREEN_HEADER_COMPACT_HEIGHT = 60;
 export const SCREEN_HEADER_VERTICAL_PADDING = 20;
@@ -88,7 +91,13 @@ export function ScreenHeader({
             {titleContent}
           </View>
         ) : (
-          <AppText variant="title">{title}</AppText>
+          // 탭 머리글은 홈처럼 왼쪽에 로고를 두고 제목을 잇는다.
+          <View style={styles.titleContent}>
+            <AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />
+            <AppText variant="title" numberOfLines={1}>
+              {title}
+            </AppText>
+          </View>
         )}
         {subtitle ? (
           <AppText variant="caption" tone="muted" style={styles.subtitle}>
@@ -137,6 +146,7 @@ const styles = StyleSheet.create({
   titleContent: {
     flexDirection: "row",
     alignItems: "center",
+    gap: theme.spacing[2],
   },
   subtitle: {
     marginTop: 2,

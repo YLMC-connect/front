@@ -1,15 +1,14 @@
 import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState, type ComponentProps, type ReactNode, useRef } from "react";
 import {
-  Alert,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  View,
-} from "react-native";
-import { Text } from "@/components/ui/text";
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  useRef,
+} from "react";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   GroupActionSheet,
@@ -28,6 +27,7 @@ import {
   FloatingBottomBar,
   MotionPressable,
   Skeleton,
+  Toast,
   GlassTopBar,
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
@@ -50,9 +50,11 @@ import {
 } from "../../../src/hooks/useGroups";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 /** 멤버 줄에 아바타를 몇 명까지 보이고 나머지는 "+N 더보기" 로 묶을지. */
 const MEMBER_PREVIEW_LIMIT = 4;
+const TOAST_MS = 2400;
 
 export default function GroupDetailScreen() {
   const router = useRouter();
@@ -71,7 +73,15 @@ export default function GroupDetailScreen() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showCancelApplyConfirm, setShowCancelApplyConfirm] = useState(false);
   const [showJoinConfirm, setShowJoinConfirm] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string>();
+  // 성공 알림은 잠깐 보이고 지운다
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(undefined), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll({ refreshable: true });
   const membershipBusy =
     joinGroupMutation.isPending ||
@@ -124,10 +134,18 @@ export default function GroupDetailScreen() {
 
   if (detail.isError || !detail.data) {
     return (
-      <Screen>
-        <ErrorState
-          message="소모임 정보를 다시 불러와 주세요."
-          onRetry={() => detail.refetch()}
+      <Screen scroll={false} padded={false} applyTopInset={false}>
+        <View style={[styles.loading, glass.belowBarStyle]}>
+          <ErrorState
+            message="소모임을 불러오지 못했어요. 다시 시도해주세요."
+            onRetry={() => detail.refetch()}
+          />
+        </View>
+        <GlassTopBar
+          title="소모임"
+          back
+          onBack={() => router.back()}
+          testID="group-detail-top-bar"
         />
       </Screen>
     );
@@ -221,6 +239,8 @@ export default function GroupDetailScreen() {
       onPress: () => setShowDeleteConfirm(true),
     },
   ];
+  const singleManageAction =
+    manageActions.length === 1 ? manageActions[0] : undefined;
   // 상태 색 뜻: 진행 중(모집중) = success, 끝남(모집완료) = neutral.
   const statusBadge = (
     <Badge tone={groupStatusTone(group.status)}>
@@ -241,8 +261,8 @@ export default function GroupDetailScreen() {
             ]}
             refreshControl={
               <RefreshControl
-                refreshing={detail.isRefetching}
-                onRefresh={() => void detail.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}
@@ -338,22 +358,30 @@ export default function GroupDetailScreen() {
               >
                 <InfoLine icon="star" label="소모임장" first>
                   <Avatar name={leaderName} size={24} />
-                  <Text style={styles.infoValue}>{leaderName}</Text>
+                  <AppText variant="label" weight="semibold">
+                    {leaderName}
+                  </AppText>
                 </InfoLine>
                 <InfoLine icon="groups" label="인원">
-                  <Text style={styles.infoValue}>
-                    <Text style={styles.memberCount}>{current}</Text> /{" "}
-                    {group.maxMembers}명
-                  </Text>
+                  <AppText variant="label" weight="semibold">
+                    <AppText variant="label" weight="semibold" tone="brand">
+                      {current}
+                    </AppText>{" "}
+                    / {group.maxMembers}명
+                  </AppText>
                 </InfoLine>
                 {group.schedule ? (
                   <InfoLine icon="schedule" label="일정">
-                    <Text style={styles.infoValue}>{group.schedule}</Text>
+                    <AppText variant="label" weight="semibold">
+                      {group.schedule}
+                    </AppText>
                   </InfoLine>
                 ) : null}
                 {group.location ? (
                   <InfoLine icon="place" label="장소">
-                    <Text style={styles.infoValue}>{group.location}</Text>
+                    <AppText variant="label" weight="semibold">
+                      {group.location}
+                    </AppText>
                   </InfoLine>
                 ) : null}
               </Card>
@@ -371,9 +399,13 @@ export default function GroupDetailScreen() {
                   testID="group-pending-members"
                 >
                   <Badge tone="warning">{`가입 신청 ${group.pendingMembers.length}명`}</Badge>
-                  <Text style={styles.pendingBannerText}>
+                  <AppText
+                    variant="label"
+                    weight="regular"
+                    style={styles.pendingBannerText}
+                  >
                     승인을 기다리고 있어요
-                  </Text>
+                  </AppText>
                   <AppIcon
                     name="chevron-right"
                     size={18}
@@ -392,9 +424,15 @@ export default function GroupDetailScreen() {
                 {visibleMembers.map((name) => (
                   <View key={name} style={styles.memberItem}>
                     <Avatar name={name} size={44} />
-                    <Text numberOfLines={1} style={styles.memberName}>
+                    <AppText
+                      variant="caption"
+                      tone="muted"
+                      weight="semibold"
+                      numberOfLines={1}
+                      style={styles.memberName}
+                    >
                       {name}
-                    </Text>
+                    </AppText>
                   </View>
                 ))}
                 {hiddenMemberCount > 0 ? (
@@ -406,11 +444,13 @@ export default function GroupDetailScreen() {
                     testID="group-members-more"
                   >
                     <View style={styles.moreAvatar}>
-                      <Text style={styles.moreAvatarText}>
+                      <AppText variant="caption" tone="muted" weight="semibold">
                         +{hiddenMemberCount}
-                      </Text>
+                      </AppText>
                     </View>
-                    <Text style={styles.moreLabel}>더보기</Text>
+                    <AppText variant="caption" tone="muted" weight="regular">
+                      더보기
+                    </AppText>
                   </Pressable>
                 ) : null}
               </View>
@@ -462,7 +502,16 @@ export default function GroupDetailScreen() {
               지난 가입 신청이 반려됐어요. 다시 신청할 수 있어요.
             </AppText>
           ) : null}
-          {isLeader ? (
+          {isLeader && singleManageAction ? (
+            // 관리 동작이 하나뿐이면 시트 없이 그 동작 버튼 하나만 둔다
+            <Button
+              testID="group-manage-button"
+              variant={singleManageAction.danger ? "danger" : "secondary"}
+              onPress={singleManageAction.onPress}
+            >
+              {singleManageAction.label}
+            </Button>
+          ) : isLeader ? (
             <Button
               testID="group-manage-button"
               variant="secondary"
@@ -524,7 +573,6 @@ export default function GroupDetailScreen() {
               : "바로 소모임 멤버가 돼요."
           }
           confirmText={group.requiresApproval ? "신청" : "참여"}
-          cancelText="닫기"
           onCancel={() => setShowJoinConfirm(false)}
           onConfirm={() => {
             setShowJoinConfirm(false);
@@ -534,10 +582,7 @@ export default function GroupDetailScreen() {
               onSuccess: (next) => {
                 // 승인이 필요한 모임은 신청만 되고 아직 멤버가 아니다
                 if (next.requiresApproval && !next.isJoined) {
-                  Alert.alert(
-                    "가입 신청 완료",
-                    "신청했어요. 소모임장이 승인하면 참여돼요.",
-                  );
+                  setToastMessage("가입 신청했어요");
                 }
               },
             });
@@ -564,6 +609,7 @@ export default function GroupDetailScreen() {
           message="취소한 뒤에도 다시 신청할 수 있어요."
           confirmText="신청 취소"
           cancelText="닫기"
+          danger
           onCancel={() => setShowCancelApplyConfirm(false)}
           onConfirm={() => {
             if (cancelApplicationMutation.isPending) return;
@@ -594,11 +640,16 @@ export default function GroupDetailScreen() {
           }}
         />
         {deleteGroupMutation.isError ? (
-          <Text style={styles.noticeError}>소모임을 삭제하지 못했어요.</Text>
+          <AppText variant="caption" tone="danger" style={styles.noticeError}>
+            소모임을 삭제하지 못했어요.
+          </AppText>
         ) : null}
         {updateStatusMutation.isError ? (
-          <Text style={styles.noticeError}>모집 상태를 바꾸지 못했어요.</Text>
+          <AppText variant="caption" tone="danger" style={styles.noticeError}>
+            모집 상태를 바꾸지 못했어요.
+          </AppText>
         ) : null}
+        <Toast message={toastMessage} offset={FLOATING_BOTTOM_BAR_INSET} />
       </View>
     </Screen>
   );
@@ -618,12 +669,15 @@ function SectionTitle({
 }) {
   return (
     <View style={styles.sectionTitleWrap} testID={testID}>
-      <Text style={styles.sectionTitle}>
+      <AppText variant="body" weight="bold" style={styles.sectionTitle}>
         {title}
         {count !== undefined ? (
-          <Text style={styles.memberCount}> {count}</Text>
+          <AppText variant="body" weight="bold" tone="brand">
+            {" "}
+            {count}
+          </AppText>
         ) : null}
-      </Text>
+      </AppText>
       {onViewAll ? (
         <View style={styles.viewAll}>
           <Button
@@ -661,7 +715,9 @@ function InfoLine({
       style={[styles.infoRow, first ? styles.infoRowFirst : null]}
     >
       <AppIcon name={icon} size={18} color={theme.colors.textMuted} />
-      <Text style={styles.infoLabel}>{label}</Text>
+      <AppText variant="label" tone="muted" style={styles.infoLabel}>
+        {label}
+      </AppText>
       <View style={styles.infoValueWrap}>{children}</View>
     </View>
   );
@@ -684,8 +740,6 @@ const styles = StyleSheet.create({
   pendingBannerText: {
     flex: 1,
     color: theme.colors.warningText,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
   },
   loading: {
     flex: 1,
@@ -697,9 +751,6 @@ const styles = StyleSheet.create({
   noticeError: {
     paddingHorizontal: theme.layout.screenX,
     paddingBottom: theme.spacing[3],
-    color: theme.colors.dangerText,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
   body: {
     paddingBottom: theme.spacing[6],
@@ -759,24 +810,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 0,
   },
   infoLabel: {
-    ...theme.typography.label,
     width: 64,
-    color: theme.colors.textMuted,
   },
   infoValueWrap: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
-  },
-  infoValue: {
-    ...theme.typography.label,
-    fontFamily: theme.font.semibold,
-    fontWeight: "normal",
-    color: theme.colors.text,
-  },
-  memberCount: {
-    color: theme.colors.primaryStrong,
   },
   sectionTitleWrap: {
     flexDirection: "row",
@@ -787,10 +827,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     flex: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
   },
   /** 글자 버튼 누름 영역(44)이 섹션 머리 높이를 늘리지 않고, › 가 화면 여백에 맞게. */
   viewAll: {
@@ -809,10 +845,6 @@ const styles = StyleSheet.create({
   },
   memberName: {
     maxWidth: 56,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
     textAlign: "center",
   },
   moreAvatar: {
@@ -822,16 +854,5 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surfaceSubtle,
     alignItems: "center",
     justifyContent: "center",
-  },
-  moreAvatarText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  moreLabel: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
 });

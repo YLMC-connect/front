@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { useState, useRef } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../layout/Screen";
 import {
   AppText,
@@ -9,6 +9,7 @@ import {
   Empty,
   ErrorState,
   GlassTopBar,
+  Skeleton,
   useGlassTopBarScroll,
   UnderlineTabs,
 } from "../ui";
@@ -32,11 +33,11 @@ const POLICY_TYPE: Record<LegalTab, SitePolicyType> = {
 
 const COPY: Record<LegalTab, { error: string; empty: string }> = {
   terms: {
-    error: "약관을 불러오지 못했어요. 다시 시도해 주세요.",
+    error: "약관을 불러오지 못했어요. 다시 시도해주세요.",
     empty: "등록된 약관이 없어요",
   },
   privacy: {
-    error: "개인정보 처리방침을 불러오지 못했어요. 다시 시도해 주세요.",
+    error: "개인정보 처리방침을 불러오지 못했어요. 다시 시도해주세요.",
     empty: "등록된 개인정보 처리방침이 없어요",
   },
 };
@@ -74,8 +75,18 @@ export function LegalDocumentScreen({
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         {isLoading ? (
-          <View style={[styles.emptyWrap, glass.belowBarStyle]}>
-            <ActivityIndicator color={theme.colors.primary} />
+          <View
+            style={[styles.skeleton, glass.belowBarStyle]}
+            testID="legal-skeleton"
+          >
+            <Skeleton width="60%" height={28} />
+            <Skeleton width={120} height={24} />
+            <Skeleton width="100%" height={20} style={styles.skeletonGap} />
+            <Skeleton width="100%" height={20} />
+            <Skeleton width="80%" height={20} />
+            <Skeleton width="100%" height={20} style={styles.skeletonGap} />
+            <Skeleton width="100%" height={20} />
+            <Skeleton width="64%" height={20} />
           </View>
         ) : isError && !policy ? (
           <View style={[styles.root, glass.belowBarStyle]}>
@@ -140,9 +151,12 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing["2"],
     flexDirection: "row",
   },
-  emptyWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+  skeleton: {
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing["4"],
+    gap: theme.spacing["2"],
+  },
+  skeletonGap: {
+    marginTop: theme.spacing["4"],
   },
 });

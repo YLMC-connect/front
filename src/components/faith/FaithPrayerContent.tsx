@@ -78,7 +78,7 @@ export function PrayerContent({
   if (isError || !data) {
     return (
       <ErrorState
-        message="기도 정보를 다시 불러와주세요."
+        message="기도 정보를 불러오지 못했어요. 다시 시도해주세요."
         onRetry={() => refetch()}
       />
     );

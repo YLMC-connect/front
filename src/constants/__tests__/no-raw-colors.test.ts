@@ -18,8 +18,8 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
     reason: "bg 반투명 그라데이션",
   },
   "src/components/market/detail/marketDetailStyles.ts": {
-    count: 2,
-    reason: "사진 점 표시·덮개",
+    count: 1,
+    reason: "나눔완료 사진 덮개",
   },
   "src/components/ui/display.tsx": {
     count: 18,
@@ -32,10 +32,6 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
   "src/components/ui/photo-tile.tsx": {
     count: 1,
     reason: "사진 타일 지우기 원·대표 띠·업로드 덮개 60% 어두움",
-  },
-  "src/components/ui/screen-header.tsx": {
-    count: 1,
-    reason: "머리글 아래 가장자리 그라데이션 끝(bg 투명)",
   },
   "src/components/ui/share-card.tsx": {
     count: 1,

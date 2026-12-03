@@ -17,7 +17,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
-import { Text, TextInput } from "@/components/ui/text";
+import { TextInput } from "@/components/ui/text";
 import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
@@ -25,20 +25,23 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
+  GroupActionSheet,
+  type GroupSheetAction,
+} from "../../../src/components/group/GroupActionSheet";
+import {
   AppText,
   Avatar,
   Badge,
-  Card,
   ConfirmDialog,
   RadioSheet,
-  DetailAction,
   ErrorState,
+  GlassTopBar,
   ImageViewer,
   MotionPressable,
   PlaceCard,
   Skeleton,
-  TopBar,
   VisualThumb,
+  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import {
@@ -64,6 +67,7 @@ import {
 import { styles } from "../../../src/components/market/detail/marketDetailStyles";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 const STATUS_OPTIONS: readonly {
   value: MarketStatus;
@@ -95,6 +99,13 @@ export default function MarketDetailScreen() {
   const [comment, setComment] = useState("");
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
+  // 지울 댓글. null 이면 확인 창이 닫혀 있다.
+  const [deleteCommentTarget, setDeleteCommentTarget] =
+    useState<MarketDetailComment | null>(null);
+  const [showManageSheet, setShowManageSheet] = useState(false);
+  // 로딩·오류 화면은 사진이 없으니 다른 상세와 같은 유리 상단바를 쓴다
+  const pull = usePullRefresh(() => detail.refetch());
+  const glass = useGlassTopBarScroll();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -110,7 +121,9 @@ export default function MarketDetailScreen() {
     width - (insets.top + theme.size.topbarHeight),
     1,
   );
+  // 사진 위에서는 흰색, 사진을 지나면 표준 상단바(TopBar)와 같은 글자색
   const headerTint = isPastHero ? theme.colors.text : theme.colors.onPrimary;
+  const headerTone = isPastHero ? "primary" : "inverse";
   const isFocused = useIsFocused();
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetY = event.nativeEvent.contentOffset.y;
@@ -122,8 +135,8 @@ export default function MarketDetailScreen() {
 
   if (detail.isPending) {
     return (
-      <Screen padded={false} applyTopInset={false}>
-        <View style={styles.loading}>
+      <Screen scroll={false} padded={false} applyTopInset={false}>
+        <View style={[styles.loading, glass.belowBarStyle]}>
           <Skeleton width="100%" height={360} radius={0} />
           <View style={styles.loadingBody}>
             <Skeleton width="45%" height={18} />
@@ -131,6 +144,12 @@ export default function MarketDetailScreen() {
             <Skeleton width="100%" height={80} />
           </View>
         </View>
+        <GlassTopBar
+          title="나눔"
+          back
+          onBack={() => router.back()}
+          testID="market-detail-top-bar"
+        />
       </Screen>
     );
   }
@@ -141,21 +160,23 @@ export default function MarketDetailScreen() {
         padded={false}
         scroll={false}
         applyTopInset={false}
-        style={{ paddingTop: insets.top }}
         testID="screen-market-detail-error"
       >
-        <View style={styles.root}>
-          <TopBar title="나눔 상세" back onBack={() => router.back()} />
-          <View
-            style={styles.centeredError}
-            testID="market-detail-error-center"
-          >
-            <ErrorState
-              message="나눔 정보를 다시 불러와주세요."
-              onRetry={() => detail.refetch()}
-            />
-          </View>
+        <View
+          style={[styles.centeredError, glass.belowBarStyle]}
+          testID="market-detail-error-center"
+        >
+          <ErrorState
+            message="나눔 글을 불러오지 못했어요. 다시 시도해주세요."
+            onRetry={() => detail.refetch()}
+          />
         </View>
+        <GlassTopBar
+          title="나눔"
+          back
+          onBack={() => router.back()}
+          testID="market-detail-top-bar"
+        />
       </Screen>
     );
   }
@@ -191,20 +212,17 @@ export default function MarketDetailScreen() {
     setComment(target.content ?? "");
   };
   const onDeleteComment = (target: MarketDetailComment) => {
-    Alert.alert("댓글 삭제", "삭제한 댓글은 되돌릴 수 없어요.", [
-      { text: "취소", style: "cancel" },
-      {
-        text: "삭제",
-        style: "destructive",
-        onPress: () => {
-          deleteComment.mutate(target.id, {
-            onSuccess: () => {
-              if (editingCommentId === target.id) resetCommentComposer();
-            },
-          });
-        },
+    setDeleteCommentTarget(target);
+  };
+  const onConfirmDeleteComment = () => {
+    const target = deleteCommentTarget;
+    setDeleteCommentTarget(null);
+    if (!target) return;
+    deleteComment.mutate(target.id, {
+      onSuccess: () => {
+        if (editingCommentId === target.id) resetCommentComposer();
       },
-    ]);
+    });
   };
   const onDeletePost = () => {
     setShowDelete(true);
@@ -225,6 +243,43 @@ export default function MarketDetailScreen() {
         );
       },
     });
+  };
+  // 글쓴이 관리 동작. 나눔완료 글은 수정하지 않는다. 삭제는 맨 아래 빨간색.
+  const manageActions: GroupSheetAction[] = [
+    ...(!isDone
+      ? [
+          {
+            key: "edit",
+            label: "수정",
+            icon: "edit",
+            onPress: () =>
+              router.push({
+                pathname: "/modal/market-new",
+                params: { id: market.id },
+              }),
+          } satisfies GroupSheetAction,
+        ]
+      : []),
+    {
+      key: "status",
+      label: "상태 변경",
+      icon: "sync-alt",
+      onPress: () => setStatusDraft(status),
+    },
+    {
+      key: "delete",
+      label: "삭제",
+      icon: "delete-outline",
+      danger: true,
+      onPress: onDeletePost,
+    },
+  ];
+  // 동작이 하나뿐이면 시트 없이 바로 실행한다
+  const singleManageAction =
+    manageActions.length === 1 ? manageActions[0] : undefined;
+  const onPressManage = () => {
+    if (singleManageAction) singleManageAction.onPress();
+    else setShowManageSheet(true);
   };
   const onConfirmDeletePost = () => {
     deletePost.mutate(undefined, {
@@ -267,14 +322,26 @@ export default function MarketDetailScreen() {
           >
             {/* 사진 위에서는 흰색, 스크롤해 헤더가 bg 로 바뀌면 글자색 */}
             <AppIcon name="chevron-left" size={24} color={headerTint} />
-            <AppText
-              variant="label"
-              weight="semibold"
-              style={{ color: headerTint }}
-            >
+            <AppText variant="label" weight="semibold" tone={headerTone}>
               뒤로
             </AppText>
           </MotionPressable>
+          {isOwn ? (
+            <MotionPressable
+              accessibilityLabel={
+                singleManageAction ? singleManageAction.label : "나눔 글 관리"
+              }
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onPressManage}
+              style={styles.manageButton}
+              testID="market-manage-button"
+            >
+              <AppText variant="label" weight="semibold" tone={headerTone}>
+                {singleManageAction ? singleManageAction.label : "더보기"}
+              </AppText>
+            </MotionPressable>
+          ) : null}
           {isPastHero ? (
             <View
               pointerEvents="none"
@@ -284,7 +351,7 @@ export default function MarketDetailScreen() {
               ]}
             >
               <AppText numberOfLines={1} variant="heading" weight="semibold">
-                나눔 상세
+                나눔
               </AppText>
             </View>
           ) : null}
@@ -296,8 +363,8 @@ export default function MarketDetailScreen() {
           keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
-              refreshing={detail.isRefetching}
-              onRefresh={() => void detail.refetch()}
+              refreshing={pull.refreshing}
+              onRefresh={pull.onRefresh}
               tintColor={theme.colors.primary}
               colors={[theme.colors.primary]}
               progressViewOffset={insets.top + theme.size.topbarHeight}
@@ -381,9 +448,14 @@ export default function MarketDetailScreen() {
             {isDone ? (
               <>
                 <View pointerEvents="none" style={styles.doneOverlay} />
-                <Text pointerEvents="none" style={styles.doneHeroText}>
+                <AppText
+                  pointerEvents="none"
+                  variant="display"
+                  tone="inverse"
+                  style={styles.doneHeroText}
+                >
                   나눔완료
-                </Text>
+                </AppText>
               </>
             ) : null}
             {!market.images ||
@@ -417,7 +489,7 @@ export default function MarketDetailScreen() {
             <StatusBanner
               icon="check"
               title="나눔이 끝났어요"
-              text="이 게시글은 더 이상 신청할 수 없어요"
+              text="이 나눔 글은 더 이상 신청할 수 없어요"
             />
           ) : null}
 
@@ -425,8 +497,17 @@ export default function MarketDetailScreen() {
             <View style={styles.authorRow}>
               <Avatar name={authorName} size={40} />
               <View style={styles.authorText}>
-                <Text style={styles.authorName}>{authorName}</Text>
-                <Text style={styles.meta}>{market.createdLabel}</Text>
+                <AppText variant="body" weight="bold">
+                  {authorName}
+                </AppText>
+                <AppText
+                  variant="caption"
+                  tone="muted"
+                  weight="regular"
+                  style={styles.meta}
+                >
+                  {market.createdLabel}
+                </AppText>
               </View>
             </View>
 
@@ -443,61 +524,14 @@ export default function MarketDetailScreen() {
                 ) : null}
                 <Badge tone="neutral">{market.conditionLabel}</Badge>
               </View>
-              <Text style={styles.title}>{market.title}</Text>
-              <Text style={styles.body}>{market.content}</Text>
+              <AppText variant="title">{market.title}</AppText>
+              <AppText variant="body" style={styles.body}>
+                {market.content}
+              </AppText>
             </View>
 
             {market.location ? (
               <PlaceCard value={market.location} testID="market-place" />
-            ) : null}
-
-            {isOwn ? (
-              <Card style={styles.actions}>
-                {!isDone ? (
-                  <>
-                    <DetailAction
-                      testID="market-edit-post"
-                      icon="edit"
-                      label="수정"
-                      onPress={() =>
-                        router.push({
-                          pathname: "/modal/market-new",
-                          params: { id: market.id },
-                        })
-                      }
-                    />
-                    <DetailAction
-                      testID="market-delete-post"
-                      icon="delete-outline"
-                      label="삭제"
-                      danger
-                      onPress={onDeletePost}
-                    />
-                    <DetailAction
-                      testID="market-change-status"
-                      icon="sync-alt"
-                      label="상태 변경"
-                      onPress={() => setStatusDraft(status)}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <DetailAction
-                      testID="market-delete-post"
-                      icon="delete-outline"
-                      label="삭제"
-                      danger
-                      onPress={onDeletePost}
-                    />
-                    <DetailAction
-                      testID="market-change-status"
-                      icon="sync-alt"
-                      label="상태 변경"
-                      onPress={() => setStatusDraft(status)}
-                    />
-                  </>
-                )}
-              </Card>
             ) : null}
 
             <CommentsSection
@@ -533,7 +567,9 @@ export default function MarketDetailScreen() {
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                   style={styles.cancelEdit}
                 >
-                  <Text style={styles.cancelEditText}>수정 취소</Text>
+                  <AppText variant="caption" weight="semibold">
+                    수정 취소
+                  </AppText>
                 </Pressable>
               ) : null}
               <TextInput
@@ -582,7 +618,14 @@ export default function MarketDetailScreen() {
         {createComment.isError ||
         updateComment.isError ||
         deleteComment.isError ? (
-          <Text style={styles.commentError}>댓글을 처리하지 못했어요.</Text>
+          <AppText
+            variant="caption"
+            tone="danger"
+            weight="regular"
+            style={styles.commentError}
+          >
+            댓글을 처리하지 못했어요.
+          </AppText>
         ) : null}
         <RadioSheet
           visible={statusDraft !== null}
@@ -599,6 +642,22 @@ export default function MarketDetailScreen() {
           }
           onClose={() => setStatusDraft(null)}
           onConfirm={onConfirmStatus}
+        />
+        <GroupActionSheet
+          visible={showManageSheet}
+          title="나눔 글 관리"
+          actions={manageActions}
+          onClose={() => setShowManageSheet(false)}
+          testID="market-manage-sheet"
+        />
+        <ConfirmDialog
+          visible={deleteCommentTarget !== null}
+          title="댓글을 삭제할까요?"
+          message="삭제한 댓글은 되돌릴 수 없어요."
+          confirmText="삭제"
+          danger
+          onCancel={() => setDeleteCommentTarget(null)}
+          onConfirm={onConfirmDeleteComment}
         />
         <ConfirmDialog
           visible={showDelete}

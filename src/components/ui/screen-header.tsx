@@ -1,4 +1,3 @@
-import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode, RefObject } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
@@ -28,13 +27,6 @@ export const SCREEN_HEADER_COMPACT_HEIGHT =
   SCREEN_HEADER_TOP_PADDING +
   SCREEN_HEADER_TITLE_ROW_HEIGHT +
   SCREEN_HEADER_COMPACT_BOTTOM_PADDING;
-/** 머리글(또는 그 아래 고정 컨트롤) 아래로 이어지는 그라데이션 높이. 끊기지 않고 내용으로 스며들게 한다. */
-export const HEADER_BOTTOM_FADE_HEIGHT = 24;
-/** 아래 가장자리 그라데이션 끝 색(bg 투명). 디자인 시스템에 토큰이 없는 값. */
-export const HEADER_BOTTOM_FADE_COLORS = [
-  theme.colors.barGlass,
-  "rgba(246,247,249,0)",
-] as const;
 /** 머리글 높이. 글자 크기 설정이 크면 함께 커진다(StickyHeaderScreen 계산도 이 값을 쓴다). */
 export function useScreenHeaderHeight(compact = false) {
   const scale = useScaleHeightForFont();
@@ -49,7 +41,6 @@ export function ScreenHeader({
   blurTarget,
   topInset = 0,
   compact = false,
-  bottomFade = false,
   testID = "screen-header",
 }: {
   title: string;
@@ -60,11 +51,6 @@ export function ScreenHeader({
   blurTarget?: RefObject<View | null>;
   topInset?: number;
   compact?: boolean;
-  /**
-   * 아래 가장자리 그라데이션(16)으로 내용과 이어 준다. 바로 아래에 고정 컨트롤(세그먼트·칩)이
-   * 붙는 화면은 그 컨트롤 아래에 그라데이션이 와야 하므로 끈 채로 둔다.
-   */
-  bottomFade?: boolean;
   testID?: string;
 }) {
   const headerHeight = useScreenHeaderHeight(compact);
@@ -78,7 +64,6 @@ export function ScreenHeader({
       testID={testID}
       style={[
         styles.header,
-        bottomFade ? styles.headerWithFade : null,
         // 제목을 위(여백 6)에서부터 둬서 넓은·좁은 머리글과 안쪽 상단바의 제목 자리가 같다.
         styles.headerTopAligned,
         {
@@ -89,14 +74,6 @@ export function ScreenHeader({
       ]}
     >
       <GlassBackdrop blurTarget={blurTarget} testID={testID} />
-      {bottomFade ? (
-        <LinearGradient
-          colors={HEADER_BOTTOM_FADE_COLORS}
-          pointerEvents="none"
-          style={styles.bottomFade}
-          testID={`${testID}-fade`}
-        />
-      ) : null}
       <View style={[styles.text, right ? styles.textWithAction : null]}>
         {titleContent ? (
           <View
@@ -144,17 +121,6 @@ const styles = StyleSheet.create({
   },
   headerTopAligned: {
     justifyContent: "flex-start",
-  },
-  // 그라데이션이 머리글 아래로 나가야 하므로 그때만 자르지 않는다.
-  headerWithFade: {
-    overflow: "visible",
-  },
-  bottomFade: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: "100%",
-    height: HEADER_BOTTOM_FADE_HEIGHT,
   },
   text: {
     minWidth: 0,

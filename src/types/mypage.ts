@@ -11,6 +11,8 @@ export interface MyPageActivityPost {
   thumbnailUri: string | null;
   title: string;
   state: MyPageActivityPostState;
+  /** 나눔 카테고리 코드. 이름은 화면이 나눔 카테고리 목록에서 찾는다. */
+  categoryCode: string | null;
   date: string;
 }
 

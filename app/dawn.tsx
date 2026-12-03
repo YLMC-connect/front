@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { BlurTargetView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../src/components/layout/Screen";
 import {
   AppText,
@@ -19,6 +19,7 @@ import {
   useDawnPrayerNeighbors,
 } from "../src/hooks/useHome";
 import { PageScrollView } from "../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../src/hooks/usePullRefresh";
 
 function splitReaderParagraphs(body: string): string[] {
   if (!body) return [];
@@ -38,7 +39,12 @@ export default function DawnPrayerScreen() {
   const prevId = neighbors.data?.prevId ?? null;
   const nextId = neighbors.data?.nextId ?? null;
   const blurTarget = useRef<View | null>(null);
-  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[3] });
+  const glass = useGlassTopBarScroll({
+    contentPaddingTop: theme.spacing[3],
+    refreshable: true,
+  });
+  const refresh = () => Promise.all([detail.refetch(), neighbors.refetch()]);
+  const pull = usePullRefresh(refresh);
   const goTo = (id: number | null) => {
     if (id != null) router.setParams({ id: String(id) });
   };
@@ -58,7 +64,7 @@ export default function DawnPrayerScreen() {
         ) : detail.isError || !detail.data ? (
           <View style={[styles.errorWrap, glass.belowBarStyle]}>
             <ErrorState
-              message="새벽기도 말씀요약을 불러오지 못했어요."
+              message="새벽기도 말씀요약을 불러오지 못했어요. 다시 시도해주세요."
               onRetry={() => detail.refetch()}
             />
           </View>
@@ -67,6 +73,15 @@ export default function DawnPrayerScreen() {
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
             showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
           >
             <PeriodStepper
               label={

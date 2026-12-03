@@ -51,6 +51,7 @@ describe("mypageMapper", () => {
           thumbnailUri: "https://example.test/a.jpg",
           title: "유아용 카시트",
           state: "reserved",
+          categoryCode: "BABY",
           date: "2026.05.12",
         },
       ],

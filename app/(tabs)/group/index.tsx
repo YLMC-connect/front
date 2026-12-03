@@ -274,7 +274,8 @@ export default function GroupScreen() {
           </View>
         ) : isError ? (
           <ErrorState
-            message="네트워크 연결을 확인하고 다시 시도해주세요."
+            message="소모임을 불러오지 못했어요. 다시 시도해주세요."
+            error={overview.error}
             onRetry={() => overview.refetch()}
           />
         ) : section === "service" ? (
@@ -282,7 +283,7 @@ export default function GroupScreen() {
             <Empty
               icon="groups"
               title="등록된 봉사활동이 없어요"
-              description="새로운 봉사활동이 등록되면 안내해 드릴게요."
+              description="새로운 봉사활동이 등록되면 안내해드릴게요."
             />
           ) : (
             <FadeInList style={[styles.myListWrap, styles.cardList]}>
@@ -308,7 +309,7 @@ export default function GroupScreen() {
               <Empty
                 icon="groups"
                 title="참여 중인 소모임이 없어요"
-                description="관심 있는 소모임에 참여해 보세요"
+                description="관심 있는 소모임에 참여해보세요"
               />
             ) : (
               myGroups.map((group) => (
@@ -455,21 +456,5 @@ const styles = StyleSheet.create({
   cardList: {
     marginHorizontal: theme.layout.screenX,
     gap: theme.spacing[3],
-  },
-  emptyWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-    paddingTop: 32,
-    paddingBottom: 100,
-  },
-  emptyWrapExpanded: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-    paddingTop: 32,
-    paddingBottom: 100,
   },
 });

@@ -83,22 +83,22 @@ export default function HomeScreen() {
       onRefresh={() => void overview.refetch()}
     >
       <View style={styles.body}>
-        <View style={styles.greetingCard} testID="home-greeting">
+        {/* 이름·아바타·"내 정보" 어디를 눌러도 마이페이지로 간다(한 줄 전체가 버튼). */}
+        <MotionPressable
+          accessibilityHint="마이페이지로 이동해요"
+          accessibilityLabel={`${fullName}, 내 정보`}
+          accessibilityRole="button"
+          onPress={() => router.push("/mypage")}
+          style={styles.greetingCard}
+          testID="home-greeting"
+        >
           <View style={styles.userRow}>
             <Avatar name={fullName} size={36} seed={fullName} />
             <AppText variant="heading" style={styles.userName}>
               {fullName}
             </AppText>
           </View>
-          <MotionPressable
-            accessibilityHint="마이페이지로 이동합니다"
-            accessibilityLabel="내 정보"
-            accessibilityRole="button"
-            hitSlop={6}
-            onPress={() => router.push("/mypage")}
-            style={styles.profileButton}
-            testID="home-open-mypage"
-          >
+          <View style={styles.profileButton} testID="home-open-mypage">
             <AppText variant="caption" tone="brand" style={styles.profileLabel}>
               내 정보
             </AppText>
@@ -107,8 +107,8 @@ export default function HomeScreen() {
               size={16}
               color={theme.colors.primaryStrong}
             />
-          </MotionPressable>
-        </View>
+          </View>
+        </MotionPressable>
 
         <UpcomingScheduleCard />
 
@@ -120,6 +120,7 @@ export default function HomeScreen() {
           <View style={styles.errorWrap}>
             <ErrorState
               message="홈 정보를 불러오지 못했어요. 다시 시도해주세요."
+              error={overview.error}
               onRetry={() => overview.refetch()}
             />
           </View>

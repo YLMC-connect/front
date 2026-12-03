@@ -400,7 +400,7 @@ describe("auth smoke screens", () => {
     fireEvent.press(screen.getByTestId("signup-terms-all"));
     fireEvent.press(screen.getByTestId("signup-submit"));
 
-    expect(screen.getByText("아이디 중복 확인을 해 주세요.")).toBeTruthy();
+    expect(screen.getByText("아이디 중복 확인을 해주세요.")).toBeTruthy();
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   });
 
@@ -426,7 +426,7 @@ describe("auth smoke screens", () => {
     fireEvent.press(screen.getByTestId("signup-terms-all"));
     fireEvent.press(screen.getByTestId("signup-submit"));
 
-    expect(screen.getByText("이메일 중복 확인을 해 주세요.")).toBeTruthy();
+    expect(screen.getByText("이메일 중복 확인을 해주세요.")).toBeTruthy();
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   });
 

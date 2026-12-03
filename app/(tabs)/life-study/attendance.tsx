@@ -1,6 +1,12 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  RefreshControl,
+  StyleSheet,
+  View,
+} from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import { routeId } from "../../../src/components/life-study/detail/lifeStudyDetailData";
 import { formatMonthDay } from "../../../src/components/life-study/lifeStudyFormat";
@@ -8,7 +14,6 @@ import { AppIcon } from "../../../src/components/ui/app-icon";
 import {
   AppText,
   Avatar,
-  Button,
   Card,
   Empty,
   ErrorState,
@@ -69,18 +74,11 @@ export default function LifeStudyAttendanceScreen() {
               <Empty
                 icon="book-open-page-variant-outline"
                 title="기수 정보를 찾을 수 없어요"
-                description="삶공부 상세에서 다시 출석체크를 눌러 주세요"
+                description="삶공부 상세에서 다시 출석체크를 눌러주세요"
+                actionLabel="상세로 돌아가기"
+                onAction={() => router.back()}
                 testID="attendance-no-cohort"
               />
-              <View style={styles.noCohortAction}>
-                <Button
-                  variant="secondary"
-                  onPress={() => router.back()}
-                  testID="attendance-no-cohort-back"
-                >
-                  상세로 돌아가기
-                </Button>
-              </View>
             </View>
           ) : classesQuery.isPending ? (
             <ListSkeleton
@@ -117,6 +115,7 @@ export default function LifeStudyAttendanceScreen() {
                 cohortId={cohortId}
                 classLabel={attendanceClassLabel(selected)}
                 classDate={selected.classDate}
+                onRefreshClasses={() => void classesQuery.refetch()}
               />
             </>
           )}
@@ -154,11 +153,14 @@ function Roster({
   cohortId,
   classLabel,
   classDate,
+  onRefreshClasses,
 }: {
   classId: string;
   cohortId: string;
   classLabel: string;
   classDate: string;
+  /** 당겨서 새로고침할 때 주차 목록도 함께 다시 받는다. */
+  onRefreshClasses: () => void;
 }) {
   const rosterQuery = useLifeStudyAttendanceRoster(classId);
   const mutation = useSetLifeStudyAttendance(classId, cohortId);
@@ -219,6 +221,17 @@ function Roster({
   return (
     <PageScrollView
       contentContainerStyle={styles.body}
+      refreshControl={
+        <RefreshControl
+          refreshing={rosterQuery.isRefetching}
+          onRefresh={() => {
+            void rosterQuery.refetch();
+            onRefreshClasses();
+          }}
+          tintColor={theme.colors.primary}
+          colors={[theme.colors.primary]}
+        />
+      }
       testID="attendance-roster"
     >
       <Card variant="accent" style={styles.summary} testID="attendance-summary">
@@ -351,10 +364,6 @@ const styles = StyleSheet.create({
   noCohort: {
     flex: 1,
     justifyContent: "center",
-  },
-  noCohortAction: {
-    alignItems: "center",
-    marginTop: theme.spacing[2],
   },
   body: {
     gap: theme.spacing[2],

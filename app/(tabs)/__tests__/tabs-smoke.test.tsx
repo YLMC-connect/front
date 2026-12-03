@@ -53,6 +53,11 @@ import type {
   MarketOverviewItem,
 } from "../../../src/types/market";
 
+// 창 닫힘 막기(usePreventRemove)는 네비게이터가 있어야 돌아서 화면 테스트에선 비워 둔다.
+jest.mock("expo-router/react-navigation", () => ({
+  usePreventRemove: jest.fn(),
+}));
+
 describe("v1 tab smoke screens", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
@@ -628,6 +633,7 @@ describe("v1 tab smoke screens", () => {
           thumbnailUri: null,
           title: "유아용 카시트 나눔해요",
           state: "open",
+          categoryCode: null,
           date: "2026.10.22",
         },
       ],
@@ -703,6 +709,18 @@ describe("v1 tab smoke screens", () => {
     expect(push).toHaveBeenCalledWith("/mypage");
   });
 
+  it("opens mypage when the home name or avatar is pressed", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    renderWithClient(<HomeScreen />);
+
+    await screen.findByTestId("home-daily-prayer");
+    fireEvent.press(
+      within(screen.getByTestId("home-greeting")).getAllByText("성도")[0],
+    );
+    expect(push).toHaveBeenCalledWith("/mypage");
+  });
+
   it("opens prayer routes and youtube sermon link from home cards", async () => {
     const push = jest.fn();
     const openURLSpy = jest
@@ -735,7 +753,7 @@ describe("v1 tab smoke screens", () => {
       screen.queryByText("이웃과 물건을 나누며 따뜻함을 전해요"),
     ).toBeNull();
     expect(screen.getByTestId("market-status-all")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("나눔하기"));
+    fireEvent.press(screen.getByLabelText("나눔 등록"));
     expect(push).toHaveBeenCalledWith("/modal/market-new");
     // 세그먼트는 '전체 / 내 나눔' 두 개이고 '전체'가 기본이다
     expect(screen.queryByTestId("market-status-sharing")).toBeNull();
@@ -951,11 +969,17 @@ describe("v1 tab smoke screens", () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: "missing" });
     renderWithClient(<MarketDetailScreen />);
 
-    expect(await screen.findByText("나눔 상세")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "나눔 글을 불러오지 못했어요. 다시 시도해주세요.",
+      ),
+    ).toBeTruthy();
+    // 오류 화면도 다른 상세처럼 유리 상단바(뒤로)를 그린다
+    expect(screen.getByTestId("market-detail-top-bar")).toBeTruthy();
+    expect(screen.getByText("나눔")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("뒤로"));
     expect(back).toHaveBeenCalledTimes(1);
     expect(screen.getByText("불러오지 못했어요")).toBeTruthy();
-    expect(screen.getByText("나눔 정보를 다시 불러와주세요.")).toBeTruthy();
     expect(screen.getByText("다시 시도")).toBeTruthy();
     expect(
       StyleSheet.flatten(
@@ -1020,7 +1044,7 @@ describe("v1 tab smoke screens", () => {
     expect(StyleSheet.flatten(header.props.style)).toMatchObject({
       backgroundColor: "transparent",
     });
-    expect(screen.queryByText("나눔 상세")).toBeNull();
+    expect(screen.queryByText("나눔")).toBeNull();
 
     fireEvent.scroll(screen.getByTestId("market-detail-scroll"), {
       nativeEvent: { contentOffset: { y: 800 } },
@@ -1030,8 +1054,8 @@ describe("v1 tab smoke screens", () => {
       backgroundColor: theme.colors.bg,
       borderBottomColor: theme.colors.border,
     });
-    expect(screen.getByText("나눔 상세")).toBeTruthy();
-    // 헤더가 bg 로 바뀌면 뒤로 버튼은 글자색
+    expect(screen.getByText("나눔")).toBeTruthy();
+    // 헤더가 bg 로 바뀌면 뒤로 버튼은 표준 상단바와 같은 글자색
     expect(
       StyleSheet.flatten(screen.getByText("뒤로").props.style),
     ).toMatchObject({ color: theme.colors.text });
@@ -1043,7 +1067,7 @@ describe("v1 tab smoke screens", () => {
     expect(StyleSheet.flatten(header.props.style)).toMatchObject({
       backgroundColor: "transparent",
     });
-    expect(screen.queryByText("나눔 상세")).toBeNull();
+    expect(screen.queryByText("나눔")).toBeNull();
   });
 
   it("creates a comment from the market detail screen", async () => {
@@ -1087,16 +1111,14 @@ describe("v1 tab smoke screens", () => {
   });
 
   it("deletes an owned comment after confirmation", async () => {
-    const alert = jest
-      .spyOn(Alert, "alert")
-      .mockImplementation((_title, _message, buttons) => {
-        buttons?.find(({ text }) => text === "삭제")?.onPress?.();
-      });
     renderWithClient(<MarketDetailScreen />);
 
     await screen.findByTestId("market-comment-delete-comment-4");
     const deletedBefore = screen.getAllByText("삭제된 댓글이에요").length;
     fireEvent.press(screen.getByTestId("market-comment-delete-comment-4"));
+    // 시스템 알림이 아니라 앱 확인 창으로 묻는다
+    expect(screen.getByText("댓글을 삭제할까요?")).toBeTruthy();
+    fireEvent.press(screen.getAllByText("삭제").at(-1)!);
 
     await waitFor(
       () =>
@@ -1106,7 +1128,6 @@ describe("v1 tab smoke screens", () => {
       { timeout: 5000 },
     );
     expect(screen.queryByTestId("market-comment-delete-comment-4")).toBeNull();
-    alert.mockRestore();
   });
 
   it("deletes an owned market post and returns to the market list", async () => {
@@ -1114,9 +1135,16 @@ describe("v1 tab smoke screens", () => {
     jest.mocked(useRouter).mockReturnValue({ replace } as never);
     renderWithClient(<MarketDetailScreen />);
 
-    await screen.findByTestId("market-delete-post");
-    fireEvent.press(screen.getByTestId("market-delete-post"));
-    expect(screen.getByText("나눔 글을 삭제할까요?")).toBeTruthy();
+    // 글쓴이 동작이 여럿이라 상단바 "더보기" → 관리 시트에서 고른다
+    fireEvent.press(await screen.findByTestId("market-manage-button"));
+    const sheet = await screen.findByTestId("market-manage-sheet");
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((button) => button.props.accessibilityLabel),
+    ).toEqual(["수정", "상태 변경", "삭제"]);
+    fireEvent.press(screen.getByTestId("market-manage-sheet-delete"));
+    expect(await screen.findByText("나눔 글을 삭제할까요?")).toBeTruthy();
     fireEvent.press(screen.getAllByText("삭제").at(-1)!);
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/market"), {
@@ -1504,16 +1532,15 @@ describe("v1 tab smoke screens", () => {
     const join = jest
       .spyOn(groupService, "joinGroup")
       .mockResolvedValue({ ...approvalGroup, myApplicationStatus: "pending" });
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     renderWithClient(<GroupDetailScreen />);
 
     expect(await screen.findByText("매주 토요일 오전 8시")).toBeTruthy();
     expect(screen.getByText("교회 1층 로비")).toBeTruthy();
     fireEvent.press(screen.getByText("가입 신청하기"));
 
-    // 누르자마자 보내지 않고 확인 창을 먼저 띄운다. 닫으면 보내지 않는다.
+    // 누르자마자 보내지 않고 확인 창을 먼저 띄운다. 취소하면 보내지 않는다.
     expect(screen.getByText("가입 신청할까요?")).toBeTruthy();
-    fireEvent.press(screen.getByText("닫기"));
+    fireEvent.press(screen.getByText("취소"));
     expect(join).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByText("가입 신청하기"));
@@ -1524,10 +1551,8 @@ describe("v1 tab smoke screens", () => {
     expect(
       screen.getByText("가입 신청을 보냈어요. 소모임장이 승인하면 참여돼요."),
     ).toBeTruthy();
-    expect(alert).toHaveBeenCalledWith(
-      "가입 신청 완료",
-      "신청했어요. 소모임장이 승인하면 참여돼요.",
-    );
+    // 성공은 시스템 알림이 아니라 토스트로 알린다
+    expect(screen.getByText("가입 신청했어요")).toBeTruthy();
   });
 
   it("keeps a pending application after reopening and lets the applicant cancel it (#350)", async () => {
@@ -1684,8 +1709,9 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<GroupNoticesScreen />);
 
     expect(screen.getByText("공지 작성")).toBeTruthy();
-    expect(screen.getByLabelText("닫기")).toBeTruthy();
-    expect(screen.queryByText("닫기")).toBeNull();
+    // 옆으로 밀려 들어오는 화면이라 왼쪽 위는 ‹ 뒤로
+    expect(screen.getByLabelText("뒤로")).toBeTruthy();
+    expect(screen.queryByLabelText("닫기")).toBeNull();
     expect(
       screen.getByText(
         "등록하면 소모임 화면 맨 위에 보여요. 멤버만 볼 수 있어요.",
@@ -1911,7 +1937,7 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("소모임장 이관")).toBeTruthy();
     expect(
       await screen.findByText(
-        "이관 후에는 일반 멤버로 변경되며 권한이 즉시 사라집니다.",
+        "이관하면 일반 멤버로 바뀌고 소모임장 권한이 바로 사라져요.",
       ),
     ).toBeTruthy();
 
@@ -1928,9 +1954,7 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(transferButton);
 
     expect(
-      screen.getByText(
-        "이관 즉시 본인은 일반 멤버로 변경되며 되돌릴 수 없습니다.",
-      ),
+      screen.getByText("이관하면 바로 일반 멤버로 바뀌고, 되돌릴 수 없어요."),
     ).toBeTruthy();
     fireEvent.press(screen.getByText("이관"));
     await waitFor(() =>
@@ -1943,13 +1967,17 @@ describe("v1 tab smoke screens", () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
-  it("renders the prayer detail screen in empty state", () => {
+  it("renders the prayer detail screen in empty state", async () => {
     renderWithClient(<PrayerDetailScreen />);
 
+    // 받기 전에는 빈 화면 대신 자리 상자를 보인다
+    expect(screen.getByTestId("prayer-detail-skeleton")).toBeTruthy();
+    expect(screen.queryByText("기도할 제목이 없어요")).toBeNull();
+
+    expect(await screen.findByText("기도할 제목이 없어요")).toBeTruthy();
     expect(screen.getByText("기도방")).toBeTruthy();
     expect(screen.queryByText("월요일 오전 기도방")).toBeNull();
     expect(screen.queryByText("참여중")).toBeNull();
-    expect(screen.getByText("기도할 제목이 없어요")).toBeTruthy();
     expect(
       screen.getByText("새 기도제목이 승인되면 여기에 보여요."),
     ).toBeTruthy();
@@ -2537,7 +2565,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<PrayerApplyScreenRoute />);
 
     expect(screen.getByText("기도방 참여 신청")).toBeTruthy();
-    expect(screen.getByText("요일과 시간을 골라 주세요")).toBeTruthy();
+    expect(screen.getByText("요일과 시간을 골라주세요")).toBeTruthy();
     expect(screen.getByText("다음")).toBeTruthy();
     // 신청자 정보 카드는 뺀다
     expect(screen.queryByText("신청자 정보")).toBeNull();
@@ -2571,6 +2599,10 @@ describe("v1 tab smoke screens", () => {
         applicantPhone: "010-1234-5678",
       }),
     );
+    // 성공은 시스템 알림 대신 토스트로 알린다
+    expect(
+      await screen.findByText("금요일 오후 기도방 참여를 신청했어요"),
+    ).toBeTruthy();
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
@@ -2632,6 +2664,7 @@ describe("v1 tab smoke screens", () => {
         answerContent: "수술이 잘 끝났습니다",
       }),
     );
+    expect(await screen.findByText("응답완료를 요청했어요")).toBeTruthy();
   });
 
   it("shows the not-found state instead of sample copy when the route id is missing", async () => {
@@ -3011,7 +3044,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<MyPageScreen />);
 
     fireEvent.press(screen.getByTestId("mypage-logout"));
-    expect(screen.getByText("로그아웃 하시겠어요?")).toBeTruthy();
+    expect(screen.getByText("로그아웃할까요?")).toBeTruthy();
 
     const logoutButtons = screen.getAllByText("로그아웃");
     fireEvent.press(logoutButtons[logoutButtons.length - 1]);
@@ -3026,10 +3059,10 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<MyPageScreen />);
 
     fireEvent.press(screen.getByTestId("mypage-logout"));
-    expect(screen.getByText("로그아웃 하시겠어요?")).toBeTruthy();
+    expect(screen.getByText("로그아웃할까요?")).toBeTruthy();
 
     fireEvent.press(screen.getByText("취소"));
-    expect(screen.queryByText("로그아웃 하시겠어요?")).toBeNull();
+    expect(screen.queryByText("로그아웃할까요?")).toBeNull();
   });
 
   it("opens activity screens from the mypage tiles", () => {
@@ -3057,7 +3090,7 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("바꿀 수 없는 정보")).toBeTruthy();
     expect(screen.getByText("소속 교회")).toBeTruthy();
     expect(
-      screen.getByText("바꾸려면 교회 사무실에 말씀해 주세요."),
+      screen.getByText("바꾸려면 교회 사무실에 말씀해주세요."),
     ).toBeTruthy();
     expect(screen.queryByPlaceholderText("현재 비밀번호")).toBeNull();
     expect(screen.getByText("회원 탈퇴")).toBeTruthy();
@@ -3129,7 +3162,7 @@ describe("v1 tab smoke screens", () => {
         "활동 내역을 불러오지 못했어요. 다시 시도해주세요.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByText("작성한 게시글이 없어요")).toBeNull();
+    expect(screen.queryByText("작성한 나눔 글이 없어요")).toBeNull();
 
     fireEvent.press(screen.getByText("다시 시도"));
     expect(await screen.findByText("유아용 카시트 나눔해요")).toBeTruthy();
@@ -3227,7 +3260,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<MyPageTermsScreen />);
 
     expect(
-      await screen.findByText("약관을 불러오지 못했어요. 다시 시도해 주세요."),
+      await screen.findByText("약관을 불러오지 못했어요. 다시 시도해주세요."),
     ).toBeTruthy();
     expect(screen.queryByText("등록된 약관이 없어요")).toBeNull();
   });

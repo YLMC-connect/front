@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, useRef } from "react";
-import { View } from "react-native";
+import { RefreshControl, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import { InfoCell } from "../../../src/components/life-study/detail/LifeStudyDetailParts";
 import {
@@ -44,6 +44,8 @@ import {
   useLifeStudyOverview,
 } from "../../../src/hooks/useLifeStudyCourses";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { theme } from "../../../src/constants/theme";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 const TOAST_MS = 2400;
 /** 커리큘럼은 처음에 3주까지만 보이고 나머지는 "전체 보기" 로 편다. */
@@ -131,7 +133,14 @@ function LiveLifeStudyDetail({
   const deadline = formatMonthDay(openCohort?.applicationEndDate);
   const seats = openCohort ? seatsLeft(openCohort) : undefined;
   const blurTarget = useRef<View | null>(null);
-  const glass = useGlassTopBarScroll();
+  const glass = useGlassTopBarScroll({ refreshable: true });
+  const refresh = () =>
+    Promise.all([
+      overview.refetch(),
+      activeCohortId ? cohortDetailQuery.refetch() : undefined,
+      course?.id ? courseLessonsQuery.refetch() : undefined,
+    ]);
+  const pull = usePullRefresh(refresh);
   const openAttendance = () =>
     router.push({
       pathname: "/life-study/attendance",
@@ -159,6 +168,15 @@ function LiveLifeStudyDetail({
               !openCohort ? styles.bodyNoBottomBar : null,
               glass.contentStyle,
             ]}
+            refreshControl={
+              <RefreshControl
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
           >
             {overview.isPending || waitingCohort ? (
               <View style={styles.skeleton} testID="life-study-detail-skeleton">
@@ -170,7 +188,7 @@ function LiveLifeStudyDetail({
             ) : null}
             {overview.isError ? (
               <ErrorState
-                message="과정을 다시 불러와주세요."
+                message="과정을 불러오지 못했어요. 다시 시도해주세요."
                 onRetry={() => void overview.refetch()}
               />
             ) : null}

@@ -1,6 +1,6 @@
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Keyboard,
@@ -17,32 +17,41 @@ import {
 } from "../../src/components/mypage/FormField";
 import {
   Card,
+  ConfirmDialog,
   FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
   PasswordStrength,
   GlassTopBar,
+  Toast,
   useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { ModalFormTextInput } from "../../src/components/ui/modal-form-layout";
 import { theme } from "../../src/constants/theme";
 import { useChangePassword } from "../../src/hooks/useMember";
+import { useStepForm } from "../../src/hooks/useStepForm";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 /** 가입과 같은 규칙: 8자 이상 + 영문·숫자 조합. */
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 const RULE_HINT = "영문·숫자 8자 이상";
+const RULE_ERROR = "새 비밀번호는 영문·숫자를 섞어 8자 이상으로 써주세요";
+/** 변경 토스트가 보일 만큼 기다렸다가 화면을 닫는다. */
+const LEAVE_DELAY_MS = 1200;
 
 function PasswordInput({
   value,
   onChangeText,
   placeholder,
   error,
+  kind,
   testID,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
   error?: string;
+  /** 암호 자동 채움: 지금 비밀번호 칸인지, 새로 정하는 칸인지. */
+  kind: "current" | "new";
   testID?: string;
 }) {
   return (
@@ -78,16 +87,31 @@ export default function PasswordChangeScreen() {
     currentPassword.length > 0 &&
     newPassword.length > 0 &&
     confirmPassword.length > 0;
+  const [changed, setChanged] = useState(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isDirty =
+    !changed &&
+    (currentPassword.length > 0 ||
+      newPassword.length > 0 ||
+      confirmPassword.length > 0);
+  // 쓰던 비밀번호가 있으면 닫기(‹·뒤로·밀어 닫기) 전에 확인 창을 띄운다.
+  const form = useStepForm({ total: 1, isDirty });
+
+  useEffect(() => {
+    return () => {
+      if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    };
+  }, []);
 
   const handleSubmit = async () => {
-    if (!canSubmit || changePassword.isPending) return;
+    if (!canSubmit || changed || changePassword.isPending) return;
 
     setCurrentError(null);
     setNewError(null);
     setConfirmError(null);
 
     if (!PASSWORD_RULE.test(newPassword)) {
-      setNewError("새 비밀번호는 영문·숫자를 섞어 8자 이상으로 써 주세요");
+      setNewError(RULE_ERROR);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -97,19 +121,21 @@ export default function PasswordChangeScreen() {
 
     try {
       await changePassword.mutateAsync({ currentPassword, newPassword });
-      Alert.alert("알림", "비밀번호를 바꿨어요.", [
-        { text: "확인", onPress: () => router.back() },
-      ]);
+      setChanged(true);
+      leaveTimer.current = setTimeout(
+        () => form.leave(() => router.back()),
+        LEAVE_DELAY_MS,
+      );
     } catch (error: unknown) {
       const err = error as { code?: string; message?: string };
       if (err.code === "MEM006") {
         setCurrentError("현재 비밀번호가 올바르지 않아요");
       } else if (err.code === "MEM007") {
-        setNewError("새 비밀번호는 영문·숫자를 섞어 8자 이상으로 써 주세요");
+        setNewError(RULE_ERROR);
       } else {
         Alert.alert(
-          "오류",
-          err.message || "비밀번호를 바꾸지 못했어요. 다시 시도해 주세요.",
+          "비밀번호 변경 실패",
+          err.message || "비밀번호를 바꾸지 못했어요. 다시 시도해주세요.",
         );
       }
     }
@@ -143,6 +169,7 @@ export default function PasswordChangeScreen() {
                   }}
                   placeholder="현재 비밀번호"
                   error={currentError ?? undefined}
+                  kind="current"
                   testID="password-current"
                 />
               </Card>
@@ -157,6 +184,7 @@ export default function PasswordChangeScreen() {
                   }}
                   placeholder="새 비밀번호"
                   error={newError ?? undefined}
+                  kind="new"
                   testID="password-new"
                 />
                 {newPassword.length > 0 ? (
@@ -175,6 +203,7 @@ export default function PasswordChangeScreen() {
                   }}
                   placeholder="한 번 더 입력"
                   error={confirmError ?? undefined}
+                  kind="new"
                   testID="password-confirm"
                 />
               </Card>
@@ -183,17 +212,31 @@ export default function PasswordChangeScreen() {
         </BlurTargetView>
         <GlassTopBar
           title="비밀번호 변경"
-          close
-          onBack={() => router.back()}
+          back
+          onBack={form.requestClose}
           blurTarget={blurTarget}
           testID="password-top-bar"
         />
         <FloatingBottomBar
           label="변경하기"
-          disabled={!canSubmit}
+          disabled={!canSubmit || changed}
           loading={changePassword.isPending}
           onPress={() => void handleSubmit()}
           testID="password-change-submit"
+        />
+        <Toast
+          message={changed ? "비밀번호를 바꿨어요" : undefined}
+          offset={FLOATING_BOTTOM_BAR_INSET}
+        />
+        <ConfirmDialog
+          visible={form.closeConfirm.visible}
+          title="작성 중인 내용이 사라져요"
+          message="지금 닫으면 입력한 내용은 저장되지 않아요."
+          confirmText="닫기"
+          cancelText="계속 쓰기"
+          danger
+          onCancel={form.closeConfirm.onCancel}
+          onConfirm={form.closeConfirm.onConfirm}
         />
       </KeyboardAvoidingView>
     </Screen>

@@ -2,7 +2,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter, type Href } from "expo-router";
 import { useRef, useState, type ComponentProps } from "react";
 import { BlurTargetView } from "expo-blur";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
@@ -16,8 +16,10 @@ import {
 import { theme } from "../../src/constants/theme";
 import { useAuth } from "../../src/hooks/useAuth";
 import { useMemberMe } from "../../src/hooks/useMember";
+import { MotionPressable } from "../../src/components/ui/motion";
 import { FontSizePicker } from "../../src/components/font-size";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
 type IconName = ComponentProps<typeof AppIcon>["name"];
 
@@ -67,6 +69,7 @@ export default function MyPageScreen() {
   const member = memberQuery.data;
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => memberQuery.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing["2"],
     refreshable: true,
@@ -98,8 +101,8 @@ export default function MyPageScreen() {
             contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
               <RefreshControl
-                refreshing={memberQuery.isRefetching}
-                onRefresh={() => void memberQuery.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
                 progressViewOffset={glass.progressViewOffset}
@@ -129,21 +132,6 @@ export default function MyPageScreen() {
                 </AppText>
               </View>
             </Card>
-
-            {/* 노약자도 바로 찾도록 글씨 크기는 맨 위에서 그 자리에서 고른다. */}
-            <View style={styles.section} testID="mypage-font-size">
-              <AppText
-                variant="label"
-                weight="semibold"
-                tone="muted"
-                style={styles.sectionTitle}
-              >
-                글씨 크기
-              </AppText>
-              <Card style={styles.fontSizeCard}>
-                <FontSizePicker testIDPrefix="mypage-font-size" />
-              </Card>
-            </View>
 
             <View style={styles.section}>
               <AppText
@@ -186,6 +174,21 @@ export default function MyPageScreen() {
               </View>
             </View>
 
+            {/* 노약자도 바로 찾도록 글씨 크기는 메뉴 목록에 숨기지 않고 그 자리에서 고른다. */}
+            <View style={styles.section} testID="mypage-font-size">
+              <AppText
+                variant="label"
+                weight="semibold"
+                tone="muted"
+                style={styles.sectionTitle}
+              >
+                글씨 크기
+              </AppText>
+              <Card style={styles.fontSizeCard}>
+                <FontSizePicker testIDPrefix="mypage-font-size" />
+              </Card>
+            </View>
+
             <Card style={styles.menuCard}>
               {menuItems.map((item, index) => (
                 <MenuRow
@@ -221,7 +224,7 @@ export default function MyPageScreen() {
 
         <ConfirmDialog
           visible={showLogoutConfirm}
-          title="로그아웃 하시겠어요?"
+          title="로그아웃할까요?"
           cancelText="취소"
           confirmText="로그아웃"
           onCancel={() => setShowLogoutConfirm(false)}
@@ -242,7 +245,7 @@ function MenuRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="button"
       onPress={onPress}
       style={[styles.menuRow, last ? styles.menuRowLast : null]}
@@ -256,7 +259,7 @@ function MenuRow({
         size={20}
         color={theme.colors.borderStrong}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

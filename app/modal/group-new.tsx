@@ -3,7 +3,6 @@ import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,8 +18,8 @@ import {
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
   MotionPressable,
+  Skeleton,
   StepFormLayout,
-  TopBar,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import {
@@ -143,7 +142,6 @@ function toGroupInput(detail: GroupDetail): GroupInput {
 }
 
 export default function GroupNewModal() {
-  const router = useRouter();
   const params = useLocalSearchParams<{
     id?: string;
     kind?: string;
@@ -155,29 +153,13 @@ export default function GroupNewModal() {
     return <GroupForm isEdit={false} initialValues={emptyValues} kind={kind} />;
   }
 
-  // 실제 수정은 소모임 정보가 도착한 뒤에 폼을 채워 그린다.
+  // 실제 수정은 소모임 정보가 도착한 뒤에 폼을 채워 그린다. 그동안 같은 틀 안에 자리만 보인다.
   if (!existingDetail.data) {
     return (
-      <View style={styles.root} testID="group-form-screen">
-        <TopBar
-          title="소모임 수정"
-          close
-          onBack={() => router.back()}
-          testID="group-form-header"
-        />
-        {existingDetail.isError ? (
-          <ErrorState
-            message="소모임 정보를 다시 불러와주세요."
-            onRetry={() => void existingDetail.refetch()}
-          />
-        ) : (
-          <ActivityIndicator
-            accessibilityLabel="소모임 정보를 불러오는 중"
-            color={theme.colors.primary}
-            style={styles.loading}
-          />
-        )}
-      </View>
+      <GroupEditLoading
+        error={existingDetail.isError ? existingDetail.error : undefined}
+        onRetry={() => void existingDetail.refetch()}
+      />
     );
   }
 
@@ -188,6 +170,49 @@ export default function GroupNewModal() {
       isEdit
       initialValues={toGroupInput(existingDetail.data)}
     />
+  );
+}
+
+/** 수정할 소모임을 받는 동안: 폼과 같은 상단바·진행 막대·제목 아래에 입력 칸 자리(Skeleton)를 보인다. */
+function GroupEditLoading({
+  error,
+  onRetry,
+}: {
+  error?: unknown;
+  onRetry: () => void;
+}) {
+  const form = useStepForm({ total: STEP_HEADINGS.length, isDirty: false });
+  return (
+    <StepFormLayout
+      form={form}
+      title="소모임 수정"
+      heading={STEP_HEADINGS[0]}
+      submitLabel="저장하기"
+      onNext={() => undefined}
+      onSubmit={() => undefined}
+      loading
+      testID="group-form-screen"
+      headerTestID="group-form-header"
+      submitTestID="group-new"
+    >
+      {error ? (
+        <ErrorState
+          message="소모임 정보를 불러오지 못했어요. 다시 시도해주세요."
+          error={error}
+          onRetry={onRetry}
+        />
+      ) : (
+        <View
+          accessibilityLabel="소모임 정보를 불러오는 중"
+          style={styles.loadingFields}
+          testID="group-form-loading"
+        >
+          <Skeleton height={140} radius={theme.radius.md} />
+          <Skeleton height={104} radius={theme.radius.md} />
+          <Skeleton height={180} radius={theme.radius.md} />
+        </View>
+      )}
+    </StepFormLayout>
   );
 }
 
@@ -325,10 +350,10 @@ function GroupForm({
         submitError instanceof Error
           ? submitError.message
           : isEdit
-            ? "소모임을 수정하지 못했습니다."
+            ? "소모임을 수정하지 못했어요."
             : kind === "service"
-              ? "봉사를 개설하지 못했습니다."
-              : "소모임을 개설하지 못했습니다.",
+              ? "봉사를 개설하지 못했어요."
+              : "소모임을 개설하지 못했어요.",
       );
     }
   };
@@ -338,7 +363,7 @@ function GroupForm({
       form={form}
       title={isEdit ? "소모임 수정" : `${kindLabel} 개설`}
       heading={STEP_HEADINGS[form.step]}
-      submitLabel={isEdit ? "변경사항 저장" : `${kindLabel} 개설`}
+      submitLabel={isEdit ? "저장하기" : `${kindLabel} 개설`}
       onNext={onNext}
       onSubmit={submit}
       loading={isPending}
@@ -528,12 +553,10 @@ function GroupForm({
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: theme.colors.bg,
-    paddingTop: theme.layout.screenX,
+  loadingFields: {
+    paddingHorizontal: theme.layout.screenX,
+    gap: theme.spacing[4],
   },
-  loading: { marginTop: 48 },
   capacityRow: {
     flexDirection: "row",
     alignItems: "center",

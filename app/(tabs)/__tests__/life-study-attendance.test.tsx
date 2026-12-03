@@ -198,7 +198,7 @@ describe("삶공부 출석체크 화면", () => {
     renderWithClient(<LifeStudyAttendanceScreen />);
 
     expect(screen.getByText("기수 정보를 찾을 수 없어요")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("attendance-no-cohort-back"));
+    fireEvent.press(screen.getByTestId("attendance-no-cohort-action"));
     expect(back).toHaveBeenCalled();
   });
 

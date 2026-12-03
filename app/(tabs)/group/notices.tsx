@@ -4,14 +4,13 @@ import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useRef } from "react";
 import {
-  ActivityIndicator,
+  Alert,
   Keyboard,
   Pressable,
   RefreshControl,
   StyleSheet,
   View,
 } from "react-native";
-import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   AppText,
@@ -22,10 +21,12 @@ import {
   ErrorState,
   FadeInList,
   FloatingBottomBar,
+  ListSkeleton,
   MotionPressable,
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
   GlassTopBar,
+  Skeleton,
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
@@ -35,8 +36,10 @@ import {
   useGroupDetail,
   useUpdateGroupNotice,
 } from "../../../src/hooks/useGroups";
+import { useStepForm } from "../../../src/hooks/useStepForm";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
+import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 /**
  * `/group/notices?id=` 는 지난 공지 목록, `&mode=write` 는 새 공지 쓰기,
@@ -63,6 +66,7 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
   const isLeader = detail.data?.isLeader ?? false;
   const notices = detail.data?.notices ?? [];
   const blurTarget = useRef<View | null>(null);
+  const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing[2],
     refreshable: true,
@@ -73,13 +77,17 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
           {detail.isPending ? (
-            <View style={[styles.listLoading, glass.belowBarStyle]}>
-              <ActivityIndicator color={theme.colors.primary} />
+            <View style={glass.belowBarStyle}>
+              <ListSkeleton
+                rows={3}
+                thumbnail={false}
+                testID="group-notice-list-skeleton"
+              />
             </View>
           ) : detail.isError || !detail.data ? (
             <View style={glass.belowBarStyle}>
               <ErrorState
-                message="공지를 다시 불러와 주세요."
+                message="공지를 불러오지 못했어요. 다시 시도해주세요."
                 error={detail.error}
                 onRetry={() => void detail.refetch()}
               />
@@ -90,8 +98,8 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
               contentContainerStyle={[styles.listBody, glass.contentStyle]}
               refreshControl={
                 <RefreshControl
-                  refreshing={detail.isRefetching}
-                  onRefresh={() => void detail.refetch()}
+                  refreshing={pull.refreshing}
+                  onRefresh={pull.onRefresh}
                   tintColor={theme.colors.primary}
                   colors={[theme.colors.primary]}
                   progressViewOffset={glass.progressViewOffset}
@@ -200,7 +208,11 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
   );
 }
 
-/** 공지 쓰기·수정 폼. 저장하면 목록으로 돌아간다. 삭제는 저장 버튼 아래 빨간 글자 버튼. */
+/**
+ * 공지 쓰기·수정 폼. 저장하면 목록으로 돌아간다.
+ * 글쓴이 관리 동작은 삭제 하나라 저장 버튼 아래 빨간 글자 버튼 하나로 둔다.
+ * 쓰던 내용이 있으면 닫을 때(‹·뒤로·밀어 닫기) "작성 중인 내용이 사라져요" 확인을 먼저 띄운다.
+ */
 function GroupNoticeForm({
   groupId,
   noticeId,
@@ -220,21 +232,30 @@ function GroupNoticeForm({
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll();
   const [syncedDetail, setSyncedDetail] = useState<typeof detail.data>();
+  const original = noticeId
+    ? detail.data?.notices.find(({ id }) => id === noticeId)
+    : undefined;
 
   if (noticeId && detail.data && detail.data !== syncedDetail) {
     setSyncedDetail(detail.data);
-    const notice = detail.data.notices.find(({ id }) => id === noticeId);
-    if (notice) {
-      setTitle(notice.title);
-      setBody(notice.content);
+    if (original) {
+      setTitle(original.title);
+      setBody(original.content);
     }
   }
+
+  const isDirty = original
+    ? title !== original.title || body !== original.content
+    : Boolean(title.trim() || body.trim());
+  const form = useStepForm({ total: 1, isDirty });
+  const leaveForm = () => form.leave(() => router.back());
+  const waitingNotice = isEdit && detail.isPending;
 
   const isFilled = Boolean(title.trim() && body.trim());
   const isPending = createNotice.isPending || updateNotice.isPending;
   const onSubmit = () => {
     if (!isFilled || isPending) return;
-    const onSuccess = () => router.back();
+    const onSuccess = leaveForm;
     if (noticeId) {
       updateNotice.mutate({ noticeId, title, content: body }, { onSuccess });
       return;
@@ -246,9 +267,15 @@ function GroupNoticeForm({
     deleteNotice.mutate(noticeId, {
       onSuccess: () => {
         setShowDelete(false);
-        router.back();
+        leaveForm();
       },
-      onError: () => setShowDelete(false),
+      onError: () => {
+        setShowDelete(false);
+        Alert.alert(
+          "삭제 실패",
+          "공지를 삭제하지 못했어요. 다시 시도해주세요.",
+        );
+      },
     });
   };
 
@@ -266,54 +293,67 @@ function GroupNoticeForm({
               glass.contentStyle,
             ]}
           >
-            <Pressable
-              accessible={false}
-              onPress={Keyboard.dismiss}
-              style={{ flexGrow: 1 }}
-            >
-              <InfoBox
-                description="등록하면 소모임 화면 맨 위에 보여요. 멤버만 볼 수 있어요."
-                style={styles.noticeBox}
-              />
-
-              <Section card label="제목" required hint={`${title.length}/30`}>
-                <FormInput
-                  style={styles.cardField}
-                  testID="group-notice-title-input"
-                  value={title}
-                  onChangeText={setTitle}
-                  placeholder="공지 제목 (최대 30자)"
-                  maxLength={30}
+            {waitingNotice ? (
+              <View style={styles.formSkeleton} testID="group-notice-skeleton">
+                <Skeleton height={56} />
+                <Skeleton height={120} radius={theme.radius.md} />
+                <Skeleton height={300} radius={theme.radius.md} />
+              </View>
+            ) : (
+              <Pressable
+                accessible={false}
+                onPress={Keyboard.dismiss}
+                style={{ flexGrow: 1 }}
+              >
+                <InfoBox
+                  description="등록하면 소모임 화면 맨 위에 보여요. 멤버만 볼 수 있어요."
+                  style={styles.noticeBox}
                 />
-              </Section>
 
-              <Section card label="내용" required hint={`${body.length}/500`}>
-                <FormInput
-                  testID="group-notice-content-input"
-                  value={body}
-                  onChangeText={setBody}
-                  multiline
-                  placeholder={
-                    "공지 내용을 입력해주세요\n예) 이번 주 모임은 토요일 오후 2시, 교회 2층에서 해요."
-                  }
-                  maxLength={500}
-                  textAlignVertical="top"
-                  style={[styles.cardField, styles.textarea]}
-                />
-              </Section>
+                <Section card label="제목" required hint={`${title.length}/30`}>
+                  <FormInput
+                    style={styles.cardField}
+                    testID="group-notice-title-input"
+                    value={title}
+                    onChangeText={setTitle}
+                    placeholder="공지 제목 (최대 30자)"
+                    maxLength={30}
+                  />
+                </Section>
 
-              {createNotice.isError ||
-              updateNotice.isError ||
-              deleteNotice.isError ? (
-                <Text style={styles.error}>공지를 저장하지 못했어요.</Text>
-              ) : null}
-            </Pressable>
+                <Section card label="내용" required hint={`${body.length}/500`}>
+                  <FormInput
+                    testID="group-notice-content-input"
+                    value={body}
+                    onChangeText={setBody}
+                    multiline
+                    placeholder={
+                      "공지 내용을 입력해주세요\n예) 이번 주 모임은 토요일 오후 2시, 교회 2층에서 해요."
+                    }
+                    maxLength={500}
+                    textAlignVertical="top"
+                    style={[styles.cardField, styles.textarea]}
+                  />
+                </Section>
+
+                {createNotice.isError || updateNotice.isError ? (
+                  <AppText
+                    accessibilityRole="alert"
+                    variant="label"
+                    tone="danger"
+                    style={styles.errorText}
+                  >
+                    공지를 저장하지 못했어요. 다시 시도해주세요.
+                  </AppText>
+                ) : null}
+              </Pressable>
+            )}
           </PageScrollView>
         </BlurTargetView>
         <GlassTopBar
           title={isEdit ? "공지 수정" : "공지 작성"}
-          close
-          onBack={() => router.back()}
+          back
+          onBack={form.requestClose}
           testID="group-notice-header"
           blurTarget={blurTarget}
         />
@@ -321,12 +361,12 @@ function GroupNoticeForm({
         {isEdit ? (
           <FloatingBottomBar testID="group-notice-bottom-bar">
             <Button
-              disabled={!isFilled}
+              disabled={!isFilled || waitingNotice}
               loading={isPending}
               onPress={onSubmit}
               testID="group-notice-submit"
             >
-              저장
+              저장하기
             </Button>
             {/* 닫기(✕) 옆 작은 글자 대신 저장 아래에 두어 잘못 누르지 않게 한다. */}
             <MotionPressable
@@ -352,13 +392,6 @@ function GroupNoticeForm({
           />
         )}
 
-        {isEdit && detail.isPending ? (
-          <ActivityIndicator
-            color={theme.colors.primary}
-            style={[styles.loading, glass.belowBarStyle]}
-          />
-        ) : null}
-
         <ConfirmDialog
           visible={showDelete}
           title="공지를 삭제할까요?"
@@ -367,6 +400,16 @@ function GroupNoticeForm({
           danger
           onCancel={() => setShowDelete(false)}
           onConfirm={onConfirmDelete}
+        />
+        <ConfirmDialog
+          visible={form.closeConfirm.visible}
+          title="작성 중인 내용이 사라져요"
+          message="지금 닫으면 입력한 내용은 저장되지 않아요."
+          confirmText="닫기"
+          cancelText="계속 쓰기"
+          danger
+          onCancel={form.closeConfirm.onCancel}
+          onConfirm={form.closeConfirm.onConfirm}
         />
       </View>
     </Screen>
@@ -383,10 +426,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: theme.spacing[4],
     marginTop: theme.spacing[2],
-  },
-  listLoading: {
-    paddingTop: 80,
-    alignItems: "center",
   },
   listBody: {
     paddingHorizontal: theme.layout.screenX,
@@ -418,16 +457,13 @@ const styles = StyleSheet.create({
     minHeight: 250,
     lineHeight: theme.typography.body.lineHeight,
   },
-  error: {
-    color: theme.colors.dangerText,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    paddingHorizontal: 22,
-    paddingBottom: 12,
+  // 등록 창(StepFormLayout)의 오류 문구와 같은 자리·모양.
+  errorText: {
+    marginHorizontal: theme.layout.screenX,
+    marginTop: theme.spacing[3],
   },
-  loading: {
-    position: "absolute",
-    top: 14,
-    right: 22,
+  formSkeleton: {
+    paddingHorizontal: theme.layout.screenX,
+    gap: theme.spacing[4],
   },
 });

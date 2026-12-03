@@ -29,7 +29,7 @@ const conditions = ["새것", "사용감 있음", "파손 있음"] as const;
 const MAX_IMAGES = 5;
 /** 사진·제목 → 카테고리·물품 상태 → 수령 장소·설명. */
 const STEP_HEADINGS = [
-  "사진과 제목을 넣어 주세요",
+  "사진과 제목을 넣어주세요",
   "어떤 물건인가요?",
   "어디서 받아 가나요?",
 ] as const;
@@ -59,30 +59,87 @@ function valuesFromDetail(detail: MarketDetail): MarketInput {
 }
 
 export default function MarketNewModal() {
-  const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   // 수정 여부는 id 로 정하고, 글 내용은 서버의 상세로 채운다
   const editId = params.id;
-  const isEdit = Boolean(editId);
   const detailQuery = useMarketDetail(editId ?? "");
+
+  if (!editId) return <MarketForm />;
+
+  // 상세가 도착한 뒤에 폼을 채워 그린다. 그동안 같은 틀 안에 자리만 보인다(빈 칸을 먼저 보이지 않는다).
+  if (!detailQuery.data) {
+    return (
+      <MarketEditLoading
+        error={detailQuery.isError ? detailQuery.error : undefined}
+        onRetry={() => void detailQuery.refetch()}
+      />
+    );
+  }
+
+  return <MarketForm key={editId} editId={editId} detail={detailQuery.data} />;
+}
+
+/** 수정할 글을 받는 동안: 폼과 같은 상단바·진행 막대·제목 아래에 입력 칸 자리(Skeleton)를 보인다. */
+function MarketEditLoading({
+  error,
+  onRetry,
+}: {
+  error?: unknown;
+  onRetry: () => void;
+}) {
+  const form = useStepForm({ total: STEP_HEADINGS.length, isDirty: false });
+  return (
+    <StepFormLayout
+      form={form}
+      title="나눔 수정"
+      heading={STEP_HEADINGS[0]}
+      submitLabel="저장하기"
+      onNext={() => undefined}
+      onSubmit={() => undefined}
+      loading
+      testID="market-form-screen"
+      headerTestID="market-form-header"
+      submitTestID="market-new"
+    >
+      {error ? (
+        <ErrorState
+          message="나눔 글을 불러오지 못했어요. 다시 시도해주세요."
+          error={error}
+          onRetry={onRetry}
+        />
+      ) : (
+        <View
+          accessibilityLabel="나눔 글을 불러오는 중"
+          style={styles.loadingFields}
+          testID="market-form-loading"
+        >
+          <Skeleton height={160} radius={theme.radius.md} />
+          <Skeleton height={104} radius={theme.radius.md} />
+        </View>
+      )}
+    </StepFormLayout>
+  );
+}
+
+function MarketForm({
+  editId,
+  detail,
+}: {
+  editId?: string;
+  detail?: MarketDetail;
+}) {
+  const router = useRouter();
+  const isEdit = Boolean(editId);
   const categoriesQuery = useMarketCategories();
   const categories = categoriesQuery.data ?? [];
-  const detail = editId ? detailQuery.data : undefined;
-  // 상세가 도착한 첫 값만 쓴다. 다시 불러와도 입력 중인 내용을 덮지 않게 한다
-  const [loadedValues, setLoadedValues] = useState<MarketInput | undefined>(
-    () => (detail ? valuesFromDetail(detail) : undefined),
+  // 처음 받은 상세만 쓴다. 다시 불러와도 입력 중인 내용을 덮지 않게 한다
+  const [initialValues] = useState<MarketInput>(() =>
+    detail ? valuesFromDetail(detail) : emptyValues,
   );
-  const initialValues = loadedValues ?? emptyValues;
   const [values, setValues] = useState(initialValues);
-  if (detail && !loadedValues) {
-    // 상세가 늦게 도착한 경우: 렌더 중에 한 번 맞춘다(effect 없이)
-    const next = valuesFromDetail(detail);
-    setLoadedValues(next);
-    setValues(next);
-  }
   const [error, setError] = useState<string>();
   const createPost = useCreateMarketPost();
-  const updatePost = useUpdateMarketPost(params.id ?? "");
+  const updatePost = useUpdateMarketPost(editId ?? "");
   const isPending = createPost.isPending || updatePost.isPending;
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const form = useStepForm({
@@ -164,7 +221,7 @@ export default function MarketNewModal() {
   const submit = async () => {
     setError(undefined);
     try {
-      if (params.id) {
+      if (editId) {
         await updatePost.mutateAsync({
           title: values.title,
           description: values.description,
@@ -196,7 +253,7 @@ export default function MarketNewModal() {
       form={form}
       title={isEdit ? "나눔 수정" : "나눔 등록"}
       heading={STEP_HEADINGS[form.step]}
-      submitLabel={isEdit ? "수정 완료" : "나눔 등록"}
+      submitLabel={isEdit ? "저장하기" : "나눔 등록"}
       onNext={onNext}
       onSubmit={submit}
       loading={isPending}
@@ -370,6 +427,10 @@ export default function MarketNewModal() {
 
 const styles = StyleSheet.create({
   cardField: { marginHorizontal: 0 },
+  loadingFields: {
+    paddingHorizontal: theme.layout.screenX,
+    gap: theme.spacing[4],
+  },
   photoRow: {
     gap: theme.spacing[2],
   },

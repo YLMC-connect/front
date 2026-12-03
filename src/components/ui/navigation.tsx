@@ -1,6 +1,5 @@
 import { AppIcon } from "@/components/ui/app-icon";
 import { LinearGradient } from "expo-linear-gradient";
-import { HEADER_BOTTOM_FADE_COLORS } from "./screen-header";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -29,19 +28,12 @@ const SEGMENT_GAP = 4;
 const BACK_MIN_WIDTH = 68;
 const SEGMENT_PADDING = 4;
 
-/** 상단바 아래 그라데이션: 화면 배경 → 투명. */
-const TOP_BAR_FADE_HEIGHT = 16;
-const TOP_BAR_FADE_COLORS = [
-  theme.colors.bg,
-  HEADER_BOTTOM_FADE_COLORS[1],
-] as const;
 export function TopBar({
   title,
   subtitle,
   back,
   close,
   overPhoto,
-  bottomFade = true,
   right,
   onBack,
   returnUrl: returnUrlProp,
@@ -54,11 +46,6 @@ export function TopBar({
   close?: boolean;
   /** 사진 위 헤더: 흰 글자·아이콘 + 위쪽 어두운 그라데이션. */
   overPhoto?: boolean;
-  /**
-   * 아래 가장자리 그라데이션(16)으로 스크롤하는 내용과 이어 준다. 기본 켬.
-   * 바로 아래에 붙는 얇은 요소(단계 진행 막대 등)를 가리면 끈다.
-   */
-  bottomFade?: boolean;
   right?: ReactNode;
   onBack?: () => void;
   returnUrl?: string;
@@ -111,14 +98,6 @@ export function TopBar({
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
           testID={testID ? `${testID}-gradient` : undefined}
-        />
-      ) : bottomFade ? (
-        // 상단바 아래로 내용이 딱 잘리지 않고 흐려지며 이어지게 하는 그라데이션.
-        <LinearGradient
-          colors={TOP_BAR_FADE_COLORS}
-          pointerEvents="none"
-          style={styles.topBarFade}
-          testID={testID ? `${testID}-fade` : "top-bar-fade"}
         />
       ) : null}
       {leading === "close" ? (
@@ -326,13 +305,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     position: "relative",
-  },
-  topBarFade: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: "100%",
-    height: TOP_BAR_FADE_HEIGHT,
   },
   topTextWrap: { flex: 1, minWidth: 0 },
   topTextWrapCentered: {

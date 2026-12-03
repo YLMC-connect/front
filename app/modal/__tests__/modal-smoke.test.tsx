@@ -307,6 +307,9 @@ describe("modal smoke screens", () => {
         existingImages: [{ id: "7", url: "https://example.com/share/42.jpg" }],
       }),
     );
+    // 수정은 모달만 닫아 연 곳(탭·마이페이지)의 상세로 돌아간다
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("submits a valid group form and opens the created detail", async () => {

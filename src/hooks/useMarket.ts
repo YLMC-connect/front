@@ -118,6 +118,8 @@ export function useUpdateMarketPost(marketId: string) {
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.market.overview() });
       queryClient.invalidateQueries({ queryKey: queryKeys.market.mine() });
+      // 마이페이지 활동 내역에 보이는 제목·사진도 새로 받는다.
+      queryClient.invalidateQueries({ queryKey: queryKeys.mypage.activity() });
     },
   });
 }

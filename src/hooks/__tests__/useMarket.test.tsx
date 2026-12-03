@@ -136,6 +136,7 @@ describe("useUpdateMarketPost", () => {
     expect(invalidatedKeys()).toEqual([
       queryKeys.market.overview(),
       queryKeys.market.mine(),
+      queryKeys.mypage.activity(),
     ]);
   });
 

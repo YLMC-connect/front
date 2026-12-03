@@ -13,9 +13,9 @@ import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
   Avatar,
-  Button,
   Card,
   ConfirmDialog,
+  MotionPressable,
   TopBar,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -57,7 +57,7 @@ const activityTiles: readonly (MenuItem & { short: string; testID: string })[] =
     },
   ];
 
-/** 나머지 메뉴는 한 목록에 모은다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼. */
+/** 나머지 메뉴는 한 목록에 모은다. 로그아웃은 목록과 떨어진 맨 아래 회색 글자 버튼(테두리 없음). */
 const menuItems: readonly MenuItem[] = [
   { label: "비밀번호 변경", icon: "verified-user", href: "/mypage/password" },
   { label: "자주 묻는 질문", icon: "help-outline", href: "/mypage/faq" },
@@ -180,13 +180,14 @@ export default function MyPageScreen() {
             ))}
           </Card>
 
-          <Button
-            variant="secondary"
+          <MotionPressable
+            accessibilityRole="button"
             onPress={() => setShowLogoutConfirm(true)}
+            style={styles.logout}
             testID="mypage-logout"
           >
-            로그아웃
-          </Button>
+            <Text style={styles.logoutLabel}>로그아웃</Text>
+          </MotionPressable>
 
           <Text style={styles.version}>v 1.0.2 · 열린문커넥트</Text>
         </ScrollView>
@@ -308,6 +309,18 @@ const styles = StyleSheet.create({
   menuLabel: {
     flex: 1,
     color: theme.colors.text,
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
+    fontWeight: theme.fontWeight.medium,
+  },
+  logout: {
+    alignSelf: "center",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing["4"],
+  },
+  logoutLabel: {
+    color: theme.colors.textMuted,
     fontSize: theme.typography.label.fontSize,
     lineHeight: theme.typography.label.lineHeight,
     fontWeight: theme.fontWeight.medium,

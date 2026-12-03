@@ -225,7 +225,7 @@ describe("shared maintenance UI", () => {
 
   it("renders compact screen header with reduced height and vertical padding", () => {
     render(
-      <ScreenHeader title="열린문 커넥트" compact testID="compact-header" />,
+      <ScreenHeader title="열린문커넥트" compact testID="compact-header" />,
     );
 
     expect(

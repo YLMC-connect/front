@@ -98,7 +98,7 @@ describe("auth smoke screens", () => {
   it("renders the splash screen", () => {
     renderWithClient(<SplashScreenRoute />);
 
-    expect(screen.getByText("열린문 커넥트")).toBeTruthy();
+    expect(screen.getByText("열린문커넥트")).toBeTruthy();
     expect(screen.getByText("성도와 성도, 마음과 마음을 이어요")).toBeTruthy();
   });
 

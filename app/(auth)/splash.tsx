@@ -18,7 +18,7 @@ export default function SplashScreenRoute() {
         />
       </View>
 
-      <Text style={styles.title}>열린문 커넥트</Text>
+      <Text style={styles.title}>열린문커넥트</Text>
       <Text style={styles.subtitle}>성도와 성도, 마음과 마음을 이어요</Text>
 
       <View style={styles.dots}>

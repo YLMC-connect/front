@@ -427,7 +427,7 @@ export default function SignupScreen() {
             <MotionEnter mode="fadeUp">
               <AppText variant="display">정보를 입력해주세요</AppText>
               <Text style={styles.headerSubtitle}>
-                열린문 커넥트의 성도로 함께 소통해요
+                열린문커넥트의 성도로 함께 소통해요
               </Text>
             </MotionEnter>
 

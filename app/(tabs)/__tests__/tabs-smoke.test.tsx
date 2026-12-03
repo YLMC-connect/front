@@ -653,7 +653,7 @@ describe("v1 tab smoke screens", () => {
   it("renders the home screen", async () => {
     renderWithClient(<HomeScreen />);
 
-    expect(screen.getByText("열린문 커넥트")).toBeTruthy();
+    expect(screen.getByText("열린문커넥트")).toBeTruthy();
     expect(screen.queryByText("홈")).toBeNull();
     expect(screen.getByLabelText(/내 정보/)).toBeTruthy();
     expect(screen.getByTestId("home-open-mypage")).toBeTruthy();

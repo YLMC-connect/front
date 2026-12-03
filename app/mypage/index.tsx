@@ -163,7 +163,7 @@ export default function MyPageScreen() {
             />
           ))}
 
-          <Text style={styles.version}>v 1.0.2 · 열린문 커넥트</Text>
+          <Text style={styles.version}>v 1.0.2 · 열린문커넥트</Text>
         </ScrollView>
 
         <ConfirmDialog

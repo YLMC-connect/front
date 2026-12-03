@@ -63,7 +63,7 @@ export default function HomeScreen() {
       compact
       contentContainerStyle={styles.content}
       testID="screen-home"
-      title="열린문 커넥트"
+      title="열린문커넥트"
       refreshing={overview.isRefetching}
       onRefresh={() => void overview.refetch()}
     >

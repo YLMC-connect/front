@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react-native";
 import {
   router,
+  useIsFocused,
   useLocalSearchParams,
   useNavigation,
   useRouter,
@@ -732,8 +733,12 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByTestId("market-status-all")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("나눔하기"));
     expect(push).toHaveBeenCalledWith("/modal/market-new");
-    expect(screen.getByTestId("market-status-sharing")).toBeTruthy();
+    // 세그먼트는 '전체 / 내 나눔' 두 개이고 '전체'가 기본이다
+    expect(screen.queryByTestId("market-status-sharing")).toBeNull();
     expect(screen.getByTestId("market-status-mine")).toBeTruthy();
+    expect(
+      screen.getByTestId("market-status-all").props.accessibilityState,
+    ).toEqual({ selected: true });
     expect(screen.queryByTestId("market-status-reserved")).toBeNull();
     expect(screen.queryByTestId("market-status-done")).toBeNull();
     expect(
@@ -873,33 +878,6 @@ describe("v1 tab smoke screens", () => {
     });
 
     jest.mocked(useLocalSearchParams).mockReturnValue({});
-  });
-
-  it("keeps loading pages when the sharing filter has no match yet", async () => {
-    const item = (id: string, status: MarketOverviewItem["status"]) => ({
-      id,
-      thumbSeed: 0,
-      title: `나눔 ${id}`,
-      authorName: "김은혜",
-      createdLabel: "방금 전",
-      status,
-      category: "BOOK_STATIONERY",
-      isMine: false,
-    });
-    const fetchPage = jest
-      .spyOn(marketService, "fetchMarketOverviewPage")
-      .mockImplementation(async (params) =>
-        params?.lastId == null
-          ? { items: [item("9", "done")], hasNext: true, nextCursor: 9 }
-          : { items: [item("8", "sharing")], hasNext: false, nextCursor: null },
-      );
-    renderWithClient(<MarketScreen />);
-
-    expect(await screen.findByText("나눔 8")).toBeTruthy();
-    expect(fetchPage).toHaveBeenLastCalledWith({
-      lastId: 9,
-      category: undefined,
-    });
   });
 
   it("shows only owned posts in the my market segment", async () => {
@@ -2386,6 +2364,15 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
     fireEvent.press(screen.getByTestId("prayer-fab-apply-item"));
     expect(router.push).toHaveBeenCalledWith("/prayer/apply");
+
+    // 메뉴를 펼친 채 다른 탭에 갔다 오면 닫혀 있다
+    fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
+    expect(screen.getByTestId("prayer-fab-backdrop")).toBeTruthy();
+    jest.mocked(useIsFocused).mockReturnValue(false);
+    screen.rerender(<PrayerScreen />);
+    jest.mocked(useIsFocused).mockReturnValue(true);
+    screen.rerender(<PrayerScreen />);
+    expect(screen.queryByTestId("prayer-fab-backdrop")).toBeNull();
     expect(
       screen.getByTestId("prayer-request-section-header-view-all-icon"),
     ).toBeTruthy();

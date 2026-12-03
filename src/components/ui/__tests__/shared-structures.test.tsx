@@ -233,9 +233,10 @@ describe("shared maintenance UI", () => {
     ).toMatchObject({
       height: 60,
       paddingHorizontal: theme.layout.screenX,
-      paddingTop: 15,
-      paddingBottom: 15,
-      justifyContent: "center",
+      // 위 여백은 넓은 머리글과 같은 20(제목 자리 같음), 아래는 8.
+      paddingTop: 20,
+      paddingBottom: 8,
+      justifyContent: "flex-start",
     });
   });
 

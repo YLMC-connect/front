@@ -1,6 +1,8 @@
 import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter, type Href } from "expo-router";
-import { useState, type ComponentProps } from "react";
+import { useRef, useState, type ComponentProps } from "react";
+import { BlurTargetView } from "expo-blur";
+import { useSharedValue } from "react-native-reanimated";
 import {
   Pressable,
   RefreshControl,
@@ -16,8 +18,10 @@ import {
   Button,
   Card,
   ConfirmDialog,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarInset,
 } from "../../src/components/ui";
+import { HEADER_BOTTOM_FADE_HEIGHT } from "../../src/components/ui/screen-header";
 import { theme } from "../../src/constants/theme";
 import { useAuth } from "../../src/hooks/useAuth";
 import { useMemberMe } from "../../src/hooks/useMember";
@@ -70,6 +74,9 @@ export default function MyPageScreen() {
   const memberQuery = useMemberMe();
   const member = memberQuery.data;
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const blurTarget = useRef<View | null>(null);
+  const topInset = useGlassTopBarInset() + theme.spacing["2"];
+  const fadeProgress = useSharedValue(0);
 
   const memberName = member?.name || "사용자";
   const churchLabel = member?.department
@@ -89,107 +96,128 @@ export default function MyPageScreen() {
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="마이페이지" back onBack={() => router.back()} />
-        <ScrollView
-          contentContainerStyle={styles.body}
-          refreshControl={
-            <RefreshControl
-              refreshing={memberQuery.isRefetching}
-              onRefresh={() => void memberQuery.refetch()}
-              tintColor={theme.colors.primary}
-              colors={[theme.colors.primary]}
-            />
-          }
-        >
-          {/* 프로필 줄 전체를 누르면 프로필 수정으로 간다. */}
-          <Card
-            variant="press"
-            style={styles.profileCard}
-            onPress={() => router.push("/mypage/edit")}
-            accessibilityLabel="프로필 수정"
-            testID="mypage-profile"
-          >
-            <Avatar
-              name={memberName}
-              size={56}
-              seed={member?.id || memberName}
-            />
-            <View style={styles.profileText}>
-              <AppText variant="heading">{memberName}</AppText>
-              <AppText variant="label" tone="muted">
-                {churchLabel}
-              </AppText>
-              <AppText variant="label" weight="semibold" tone="brand">
-                프로필 수정
-              </AppText>
-            </View>
-          </Card>
-
-          {/* 노약자도 바로 찾도록 글씨 크기는 맨 위에서 그 자리에서 고른다. */}
-          <View style={styles.section} testID="mypage-font-size">
-            <Text style={styles.sectionTitle}>글씨 크기</Text>
-            <Card style={styles.fontSizeCard}>
-              <FontSizePicker testIDPrefix="mypage-font-size" />
-            </Card>
-          </View>
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>내 활동</Text>
-            <View style={styles.tiles}>
-              {activityTiles.map((tile) => (
-                <View key={tile.label} style={styles.tileCell}>
-                  <Card
-                    variant="press"
-                    chevron={false}
-                    style={styles.tile}
-                    onPress={() => router.push(tile.href)}
-                    accessibilityLabel={tile.label}
-                    testID={tile.testID}
-                  >
-                    <View style={styles.tileIcon}>
-                      <AppIcon
-                        name={tile.icon}
-                        size={24}
-                        color={theme.colors.primaryStrong}
-                      />
-                    </View>
-                    <AppText
-                      variant="label"
-                      weight="semibold"
-                      numberOfLines={2}
-                      style={styles.tileLabel}
-                    >
-                      {tile.short}
-                    </AppText>
-                  </Card>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          <Card style={styles.menuCard}>
-            {menuItems.map((item, index) => (
-              <MenuRow
-                key={item.label}
-                item={item}
-                last={index === menuItems.length - 1}
-                onPress={() => router.push(item.href)}
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            contentContainerStyle={[styles.body, { paddingTop: topInset }]}
+            onScroll={(event) =>
+              fadeProgress.set(
+                Math.min(
+                  Math.max(event.nativeEvent.contentOffset.y, 0) /
+                    HEADER_BOTTOM_FADE_HEIGHT,
+                  1,
+                ),
+              )
+            }
+            scrollEventThrottle={16}
+            scrollIndicatorInsets={{ top: topInset }}
+            refreshControl={
+              <RefreshControl
+                refreshing={memberQuery.isRefetching}
+                onRefresh={() => void memberQuery.refetch()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
               />
-            ))}
-          </Card>
-
-          <Button
-            variant="secondary"
-            onPress={() => setShowLogoutConfirm(true)}
-            testID="mypage-logout"
+            }
           >
-            로그아웃
-          </Button>
+            {/* 프로필 줄 전체를 누르면 프로필 수정으로 간다. */}
+            <Card
+              variant="press"
+              style={styles.profileCard}
+              onPress={() => router.push("/mypage/edit")}
+              accessibilityLabel="프로필 수정"
+              testID="mypage-profile"
+            >
+              <Avatar
+                name={memberName}
+                size={56}
+                seed={member?.id || memberName}
+              />
+              <View style={styles.profileText}>
+                <AppText variant="heading">{memberName}</AppText>
+                <AppText variant="label" tone="muted">
+                  {churchLabel}
+                </AppText>
+                <AppText variant="label" weight="semibold" tone="brand">
+                  프로필 수정
+                </AppText>
+              </View>
+            </Card>
 
-          <Text style={styles.version}>v 1.0.2 · 열린문커넥트</Text>
-        </ScrollView>
+            {/* 노약자도 바로 찾도록 글씨 크기는 맨 위에서 그 자리에서 고른다. */}
+            <View style={styles.section} testID="mypage-font-size">
+              <Text style={styles.sectionTitle}>글씨 크기</Text>
+              <Card style={styles.fontSizeCard}>
+                <FontSizePicker testIDPrefix="mypage-font-size" />
+              </Card>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>내 활동</Text>
+              <View style={styles.tiles}>
+                {activityTiles.map((tile) => (
+                  <View key={tile.label} style={styles.tileCell}>
+                    <Card
+                      variant="press"
+                      chevron={false}
+                      style={styles.tile}
+                      onPress={() => router.push(tile.href)}
+                      accessibilityLabel={tile.label}
+                      testID={tile.testID}
+                    >
+                      <View style={styles.tileIcon}>
+                        <AppIcon
+                          name={tile.icon}
+                          size={24}
+                          color={theme.colors.primaryStrong}
+                        />
+                      </View>
+                      <AppText
+                        variant="label"
+                        weight="semibold"
+                        numberOfLines={2}
+                        style={styles.tileLabel}
+                      >
+                        {tile.short}
+                      </AppText>
+                    </Card>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <Card style={styles.menuCard}>
+              {menuItems.map((item, index) => (
+                <MenuRow
+                  key={item.label}
+                  item={item}
+                  last={index === menuItems.length - 1}
+                  onPress={() => router.push(item.href)}
+                />
+              ))}
+            </Card>
+
+            <Button
+              variant="secondary"
+              onPress={() => setShowLogoutConfirm(true)}
+              testID="mypage-logout"
+            >
+              로그아웃
+            </Button>
+
+            <Text style={styles.version}>v 1.0.2 · 열린문커넥트</Text>
+          </ScrollView>
+        </BlurTargetView>
+        {/* 탭 머리글처럼 본문이 아래로 지나가며 흐려 보이는 반투명 상단바 */}
+        <GlassTopBar
+          title="마이페이지"
+          back
+          onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={fadeProgress}
+          testID="mypage-top-bar"
+        />
 
         <ConfirmDialog
           visible={showLogoutConfirm}

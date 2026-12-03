@@ -1,25 +1,25 @@
-import { AppIcon } from "@/components/ui/app-icon";
 import {
   useLocalSearchParams,
   useNavigation,
   useRouter,
   type NativeStackNavigationProp,
 } from "expo-router";
-import { ListRow } from "@/components/ui/list-row";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
 import { StickyHeaderScreen } from "../../../src/components/layout/StickyHeaderScreen";
 import {
   AppText,
   Badge,
+  Card,
   Empty,
   ErrorState,
+  FAB_BOTTOM,
   FadeInList,
   FilterChips,
   FloatingActionButton,
   ListSkeleton,
   LoadMoreFooter,
+  ProgressBar,
   SegmentedTabs,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
@@ -288,7 +288,7 @@ export default function GroupScreen() {
               description="새로운 봉사활동이 등록되면 안내해 드릴게요."
             />
           ) : (
-            <FadeInList style={styles.myListWrap}>
+            <FadeInList style={[styles.myListWrap, styles.cardList]}>
               {serviceItems.map((item) => (
                 <CompanionCard
                   key={item.id}
@@ -300,7 +300,13 @@ export default function GroupScreen() {
             </FadeInList>
           )
         ) : section === "mine" ? (
-          <FadeInList style={styles.myListWrap} testID="group-my-list">
+          <FadeInList
+            style={[
+              styles.myListWrap,
+              myGroups.length > 0 ? styles.cardList : null,
+            ]}
+            testID="group-my-list"
+          >
             {myGroups.length === 0 ? (
               <Empty
                 icon="groups"
@@ -329,7 +335,7 @@ export default function GroupScreen() {
             description="소모임을 개설하거나 관심 있는 모임에 참여해보세요."
           />
         ) : (
-          <FadeInList testID="group-list">
+          <FadeInList style={styles.cardList} testID="group-list">
             {groups.map((group) => (
               <CompanionCard
                 key={group.id}
@@ -365,6 +371,21 @@ export default function GroupScreen() {
   );
 }
 
+/** "9자리 남음" — 정원이 찼으면 "자리가 없어요". */
+function remainingSeatsLabel(current: number, max: number) {
+  const remaining = max - current;
+  return remaining > 0 ? `${remaining}자리 남음` : "자리가 없어요";
+}
+
+/** 일정·장소 한 줄. 둘 다 없으면 빈 글자(줄을 그리지 않는다). */
+function scheduleLocationLabel(schedule: string, location: string) {
+  return [schedule.trim(), location.trim()].filter(Boolean).join(" · ");
+}
+
+/**
+ * 모임 한 장 = 누르기 카드: 배지 → 이름 → 일정·장소 → 인원 막대와 남은 자리.
+ * 동행에는 사진이 없다(서버에 이미지 필드 없음).
+ */
 function CompanionCard(
   props:
     | {
@@ -396,33 +417,59 @@ function CompanionCard(
     : props.kind === "service" && props.item.statusLabel === "모집중"
       ? "success"
       : "neutral";
-  const metaLabel = isService ? props.item.schedule : props.categoryName;
+  const { currentMembers, maxMembers } = props.item;
+  const whereWhen = scheduleLocationLabel(
+    props.item.schedule,
+    props.item.location,
+  );
+  const memberLabel = `${isService ? "참여 " : ""}${currentMembers} / ${maxMembers}명`;
+  const seatsLabel = remainingSeatsLabel(currentMembers, maxMembers);
 
   return (
-    <ListRow
-      testID={testID}
-      onPress={props.onPress}
-      title={props.item.name}
-      meta={props.item.description}
-      // 동행에는 사진이 없다(서버에 이미지 필드 없음). 썸네일 자리를 두지 않는다
-      thumbnail={false}
-      style={[styles.groupCard, closed ? styles.closedCard : null]}
-    >
-      <View style={styles.cardMetaRow}>
-        <Badge tone={statusTone}>{statusLabel}</Badge>
-        <Badge tone="neutral">{metaLabel}</Badge>
-        <View testID={`${testID}-member-count`} style={styles.memberRow}>
-          <AppIcon name="groups" size={14} color={theme.colors.textMuted} />
-          <AppText variant="caption" tone="muted">
-            {isService ? "참여 " : null}
-            <Text style={styles.memberCount}>
-              {props.item.currentMembers}
-            </Text>{" "}
-            /{props.item.maxMembers}명
-          </AppText>
+    // 끝난 모임은 일부러 덜 보이게 카드 전체를 흐린다(디자인 시스템 opacity-disabled).
+    <View style={[styles.cardWrap, closed ? styles.closedCard : null]}>
+      <Card
+        variant="press"
+        testID={testID}
+        onPress={props.onPress}
+        accessibilityLabel={[
+          props.item.name,
+          statusLabel,
+          whereWhen,
+          memberLabel,
+          seatsLabel,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+      >
+        <View style={styles.cardBadges}>
+          <Badge tone={statusTone}>{statusLabel}</Badge>
+          {props.kind === "group" ? (
+            <Badge tone="neutral">{props.categoryName}</Badge>
+          ) : null}
         </View>
-      </View>
-    </ListRow>
+        <AppText variant="heading" numberOfLines={2} style={styles.cardTitle}>
+          {props.item.name}
+        </AppText>
+        {whereWhen ? (
+          <AppText
+            variant="label"
+            tone="muted"
+            numberOfLines={1}
+            testID={`${testID}-where`}
+          >
+            {whereWhen}
+          </AppText>
+        ) : null}
+        <ProgressBar
+          testID={`${testID}-member-count`}
+          value={maxMembers > 0 ? (currentMembers / maxMembers) * 100 : 0}
+          label={memberLabel}
+          valueText={seatsLabel}
+          style={styles.cardProgress}
+        />
+      </Card>
+    </View>
   );
 }
 
@@ -440,9 +487,11 @@ const styles = StyleSheet.create({
     height: 44,
     marginBottom: theme.spacing[2],
   },
+  // 맨 아래까지 내렸을 때 마지막 줄·끝 문구가 떠 있는 버튼에 가리지 않게
+  // 버튼 위치(탭바 위) + 버튼 높이 + 여유만큼 아래를 비운다.
   list: {
     flex: 1,
-    paddingBottom: 164,
+    paddingBottom: FAB_BOTTOM + theme.size.fabHeight + theme.spacing[6],
   },
   listEmpty: {
     paddingBottom: 120,
@@ -453,28 +502,27 @@ const styles = StyleSheet.create({
   loading: {
     paddingTop: theme.spacing[2],
   },
-  // 썸네일 88 + 위아래 16 과 같은 높이. 소모임·봉사 행 높이를 맞춘다.
-  groupCard: {
-    minHeight: 120,
+  cardList: {
+    marginHorizontal: theme.layout.screenX,
+    gap: theme.spacing[3],
   },
-  // 끝난 항목은 일부러 덜 보이게 카드 전체를 흐린다(디자인 시스템 opacity-disabled).
+  cardWrap: {
+    alignSelf: "stretch",
+  },
   closedCard: {
     opacity: theme.opacity.disabled,
   },
-  cardMetaRow: {
+  cardBadges: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     gap: theme.spacing[2],
-    marginTop: theme.spacing[1],
   },
-  memberRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+  cardTitle: {
+    marginTop: theme.spacing[2],
   },
-  memberCount: {
-    color: theme.colors.primaryStrong,
+  cardProgress: {
+    marginTop: theme.spacing[3],
   },
   emptyWrap: {
     flex: 1,

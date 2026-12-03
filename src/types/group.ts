@@ -58,6 +58,10 @@ export interface GroupOverviewItem {
   name: string;
   description: string;
   category: GroupCategory;
+  /** 목록 응답의 모임 일정. 없으면 빈 글자. */
+  schedule: string;
+  /** 목록 응답의 모임 장소. 없으면 빈 글자. */
+  location: string;
   currentMembers: number;
   maxMembers: number;
   status: GroupStatus;
@@ -69,6 +73,8 @@ export interface GroupServiceOverviewItem {
   name: string;
   description: string;
   schedule: string;
+  /** 없으면 빈 글자. */
+  location: string;
   currentMembers: number;
   maxMembers: number;
   statusLabel: string;

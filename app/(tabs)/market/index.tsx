@@ -3,8 +3,10 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { StickyHeaderScreen } from "../../../src/components/layout/StickyHeaderScreen";
 import {
+  AppText,
   Empty,
   ErrorState,
+  FAB_BOTTOM,
   FadeInList,
   FilterChips,
   FloatingActionButton,
@@ -123,12 +125,36 @@ export default function MarketScreen() {
     if (needsMore && !list.isFetchingNextPage) void list.fetchNextPage();
   }, [needsMore, list]);
   const isLoading = (list.isPending || needsMore) && !isError;
+  // '전체'에서는 나눔완료 글을 목록 끝 '끝난 나눔' 묶음으로 모아, 아직 받을 수 있는 물건을 먼저 보인다.
+  const groupDone = activeStatus === "all";
+  const activePosts = groupDone
+    ? visiblePosts.filter((post) => post.status !== "done")
+    : visiblePosts;
+  const donePosts = groupDone
+    ? visiblePosts.filter((post) => post.status === "done")
+    : [];
+  const renderPost = (post: MarketOverviewItem) => (
+    <ShareCard
+      key={post.id}
+      title={post.title}
+      state={shareStateOf(post.status)}
+      category={categoryNameOf(categories.data, post.category)}
+      meta={`${post.authorName} · ${post.createdLabel}`}
+      photo={post.thumbnailUrl}
+      thumbSeed={post.thumbSeed}
+      onPress={() => router.push(`/market/${post.id}`)}
+      // 나눔완료는 일부러 덜 보이게 흐린다(디자인 시스템 opacity-soft).
+      style={post.status === "done" ? styles.rowDone : null}
+      testID={`market-post-${post.id}`}
+    />
+  );
 
   return (
     <StickyHeaderScreen
       testID="screen-market"
       title="나눔"
-      subtitle="이웃과 물건을 나누며 따뜻함을 전해요"
+      // 부제는 빼고 머리글을 줄여, 세그먼트·칩 아래 목록을 위로 올린다.
+      compact
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
       onEndReached={() => {
@@ -188,22 +214,24 @@ export default function MarketScreen() {
         ) : (
           <FadeInList>
             <ShareList style={styles.shareList} testID="market-list">
-              {visiblePosts.map((post) => (
-                <ShareCard
-                  key={post.id}
-                  title={post.title}
-                  state={shareStateOf(post.status)}
-                  category={categoryNameOf(categories.data, post.category)}
-                  meta={`${post.authorName} · ${post.createdLabel}`}
-                  photo={post.thumbnailUrl}
-                  thumbSeed={post.thumbSeed}
-                  onPress={() => router.push(`/market/${post.id}`)}
-                  // 나눔완료는 일부러 덜 보이게 흐린다(디자인 시스템 opacity-soft).
-                  style={post.status === "done" ? styles.rowDone : null}
-                  testID={`market-post-${post.id}`}
-                />
-              ))}
+              {activePosts.map(renderPost)}
             </ShareList>
+            {donePosts.length > 0 ? (
+              <>
+                <AppText
+                  variant="label"
+                  weight="semibold"
+                  tone="muted"
+                  style={styles.doneHeading}
+                  testID="market-done-heading"
+                >
+                  끝난 나눔
+                </AppText>
+                <ShareList style={styles.shareList} testID="market-done-list">
+                  {donePosts.map(renderPost)}
+                </ShareList>
+              </>
+            ) : null}
           </FadeInList>
         )}
         {!isLoading && !isError && visiblePosts.length > 0 ? (
@@ -293,9 +321,11 @@ const styles = StyleSheet.create({
     height: 44,
     marginBottom: theme.spacing[2],
   },
+  // 맨 아래까지 내렸을 때 마지막 줄·끝 문구가 떠 있는 버튼에 가리지 않게
+  // 버튼 위치(탭바 위) + 버튼 높이 + 여유만큼 아래를 비운다.
   list: {
     flex: 1,
-    paddingBottom: 164,
+    paddingBottom: FAB_BOTTOM + theme.size.fabHeight + theme.spacing[6],
   },
   listEmpty: {
     paddingBottom: 120,
@@ -305,6 +335,11 @@ const styles = StyleSheet.create({
   },
   shareList: {
     marginHorizontal: theme.layout.screenX,
+  },
+  doneHeading: {
+    marginHorizontal: theme.layout.screenX,
+    marginTop: theme.spacing[6],
+    marginBottom: theme.spacing[2],
   },
   rowDone: {
     opacity: theme.opacity.soft,

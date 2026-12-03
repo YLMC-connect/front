@@ -28,11 +28,30 @@ describe("groupMapper", () => {
       name: "프론트 점검 소모임",
       description: "",
       category: "HOBBY_CULTURE",
+      schedule: "",
+      location: "",
       currentMembers: 1,
       maxMembers: 5,
       status: "open",
       isJoined: true,
     });
+  });
+
+  it("reads schedule and location from the list item", () => {
+    expect(
+      mapCommunionOverviewItem(
+        { ...listItem, schedule: "매주 토요일", location: "교회" },
+        new Set(),
+      ),
+    ).toMatchObject({ schedule: "매주 토요일", location: "교회" });
+    expect(
+      mapCommunionServiceItem({
+        ...listItem,
+        type: "VOLUNTEER",
+        schedule: "주일 10:30",
+        location: "식당",
+      }),
+    ).toMatchObject({ schedule: "주일 10:30", location: "식당" });
   });
 
   it("keeps a category code the app does not know (BUG-43)", () => {
@@ -127,6 +146,7 @@ describe("groupMapper", () => {
       name: "프론트 점검 봉사",
       description: "",
       schedule: "",
+      location: "",
       currentMembers: 1,
       maxMembers: 5,
       statusLabel: "모집중",

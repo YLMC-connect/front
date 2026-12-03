@@ -132,10 +132,14 @@ export function AnimatedSplash({
 
   const rootStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
 
-  const groupProps = useAnimatedProps(() => {
+  // 로고 전체 이동은 SVG G 의 transform 대신 바깥 View 스타일로 준다.
+  // G 에 animatedProps 로 transform 을 넘기면 기기에 따라 이동이 안 보일 수 있다.
+  const logoStyle = useAnimatedStyle(() => {
     const o = openEase(phase(ms.value, OPEN_START, OPEN_END));
     return {
-      transform: [{ translateX: lerp(CLOSED_DX, OPEN_DX, o) }],
+      transform: [
+        { translateX: (lerp(CLOSED_DX, OPEN_DX, o) * LOGO_SIZE) / 120 },
+      ],
     };
   });
 
@@ -208,49 +212,54 @@ export function AnimatedSplash({
       pointerEvents="none"
       style={[styles.root, rootStyle]}
     >
-      <Svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="0 0 120 120">
-        <AnimatedG animatedProps={groupProps}>
-          <AnimatedRect
-            animatedProps={closedProps}
-            x={L}
-            y={T}
-            width={R - L}
-            height={B - T}
-            rx={CORNER}
-            fill="none"
-            stroke={theme.colors.primary}
-            strokeWidth={STROKE}
-          />
-          <AnimatedG animatedProps={openProps}>
-            <AnimatedPolygon animatedProps={leafProps} strokeLinejoin="round" />
-            <Path
-              d={D_PATH}
+      <Animated.View style={logoStyle}>
+        <Svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="0 0 120 120">
+          <G>
+            <AnimatedRect
+              animatedProps={closedProps}
+              x={L}
+              y={T}
+              width={R - L}
+              height={B - T}
+              rx={CORNER}
               fill="none"
               stroke={theme.colors.primary}
               strokeWidth={STROKE}
-              strokeLinecap="round"
-              strokeLinejoin="round"
             />
-          </AnimatedG>
-          <AnimatedEllipse
-            animatedProps={leftEyeProps}
-            cy={55}
-            fill={theme.colors.primary900}
-          />
-          <AnimatedEllipse
-            animatedProps={rightEyeProps}
-            cy={55}
-            fill={theme.colors.primary900}
-          />
-          <AnimatedPath
-            animatedProps={mouthProps}
-            fill="none"
-            stroke={theme.colors.primary900}
-            strokeWidth={5}
-            strokeLinecap="round"
-          />
-        </AnimatedG>
-      </Svg>
+            <AnimatedG animatedProps={openProps}>
+              <AnimatedPolygon
+                animatedProps={leafProps}
+                strokeLinejoin="round"
+              />
+              <Path
+                d={D_PATH}
+                fill="none"
+                stroke={theme.colors.primary}
+                strokeWidth={STROKE}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </AnimatedG>
+            <AnimatedEllipse
+              animatedProps={leftEyeProps}
+              cy={55}
+              fill={theme.colors.primary900}
+            />
+            <AnimatedEllipse
+              animatedProps={rightEyeProps}
+              cy={55}
+              fill={theme.colors.primary900}
+            />
+            <AnimatedPath
+              animatedProps={mouthProps}
+              fill="none"
+              stroke={theme.colors.primary900}
+              strokeWidth={5}
+              strokeLinecap="round"
+            />
+          </G>
+        </Svg>
+      </Animated.View>
     </Animated.View>
   );
 }

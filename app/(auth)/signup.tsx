@@ -19,17 +19,22 @@ import Animated, {
 } from "react-native-reanimated";
 import {
   type TermKey,
+  termLabels,
   TermsSheet,
-} from "../../src/components/auth/TermsAgreementScreen";
+} from "../../src/components/auth/TermsSheet";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
+  Button,
+  Card,
+  CheckboxMark,
   FloatingBottomBar,
   MotionEnter,
   MotionFadeIn,
   MotionPop,
   motionEasing,
   PasswordStrength,
+  ProgressBar,
   TopBar,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -48,7 +53,6 @@ import {
   validateSignup,
 } from "../../src/components/auth/signup/signupForm";
 import {
-  CheckBadge,
   Field,
   InlineError,
   SignupInput,
@@ -361,6 +365,15 @@ export default function SignupScreen() {
     return 1;
   });
 
+  // 위쪽 가입 진행 막대: 지금 단계 이름과 마친 단계 수
+  const signupStepNames = ["계정 정보", "성도 정보", "약관 동의"] as const;
+  const doneSteps = [
+    isCard1Complete,
+    unlockedStep >= 2 && isCard2Complete && isEmailChecked,
+    unlockedStep >= 3 && allTermsAgreed,
+  ].filter(Boolean).length;
+  const currentStep = Math.min(unlockedStep, 3);
+
   if (AUTO_ADVANCE_DEBOUNCE === 0) {
     if (isCard1Complete && unlockedStep < 2) {
       setUnlockedStep(2);
@@ -410,6 +423,13 @@ export default function SignupScreen() {
             router.replace("/login");
           }}
         />
+        <ProgressBar
+          value={(doneSteps / 3) * 100}
+          label={`${currentStep} / 3단계 · ${signupStepNames[currentStep - 1]}`}
+          valueText={`${doneSteps}단계 완료`}
+          style={styles.progress}
+          testID="signup-progress"
+        />
         <ScrollView
           ref={scrollRef}
           testID="signup-scroll"
@@ -446,87 +466,53 @@ export default function SignupScreen() {
                     <Text style={styles.sectionTitle}>약관 동의</Text>
                   </View>
 
-                  <Pressable
-                    testID="signup-terms-all"
-                    hitSlop={{ top: 7, bottom: 7 }}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: allTermsAgreed }}
-                    onPress={toggleAllTerms}
-                    style={[
-                      styles.termsAllRow,
-                      allTermsAgreed ? styles.termsAllRowOn : null,
-                    ]}
-                  >
-                    <CheckBadge on={allTermsAgreed} big />
-                    <Text style={styles.termsAllText}>약관 전체 동의하기</Text>
-                  </Pressable>
+                  {/* 맨 위 전체 동의 강조 카드: 카드 전체가 체크 칸 */}
+                  <Card variant="accent" style={styles.termsAllCard}>
+                    <Pressable
+                      testID="signup-terms-all"
+                      accessibilityRole="checkbox"
+                      accessibilityLabel="전체 동의하기"
+                      accessibilityState={{ checked: allTermsAgreed }}
+                      onPress={toggleAllTerms}
+                      style={styles.termsAllRow}
+                    >
+                      <CheckboxMark checked={allTermsAgreed} />
+                      <Text style={styles.termsAllText}>전체 동의하기</Text>
+                    </Pressable>
+                  </Card>
 
+                  <Text style={styles.termsGroupTitle}>꼭 동의해야 해요</Text>
                   <View style={styles.termsList}>
-                    <View style={styles.termsRow}>
-                      <Pressable
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: agreedTerms.tos }}
-                        onPress={() =>
-                          setAgreedTerms((prev) => ({
-                            ...prev,
-                            tos: !prev.tos,
-                          }))
-                        }
-                        style={styles.termsCheckWrap}
-                      >
-                        <CheckBadge on={agreedTerms.tos} />
-                        <Text style={styles.termsItemText}>
-                          <Text style={styles.termsRequired}>[필수]</Text>{" "}
-                          서비스 이용약관
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="서비스 이용약관 보기"
-                        onPress={() => openTermsSheet("tos")}
-                        style={styles.termsDetailButton}
-                      >
-                        <Text style={styles.termsDetailText}>보기</Text>
-                        <AppIcon
-                          name="chevron-right"
-                          size={14}
-                          color={theme.colors.textMuted}
-                        />
-                      </Pressable>
-                    </View>
-
-                    <View style={styles.termsRow}>
-                      <Pressable
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: agreedTerms.privacy }}
-                        onPress={() =>
-                          setAgreedTerms((prev) => ({
-                            ...prev,
-                            privacy: !prev.privacy,
-                          }))
-                        }
-                        style={styles.termsCheckWrap}
-                      >
-                        <CheckBadge on={agreedTerms.privacy} />
-                        <Text style={styles.termsItemText}>
-                          <Text style={styles.termsRequired}>[필수]</Text>{" "}
-                          개인정보 처리방침
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="개인정보 처리방침 보기"
-                        onPress={() => openTermsSheet("privacy")}
-                        style={styles.termsDetailButton}
-                      >
-                        <Text style={styles.termsDetailText}>보기</Text>
-                        <AppIcon
-                          name="chevron-right"
-                          size={14}
-                          color={theme.colors.textMuted}
-                        />
-                      </Pressable>
-                    </View>
+                    {(["tos", "privacy"] as const).map((key) => (
+                      <View key={key} style={styles.termsRow}>
+                        <Pressable
+                          testID={`signup-terms-${key}`}
+                          accessibilityRole="checkbox"
+                          accessibilityLabel={`필수 ${termLabels[key]} 동의`}
+                          accessibilityState={{ checked: agreedTerms[key] }}
+                          onPress={() =>
+                            setAgreedTerms((prev) => ({
+                              ...prev,
+                              [key]: !prev[key],
+                            }))
+                          }
+                          style={styles.termsCheckWrap}
+                        >
+                          <CheckboxMark checked={agreedTerms[key]} />
+                          <Text style={styles.termsItemText}>
+                            {termLabels[key]}
+                          </Text>
+                        </Pressable>
+                        <Button
+                          variant="text"
+                          accessibilityLabel={`${termLabels[key]} 전문 보기`}
+                          onPress={() => openTermsSheet(key)}
+                          testID={`signup-terms-${key}-view`}
+                        >
+                          전문 보기
+                        </Button>
+                      </View>
+                    ))}
                   </View>
                 </Animated.View>
               ) : null}

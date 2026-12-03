@@ -173,17 +173,17 @@ export const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
+  /** 전체 동의 강조 카드: 체크 줄이 카드 전체를 덮도록 안쪽 여백은 줄 쪽에 둔다. */
+  termsAllCard: {
+    padding: 0,
+  },
   termsAllRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    minHeight: theme.layout.touchTarget,
-    paddingVertical: 4,
-    paddingHorizontal: 4,
-    borderRadius: theme.radius.md,
-  },
-  termsAllRowOn: {
-    backgroundColor: theme.colors.primarySubtle,
+    gap: theme.spacing[3],
+    minHeight: 56,
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
   },
   termsAllText: {
     color: theme.colors.text,
@@ -191,58 +191,40 @@ export const styles = StyleSheet.create({
     lineHeight: theme.typography.body.lineHeight,
     fontWeight: theme.fontWeight.bold,
   },
+  termsGroupTitle: {
+    marginTop: theme.spacing[1],
+    color: theme.colors.textMuted,
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
+    fontWeight: theme.fontWeight.semibold,
+  },
   termsList: {
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    paddingTop: 8,
-    gap: 8,
+    gap: theme.spacing[1],
   },
   termsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 4,
-    minHeight: 36,
+    gap: theme.spacing[2],
   },
   termsCheckWrap: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: theme.spacing[3],
     flex: 1,
     minHeight: theme.layout.touchTarget,
+    paddingHorizontal: theme.spacing[1],
   },
   termsItemText: {
+    flexShrink: 1,
     color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
+    fontSize: theme.typography.body.fontSize,
+    lineHeight: theme.typography.body.lineHeight,
   },
-  termsRequired: {
-    color: theme.colors.primaryStrong,
-    fontWeight: theme.fontWeight.bold,
-  },
-  termsDetailButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    minHeight: theme.layout.touchTarget,
-  },
-  termsDetailText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  checkBadge: {
-    borderWidth: 1.5,
-    borderColor: theme.colors.borderButton,
-    backgroundColor: theme.colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkBadgeOn: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primary,
+  /** 위쪽 가입 진행 막대 */
+  progress: {
+    paddingHorizontal: theme.layout.screenX,
+    paddingBottom: theme.spacing[2],
   },
   submitButton: {
     height: 52,

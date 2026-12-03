@@ -7,33 +7,6 @@ import { MotionFadeIn, MotionPressable } from "../../ui";
 import { theme } from "../../../constants/theme";
 import { styles } from "./signupStyles";
 
-export function CheckBadge({
-  on,
-  big = false,
-}: {
-  on: boolean;
-  big?: boolean;
-}) {
-  const size = big ? 22 : 18;
-  return (
-    <View
-      style={[
-        styles.checkBadge,
-        { width: size, height: size, borderRadius: size / 2 },
-        on ? styles.checkBadgeOn : null,
-      ]}
-    >
-      {on ? (
-        <AppIcon
-          name="check"
-          size={size * 0.65}
-          color={theme.colors.onPrimary}
-        />
-      ) : null}
-    </View>
-  );
-}
-
 export function Field({
   label,
   children,

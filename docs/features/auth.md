@@ -12,10 +12,11 @@
 - `AuthRouteNavigator` 가 `Stack.Protected` 로 route 를 나눈다. 인증 전에는 `(auth)` 만, 인증 후에는 탭·`mypage`·`dawn`·등록 모달만 열린다.
 - 로그인은 `POST /api/auth/login` (아이디·비밀번호). 성공하면 홈(`/`)으로 `router.replace`. "아이디 저장" 을 체크하면 아이디만 AsyncStorage(`ylmc.saved_login_id`)에 두고 다음 진입 때 채운다. 자동 로그인은 토큰으로 항상 유지된다.
 - 로그인 실패: `AUTH001`(401)은 아이디·비밀번호 불일치와 탈퇴 회원을 구분하지 않으므로 "아이디 또는 비밀번호를 확인해주세요."를 보인다. `AUTH002`(403)는 이용정지 회원이라 "이용이 정지된 계정이에요. 교회에 문의해 주세요."를 보인다. 정지·탈퇴 회원은 토큰 재발급도 막혀 열려 있던 세션이 로그아웃된다.
-- 회원가입은 한 화면에서 카드 3장(아이디·비밀번호 → 이름·연락처·이메일 → 약관 동의)을 차례로 연다. 앞 카드가 유효하면 다음 카드가 위에 나타나고, 끝난 카드도 펼친 채 둔다. 비밀번호 확인 입력은 없다.
+- 회원가입은 한 화면에서 카드 3장(아이디·비밀번호 → 이름·연락처·이메일 → 약관 동의)을 차례로 연다. 앞 카드가 유효하면 다음 카드가 위에 나타나고, 끝난 카드도 펼친 채 둔다. 비밀번호 확인 입력은 없다. 상단 바 아래 진행 막대가 지금 단계(`2 / 3단계 · 성도 정보`)와 마친 단계 수를 보인다.
+- 약관 동의는 가입 3단계 카드 안에만 있다: 맨 위 `전체 동의하기` 강조 카드, 그 아래 `꼭 동의해야 해요` 묶음(서비스 이용약관 · 개인정보 처리방침), 줄마다 `전문 보기` 글자 버튼. 따로 열던 약관 화면(`/terms`, `/terms-sheet`)은 없앴다.
 - 아이디·이메일 중복확인은 입력칸을 벗어날 때 `POST /api/member/duplicate` (`searchType`, `searchValue`)로 자동 실행하고 결과를 입력칸 오른쪽에 보인다.
 - 가입은 `POST /api/signup` 후 같은 아이디·비밀번호로 로그인을 이어 불러 세션을 만든다.
-- 약관 [보기] 는 하단 시트(`TermsSheet`)에 `GET /api/site-policies/{policyType}` 본문을 보여 준다(`useActiveSitePolicy`, MY 의 약관 화면과 공유).
+- 약관 `전문 보기` 는 하단 시트(`TermsSheet`)에 `GET /api/site-policies/{policyType}` 본문을 보여 준다(`useActiveSitePolicy`, MY 의 약관 화면과 공유).
 - 인증이 필요한 요청이 401 이면 `apiClient` 가 `POST /api/auth/refresh` 로 토큰을 한 번 재발급받고 다시 보낸다. 재발급이 실패하면 로그아웃한다.
 - 회원 정보 수정·비밀번호 변경·탈퇴(`/api/member/me`, `/api/member/password`)도 같은 `authAdapter` 에 있고 MY 화면이 쓴다. 비밀번호 확인(`/api/member/verify-password`)은 쓰는 화면이 없어 연결하지 않았다.
 
@@ -38,7 +39,8 @@
 - **아이디는 영문 소문자·숫자만** — 대문자는 소문자로 바꾸고, 3자 미만이나 다른 문자는 인라인 안내로 막는다 (#193).
 - **이메일·이름은 필수** — 서버 회원가입 요청(`MemberJoinRequest`)도 `id`·`password`·`userName`·`email` 을 필수로 받는다. 앱은 이메일 형식·중복확인을 통과해야 가입된다. 필수값이 빠지면 서버는 500 이 아니라 400(`COMMON001`)으로 답한다.
 - **전화번호는 선택** — 서버(`MemberJoinRequest`, 최대 20자)와 같이 비워도 가입된다. 적었을 때만 010 으로 시작하는 10~11자리인지 검사하고, 비우면 요청에서 뺀다(빈 값을 보내면 서버 중복 검사 `MEM002` 에 걸릴 수 있다). 입력칸 이름은 "연락처 (선택)".
-- **약관 동의는 기본 미선택** — 필수 약관(이용약관·개인정보)에 모두 동의해야 가입 버튼이 켜진다. 동의 여부는 서버에 보내지 않는다(#201).
+- **약관 동의는 기본 미선택** — 필수 약관(이용약관·개인정보)에 모두 동의해야 가입 버튼이 켜진다. 동의 여부는 서버에 보내지 않는다(#201). 가입 요청(`MemberJoinRequest`)에 동의 필드가 없다.
+- **약관은 서버에 있는 두 가지만** — 서버 약관(`site-policies`)이 이용약관(1)·개인정보처리방침(2)뿐이고 동의를 저장하지도 않아, 위치·마케팅 같은 선택 약관은 두지 않는다. 앱이 약관 본문을 지어내지 않는다. 서버에 선택 약관이 생기면 `선택` 묶음을 3단계 카드 아래에 더한다.
 - **가입코드·비밀번호 찾기는 만들지 않는다** — Notion MVP 범위 밖. 로그인 화면에 관련 문구도 두지 않는다.
 - **로그인 묶음 높이는 키보드가 나와도 다시 계산하지 않는다** — 첫 레이아웃 높이를 `minHeight` 로 고정하고, iOS 는 `automaticallyAdjustKeyboardInsets`, Android 는 `adjustResize` 에 맡긴다.
 
@@ -48,8 +50,8 @@
 
 ## 코드 위치
 
-- 화면: `app/(auth)/` (login, signup, terms, terms-sheet). 앱 시작 로고 애니메이션은 `src/components/auth/AnimatedSplash.tsx`(루트 레이아웃이 덮어 씀)
-- 화면 부품: `src/components/auth/` (`AuthRouteNavigator`, `TermsAgreementScreen`, `auth-input`, `signup/`)
+- 화면: `app/(auth)/` (login, signup). 앱 시작 로고 애니메이션은 `src/components/auth/AnimatedSplash.tsx`(루트 레이아웃이 덮어 씀)
+- 화면 부품: `src/components/auth/` (`AuthRouteNavigator`, `TermsSheet`, `auth-input`, `signup/`)
 - 데이터: `src/services/auth*`, `src/hooks/useAuth.ts`, `src/store/authStore.ts`, `src/types/auth*`
 - 토큰·오류: `src/lib/secureStore.ts`, `src/lib/authRecovery.ts`, `src/lib/apiErrorMessage.ts`, `src/constants/apiErrorMessages.ts`
 - 계약 검사: `scripts/api-contract/auth.mjs` (`npm run test:api:contract -- auth`)

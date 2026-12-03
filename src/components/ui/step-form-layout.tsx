@@ -1,5 +1,5 @@
 import { BlurTargetView } from "expo-blur";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -92,11 +92,6 @@ export function StepFormLayout({
   const { step, total, isFirst, isLast } = form;
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({ safeArea: false });
-  const { fadeProgress } = glass;
-  // 단계가 바뀌면 스크롤을 새로 그려 맨 위부터 보이므로 그라데이션도 처음(0)으로 되돌린다.
-  useEffect(() => {
-    fadeProgress.set(0);
-  }, [fadeProgress, step]);
 
   return (
     <KeyboardAvoidingView
@@ -157,7 +152,6 @@ export function StepFormLayout({
         }
         safeArea={false}
         blurTarget={blurTarget}
-        fadeProgress={glass.fadeProgress}
         onLayout={glass.onBarLayout}
         testID={headerTestID}
       >

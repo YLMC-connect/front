@@ -126,7 +126,6 @@ export default function LifeStudyAttendanceScreen() {
           subtitle={title}
           back
           onBack={() => router.back()}
-          fadeProgress={glass.fadeProgress}
           testID="attendance-top-bar"
         />
       </View>

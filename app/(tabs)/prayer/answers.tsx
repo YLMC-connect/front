@@ -106,7 +106,6 @@ export default function PrayerAnswersScreen() {
         back
         onBack={() => router.back()}
         blurTarget={blurTarget}
-        fadeProgress={glass.fadeProgress}
         testID="prayer-answers-top-bar"
       />
     </Screen>

@@ -129,7 +129,6 @@ export default function FaqScreen() {
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="faq-top-bar"
         />
       </View>

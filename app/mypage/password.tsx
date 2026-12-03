@@ -186,7 +186,6 @@ export default function PasswordChangeScreen() {
           close
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="password-top-bar"
         />
         <FloatingBottomBar

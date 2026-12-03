@@ -1,7 +1,6 @@
 import { act, render, renderHook, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Platform, StyleSheet, Text } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { theme } from "../../../constants/theme";
 import {
@@ -9,10 +8,7 @@ import {
   useGlassTopBarInset,
   useGlassTopBarScroll,
 } from "../glass-top-bar";
-import {
-  HEADER_BOTTOM_FADE_HEIGHT,
-  SCREEN_HEADER_VERTICAL_PADDING,
-} from "../screen-header";
+import { SCREEN_HEADER_VERTICAL_PADDING } from "../screen-header";
 
 const TOP_INSET = 47;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -26,21 +22,17 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </SafeAreaProvider>
 );
 
-const scrollEvent = (y: number) =>
-  ({ nativeEvent: { contentOffset: { x: 0, y } } }) as never;
-
-function Bar({ progress }: { progress: number }) {
-  const fadeProgress = useSharedValue(progress);
+function Bar() {
   return (
-    <GlassTopBar title="일정" back fadeProgress={fadeProgress} testID="bar">
+    <GlassTopBar title="일정" back testID="bar">
       <Text>진행 막대</Text>
     </GlassTopBar>
   );
 }
 
 describe("GlassTopBar", () => {
-  it("floats the title bar with a glass backdrop and a scroll-driven fade", () => {
-    render(<Bar progress={0.5} />, { wrapper });
+  it("floats the title bar with a glass backdrop and no gradient below it", () => {
+    render(<Bar />, { wrapper });
 
     expect(screen.getByText("일정")).toBeTruthy();
     expect(screen.getByLabelText("뒤로")).toBeTruthy();
@@ -53,22 +45,15 @@ describe("GlassTopBar", () => {
       top: 0,
       paddingTop: TOP_INSET,
     });
-    expect(
-      StyleSheet.flatten(screen.getByTestId("bar-fade").props.style),
-    ).toMatchObject({ opacity: 0.5, height: HEADER_BOTTOM_FADE_HEIGHT });
+    // 유리 면만 둔다. 아래 가장자리 그라데이션은 없다.
+    expect(screen.queryByTestId("bar-fade")).toBeNull();
   });
 
   it("puts children inside the glass below the title bar and reports the total height", () => {
     const onLayout = jest.fn();
     function WithAccessory() {
-      const fadeProgress = useSharedValue(0);
       return (
-        <GlassTopBar
-          title="회원가입"
-          fadeProgress={fadeProgress}
-          onLayout={onLayout}
-          testID="signup-bar"
-        >
+        <GlassTopBar title="회원가입" onLayout={onLayout} testID="signup-bar">
           <Text testID="accessory">1 / 3단계</Text>
         </GlassTopBar>
       );
@@ -76,7 +61,7 @@ describe("GlassTopBar", () => {
     render(<WithAccessory />, { wrapper });
 
     const bar = screen.getByTestId("signup-bar");
-    // 유리 배경과 같은 겉 상자 안, 제목 다음 · 그라데이션 앞에 놓인다.
+    // 유리 배경과 같은 겉 상자 안, 제목 다음에 놓인다.
     expect(bar.findByProps({ testID: "accessory" })).toBeTruthy();
     const kids = bar.children.filter((child) => typeof child !== "string");
     const indexOf = (id: string) =>
@@ -88,20 +73,17 @@ describe("GlassTopBar", () => {
     expect(indexOf("accessory")).toBeGreaterThan(
       indexOf("signup-bar-glass-blur"),
     );
-    expect(indexOf("accessory")).toBeLessThan(indexOf("signup-bar-fade"));
     expect(screen.getByText("1 / 3단계")).toBeTruthy();
     expect(bar.props.onLayout).toBe(onLayout);
   });
 
   it("skips the safe area in bottom-sheet modals", () => {
     function ModalBar() {
-      const fadeProgress = useSharedValue(0);
       return (
         <GlassTopBar
           title="나눔 등록"
           close
           safeArea={false}
-          fadeProgress={fadeProgress}
           testID="modal-bar"
         />
       );
@@ -137,7 +119,7 @@ describe("useGlassTopBarScroll", () => {
     Platform.OS = originalOS;
   });
 
-  it("pads content below the bar and fades in over the first 24px of scroll", () => {
+  it("pads content below the bar", () => {
     const { result } = renderHook(
       () => useGlassTopBarScroll({ contentPaddingTop: 8 }),
       { wrapper },
@@ -146,17 +128,9 @@ describe("useGlassTopBarScroll", () => {
     expect(result.current.barInset).toBe(barInset);
     expect(result.current.contentStyle).toEqual({ paddingTop: barInset + 8 });
     expect(result.current.scrollProps).toMatchObject({
-      scrollEventThrottle: 16,
       scrollIndicatorInsets: { top: barInset },
     });
     expect(result.current.scrollProps).not.toHaveProperty("contentInset");
-
-    act(() => result.current.scrollProps.onScroll(scrollEvent(12)));
-    expect(result.current.fadeProgress.value).toBe(12 / 24);
-    act(() => result.current.scrollProps.onScroll(scrollEvent(200)));
-    expect(result.current.fadeProgress.value).toBe(1);
-    act(() => result.current.scrollProps.onScroll(scrollEvent(-40)));
-    expect(result.current.fadeProgress.value).toBe(0);
   });
 
   it("uses contentInset on iOS when refreshable so the spinner shows below the bar", () => {
@@ -172,10 +146,6 @@ describe("useGlassTopBarScroll", () => {
       contentOffset: { x: 0, y: -barInset },
     });
     expect(result.current.progressViewOffset).toBe(barInset);
-
-    // contentInset 이면 맨 위가 -barInset 이다.
-    act(() => result.current.scrollProps.onScroll(scrollEvent(-barInset + 12)));
-    expect(result.current.fadeProgress.value).toBe(12 / 24);
   });
 
   it("keeps plain padding on Android and offsets the spinner instead", () => {

@@ -172,7 +172,6 @@ export default function PrayerApplyScreenRoute() {
           close
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
           testID="prayer-apply-top-bar"
         />
 

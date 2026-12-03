@@ -194,7 +194,6 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
           onBack={() => router.back()}
           testID="group-notice-list-header"
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
         />
       </View>
     </Screen>
@@ -317,7 +316,6 @@ function GroupNoticeForm({
           onBack={() => router.back()}
           testID="group-notice-header"
           blurTarget={blurTarget}
-          fadeProgress={glass.fadeProgress}
         />
 
         {isEdit ? (

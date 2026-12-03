@@ -169,7 +169,6 @@ export default function ScheduleDetailScreen() {
         onBack={goBack}
         right={<FontSizeButton testID="schedule-font-size" />}
         blurTarget={blurTarget}
-        fadeProgress={glass.fadeProgress}
       />
     </Screen>
   );

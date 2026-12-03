@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { Fragment, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
@@ -11,6 +11,7 @@ import {
   Empty,
   ErrorState,
   FadeInList,
+  ListSkeleton,
   GlassTopBar,
   useGlassTopBarScroll,
 } from "../../src/components/ui";
@@ -61,7 +62,10 @@ export default function PrayerHistoryScreen() {
   const current = rows.filter((item) => item.active);
   const past = rows.filter((item) => !item.active);
   const blurTarget = useRef<View | null>(null);
-  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing["2"] });
+  const glass = useGlassTopBarScroll({
+    contentPaddingTop: theme.spacing["2"],
+    refreshable: true,
+  });
 
   return (
     <Screen scroll={false} padded={false} applyTopInset={false}>
@@ -70,15 +74,22 @@ export default function PrayerHistoryScreen() {
           <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
+            refreshControl={
+              <RefreshControl
+                refreshing={history.isRefetching}
+                onRefresh={() => void history.refetch()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
           >
             {history.isPending ? (
-              <AppText variant="label" tone="muted">
-                불러오는 중이에요.
-              </AppText>
+              <ListSkeleton rows={3} thumbnail={false} />
             ) : null}
             {history.isError ? (
               <ErrorState
-                message="활동 이력을 불러오지 못했어요. 다시 시도해 주세요."
+                message="활동 이력을 불러오지 못했어요. 다시 시도해주세요."
                 onRetry={() => void history.refetch()}
               />
             ) : null}

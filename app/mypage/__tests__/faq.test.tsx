@@ -65,7 +65,7 @@ describe("FaqScreen", () => {
 
     expect(await screen.findByText("아직 올라온 질문이 없어요")).toBeTruthy();
     expect(
-      screen.getByText("궁금한 점은 교회 사무실에 물어봐 주세요."),
+      screen.getByText("궁금한 점은 교회 사무실에 물어봐주세요."),
     ).toBeTruthy();
     // 빈 화면일 때는 따로 놀던 문의 카드를 숨긴다.
     expect(screen.queryByTestId("faq-contact")).toBeNull();

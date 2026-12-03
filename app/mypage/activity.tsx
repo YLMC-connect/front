@@ -3,13 +3,14 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useRef } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
+  AppText,
   Empty,
   ErrorState,
   FadeInList,
+  ListSkeleton,
   ShareCard,
   ShareList,
   GlassTopBar,
@@ -58,7 +59,7 @@ export default function ActivityScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [activeTab, setActiveTab] = useState<ActivityTab>(tabOf(params.tab));
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, isRefetching, refetch } = useQuery({
     queryKey: queryKeys.mypage.activity(),
     queryFn: async () => {
       const [nextPosts, nextComments, nextGroups] = await Promise.all([
@@ -94,7 +95,10 @@ export default function ActivityScreen() {
   const openPost = (id: string) => router.push(`/mypage/market/${id}`);
   const openGroup = (id: string) => router.push(`/mypage/group/${id}`);
   const blurTarget = useRef<View | null>(null);
-  const glass = useGlassTopBarScroll({ contentPaddingTop: 12 });
+  const glass = useGlassTopBarScroll({
+    contentPaddingTop: theme.spacing["3"],
+    refreshable: true,
+  });
 
   return (
     <Screen scroll={false} padded={false} applyTopInset={false}>
@@ -103,11 +107,21 @@ export default function ActivityScreen() {
           <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefetching}
+                onRefresh={() => {
+                  void refetch();
+                  void groupCategories.refetch();
+                }}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
           >
             {isLoading ? (
-              <View style={styles.emptyWrap}>
-                <ActivityIndicator color={theme.colors.primary} />
-              </View>
+              <ListSkeleton rows={4} />
             ) : isError && !data ? (
               <ErrorState
                 message="활동 내역을 불러오지 못했어요. 다시 시도해주세요."
@@ -117,7 +131,7 @@ export default function ActivityScreen() {
               posts.length === 0 ? (
                 <Empty
                   icon="inbox"
-                  title="작성한 게시글이 없어요"
+                  title="작성한 나눔 글이 없어요"
                   description="나눔 탭에서 물품을 등록해보세요."
                 />
               ) : (
@@ -139,7 +153,7 @@ export default function ActivityScreen() {
                 <Empty
                   icon="description"
                   title="작성한 댓글이 없어요"
-                  description="게시글에 따뜻한 댓글을 남겨보세요."
+                  description="나눔 글에 따뜻한 댓글을 남겨보세요."
                 />
               ) : (
                 <FadeInList>
@@ -160,7 +174,7 @@ export default function ActivityScreen() {
             ) : groups.length === 0 ? (
               <Empty
                 icon="groups"
-                title="참여한 소모임이 없어요"
+                title="참여 중인 소모임이 없어요"
                 description="관심 있는 소모임에 참여해보세요."
               />
             ) : (
@@ -256,14 +270,28 @@ function CommentRow({
 }) {
   const body = (
     <>
-      <Text style={styles.commentText}>{comment.content}</Text>
+      <AppText variant="label" weight="regular">
+        {comment.content}
+      </AppText>
       <View style={styles.sourceBox}>
         <AppIcon name="star" size={14} color={theme.colors.textMuted} />
-        <Text numberOfLines={1} style={styles.sourceText}>
+        <AppText
+          variant="label"
+          weight="regular"
+          numberOfLines={1}
+          style={styles.sourceText}
+        >
           {comment.src}
-        </Text>
+        </AppText>
       </View>
-      <Text style={styles.date}>{comment.date}</Text>
+      <AppText
+        variant="caption"
+        tone="muted"
+        weight="regular"
+        style={styles.date}
+      >
+        {comment.date}
+      </AppText>
     </>
   );
   const rowStyle = [
@@ -337,11 +365,11 @@ const styles = StyleSheet.create({
   },
   body: {
     flexGrow: 1,
-    paddingBottom: 16,
+    paddingBottom: theme.spacing["4"],
   },
   commentRow: {
     paddingHorizontal: theme.layout.screenX,
-    paddingVertical: 14,
+    paddingVertical: theme.spacing["4"],
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
   },
@@ -352,35 +380,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0,
   },
   date: {
-    marginTop: 6,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  commentText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
+    marginTop: theme.spacing["2"],
   },
   sourceBox: {
-    marginTop: 8,
+    marginTop: theme.spacing["2"],
     borderRadius: theme.radius.sm,
     backgroundColor: theme.colors.surfaceSubtle,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingHorizontal: theme.spacing["3"],
+    paddingVertical: theme.spacing["2"],
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: theme.spacing["2"],
   },
   sourceText: {
     flex: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-  },
-  emptyWrap: {
-    paddingHorizontal: 14,
-    paddingTop: 72,
-    paddingBottom: 80,
   },
 });

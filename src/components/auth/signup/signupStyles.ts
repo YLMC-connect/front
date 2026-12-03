@@ -10,18 +10,6 @@ export const styles = StyleSheet.create({
   },
   headerSubtitle: {
     marginTop: 6,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-  },
-  bottom: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: theme.layout.screenX,
-    paddingTop: 24,
-    paddingBottom: 24,
   },
   form: {
     marginTop: theme.spacing[5],
@@ -49,67 +37,15 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  sectionBadgeText: {
-    color: theme.colors.primaryStrong,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  sectionTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
   label: {
     marginBottom: theme.spacing[2],
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.typography.label.fontWeight,
   },
-  idRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  idInputWrap: { flex: 1, minWidth: 0 },
   visibilityButton: {
     width: theme.layout.touchTarget,
     height: theme.layout.touchTarget,
     marginRight: -8,
     alignItems: "center",
     justifyContent: "center",
-  },
-  checkButton: {
-    height: 48,
-    paddingHorizontal: 14,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.borderButton,
-    backgroundColor: theme.colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkButtonVerified: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primarySubtle,
-  },
-  checkButtonVerifiedContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  checkButtonText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  checkButtonTextVerified: {
-    color: theme.colors.primaryStrong,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
   passwordRulesRow: {
     flexDirection: "row",
@@ -122,16 +58,6 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-  },
-  ruleText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.medium,
-  },
-  ruleTextPass: {
-    color: theme.colors.primaryStrong,
-    fontWeight: theme.fontWeight.bold,
   },
   hiddenTrigger: {
     position: "absolute",
@@ -147,10 +73,6 @@ export const styles = StyleSheet.create({
   },
   inlineError: {
     flex: 1,
-    color: theme.colors.dangerText,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.medium,
   },
   successRow: {
     marginTop: 6,
@@ -160,9 +82,6 @@ export const styles = StyleSheet.create({
   },
   successHint: {
     flex: 1,
-  },
-  hint: {
-    marginTop: 6,
   },
   termsCard: {
     backgroundColor: theme.colors.surface,
@@ -184,18 +103,8 @@ export const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[4],
     paddingVertical: theme.spacing[3],
   },
-  termsAllText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
   termsGroupTitle: {
     marginTop: theme.spacing[1],
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
   termsList: {
     gap: theme.spacing[1],
@@ -216,31 +125,10 @@ export const styles = StyleSheet.create({
   },
   termsItemText: {
     flexShrink: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
   },
   /** 위쪽 가입 진행 막대 */
   progress: {
     paddingHorizontal: theme.layout.screenX,
     paddingBottom: theme.spacing[2],
-  },
-  submitButton: {
-    height: 52,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitText: {
-    color: theme.colors.onPrimary,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  error: {
-    color: theme.colors.dangerText,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
   },
 });

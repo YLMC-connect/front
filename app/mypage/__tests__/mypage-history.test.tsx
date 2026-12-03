@@ -180,5 +180,8 @@ describe("mypage history screens", () => {
     renderWithClient(<LifeStudyHistoryScreen />);
 
     expect(await screen.findByTestId("life-study-history-empty")).toBeTruthy();
+    // 할 일 버튼은 빈 화면(Empty) 안에 있다.
+    fireEvent.press(screen.getByTestId("life-study-history-empty-action"));
+    expect(router.push).toHaveBeenCalledWith("/life-study");
   });
 });

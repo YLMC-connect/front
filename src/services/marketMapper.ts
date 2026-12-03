@@ -1,6 +1,6 @@
 import { isRecord, readId, readString } from "../lib/parse";
 import { invalidResponse as invalid } from "../lib/reportResponseIssue";
-import { readApiUrl } from "../lib/apiClient";
+import { resolveImageUrl } from "../lib/imageUrl";
 import type {
   MarketCategoryCode,
   MarketCategoryOption,
@@ -38,17 +38,6 @@ const ITEM_STATUS_TO_SHARE = {
   "사용감 있음": "USED",
   "파손 있음": "DAMAGED",
 } as const;
-
-/** 서버가 준 상대 경로 사진 주소를 API 주소 기준 전체 주소로 바꾼다. */
-export function resolveImageUrl(raw: string): string {
-  if (/^(https?:|file:|content:|data:)/.test(raw)) return raw;
-  const apiUrl = readApiUrl();
-  if (apiUrl) {
-    const base = apiUrl.replace(/\/+$/, "");
-    return raw.startsWith("/") ? `${base}${raw}` : `${base}/${raw}`;
-  }
-  return raw;
-}
 
 /** 상세 응답의 사진을 id·URL 로 읽는다. id 가 없는 사진은 뺀다. */
 function readShareImageItems(

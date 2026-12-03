@@ -165,7 +165,6 @@ export default function MarketNewModal() {
     setError(undefined);
     try {
       if (params.id) {
-        const id = params.id;
         await updatePost.mutateAsync({
           title: values.title,
           description: values.description,
@@ -175,7 +174,8 @@ export default function MarketNewModal() {
           images: values.images,
           existingImages: detail?.imageItems ?? [],
         });
-        form.leave(() => router.replace(`/market/${id}`));
+        // 수정은 상세 위에 뜬 모달이라 닫기만 한다. 탭·마이페이지 어느 스택에서 열었든 그 상세로 돌아간다.
+        form.leave(() => router.back());
       } else {
         const created = await createPost.mutateAsync(values);
         form.leave(() => router.replace(`/market/${created.id}`));

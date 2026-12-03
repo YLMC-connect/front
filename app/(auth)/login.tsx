@@ -142,7 +142,7 @@ export default function LoginScreen() {
                   </AppText>
                 </View>
                 <AppText variant="display" style={styles.title}>
-                  {"열린문 커넥트에\n오신 것을 환영해요"}
+                  {"열린문커넥트에\n오신 것을 환영해요"}
                 </AppText>
                 <AppText variant="body" tone="primary" style={styles.subtitle}>
                   교회 가족과 함께하는 따뜻한 일상
@@ -228,7 +228,7 @@ export default function LoginScreen() {
           <MotionEnter mode="fadeUp" style={styles.footerBlock}>
             <View style={styles.signupCard}>
               <AppText tone="primary" style={styles.signupCardText}>
-                열린문 커넥트가 처음이신가요?
+                열린문커넥트가 처음이신가요?
               </AppText>
               <MotionPressable
                 accessibilityRole="link"

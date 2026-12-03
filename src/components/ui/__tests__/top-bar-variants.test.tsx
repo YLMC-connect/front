@@ -49,34 +49,17 @@ describe("TopBar variants", () => {
   });
 });
 
-describe("ScreenHeader bottom fade", () => {
-  it("has no bottom edge gradient by default", () => {
-    render(<ScreenHeader title="나눔" testID="root-header" />);
+describe("header bottom edge", () => {
+  // 머리글·상단바 아래에는 그라데이션을 두지 않는다(유리 면만).
+  it("draws no gradient under ScreenHeader or TopBar", () => {
+    render(
+      <>
+        <ScreenHeader title="나눔" testID="root-header" />
+        <TopBar title="마이페이지" back testID="bar" />
+      </>,
+    );
 
     expect(screen.queryByTestId("root-header-fade")).toBeNull();
-  });
-
-  it("adds a bottom edge gradient when asked", () => {
-    render(<ScreenHeader title="나눔" bottomFade testID="root-header" />);
-
-    expect(
-      StyleSheet.flatten(screen.getByTestId("root-header-fade").props.style),
-    ).toMatchObject({ top: "100%", height: 24 });
-  });
-});
-
-describe("TopBar bottom fade", () => {
-  it("fades into the content below by default and can be turned off", () => {
-    const { rerender } = render(
-      <TopBar title="마이페이지" back testID="bar" />,
-    );
-    expect(
-      StyleSheet.flatten(screen.getByTestId("bar-fade").props.style),
-    ).toMatchObject({ top: "100%", height: 16 });
-
-    rerender(
-      <TopBar title="나눔 등록" close bottomFade={false} testID="bar" />,
-    );
     expect(screen.queryByTestId("bar-fade")).toBeNull();
   });
 });

@@ -256,13 +256,18 @@ export default function MarketDetailScreen() {
           <MotionPressable
             accessibilityLabel="뒤로"
             accessibilityRole="button"
+            hitSlop={8}
             onPress={() => router.back()}
             style={styles.backButton}
             testID="market-detail-back"
           >
             {/* 사진 위에서는 흰색, 스크롤해 헤더가 bg 로 바뀌면 글자색 */}
-            <AppIcon name="chevron-left" size={22} color={headerTint} />
-            <AppText style={[styles.backText, { color: headerTint }]}>
+            <AppIcon name="chevron-left" size={24} color={headerTint} />
+            <AppText
+              variant="label"
+              weight="semibold"
+              style={{ color: headerTint }}
+            >
               뒤로
             </AppText>
           </MotionPressable>
@@ -274,7 +279,7 @@ export default function MarketDetailScreen() {
                 insets.top > 0 ? { top: insets.top } : null,
               ]}
             >
-              <AppText numberOfLines={1} variant="heading">
+              <AppText numberOfLines={1} variant="heading" weight="semibold">
                 나눔 상세
               </AppText>
             </View>

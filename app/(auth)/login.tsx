@@ -160,8 +160,6 @@ export default function LoginScreen() {
                   keyboardType="ascii-capable"
                   autoCapitalize="none"
                   autoCorrect={false}
-                  textContentType="username"
-                  autoComplete="username"
                   onChangeText={(id) => {
                     const sanitized = sanitizeLoginId(id);
                     setValues((current) => ({ ...current, id: sanitized }));
@@ -183,8 +181,6 @@ export default function LoginScreen() {
                   secureTextEntry={!passwordVisible}
                   // 비밀번호 칸은 영문 자판으로 연다(iOS 비밀번호 칸은 한글 조합이 막혀 입력되지 않음)
                   keyboardType="ascii-capable"
-                  textContentType="password"
-                  autoComplete="current-password"
                   error={errors.password}
                   trailingIcon={
                     passwordVisible ? "visibility" : "visibility-off"
@@ -263,8 +259,6 @@ function AuthField({
   autoCapitalize,
   autoCorrect,
   keyboardType,
-  textContentType,
-  autoComplete,
 }: {
   testID?: string;
   label: string;
@@ -279,9 +273,6 @@ function AuthField({
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoCorrect?: boolean;
   keyboardType?: TextInputProps["keyboardType"];
-  /** iOS 암호 저장·자동 채움이 아이디·비밀번호 칸을 알아보게 한다. */
-  textContentType?: TextInputProps["textContentType"];
-  autoComplete?: TextInputProps["autoComplete"];
 }) {
   return (
     <View>
@@ -298,8 +289,6 @@ function AuthField({
         autoCapitalize={autoCapitalize}
         autoCorrect={autoCorrect}
         keyboardType={keyboardType}
-        textContentType={textContentType}
-        autoComplete={autoComplete}
         trailing={
           trailingIcon ? (
             <MotionPressable

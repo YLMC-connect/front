@@ -20,6 +20,7 @@ import {
 import { MotionPressable } from "../../src/components/ui/motion";
 import { GroupSummaryCard } from "../../src/components/group/GroupSummaryCard";
 import { useGroupCategories } from "../../src/hooks/useGroups";
+import { useMarketCategories } from "../../src/hooks/useMarket";
 import {
   groupCategoryName,
   groupStatusLabel,
@@ -84,6 +85,7 @@ export default function ActivityScreen() {
   const groups: readonly MyPageActivityGroup[] = data?.groups ?? [];
   // 소모임 카테고리 이름은 동행 탭과 같은 목록에서 찾는다(못 받으면 기본 이름).
   const groupCategories = useGroupCategories();
+  const marketCategories = useMarketCategories();
   // 탭 이름 옆 개수는 서버가 주는 전체 개수(totalElements)다. 이름의 일부처럼 읽히지 않게
   // 작은 숫자 배지로 따로 붙이고, 불러오기 전에는 붙이지 않는다.
   const tabItems = tabs.map((tab) => ({
@@ -113,6 +115,7 @@ export default function ActivityScreen() {
                 onRefresh={() => {
                   void refetch();
                   void groupCategories.refetch();
+                  void marketCategories.refetch();
                 }}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
@@ -142,6 +145,14 @@ export default function ActivityScreen() {
                       <PostRow
                         key={post.id}
                         post={post}
+                        categoryName={
+                          post.categoryCode
+                            ? marketCategories.data?.find(
+                                (category) =>
+                                  category.code === post.categoryCode,
+                              )?.name
+                            : undefined
+                        }
                         onPress={() => openPost(post.id)}
                       />
                     ))}
@@ -238,9 +249,12 @@ function RowChevron() {
 
 function PostRow({
   post,
+  categoryName,
   onPress,
 }: {
   post: MyPageActivityPost;
+  /** 나눔 탭 카드와 같은 카테고리 배지. 목록에 없는 코드면 숨긴다. */
+  categoryName?: string;
   onPress: () => void;
 }) {
   // 나눔 탭 목록과 같은 줄: 상태(예약중·나눔완료)는 사진 왼쪽 위 배지, 나눔완료는 흐리게.
@@ -248,6 +262,7 @@ function PostRow({
     <ShareCard
       title={post.title}
       state={post.state}
+      category={categoryName}
       meta={post.date}
       photo={post.thumbnailUri}
       thumbSeed={post.thumb}

@@ -210,6 +210,7 @@ export function mapMyPagePostRow(post: MyPagePostDto): MyPageActivityPost {
     thumbnailUri: post.thumbnailUrl ? resolveImageUrl(post.thumbnailUrl) : null,
     title: post.title,
     state: POST_STATE[post.status],
+    categoryCode: post.categoryCode,
     date: formatMyPageActivityDate(post.createdAt),
   };
 }

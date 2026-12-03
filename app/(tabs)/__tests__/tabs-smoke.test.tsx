@@ -633,6 +633,7 @@ describe("v1 tab smoke screens", () => {
           thumbnailUri: null,
           title: "유아용 카시트 나눔해요",
           state: "open",
+          categoryCode: null,
           date: "2026.10.22",
         },
       ],

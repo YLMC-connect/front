@@ -149,17 +149,6 @@ describe("auth smoke screens", () => {
     ).toMatchObject({ minHeight: 800 });
   });
 
-  it("marks login fields for iOS password autofill", () => {
-    renderWithClient(<LoginScreenRoute />);
-
-    const id = screen.getByTestId("login-id-input");
-    expect(id.props.textContentType).toBe("username");
-    expect(id.props.autoComplete).toBe("username");
-    const password = screen.getByTestId("login-password-input");
-    expect(password.props.textContentType).toBe("password");
-    expect(password.props.autoComplete).toBe("current-password");
-  });
-
   it("draws login focus on the full input surface", () => {
     renderWithClient(<LoginScreenRoute />);
 

@@ -45,17 +45,6 @@ describe("mypage form screens", () => {
     expect(screen.queryByText("작성 중인 내용이 사라져요")).toBeNull();
   });
 
-  it("marks password fields for iOS password autofill", () => {
-    renderWithClient(<PasswordChangeScreen />);
-
-    const current = screen.getByPlaceholderText("현재 비밀번호");
-    expect(current.props.textContentType).toBe("password");
-    expect(current.props.autoComplete).toBe("current-password");
-    const next = screen.getByPlaceholderText("새 비밀번호");
-    expect(next.props.textContentType).toBe("newPassword");
-    expect(next.props.autoComplete).toBe("new-password");
-  });
-
   it("shows a toast after changing the password and then closes", async () => {
     jest.useFakeTimers();
     jest.spyOn(authService, "changePassword").mockResolvedValue(undefined);

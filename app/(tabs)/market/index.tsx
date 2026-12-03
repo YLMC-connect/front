@@ -153,8 +153,7 @@ export default function MarketScreen() {
     <StickyHeaderScreen
       testID="screen-market"
       title="나눔"
-      // 부제는 빼고 머리글을 줄여, 세그먼트·칩 아래 목록을 위로 올린다.
-      compact
+      subtitle="필요한 물건을 나누고 받아요"
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
       onEndReached={() => {

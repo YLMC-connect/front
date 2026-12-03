@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { AppIcon } from "@/components/ui/app-icon";
 import { AuthInput } from "../../src/components/auth/auth-input";
+import { AnimatedLogoMark } from "../../src/components/brand/AnimatedLogoMark";
 import { Button } from "../../src/components/ui/buttons";
 import { Checkbox } from "../../src/components/ui/checkbox";
 import { Screen } from "../../src/components/layout/Screen";
@@ -46,6 +47,8 @@ function validateLogin(values: FormValues) {
 }
 
 const SAVED_ID_KEY = "ylmc.saved_login_id";
+/** 제목 위 로고 높이(pt). */
+const LOGO_HEIGHT = 52;
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -132,14 +135,8 @@ export default function LoginScreen() {
           <View style={styles.mainSection}>
             <View style={styles.hero}>
               <MotionEnter mode="fadeUp" style={styles.heroCopy}>
-                <View style={styles.brandBadge}>
-                  <AppText
-                    variant="caption"
-                    tone="brand"
-                    style={styles.eyebrow}
-                  >
-                    열린문교회 커뮤니티
-                  </AppText>
+                <View style={styles.logo}>
+                  <AnimatedLogoMark height={LOGO_HEIGHT} />
                 </View>
                 <AppText variant="display" style={styles.title}>
                   {"열린문커넥트에\n오신 것을 환영해요"}
@@ -340,15 +337,8 @@ const styles = StyleSheet.create({
   },
   hero: { alignItems: "flex-start" },
   heroCopy: { alignItems: "flex-start" },
-  brandBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primarySubtle,
-    marginBottom: theme.spacing[3],
-  },
-  eyebrow: {
-    fontWeight: theme.fontWeight.semibold,
+  logo: {
+    marginBottom: theme.spacing[4],
   },
   title: {
     letterSpacing: -0.5,

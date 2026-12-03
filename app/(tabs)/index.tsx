@@ -4,6 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { UpcomingScheduleCard } from "../../src/components/home/UpcomingScheduleCard";
+import { AnimatedLogoMark } from "../../src/components/brand/AnimatedLogoMark";
 import { StickyHeaderScreen } from "../../src/components/layout/StickyHeaderScreen";
 import {
   AppText,
@@ -64,6 +65,7 @@ export default function HomeScreen() {
       contentContainerStyle={styles.content}
       testID="screen-home"
       title="열린문커넥트"
+      titleContent={<AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />}
       refreshing={overview.isRefetching}
       onRefresh={() => void overview.refetch()}
     >
@@ -295,6 +297,9 @@ export default function HomeScreen() {
     </StickyHeaderScreen>
   );
 }
+
+/** 머리줄 로고 높이(pt). 좁은 머리줄(60) 안 글자 줄 높이에 맞춘다. */
+const HEADER_LOGO_HEIGHT = 30;
 
 const styles = StyleSheet.create({
   content: {

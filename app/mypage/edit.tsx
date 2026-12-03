@@ -18,7 +18,7 @@ import {
   FormFieldLabel,
 } from "../../src/components/mypage/FormField";
 import {
-  Avatar,
+  AppText,
   Card,
   FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
@@ -75,7 +75,7 @@ export default function EditProfileScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.root}
       >
-        <TopBar title="프로필 수정" close onBack={() => router.back()} />
+        <TopBar title="프로필 수정" back onBack={() => router.back()} />
         <ScrollView
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -86,20 +86,8 @@ export default function EditProfileScreen() {
             onPress={Keyboard.dismiss}
             style={styles.stack}
           >
-            <Card>
-              <View style={styles.profileRow}>
-                <Avatar name={memberName} size={56} seed={memberName} />
-                <View style={styles.profileText}>
-                  <Text style={styles.readonlyLabel}>이름</Text>
-                  <Text style={styles.name}>{memberName}</Text>
-                </View>
-              </View>
-              <Text style={styles.readonlyHint}>
-                이름은 교회 사무실에서 바꿀 수 있어요.
-              </Text>
-            </Card>
-
-            <Card>
+            {/* 실제로 바꿀 수 있는 건 연락처 하나라 맨 위에 둔다. */}
+            <Card variant="view">
               <FormFieldLabel required>연락처</FormFieldLabel>
               <ModalFormTextInput
                 value={phone}
@@ -117,17 +105,21 @@ export default function EditProfileScreen() {
               )}
             </Card>
 
-            <Card>
-              <FormFieldLabel>소속 교회</FormFieldLabel>
-              {/* 소속을 바꾸는 API 가 없어 읽기 전용으로 보여 준다. */}
-              <ModalFormTextInput
-                editable={false}
-                value={churchLabel}
-                placeholder="소속 교회"
-                style={styles.input}
-              />
+            {/* 이름·소속은 바꾸는 API 가 없어 입력칸이 아니라 글자로만 보여 준다. */}
+            <Card variant="view" testID="profile-edit-readonly">
+              <AppText variant="label" tone="muted">
+                바꿀 수 없는 정보
+              </AppText>
+              <ReadonlyRow label="이름" value={memberName} />
+              <View style={styles.divider} />
+              <ReadonlyRow label="소속 교회" value={churchLabel} />
+              <AppText variant="label" tone="muted" style={styles.readonlyHint}>
+                바꾸려면 교회 사무실에 말씀해 주세요.
+              </AppText>
             </Card>
 
+            {/* 회원 탈퇴는 저장과 헷갈리지 않게 입력 카드와 떨어진 화면 맨 끝에 작게 둔다. */}
+            <View style={styles.spacer} />
             <View style={styles.withdrawWrap}>
               <Pressable
                 accessibilityRole="link"
@@ -152,6 +144,19 @@ export default function EditProfileScreen() {
   );
 }
 
+function ReadonlyRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.readonlyRow}>
+      <AppText variant="body" tone="muted">
+        {label}
+      </AppText>
+      <AppText variant="body" weight="semibold" style={styles.readonlyValue}>
+        {value}
+      </AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -165,53 +170,44 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: theme.spacing["4"],
   },
-  profileRow: {
+  readonlyRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing["4"],
+    justifyContent: "space-between",
+    gap: theme.spacing["3"],
+    paddingVertical: theme.spacing["3"],
   },
-  profileText: {
-    flex: 1,
-    minWidth: 0,
+  readonlyValue: {
+    flexShrink: 1,
+    textAlign: "right",
   },
-  readonlyLabel: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  name: {
-    marginTop: 2,
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
+  divider: {
+    height: 1,
+    backgroundColor: theme.colors.border,
   },
   readonlyHint: {
-    marginTop: theme.spacing["4"],
-    paddingTop: theme.spacing["3"],
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+    marginTop: theme.spacing["1"],
+  },
+  spacer: {
+    flexGrow: 1,
+    minHeight: theme.spacing["10"],
   },
   input: {
     // 카드가 좌우 여백을 주므로 입력 기본 좌우 여백(screenX)은 뺀다.
     marginHorizontal: 0,
   },
   withdrawWrap: {
-    marginTop: theme.spacing["2"],
     alignItems: "center",
   },
   withdrawLink: {
-    minHeight: theme.size.buttonHeightSm,
+    minHeight: theme.layout.touchTarget,
     justifyContent: "center",
     paddingHorizontal: theme.spacing["3"],
   },
   withdrawText: {
     color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
     textDecorationLine: "underline",
   },
 });

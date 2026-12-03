@@ -6,13 +6,14 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
 import {
-  Badge,
   Empty,
   ErrorState,
   FadeInList,
+  ShareCard,
   TopBar,
   UnderlineTabs,
 } from "../../src/components/ui";
+import { MotionPressable } from "../../src/components/ui/motion";
 import { ListRow } from "../../src/components/ui/list-row";
 import { theme } from "../../src/constants/theme";
 import { queryKeys } from "../../src/lib/queryKeys";
@@ -30,7 +31,7 @@ import {
 type ActivityTab = "posts" | "comments" | "groups";
 
 const tabs: readonly { key: ActivityTab; label: string }[] = [
-  { key: "posts", label: "나눔 게시글" },
+  { key: "posts", label: "나눔 글" },
   { key: "comments", label: "댓글" },
   { key: "groups", label: "소모임" },
 ];
@@ -70,11 +71,16 @@ export default function ActivityScreen() {
   const posts: readonly MyPageActivityPost[] = data?.posts ?? [];
   const comments: readonly MyPageActivityComment[] = data?.comments ?? [];
   const groups: readonly MyPageActivityGroup[] = data?.groups ?? [];
-  // 탭 이름 옆 개수는 서버가 주는 전체 개수(totalElements)다. 불러오기 전에는 붙이지 않는다.
+  // 탭 이름 옆 개수는 서버가 주는 전체 개수(totalElements)다. 이름의 일부처럼 읽히지 않게
+  // 작은 숫자 배지로 따로 붙이고, 불러오기 전에는 붙이지 않는다.
   const tabItems = tabs.map((tab) => ({
     key: tab.key,
-    label: data ? `${tab.label} ${data.counts[tab.key]}` : tab.label,
+    label: tab.label,
+    count: data ? data.counts[tab.key] : undefined,
   }));
+  // 줄을 누르면 원래 글·원글·소모임 상세로 간다.
+  const openPost = (id: string) => router.push(`/market/${id}`);
+  const openGroup = (id: string) => router.push(`/group/${id}`);
 
   return (
     <Screen scroll={false} padded={false}>
@@ -85,6 +91,7 @@ export default function ActivityScreen() {
           active={activeTab}
           variant="border"
           onChange={(tab) => setActiveTab(tab as ActivityTab)}
+          testIDPrefix="activity-tabs"
         />
 
         <ScrollView contentContainerStyle={styles.body}>
@@ -111,6 +118,7 @@ export default function ActivityScreen() {
                     key={post.id}
                     post={post}
                     last={index === posts.length - 1}
+                    onPress={() => openPost(post.id)}
                   />
                 ))}
               </FadeInList>
@@ -129,6 +137,11 @@ export default function ActivityScreen() {
                     key={comment.id}
                     comment={comment}
                     last={index === comments.length - 1}
+                    onPress={
+                      comment.shareId
+                        ? () => openPost(comment.shareId as string)
+                        : undefined
+                    }
                   />
                 ))}
               </FadeInList>
@@ -146,6 +159,7 @@ export default function ActivityScreen() {
                   key={group.id}
                   group={group}
                   last={index === groups.length - 1}
+                  onPress={() => openGroup(group.id)}
                 />
               ))}
             </FadeInList>
@@ -156,47 +170,99 @@ export default function ActivityScreen() {
   );
 }
 
-function PostRow({ post, last }: { post: MyPageActivityPost; last: boolean }) {
+/** 줄 오른쪽 › (누르면 이동한다는 표시). 누름은 줄 전체가 받는다. */
+function RowChevron() {
   return (
-    <ListRow
-      title={post.title}
-      meta={post.date}
-      thumbnailUri={post.thumbnailUri}
-      thumbnailSeed={post.thumb}
-      divider={!last}
-    >
-      <Badge tone={post.tone}>{post.status}</Badge>
-    </ListRow>
+    <View pointerEvents="none" style={styles.chevron}>
+      <AppIcon
+        name="chevron-right"
+        size={20}
+        color={theme.colors.borderStrong}
+      />
+    </View>
+  );
+}
+
+function PostRow({
+  post,
+  last,
+  onPress,
+}: {
+  post: MyPageActivityPost;
+  last: boolean;
+  onPress: () => void;
+}) {
+  // 상태(예약중·나눔완료)는 나눔 목록과 같게 사진 왼쪽 위 배지로 보인다.
+  return (
+    <View style={[styles.rowWrap, last ? null : styles.rowDivider]}>
+      <ShareCard
+        title={post.title}
+        state={post.state}
+        meta={post.date}
+        photo={post.thumbnailUri}
+        thumbSeed={post.thumb}
+        onPress={onPress}
+        style={styles.postRow}
+        testID={`activity-post-${post.id}`}
+      />
+      <RowChevron />
+    </View>
   );
 }
 
 function CommentRow({
   comment,
   last,
+  onPress,
 }: {
   comment: MyPageActivityComment;
   last: boolean;
+  /** 원글 id 가 없으면 이동할 곳이 없어 누를 수 없는 줄이다. */
+  onPress?: () => void;
 }) {
-  return (
-    <View style={[styles.commentRow, last ? styles.rowLast : null]}>
+  const body = (
+    <>
       <Text style={styles.commentText}>{comment.content}</Text>
       <View style={styles.sourceBox}>
-        <AppIcon name="star" size={12} color={theme.colors.textMuted} />
+        <AppIcon name="star" size={14} color={theme.colors.textMuted} />
         <Text numberOfLines={1} style={styles.sourceText}>
           {comment.src}
         </Text>
       </View>
       <Text style={styles.date}>{comment.date}</Text>
-    </View>
+    </>
+  );
+  const rowStyle = [
+    styles.commentRow,
+    onPress ? styles.commentRowPressable : null,
+    last ? styles.rowLast : null,
+  ];
+
+  if (!onPress) {
+    return <View style={rowStyle}>{body}</View>;
+  }
+  return (
+    <MotionPressable
+      accessibilityRole="button"
+      accessibilityLabel={`${comment.src} 글의 댓글 보기`}
+      onPress={onPress}
+      style={rowStyle}
+      testID={`activity-comment-${comment.id}`}
+    >
+      {body}
+      <RowChevron />
+    </MotionPressable>
   );
 }
 
 function GroupRow({
   group,
   last,
+  onPress,
 }: {
   group: MyPageActivityGroup;
   last: boolean;
+  onPress: () => void;
 }) {
   return (
     <ListRow
@@ -204,6 +270,16 @@ function GroupRow({
       meta={`멤버 ${group.members}명 · ${group.joined} 가입`}
       thumbnailSeed={group.seed}
       divider={!last}
+      onPress={onPress}
+      accessibilityLabel={`${group.name} 소모임 보기`}
+      testID={`activity-group-${group.id}`}
+      trailing={
+        <AppIcon
+          name="chevron-right"
+          size={20}
+          color={theme.colors.borderStrong}
+        />
+      }
     />
   );
 }
@@ -212,12 +288,24 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  sourceCaption: {
-    paddingHorizontal: 18,
-    paddingBottom: 4,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+  rowWrap: {
+    position: "relative",
+  },
+  rowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  postRow: {
+    paddingHorizontal: theme.layout.screenX,
+    // 오른쪽 › 자리: 화살표 20 + 간격 8.
+    paddingRight: theme.layout.screenX + 20 + theme.spacing["2"],
+  },
+  chevron: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: theme.layout.screenX,
+    justifyContent: "center",
   },
   body: {
     flexGrow: 1,
@@ -229,6 +317,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+  },
+  commentRowPressable: {
+    paddingRight: theme.layout.screenX + 20 + theme.spacing["2"],
   },
   rowLast: {
     borderBottomWidth: 0,
@@ -256,9 +347,9 @@ const styles = StyleSheet.create({
   },
   sourceText: {
     flex: 1,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+    color: theme.colors.text,
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
   },
   emptyWrap: {
     paddingHorizontal: 14,

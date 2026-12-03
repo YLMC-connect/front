@@ -20,7 +20,8 @@ export function UnderlineTabs<T extends string>({
   variant = "indicator",
   testIDPrefix,
 }: {
-  items: readonly { key: T; label: string }[];
+  /** count 를 주면 이름 오른쪽에 작은 숫자 배지로 따로 붙인다(이름의 일부처럼 읽히지 않게). */
+  items: readonly { key: T; label: string; count?: number }[];
   active: T;
   onChange?: (key: T) => void;
   variant?: "indicator" | "border";
@@ -90,9 +91,30 @@ export function UnderlineTabs<T extends string>({
               variant === "border" && selected ? styles.borderTabOn : null,
             ]}
           >
-            <Text style={[styles.text, selected ? styles.textOn : null]}>
-              {item.label}
-            </Text>
+            <View style={styles.labelRow}>
+              <Text style={[styles.text, selected ? styles.textOn : null]}>
+                {item.label}
+              </Text>
+              {item.count != null ? (
+                <View
+                  style={[styles.count, selected ? styles.countOn : null]}
+                  testID={
+                    testIDPrefix
+                      ? `${testIDPrefix}-${item.key}-count`
+                      : undefined
+                  }
+                >
+                  <Text
+                    style={[
+                      styles.countText,
+                      selected ? styles.countTextOn : null,
+                    ]}
+                  >
+                    {item.count}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </MotionPressable>
         );
       })}
@@ -140,6 +162,30 @@ const styles = StyleSheet.create({
   textOn: {
     color: theme.colors.primaryStrong,
     fontWeight: theme.fontWeight.bold,
+  },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing["1"],
+  },
+  count: {
+    minWidth: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.surfaceSubtle,
+    paddingHorizontal: 6,
+  },
+  countOn: {
+    backgroundColor: theme.colors.primarySubtle,
+  },
+  countText: {
+    ...theme.typography.caption,
+    color: theme.colors.textMuted,
+    fontWeight: theme.fontWeight.semibold,
+  },
+  countTextOn: {
+    color: theme.colors.primaryStrong,
   },
   indicator: {
     position: "absolute",

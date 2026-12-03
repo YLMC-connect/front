@@ -624,6 +624,7 @@ describe("v1 tab smoke screens", () => {
           title: "유아용 카시트 나눔해요",
           status: "나눔중",
           tone: "primary",
+          state: "open",
           date: "2026.10.22",
         },
       ],
@@ -2627,6 +2628,11 @@ describe("v1 tab smoke screens", () => {
 
     expect(screen.getByText("마이페이지")).toBeTruthy();
     expect(screen.getByText("내 활동")).toBeTruthy();
+    // 내 활동 세 가지는 3칸 타일, 나머지는 한 목록이다.
+    expect(screen.getByTestId("mypage-tile-activity")).toBeTruthy();
+    expect(screen.getByTestId("mypage-tile-prayer")).toBeTruthy();
+    expect(screen.getByTestId("mypage-tile-life-study")).toBeTruthy();
+    expect(screen.getByText("자주 묻는 질문")).toBeTruthy();
     expect(screen.getByText("비밀번호 변경")).toBeTruthy();
     expect(screen.getByText("약관 · 정책")).toBeTruthy();
     expect(screen.queryByText("회원탈퇴")).toBeNull();
@@ -2668,12 +2674,32 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("로그아웃 하시겠어요?")).toBeNull();
   });
 
+  it("opens activity screens from the mypage tiles", () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    renderWithClient(<MyPageScreen />);
+
+    fireEvent.press(screen.getByTestId("mypage-tile-activity"));
+    fireEvent.press(screen.getByTestId("mypage-tile-prayer"));
+    fireEvent.press(screen.getByTestId("mypage-tile-life-study"));
+    expect(push.mock.calls).toEqual([
+      ["/mypage/activity"],
+      ["/mypage/prayer-history"],
+      ["/mypage/life-study-history"],
+    ]);
+  });
+
   it("renders the profile edit screen", () => {
     renderWithClient(<EditProfileScreen />);
 
     expect(screen.getByText("프로필 수정")).toBeTruthy();
+    // 상단은 다른 마이페이지 화면처럼 '뒤로'다.
+    expect(screen.getByLabelText("뒤로")).toBeTruthy();
+    // 이름·소속은 입력칸이 아니라 '바꿀 수 없는 정보' 카드의 글자다.
+    expect(screen.getByText("바꿀 수 없는 정보")).toBeTruthy();
+    expect(screen.getByText("소속 교회")).toBeTruthy();
     expect(
-      screen.getByText("이름은 교회 사무실에서 바꿀 수 있어요."),
+      screen.getByText("바꾸려면 교회 사무실에 말씀해 주세요."),
     ).toBeTruthy();
     expect(screen.queryByPlaceholderText("현재 비밀번호")).toBeNull();
     expect(screen.getByText("회원 탈퇴")).toBeTruthy();
@@ -2705,10 +2731,28 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<ActivityScreen />);
 
     expect(screen.getByText("활동 내역")).toBeTruthy();
-    expect(screen.getByText("나눔 게시글")).toBeTruthy();
+    expect(screen.getByText("나눔 글")).toBeTruthy();
     expect(await screen.findByText("유아용 카시트 나눔해요")).toBeTruthy();
-    expect(screen.getByText("나눔 게시글 1")).toBeTruthy();
-    expect(screen.getByText("댓글 0")).toBeTruthy();
+    // 개수는 탭 이름과 떨어진 작은 숫자 배지다.
+    expect(screen.getByTestId("activity-tabs-posts-count")).toHaveTextContent(
+      "1",
+    );
+    expect(
+      screen.getByTestId("activity-tabs-comments-count"),
+    ).toHaveTextContent("0");
+  });
+
+  it("opens the original post and group from activity rows", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    renderWithClient(<ActivityScreen />);
+
+    fireEvent.press(await screen.findByTestId("activity-post-post-1"));
+    expect(push).toHaveBeenCalledWith("/market/post-1");
+
+    fireEvent.press(screen.getByText("소모임"));
+    fireEvent.press(await screen.findByTestId("activity-group-group-1"));
+    expect(push).toHaveBeenCalledWith("/group/group-1");
   });
 
   it("shows an error with retry instead of an empty list when activity fails", async () => {
@@ -2773,7 +2817,7 @@ describe("v1 tab smoke screens", () => {
         "자주 묻는 질문을 불러오지 못했어요. 다시 시도해주세요.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByText("등록된 FAQ가 없어요")).toBeNull();
+    expect(screen.queryByText("아직 올라온 질문이 없어요")).toBeNull();
   });
 
   it("renders the withdraw screen", () => {
@@ -2805,8 +2849,12 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("약관 · 정책")).toBeTruthy();
     expect(screen.getByText("개인정보 처리방침")).toBeTruthy();
     expect(await screen.findByText("서비스 이용약관")).toBeTruthy();
-    expect(screen.getByText("시행일 2026.01.01")).toBeTruthy();
-    expect(screen.getByText(/제1조 \(목적\)/)).toBeTruthy();
+    expect(screen.getByText("2026.01.01 시행")).toBeTruthy();
+    // 조 제목은 본문과 떨어진 소제목이다.
+    expect(screen.getByTestId("legal-article-heading")).toHaveTextContent(
+      "제1조 (목적)",
+    );
+    expect(screen.getByText("약관 내용입니다.")).toBeTruthy();
   });
 
   it("shows an error instead of an empty document when the policy fetch fails", async () => {

@@ -96,6 +96,8 @@ export function StepFormLayout({
     >
       <TopBar
         title={title}
+        // 바로 아래 단계 진행 막대를 그라데이션이 가리지 않게 끈다.
+        bottomFade={false}
         close={isFirst}
         back={!isFirst}
         onBack={isFirst ? form.requestClose : form.back}

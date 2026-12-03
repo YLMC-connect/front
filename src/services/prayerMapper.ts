@@ -17,6 +17,7 @@ import {
   keepValidItems,
 } from "../lib/reportResponseIssue";
 import type {
+  PrayerOpenRoom,
   PrayerOverview,
   PrayerOverviewRoom,
   PrayerPeriod,
@@ -330,7 +331,32 @@ function cohortToOverviewRoom(
     completedCount: cohort.weekCompletedCount,
     participationRate: cohort.completionRate,
     status: "joined",
+    ...(cohort.myCompleted != null ? { myCompleted: cohort.myCompleted } : {}),
   };
+}
+
+/**
+ * 신청 가능한 기도방을 요일·시간 순(서버 순서) 그대로 화면 행으로 바꾼다.
+ * 신청 화면이 월~토만 받으므로 일요일(0)이나 모르는 시간대는 뺀다.
+ */
+export function buildPrayerOpenRooms(
+  cohorts: readonly PrayerCohortDto[],
+): PrayerOpenRoom[] {
+  const rooms: PrayerOpenRoom[] = [];
+  for (const cohort of cohorts) {
+    const weekday = weekdayFromYoil(cohort.yoil);
+    const period = periodFromTimeSlot(cohort.timeSlot);
+    if (!weekday || !period) continue;
+    rooms.push({
+      id: String(cohort.id),
+      title: cohort.cohortName,
+      weekday,
+      period,
+      memberCount: cohort.memberCount,
+      joined: cohort.myRole === "LEADER" || cohort.myRole === "MEMBER",
+    });
+  }
+  return rooms;
 }
 
 /** 승인 대기(PENDING) 신청만 기도방 행으로 만든다. 값 형식이 다르면 뺀다. */

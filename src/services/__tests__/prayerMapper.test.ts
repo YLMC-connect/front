@@ -1,6 +1,7 @@
 import { ApiError } from "../../lib/apiClient";
 import type { PrayerCohortDto, PrayerTopicDto } from "../../types/prayerApi";
 import {
+  buildPrayerOpenRooms,
   buildPrayerOverview,
   formatPrayerDate,
   formatPrayerRoomDayPeriod,
@@ -91,6 +92,7 @@ describe("prayerMapper", () => {
           completedCount: 30,
           participationRate: 75,
           status: "joined",
+          myCompleted: true,
         },
       ],
       requests: [
@@ -103,6 +105,41 @@ describe("prayerMapper", () => {
         },
       ],
     });
+  });
+
+  it("leaves myCompleted out when the server does not send it", () => {
+    const [room] = buildPrayerOverview(
+      [{ ...cohort, myCompleted: null }],
+      [],
+    ).rooms;
+    expect(room).not.toHaveProperty("myCompleted");
+  });
+
+  it("builds open rooms in server order, marks joined ones, and drops Sunday", () => {
+    expect(
+      buildPrayerOpenRooms([
+        { ...cohort, id: 21, yoil: 3, timeSlot: "PM", myRole: null },
+        cohort,
+        { ...cohort, id: 22, yoil: 0, myRole: null },
+      ]),
+    ).toEqual([
+      {
+        id: "21",
+        title: "월요일 오전 기도방",
+        weekday: "wed",
+        period: "afternoon",
+        memberCount: 40,
+        joined: false,
+      },
+      {
+        id: "15",
+        title: "월요일 오전 기도방",
+        weekday: "mon",
+        period: "morning",
+        memberCount: 40,
+        joined: true,
+      },
+    ]);
   });
 
   it("adds pending applications as pending rooms unless already joined", () => {

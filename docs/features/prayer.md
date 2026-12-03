@@ -9,20 +9,22 @@
 ## 현재 동작
 
 - `/prayer` 는 하단 `기도` 탭 루트. 상세·신청·내 기도제목은 기도 탭 Stack 에 push 되고 뒤로가면 `/prayer` 로 온다.
-- 루트 overview 는 `GET /api/prayer/cohorts/my`·`topics/my`·`applications/my` 를 `Promise.allSettled` 로 함께 받아, 일부가 실패해도 나머지로 그린다 (#185). 이번 주 기도 진행 카드, 내 기도방, 내 기도제목을 보인다.
-- 승인 대기 신청은 `pending` 기도방 카드로 붙는다. 상세로 가지 않고, 누르면 확인 후 `DELETE /api/prayer/applications/{id}` 로 취소한다.
-- 우측 하단 플로팅 메뉴에서 `중보기도 신청`(`/prayer/apply`)과 `기도제목 작성`(`/modal/prayer-new`)으로 간다.
-- 신청 화면은 요일·시간을 골라 `POST /api/prayer/applications`(`yoil`·`timeSlot`).
-- 기도방 상세(`/prayer/[id]`)는 `GET /api/prayer/cohorts/{id}/status` 와 `GET /api/prayer/topics/board` 로 기도·응답·현황 탭을 그린다. 완료 버튼은 `POST`/`DELETE /api/prayer/cohorts/{id}/completion`. 당겨서 새로고침으로 둘 다 다시 받는다. 위 요약 카드는 스크롤과 함께 올라가고 탭 줄만 상단에 고정된다.
-- 응답 탭은 게시판의 최근 응답(`recentAnswers`)을 보이고, 아래 `응답 전체 보기` 로 기도 응답 화면(`/prayer/answers`)을 연다. 이 화면은 `GET /api/prayer/topics/answers`(`lastId`·`size=20`, 응답 `content`·`nextCursor`·`hasNext`)를 최신순 무한 스크롤로 받는다.
+- 루트 overview 는 `GET /api/prayer/cohorts/my`·`topics/my`·`applications/my` 를 `Promise.allSettled` 로 함께 받아, 일부가 실패해도 나머지로 그린다 (#185).
+- 루트는 위에 고정된 세그먼트 `내 기도` / `기도방 신청` 으로 나눈다. 탭을 다시 누르면 `내 기도` 로 돌아온다.
+  - `내 기도`: 참여 중인 기도방(`cohorts/my`)과 내 기도제목. 첫 기도방은 강조 카드 하나에 참여율·`이번 주 기도 완료`(주 버튼, `myCompleted` 면 `완료됨` 보조 버튼, 완료 API 는 상세와 같음)·`기도방 보기` 글자 버튼을 둔다. 나머지 기도방은 누르기 카드로 상세에 간다. 맨 아래 보조 버튼 `기도방 신청`(세그먼트 이동)·`기도제목 작성`(`/modal/prayer-new`).
+  - `기도방 신청`: 승인 대기 신청(`applications/my` 의 PENDING)과 신청 가능한 기도방(`GET /api/prayer/cohorts/open`, 이 세그먼트를 볼 때만 받음). 승인 대기는 `신청 취소` 보조 버튼 → 확인 후 `DELETE /api/prayer/applications/{id}`. 신청 가능한 방을 누르면 그 요일·시간을 미리 고른 신청 화면을 연다. 이미 멤버이거나 같은 요일·시간으로 승인 대기인 방은 배지만 달고 누르지 않는다.
+- 신청 화면은 요일·시간만 고르고 `다음` → 확인 창(`한 번 신청하면 다시 신청할 수 없어요`)의 `신청하기` 로 `POST /api/prayer/applications`(`yoil`·`timeSlot`·회원 이름·연락처). 신청자 정보·메모 입력은 두지 않는다.
+- 기도방 상세(`/prayer/[id]`)는 `GET /api/prayer/cohorts/{id}/status` 와 `GET /api/prayer/topics/board` 로 기도·응답·현황 탭을 그린다. 완료 버튼은 `POST`/`DELETE /api/prayer/cohorts/{id}/completion`. 당겨서 새로고침으로 둘 다 다시 받는다. 위 요약 카드(`기도제목 N개` + 내 상태 `완료 전`/`완료` + 이번 주 완료 진행 바)는 스크롤과 함께 올라가고 탭 줄만 상단에 고정된다.
+- 기도 탭은 기도할 제목(긴급·진행 중)만 보인다. 기도제목 카드는 보기 카드이고 작성자·날짜는 회색 한 줄이다.
+- 응답 탭은 게시판의 최근 응답(`recentAnswers`)을 보이고, 아래 `응답 전체 보기` 로 기도 응답 화면(`/prayer/answers`)을 연다. 이 화면은 `GET /api/prayer/topics/answers`(`lastId`·`size=20`, 응답 `content`·`nextCursor`·`hasNext`)를 최신순 무한 스크롤로 받는다. 응답 카드는 맨 위에 응답 글(본문 크기), 아래 회색 두 줄로 원래 기도제목(`분류 · 제목`)·내용을 줄인다.
 - 기도 탭의 진행 중 기도제목은 카테고리 이름순으로 묶어 카테고리마다 소제목(이름·건수)과 구분선을 둔다. 같은 카테고리 안은 서버 순서.
 - 기도제목 등록은 `GET /api/prayer/categories` 로 카테고리를 받고 `POST /api/prayer/topics`(`categoryId`·`title`·`content`·`anonymous`).
-- 내 기도제목(`/prayer/request`)은 `GET /api/prayer/topics/my` 를 상태 배지 목록으로 보이고, 응답완료 요청은 `POST /api/prayer/topics/{id}/answer-request` 에 사용자가 쓴 `answerContent`(필수)를 보낸다.
+- 내 기도제목(`/prayer/request`)은 `GET /api/prayer/topics/my` 를 상태 배지 보기 카드로 보이고, 상태마다 할 수 있는 일을 한 줄로 적는다(검토중·응답 요청·반려 사유·응답 글). 공개중 카드에만 `응답받았어요` 보조 버튼이 있고, 누르면 그 카드 안에 응답 입력칸과 `보내기` 가 열려 `POST /api/prayer/topics/{id}/answer-request` 에 `answerContent`(필수)를 보낸다. 비어 있으면 전체용 빈 화면에서 `기도제목 작성` 으로 간다.
 - 마이페이지 `중보기도 활동` 은 이 도메인의 `GET /api/prayer/me/history` 를 쓴다.
 
 ## 데이터 타입
 
-- 화면 모델은 `PrayerOverview`(`rooms`·`requests`), `PrayerOverviewRoom`, `PrayerRequestSummary`. DTO(`src/types/prayerApi.ts`)는 Notion 에 적힌 필드만 가지며, 화면이 쓰지 않는 nullable 필드는 `null` 을 허용한다. `PrayerApplicationDto` 는 값 타입이 페이지에 없어 `unknown` 으로 읽는다.
+- 화면 모델은 `PrayerOverview`(`rooms`·`requests`), `PrayerOverviewRoom`(참여 방은 서버가 주면 `myCompleted`), `PrayerRequestSummary`, `PrayerOpenRoom`(`cohorts/open` 행: 월~토만, `myRole` 이 있으면 `joined`). DTO(`src/types/prayerApi.ts`)는 Notion 에 적힌 필드만 가지며, 화면이 쓰지 않는 nullable 필드는 `null` 을 허용한다. `PrayerApplicationDto` 는 값 타입이 페이지에 없어 `unknown` 으로 읽는다.
 - 기도방 카드: `myRole` 이 `LEADER`/`MEMBER` 이고 `yoil` 1~6(월~토), `timeSlot` `AM`/`PM` 인 기수만 만든다. 일요일(0)은 `PrayerWeekday` 에 없어 목록에서 빠진다. `cohortName`→제목, `weekCompletedCount`→완료 인원, `completionRate`→참여율.
 - 승인 대기 카드: 신청 `status === "PENDING"` 이고 이미 참여 중인 방이 아닐 때. `cohortId` 가 없으면 id 는 `application-{신청 id}`.
 - 기도제목 `anonymous`: 서버가 줄 때만 DTO 에 둔다. 익명이면 `writerName` 은 서버가 "익명" 으로 내려 준다.
@@ -32,10 +34,12 @@
 ## 결정 사항 (지금 유효한 것만)
 
 - **서버가 준 값만 그린다** — 완료 인원·참여율은 서버 계약상 이번 주 기준이라 문구를 `이번 주` 로 쓴다(오늘 기준 필드 없음). 이번 주 진행 카드의 합산 비율은 새 필드 없이 참여 중 방의 `completedCount/memberCount` 합으로 계산한다.
-- **상세 상단 배지는 `참여중` 과 `긴급 N건` 둘만** — 인원·완료 수는 진행 바 글자에 있다. 불러오기 전·실패 시 제목은 `기도방`, 응답 본문이 없으면 응답 상자를 그리지 않는다.
+- **기도 탭 세그먼트는 서버 목록 기준** — `내 기도`(cohorts/my + topics/my) / `기도방 신청`(applications/my PENDING + cohorts/open). 참여 방과 승인 대기 신청을 한 목록에 섞지 않는다. 신청 화면은 `cohortId` 가 아니라 요일·시간으로 신청하므로 신청 가능한 방은 요일·시간만 넘긴다.
+- **상세 요약은 할 일 중심** — `기도제목 N개`(긴급+진행 중) + 내 이번 주 상태 `완료 전`/`완료` 배지, 긴급이 있으면 `긴급 N건`. 요일·시간 상자는 제목과 겹쳐 두지 않는다(현황 탭에만). 불러오기 전·실패 시 제목은 `기도방`.
+- **기도 탭에 응답을 두지 않는다** — 응답은 응답 탭과 기도 응답 화면에만. 서버에 저장되지 않던 `함께 기도` 버튼은 뺐다.
 - **완료 가능 여부는 서버가 정한다** — 현황 `canComplete === false` 일 때만 완료 버튼을 막고 안내를 보인다(null 은 막지 않는다). 멤버 완료(`PRY010`) 제한도 클라이언트 역할로 거르지 않고 서버 오류를 그대로 보인다.
 - **작성자 표시는 이름 표시·익명 중 고른다** — 기본은 이름 표시, 익명이면 `anonymous: true` 를 보내고 서버가 응답 `writerName` 을 "익명" 으로 가린다 (#304). 카테고리는 불러온 첫 항목이 기본 선택되고, 목록이 없으면 등록하지 않는다.
-- **이동하는 카드에만 화살표** — 내 기도방 카드는 상세로 가므로 `기도방 보기 >` 를 두고, 내 기도제목 개별 카드는 상세가 없어 정적이다. 목록 이동은 섹션의 `전체보기` 만.
+- **이동하는 카드에만 화살표** — 기도방 강조 카드는 `기도방 보기 ›` 글자 버튼, 다른 참여 방·신청 가능한 방은 누르기 카드(›). 내 기도제목 카드는 상세가 없어 화살표 없는 보기 카드다. 목록 이동은 섹션의 `전체보기` 만.
 - **기도방 상세의 기도제목은 전역 게시판** — 서버가 기도제목을 기도방에 속하지 않는 전역 데이터로 정했다(`GET /api/prayer/topics/board` 명세: "기도제목은 전역이라 모든 기수가 같은 목록을 봅니다"). 그래서 모든 기도방 상세가 같은 `topics/board` 를 보여 주는 것이 의도된 동작이다. 기수별 조회 API 는 만들지 않는다 (#200).
 - **호출 범위** — 사용자 `/api/prayer/*` 만 호출한다. `/api/admin/prayer` 와 `GET /api/mypage/activities/prayers` 는 쓰지 않는다. 기도방 상세 `GET /api/prayer/cohorts/{id}` 는 성공 본문 필드가 Notion 에 없어 화면에 쓰지 않는다 (#135).
 

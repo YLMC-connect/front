@@ -1,16 +1,18 @@
-import { AppIcon } from "@/components/ui/app-icon";
 import { InfoBox } from "@/components/ui/info-box";
 import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   Badge,
+  Button,
+  Card,
   Empty,
+  ErrorState,
   FadeInList,
-  FloatingBottomBar,
-  ModalFormSection,
+  ListSkeleton,
   ModalFormTextInput,
   TopBar,
 } from "../../../src/components/ui";
@@ -36,93 +38,76 @@ const topicStatusLabel: Record<
   HIDDEN: { label: "숨김", tone: "neutral" },
 };
 
+/** 상태마다 지금 할 수 있는 일을 한 줄로 알려 준다(공개중은 버튼이 대신한다). */
+function statusHint(topic: PrayerTopicDto): string | null {
+  switch (topic.status) {
+    case "REVIEW":
+      return "승인되면 응답을 나눌 수 있어요";
+    case "ANSWER_REQUESTED":
+      return "관리자가 응답을 확인하고 있어요";
+    case "REJECTED":
+      return topic.rejectReason
+        ? `반려 사유: ${topic.rejectReason}`
+        : "공개되지 않았어요";
+    case "ANSWERED":
+      return topic.answerContent ? `응답: ${topic.answerContent}` : null;
+    default:
+      return null;
+  }
+}
+
 export default function PrayerRequestScreenRoute() {
   const requestAnswerMutation = useRequestPrayerTopicAnswer();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 응답 입력칸을 연 카드. 한 번에 하나만 연다.
+  const [openId, setOpenId] = useState<string | null>(null);
   const [answerContent, setAnswerContent] = useState("");
 
   const topics = useQuery({
     queryKey: ["prayer", "my-topics", "request-screen"],
     queryFn: fetchMyPrayerTopics,
   });
+  const rows = topics.data ?? [];
 
-  const rawTopics = topics.data ?? [];
-  const rows = rawTopics.map((topic: PrayerTopicDto) => ({
-    id: String(topic.id),
-    title: topic.title,
-    category: topic.categoryName,
-    status: topicStatusLabel[topic.status]?.label ?? "검토중",
-    desc: topic.content,
-    tone: topicStatusLabel[topic.status]?.tone ?? "neutral",
-    active: selectedId === String(topic.id),
-    canRequestAnswer: topic.status === "OPEN",
-  }));
+  const toggleAnswer = (id: string) => {
+    setOpenId((prev) => (prev === id ? null : id));
+    setAnswerContent("");
+  };
 
-  const selectedItem = rows.find((r) => r.active);
-
-  const handleRequestAnswer = () => {
-    if (!selectedItem) {
-      Alert.alert("알림", "응답완료를 요청할 기도제목을 먼저 선택해주세요.");
-      return;
-    }
-
-    if (!selectedItem.canRequestAnswer) {
-      Alert.alert(
-        "요청 불가",
-        "지금 '공개중'인 기도제목만 응답완료를 요청할 수 있어요.",
-      );
-      return;
-    }
-
+  const sendAnswer = (topicId: string) => {
     const answer = answerContent.trim();
     if (!answer) return;
-
-    Alert.alert(
-      "기도 응답완료 요청",
-      `'${selectedItem.title}' 기도제목의 응답완료를 요청할까요?`,
-      [
-        { text: "취소", style: "cancel" },
-        {
-          text: "요청하기",
-          onPress: () => {
-            requestAnswerMutation.mutate(
-              {
-                topicId: selectedItem.id,
-                input: { answerContent: answer },
-              },
-              {
-                onSuccess: () => {
-                  Alert.alert("요청 완료", "응답완료를 요청했어요.");
-                  setSelectedId(null);
-                  setAnswerContent("");
-                },
-                onError: (err) => {
-                  Alert.alert(
-                    "요청 실패",
-                    err instanceof Error
-                      ? err.message
-                      : "응답완료를 요청하지 못했어요.",
-                  );
-                },
-              },
-            );
-          },
+    requestAnswerMutation.mutate(
+      { topicId, input: { answerContent: answer } },
+      {
+        onSuccess: () => {
+          Alert.alert(
+            "요청 완료",
+            "응답완료를 요청했어요. 관리자가 확인하면 응답으로 보여요.",
+          );
+          setOpenId(null);
+          setAnswerContent("");
         },
-      ],
+        onError: (err) => {
+          Alert.alert(
+            "요청 실패",
+            err instanceof Error
+              ? err.message
+              : "응답완료를 요청하지 못했어요.",
+          );
+        },
+      },
     );
   };
+
+  const isEmpty = !topics.isPending && !topics.isError && rows.length === 0;
 
   return (
     <Screen scroll={false} padded={false}>
       <View style={styles.root}>
         <TopBar title="내 기도제목" back />
         <ScrollView
-          contentContainerStyle={[
-            styles.body,
-            !topics.isPending && !topics.isError && rows.length === 0
-              ? styles.bodyEmpty
-              : null,
-          ]}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.body}
         >
           <InfoBox
             title="기도제목은 승인 후 공개돼요"
@@ -130,100 +115,98 @@ export default function PrayerRequestScreenRoute() {
             style={styles.notice}
           />
 
-          <View
-            style={[
-              styles.stack,
-              !topics.isPending && !topics.isError && rows.length === 0
-                ? styles.stackEmpty
-                : null,
-            ]}
-          >
-            {topics.isPending ? (
-              <Text style={styles.desc}>기도제목을 불러오는 중이에요.</Text>
-            ) : null}
-            {topics.isError ? (
-              <Text style={styles.desc}>기도제목을 다시 불러와주세요.</Text>
-            ) : null}
-            {!topics.isPending && !topics.isError && rows.length === 0 ? (
-              <Empty
-                icon="hands-pray"
-                title="등록된 기도제목이 없어요"
-                description="기도제목을 작성하여 중보기도를 요청해보세요."
-              />
-            ) : null}
-            {rows.length > 0 ? (
-              <FadeInList style={styles.rowList}>
-                {rows.map((request) => (
-                  <Pressable
-                    key={request.id}
-                    accessibilityRole="button"
-                    onPress={() =>
-                      setSelectedId((prev) =>
-                        prev === request.id ? null : request.id,
-                      )
-                    }
-                    style={[
-                      styles.card,
-                      request.active ? styles.cardActive : null,
-                    ]}
+          {topics.isPending ? (
+            <ListSkeleton rows={3} thumbnail={false} />
+          ) : topics.isError ? (
+            <ErrorState
+              error={topics.error}
+              onRetry={() => void topics.refetch()}
+            />
+          ) : isEmpty ? (
+            <Empty
+              icon="hands-pray"
+              title="등록된 기도제목이 없어요"
+              description="기도제목을 작성하여 중보기도를 요청해보세요."
+              actionLabel="기도제목 작성"
+              onAction={() => router.push("/modal/prayer-new")}
+              testID="prayer-request-empty"
+            />
+          ) : (
+            <FadeInList style={styles.rowList}>
+              {rows.map((topic) => {
+                const id = String(topic.id);
+                const status = topicStatusLabel[topic.status];
+                const canRequestAnswer = topic.status === "OPEN";
+                const open = canRequestAnswer && openId === id;
+                const hint = statusHint(topic);
+                return (
+                  <Card
+                    key={id}
+                    variant="view"
+                    testID={`prayer-request-item-${id}`}
                   >
-                    <View style={styles.cardContent}>
-                      <View style={styles.requestText}>
-                        <View style={styles.badgeRow}>
-                          <Badge tone="neutral">{request.category}</Badge>
-                          <Badge tone={request.tone}>{request.status}</Badge>
-                          {request.active ? (
-                            <Badge tone="info">선택됨</Badge>
-                          ) : null}
-                        </View>
-                        <Text style={styles.title}>{request.title}</Text>
-                        <Text style={styles.desc}>{request.desc}</Text>
-                      </View>
-                      <AppIcon
-                        name="chevron-right"
-                        size={18}
-                        color={theme.colors.textMuted}
-                      />
+                    <View style={styles.badgeRow}>
+                      <Badge tone="neutral">{topic.categoryName}</Badge>
+                      <Badge tone={status.tone}>{status.label}</Badge>
                     </View>
-                  </Pressable>
-                ))}
-              </FadeInList>
-            ) : null}
-          </View>
+                    <Text style={styles.title}>{topic.title}</Text>
+                    <Text style={styles.desc}>{topic.content}</Text>
+                    {hint ? (
+                      <Text style={[styles.hint, styles.statusHint]}>
+                        {hint}
+                      </Text>
+                    ) : null}
 
-          {selectedItem?.canRequestAnswer ? (
-            <View style={styles.answerSection}>
-              <ModalFormSection
-                label="응답 내용"
-                required
-                hint={`${answerContent.length}/500`}
-              >
-                <ModalFormTextInput
-                  accessibilityLabel="응답 내용"
-                  multiline
-                  maxLength={500}
-                  onChangeText={setAnswerContent}
-                  placeholder="어떻게 기도에 응답받으셨는지 나눠주세요"
-                  testID="prayer-request-answer"
-                  textAlignVertical="top"
-                  value={answerContent}
-                />
-              </ModalFormSection>
-            </View>
-          ) : null}
+                    {canRequestAnswer ? (
+                      <View style={styles.cardAction}>
+                        <Button
+                          variant="secondary"
+                          onPress={() => toggleAnswer(id)}
+                          testID={`prayer-request-open-${id}`}
+                        >
+                          {open ? "닫기" : "응답받았어요"}
+                        </Button>
+                      </View>
+                    ) : null}
+
+                    {open ? (
+                      <View style={styles.answerForm}>
+                        <View style={styles.answerHead}>
+                          <Text style={styles.answerLabel}>응답 내용</Text>
+                          <Text style={styles.hint}>
+                            {`${answerContent.length}/500`}
+                          </Text>
+                        </View>
+                        <ModalFormTextInput
+                          accessibilityLabel="응답 내용"
+                          multiline
+                          maxLength={500}
+                          onChangeText={setAnswerContent}
+                          placeholder="어떻게 기도에 응답받으셨는지 나눠주세요"
+                          style={styles.answerInput}
+                          testID="prayer-request-answer"
+                          textAlignVertical="top"
+                          value={answerContent}
+                        />
+                        <Button
+                          disabled={
+                            !answerContent.trim() ||
+                            requestAnswerMutation.isPending
+                          }
+                          loading={requestAnswerMutation.isPending}
+                          onPress={() => sendAnswer(id)}
+                          testID="prayer-request"
+                        >
+                          보내기
+                        </Button>
+                      </View>
+                    ) : null}
+                  </Card>
+                );
+              })}
+            </FadeInList>
+          )}
         </ScrollView>
-
-        <FloatingBottomBar
-          disabled={
-            !selectedItem ||
-            (selectedItem.canRequestAnswer && !answerContent.trim()) ||
-            requestAnswerMutation.isPending
-          }
-          label="응답완료 요청하기"
-          loading={requestAnswerMutation.isPending}
-          onPress={handleRequestAnswer}
-          testID="prayer-request"
-        />
       </View>
     </Screen>
   );
@@ -235,49 +218,15 @@ const styles = StyleSheet.create({
   },
   body: {
     flexGrow: 1,
-    paddingHorizontal: 18,
-    paddingTop: 4,
-    paddingBottom: 112,
-  },
-  bodyEmpty: {
-    paddingBottom: 112,
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing[1],
+    paddingBottom: theme.spacing[10],
   },
   notice: {
-    marginBottom: 14,
-  },
-  stack: {
-    flex: 1,
-    gap: 10,
+    marginBottom: theme.spacing[4],
   },
   rowList: {
-    gap: 10,
-  },
-  stackEmpty: {
-    justifyContent: "center",
-  },
-  answerSection: {
-    marginHorizontal: -18,
-  },
-  card: {
-    borderRadius: theme.radius.md,
-    borderColor: "transparent",
-    backgroundColor: theme.colors.surface,
-    padding: 16,
-    ...theme.shadow.sm,
-  },
-  cardActive: {
-    borderWidth: 1.5,
-    borderColor: theme.colors.primary,
-  },
-  cardContent: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  requestText: {
-    flex: 1,
-    minWidth: 0,
+    gap: theme.spacing[3],
   },
   badgeRow: {
     flexDirection: "row",
@@ -286,16 +235,46 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   title: {
-    marginTop: 9,
+    marginTop: theme.spacing[2],
     color: theme.colors.text,
     fontSize: theme.typography.body.fontSize,
     lineHeight: theme.typography.body.lineHeight,
     fontWeight: theme.fontWeight.bold,
   },
   desc: {
-    marginTop: 5,
+    marginTop: theme.spacing[1],
+    color: theme.colors.textMuted,
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
+  },
+  hint: {
     color: theme.colors.textMuted,
     fontSize: theme.typography.caption.fontSize,
     lineHeight: theme.typography.caption.lineHeight,
+    fontWeight: theme.fontWeight.semibold,
+  },
+  statusHint: {
+    marginTop: theme.spacing[2],
+  },
+  cardAction: {
+    marginTop: theme.spacing[4],
+  },
+  answerHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  answerLabel: {
+    color: theme.colors.text,
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
+    fontWeight: theme.fontWeight.bold,
+  },
+  answerInput: {
+    marginHorizontal: 0,
+  },
+  answerForm: {
+    marginTop: theme.spacing[3],
+    gap: theme.spacing[3],
   },
 });

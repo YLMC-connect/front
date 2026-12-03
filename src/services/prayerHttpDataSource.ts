@@ -5,6 +5,7 @@ import type {
   PrayerTopicWriteRequest,
 } from "../types/prayerApi";
 import {
+  buildPrayerOpenRooms,
   buildPrayerOverview,
   readPrayerAnswerPage,
   readPrayerApplications,
@@ -52,6 +53,12 @@ export function createHttpPrayerDataSource({
           : [];
 
       return buildPrayerOverview(myCohorts, topics, applications);
+    },
+
+    async getOpenCohorts() {
+      return buildPrayerOpenRooms(
+        readPrayerCohorts(await client.request("/api/prayer/cohorts/open")),
+      );
     },
 
     async getCohortStatus(cohortId: string) {

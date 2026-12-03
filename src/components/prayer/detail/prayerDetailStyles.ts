@@ -10,21 +10,21 @@ export const styles = StyleSheet.create({
   heroCard: {
     gap: 12,
   },
-  heroTopRow: {
+  heroRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    justifyContent: "space-between",
+    gap: 8,
   },
-  heroMetaCol: {
+  heroTitle: {
     flex: 1,
     minWidth: 0,
-    justifyContent: "center",
+    color: theme.colors.text,
+    fontSize: theme.typography.body.fontSize,
+    lineHeight: theme.typography.body.lineHeight,
+    fontWeight: theme.fontWeight.bold,
   },
-  heroProgress: {
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-  },
+
   badges: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -80,23 +80,8 @@ export const styles = StyleSheet.create({
   prayerTop: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-  },
-  authorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  authorName: {
-    color: theme.colors.text,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  dot: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
+    alignItems: "flex-start",
+    gap: 8,
   },
   chipRow: {
     flexDirection: "row",
@@ -104,6 +89,8 @@ export const styles = StyleSheet.create({
     gap: 6,
   },
   prayerTitle: {
+    flex: 1,
+    minWidth: 0,
     color: theme.colors.text,
     fontSize: theme.typography.body.fontSize,
     lineHeight: theme.typography.body.lineHeight,
@@ -114,33 +101,20 @@ export const styles = StyleSheet.create({
     fontSize: theme.typography.label.fontSize,
     lineHeight: theme.typography.label.lineHeight,
   },
-  answerBox: {
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.primarySubtle,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 4,
-  },
-  answerHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  answerLabel: {
-    color: theme.colors.primaryStrong,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
   answerText: {
-    color: theme.colors.primaryStrong,
+    color: theme.colors.text,
+    fontSize: theme.typography.body.fontSize,
+    lineHeight: theme.typography.body.lineHeight,
+    fontWeight: theme.fontWeight.semibold,
+  },
+  answerDivider: {
+    height: 1,
+    backgroundColor: theme.colors.border,
+  },
+  answerSource: {
+    color: theme.colors.textMuted,
     fontSize: theme.typography.caption.fontSize,
     lineHeight: theme.typography.caption.lineHeight,
-  },
-  prayerFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
   },
   smallMuted: {
     color: theme.colors.textMuted,
@@ -154,27 +128,6 @@ export const styles = StyleSheet.create({
     color: theme.colors.textMuted,
     fontSize: theme.typography.caption.fontSize,
     lineHeight: theme.typography.caption.lineHeight,
-  },
-  pillAction: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surfaceSubtle,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-  },
-  pillActionActive: {
-    backgroundColor: theme.colors.primarySubtle,
-  },
-  pillActionText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  pillActionTextActive: {
-    color: theme.colors.primaryStrong,
   },
   statusCard: {
     gap: 12,
@@ -275,30 +228,5 @@ export const styles = StyleSheet.create({
     fontSize: theme.typography.label.fontSize,
     lineHeight: theme.typography.label.lineHeight,
     fontWeight: theme.fontWeight.semibold,
-  },
-  empty: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: 24,
-    paddingVertical: 42,
-    gap: 8,
-  },
-  emptyCompact: {
-    backgroundColor: "transparent",
-    paddingVertical: 28,
-  },
-  emptyTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.bold,
-  },
-  emptyDesc: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    textAlign: "center",
   },
 });

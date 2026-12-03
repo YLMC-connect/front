@@ -65,6 +65,45 @@ describe("httpAuthAdapter", () => {
     expect(request.mock.calls[0]?.[1]).not.toHaveProperty("format");
   });
 
+  it("reads the bare token body the live refresh API returns", async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(
+      jsonResponse({
+        accessToken: "next-access",
+        refreshToken: "next-refresh",
+        userId: "ylmc",
+        userName: "열린문",
+        role: "USER",
+      }),
+    );
+    const adapter = createHttpAuthAdapter(
+      createApiClient({ baseUrl: "https://api.example.com", fetchImpl }),
+    );
+
+    await expect(adapter.refresh("stored-refresh")).resolves.toMatchObject({
+      accessToken: "next-access",
+      refreshToken: "next-refresh",
+      member: { id: "ylmc", name: "열린문", role: "USER" },
+    });
+  });
+
+  it("keeps the 401 status when the server rejects the refresh token", async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(
+          { message: "유효하지 않거나 만료된 리프레시 토큰입니다." },
+          401,
+        ),
+      );
+    const adapter = createHttpAuthAdapter(
+      createApiClient({ baseUrl: "https://api.example.com", fetchImpl }),
+    );
+
+    await expect(adapter.refresh("stale-refresh")).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+
   it("reads login tokens from the success envelope", async () => {
     const fetchImpl = jest.fn().mockResolvedValue(
       jsonResponse({
@@ -184,7 +223,7 @@ describe("httpAuthAdapter", () => {
         body: JSON.stringify({ refreshToken: "stored-refresh" }),
       }),
     );
-    expect(request.mock.calls[0]?.[1]).not.toHaveProperty("format");
+    expect(request.mock.calls[0]?.[1]).toHaveProperty("format", "json");
   });
 
   it("reads refresh tokens from the success envelope", async () => {

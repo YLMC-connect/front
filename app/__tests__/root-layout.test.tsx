@@ -1,7 +1,12 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AuthRouteNavigator } from "../../src/components/auth/AuthRouteNavigator";
 import { useAuthStore } from "../../src/store/authStore";
 import type { Member } from "../../src/types/common";
+import { restoreAuthSession } from "../../src/services/authService";
+
+jest.mock("../../src/services/authService", () => ({
+  restoreAuthSession: jest.fn().mockResolvedValue(null),
+}));
 
 const TEST_USER: Member = {
   id: "member-001",
@@ -11,6 +16,7 @@ const TEST_USER: Member = {
 
 describe("root auth route guard", () => {
   beforeEach(() => {
+    jest.mocked(restoreAuthSession).mockClear();
     useAuthStore.getState().setRestoring();
   });
 
@@ -22,22 +28,35 @@ describe("root auth route guard", () => {
     expect(screen.queryByTestId("route-(tabs)")).toBeNull();
   });
 
-  it.each(["anonymous", "unavailable"] as const)(
-    "allows only auth routes for %s state",
-    (status) => {
-      useAuthStore.setState({
-        currentUser: null,
-        isLoggedIn: false,
-        status,
-      });
+  it("allows only auth routes for anonymous state", () => {
+    useAuthStore.getState().setAnonymous();
 
-      render(<AuthRouteNavigator />);
+    render(<AuthRouteNavigator />);
 
-      expect(screen.getByTestId("route-(auth)")).toBeTruthy();
-      expect(screen.queryByTestId("route-(tabs)")).toBeNull();
-      expect(screen.queryByTestId("route-modal/market-new")).toBeNull();
-    },
-  );
+    expect(screen.getByTestId("route-(auth)")).toBeTruthy();
+    expect(screen.queryByTestId("route-(tabs)")).toBeNull();
+    expect(screen.queryByTestId("route-modal/market-new")).toBeNull();
+  });
+
+  it("shows a retry screen instead of login when the server is unreachable", () => {
+    useAuthStore.getState().setUnavailable();
+
+    render(<AuthRouteNavigator />);
+
+    expect(screen.getByTestId("auth-unavailable")).toBeTruthy();
+    expect(screen.getByText("다시 시도")).toBeTruthy();
+    expect(screen.queryByTestId("route-(auth)")).toBeNull();
+    expect(screen.queryByTestId("route-(tabs)")).toBeNull();
+  });
+
+  it("retries the session restore from the unreachable screen", () => {
+    useAuthStore.getState().setUnavailable();
+
+    render(<AuthRouteNavigator />);
+    fireEvent.press(screen.getByText("다시 시도"));
+
+    expect(restoreAuthSession).toHaveBeenCalledTimes(1);
+  });
 
   it("allows app and modal routes only after authentication", () => {
     useAuthStore.getState().setAuthenticated(TEST_USER);

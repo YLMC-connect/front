@@ -5,6 +5,8 @@ import { useStackAnimation } from "../../hooks/useStackAnimation";
 import { useAuthStore } from "../../store/authStore";
 import { FirstFontSizePrompt } from "../font-size/FirstFontSizePrompt";
 import { NO_SCROLL_EDGE_EFFECTS } from "../../constants/scrollEdge";
+import { restoreAuthSession } from "../../services/authService";
+import { ErrorState } from "../ui";
 
 export function AuthRouteNavigator() {
   const status = useAuthStore((state) => state.status);
@@ -14,6 +16,21 @@ export function AuthRouteNavigator() {
     return (
       <View testID="auth-restoring" style={styles.restoring}>
         <ActivityIndicator color={theme.colors.primary} />
+      </View>
+    );
+  }
+
+  // 저장된 로그인은 있는데 서버에 닿지 못했다. 로그인 화면을 띄우면 로그인이 풀린 것처럼 보이므로 다시 시도를 안내한다.
+  if (status === "unavailable") {
+    return (
+      <View style={styles.restoring}>
+        <ErrorState
+          message={
+            "로그인은 그대로예요.\n인터넷 연결을 확인하고 다시 시도해주세요."
+          }
+          onRetry={() => void restoreAuthSession().catch(() => undefined)}
+          testID="auth-unavailable"
+        />
       </View>
     );
   }

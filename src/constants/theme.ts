@@ -96,17 +96,17 @@ const shadow = {
 };
 
 /**
- * 사진 위 헤더 그라데이션(디자인 시스템 guidelines "사진 위 헤더"): 맨 위 60% → 70% 지점 45% → 0%.
- * 밝은 사진에서도 "뒤로" 줄이 어둡게 깔리도록 버튼 아래까지 진하게 두고, 높이는 safe-top + 상단바(topbarHeight) + space-12(48).
+ * 사진 위 헤더 그라데이션: 맨 위 45% → 가운데 20% → 0%. 높이는 safe-top + 상단바(topbarHeight)까지만.
+ * 상태 표시줄과 흰 "뒤로" 가 읽힐 만큼만 깔고, 사진을 가리지 않게 상단바 아래로는 내리지 않는다(사진 위 헤더 앱들의 보통 범위).
  */
 const scrim = {
   photoHeader: {
     colors: [
-      "rgba(25,31,40,0.6)",
       "rgba(25,31,40,0.45)",
+      "rgba(25,31,40,0.2)",
       "rgba(25,31,40,0)",
     ] as const,
-    locations: [0, 0.7, 1] as const,
+    locations: [0, 0.5, 1] as const,
   },
 } as const;
 

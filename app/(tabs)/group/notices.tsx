@@ -1,7 +1,8 @@
+import { BlurTargetView } from "expo-blur";
 import { FLOATING_BOTTOM_BAR_INSET } from "@/components/ui/floating-bottom-bar";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -25,7 +26,8 @@ import {
   MotionPressable,
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import {
@@ -58,121 +60,138 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
   const detail = useGroupDetail(groupId);
   const isLeader = detail.data?.isLeader ?? false;
   const notices = detail.data?.notices ?? [];
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({
+    contentPaddingTop: theme.spacing[2],
+    refreshable: true,
+  });
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          {detail.isPending ? (
+            <View style={[styles.listLoading, glass.belowBarStyle]}>
+              <ActivityIndicator color={theme.colors.primary} />
+            </View>
+          ) : detail.isError || !detail.data ? (
+            <View style={glass.belowBarStyle}>
+              <ErrorState
+                message="공지를 다시 불러와 주세요."
+                error={detail.error}
+                onRetry={() => void detail.refetch()}
+              />
+            </View>
+          ) : (
+            <ScrollView
+              {...glass.scrollProps}
+              contentContainerStyle={[styles.listBody, glass.contentStyle]}
+              refreshControl={
+                <RefreshControl
+                  refreshing={detail.isRefetching}
+                  onRefresh={() => void detail.refetch()}
+                  tintColor={theme.colors.primary}
+                  colors={[theme.colors.primary]}
+                  progressViewOffset={glass.progressViewOffset}
+                />
+              }
+              testID="group-notice-list"
+            >
+              {isLeader ? (
+                <Button
+                  testID="group-notice-write"
+                  icon="add"
+                  onPress={() =>
+                    router.push(`/group/notices?id=${groupId}&mode=write`)
+                  }
+                >
+                  새 공지 쓰기
+                </Button>
+              ) : null}
+              {notices.length === 0 ? (
+                <Empty
+                  size="section"
+                  title="아직 공지가 없어요"
+                  testID="group-notice-list-empty"
+                />
+              ) : (
+                <FadeInList style={styles.noticeCards}>
+                  {notices.map((notice) => {
+                    const when = notice.isEdited
+                      ? `${notice.createdLabel} · 수정됨`
+                      : notice.createdLabel;
+                    return isLeader ? (
+                      <Card
+                        key={notice.id}
+                        variant="press"
+                        accessibilityLabel={`${notice.title}, ${when}. 공지 수정`}
+                        onPress={() =>
+                          router.push(
+                            `/group/notices?id=${groupId}&noticeId=${notice.id}`,
+                          )
+                        }
+                        testID={`group-notice-card-${notice.id}`}
+                      >
+                        <AppText
+                          variant="body"
+                          weight="semibold"
+                          numberOfLines={1}
+                        >
+                          {notice.title}
+                        </AppText>
+                        {notice.preview ? (
+                          <AppText
+                            variant="label"
+                            tone="muted"
+                            numberOfLines={2}
+                          >
+                            {notice.preview}
+                          </AppText>
+                        ) : null}
+                        <AppText
+                          variant="caption"
+                          tone="muted"
+                          style={styles.noticeWhen}
+                        >
+                          {when}
+                        </AppText>
+                      </Card>
+                    ) : (
+                      // 멤버는 고칠 수 없으니 누르기 없이 내용을 다 보여 준다.
+                      <Card
+                        key={notice.id}
+                        variant="view"
+                        testID={`group-notice-card-${notice.id}`}
+                      >
+                        <AppText variant="body" weight="semibold">
+                          {notice.title}
+                        </AppText>
+                        <AppText
+                          variant="caption"
+                          tone="muted"
+                          style={styles.noticeWhenTop}
+                        >
+                          {when}
+                        </AppText>
+                        <AppText variant="body" style={styles.noticeContent}>
+                          {notice.content}
+                        </AppText>
+                      </Card>
+                    );
+                  })}
+                </FadeInList>
+              )}
+            </ScrollView>
+          )}
+        </BlurTargetView>
+        <GlassTopBar
           title="공지"
           back
           onBack={() => router.back()}
           testID="group-notice-list-header"
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
         />
-        {detail.isPending ? (
-          <View style={styles.listLoading}>
-            <ActivityIndicator color={theme.colors.primary} />
-          </View>
-        ) : detail.isError || !detail.data ? (
-          <ErrorState
-            message="공지를 다시 불러와 주세요."
-            error={detail.error}
-            onRetry={() => void detail.refetch()}
-          />
-        ) : (
-          <ScrollView
-            contentContainerStyle={styles.listBody}
-            refreshControl={
-              <RefreshControl
-                refreshing={detail.isRefetching}
-                onRefresh={() => void detail.refetch()}
-                tintColor={theme.colors.primary}
-                colors={[theme.colors.primary]}
-              />
-            }
-            testID="group-notice-list"
-          >
-            {isLeader ? (
-              <Button
-                testID="group-notice-write"
-                icon="add"
-                onPress={() =>
-                  router.push(`/group/notices?id=${groupId}&mode=write`)
-                }
-              >
-                새 공지 쓰기
-              </Button>
-            ) : null}
-            {notices.length === 0 ? (
-              <Empty
-                size="section"
-                title="아직 공지가 없어요"
-                testID="group-notice-list-empty"
-              />
-            ) : (
-              <FadeInList style={styles.noticeCards}>
-                {notices.map((notice) => {
-                  const when = notice.isEdited
-                    ? `${notice.createdLabel} · 수정됨`
-                    : notice.createdLabel;
-                  return isLeader ? (
-                    <Card
-                      key={notice.id}
-                      variant="press"
-                      accessibilityLabel={`${notice.title}, ${when}. 공지 수정`}
-                      onPress={() =>
-                        router.push(
-                          `/group/notices?id=${groupId}&noticeId=${notice.id}`,
-                        )
-                      }
-                      testID={`group-notice-card-${notice.id}`}
-                    >
-                      <AppText
-                        variant="body"
-                        weight="semibold"
-                        numberOfLines={1}
-                      >
-                        {notice.title}
-                      </AppText>
-                      {notice.preview ? (
-                        <AppText variant="label" tone="muted" numberOfLines={2}>
-                          {notice.preview}
-                        </AppText>
-                      ) : null}
-                      <AppText
-                        variant="caption"
-                        tone="muted"
-                        style={styles.noticeWhen}
-                      >
-                        {when}
-                      </AppText>
-                    </Card>
-                  ) : (
-                    // 멤버는 고칠 수 없으니 누르기 없이 내용을 다 보여 준다.
-                    <Card
-                      key={notice.id}
-                      variant="view"
-                      testID={`group-notice-card-${notice.id}`}
-                    >
-                      <AppText variant="body" weight="semibold">
-                        {notice.title}
-                      </AppText>
-                      <AppText
-                        variant="caption"
-                        tone="muted"
-                        style={styles.noticeWhenTop}
-                      >
-                        {when}
-                      </AppText>
-                      <AppText variant="body" style={styles.noticeContent}>
-                        {notice.content}
-                      </AppText>
-                    </Card>
-                  );
-                })}
-              </FadeInList>
-            )}
-          </ScrollView>
-        )}
       </View>
     </Screen>
   );
@@ -195,6 +214,8 @@ function GroupNoticeForm({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [showDelete, setShowDelete] = useState(false);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll();
   const [syncedDetail, setSyncedDetail] = useState<typeof detail.data>();
 
   if (noticeId && detail.data && detail.data !== syncedDetail) {
@@ -229,63 +250,71 @@ function GroupNoticeForm({
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            {...glass.scrollProps}
+            contentContainerStyle={[
+              styles.body,
+              { flexGrow: 1 },
+              glass.contentStyle,
+            ]}
+          >
+            <Pressable
+              accessible={false}
+              onPress={Keyboard.dismiss}
+              style={{ flexGrow: 1 }}
+            >
+              <InfoBox
+                description="등록하면 소모임 화면 맨 위에 보여요. 멤버만 볼 수 있어요."
+                style={styles.noticeBox}
+              />
+
+              <Section card label="제목" required hint={`${title.length}/30`}>
+                <FormInput
+                  style={styles.cardField}
+                  testID="group-notice-title-input"
+                  value={title}
+                  onChangeText={setTitle}
+                  placeholder="공지 제목 (최대 30자)"
+                  maxLength={30}
+                />
+              </Section>
+
+              <Section card label="내용" required hint={`${body.length}/500`}>
+                <FormInput
+                  testID="group-notice-content-input"
+                  value={body}
+                  onChangeText={setBody}
+                  multiline
+                  placeholder={
+                    "공지 내용을 입력해주세요\n예) 이번 주 모임은 토요일 오후 2시, 교회 2층에서 해요."
+                  }
+                  maxLength={500}
+                  textAlignVertical="top"
+                  style={[styles.cardField, styles.textarea]}
+                />
+              </Section>
+
+              {createNotice.isError ||
+              updateNotice.isError ||
+              deleteNotice.isError ? (
+                <Text style={styles.error}>공지를 저장하지 못했어요.</Text>
+              ) : null}
+            </Pressable>
+          </ScrollView>
+        </BlurTargetView>
+        <GlassTopBar
           title={isEdit ? "공지 수정" : "공지 작성"}
           close
           onBack={() => router.back()}
           testID="group-notice-header"
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
         />
-
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={[styles.body, { flexGrow: 1 }]}
-        >
-          <Pressable
-            accessible={false}
-            onPress={Keyboard.dismiss}
-            style={{ flexGrow: 1 }}
-          >
-            <InfoBox
-              description="등록하면 소모임 화면 맨 위에 보여요. 멤버만 볼 수 있어요."
-              style={styles.noticeBox}
-            />
-
-            <Section card label="제목" required hint={`${title.length}/30`}>
-              <FormInput
-                style={styles.cardField}
-                testID="group-notice-title-input"
-                value={title}
-                onChangeText={setTitle}
-                placeholder="공지 제목 (최대 30자)"
-                maxLength={30}
-              />
-            </Section>
-
-            <Section card label="내용" required hint={`${body.length}/500`}>
-              <FormInput
-                testID="group-notice-content-input"
-                value={body}
-                onChangeText={setBody}
-                multiline
-                placeholder={
-                  "공지 내용을 입력해주세요\n예) 이번 주 모임은 토요일 오후 2시, 교회 2층에서 해요."
-                }
-                maxLength={500}
-                textAlignVertical="top"
-                style={[styles.cardField, styles.textarea]}
-              />
-            </Section>
-
-            {createNotice.isError ||
-            updateNotice.isError ||
-            deleteNotice.isError ? (
-              <Text style={styles.error}>공지를 저장하지 못했어요.</Text>
-            ) : null}
-          </Pressable>
-        </ScrollView>
 
         {isEdit ? (
           <FloatingBottomBar testID="group-notice-bottom-bar">
@@ -324,7 +353,7 @@ function GroupNoticeForm({
         {isEdit && detail.isPending ? (
           <ActivityIndicator
             color={theme.colors.primary}
-            style={styles.loading}
+            style={[styles.loading, glass.belowBarStyle]}
           />
         ) : null}
 
@@ -359,7 +388,6 @@ const styles = StyleSheet.create({
   },
   listBody: {
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[2],
     paddingBottom: theme.spacing[8],
     gap: theme.spacing[4],
   },
@@ -397,7 +425,7 @@ const styles = StyleSheet.create({
   },
   loading: {
     position: "absolute",
-    top: 70,
+    top: 14,
     right: 22,
   },
 });

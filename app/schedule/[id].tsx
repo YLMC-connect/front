@@ -1,5 +1,6 @@
+import { BlurTargetView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
@@ -18,7 +19,8 @@ import {
   Empty,
   ErrorState,
   ListSkeleton,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { FontSizeButton } from "../../src/components/font-size";
 import { theme } from "../../src/constants/theme";
@@ -42,6 +44,10 @@ export default function ScheduleDetailScreen() {
   const date = parseDateKey(firstParam(params.date)) ?? new Date();
   const query = useMonthSchedules(date.getFullYear(), date.getMonth() + 1);
   const item = query.data?.find((schedule) => schedule.id === id);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({
+    contentPaddingTop: theme.layout.screenX,
+  });
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -72,86 +78,98 @@ export default function ScheduleDetailScreen() {
   };
 
   return (
-    <Screen scroll={false} padded={false} testID="screen-schedule-detail">
-      <TopBar
+    <Screen
+      scroll={false}
+      padded={false}
+      applyTopInset={false}
+      testID="screen-schedule-detail"
+    >
+      <BlurTargetView ref={blurTarget} style={styles.root}>
+        {!isScheduleEnabled() ? (
+          // 꺼짐이면 쿼리가 돌지 않아 로딩이 끝나지 않으므로 먼저 안내한다.
+          <Empty
+            icon="calendar"
+            title="교회 일정을 준비하고 있어요"
+            description="일정이 등록되면 여기에서 볼 수 있어요."
+            style={[styles.state, glass.belowBarStyle]}
+            testID="schedule-detail-not-ready"
+          />
+        ) : query.isPending ? (
+          <View style={[styles.state, glass.belowBarStyle]}>
+            <ListSkeleton rows={3} />
+          </View>
+        ) : query.isError || !item ? (
+          <View style={[styles.state, glass.belowBarStyle]}>
+            <ErrorState
+              message={
+                query.isError
+                  ? "일정을 불러오지 못했어요."
+                  : "일정을 찾을 수 없어요. 지워졌거나 날짜가 바뀌었을 수 있어요."
+              }
+              onRetry={() => query.refetch()}
+            />
+          </View>
+        ) : (
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
+          >
+            <View style={styles.titleBlock}>
+              {item.partName ? (
+                <View
+                  style={[styles.part, { backgroundColor: scheduleTint(item) }]}
+                >
+                  <View
+                    style={[
+                      styles.partDot,
+                      { backgroundColor: scheduleColor(item) },
+                    ]}
+                  />
+                  <AppText variant="label" weight="semibold">
+                    {item.partName}
+                  </AppText>
+                </View>
+              ) : null}
+              <AppText variant="display" testID="schedule-detail-title">
+                {item.title}
+              </AppText>
+            </View>
+
+            <WhenCard item={item} />
+
+            {item.description ? (
+              <Card style={styles.contentCard}>
+                <AppText variant="label" tone="muted">
+                  내용
+                </AppText>
+                <AppText variant="body" testID="schedule-detail-content">
+                  {item.description}
+                </AppText>
+              </Card>
+            ) : null}
+
+            <Button
+              icon="calendar"
+              size="lg"
+              variant={saved ? "secondary" : "primary"}
+              loading={saving}
+              onPress={() => void addToCalendar()}
+              accessibilityLabel="내 캘린더에 추가"
+              testID="schedule-detail-add-calendar"
+            >
+              {saved ? "내 캘린더에 저장했어요" : "내 캘린더에 추가"}
+            </Button>
+          </ScrollView>
+        )}
+      </BlurTargetView>
+      <GlassTopBar
         title="교회 일정"
         back
         onBack={goBack}
         right={<FontSizeButton testID="schedule-font-size" />}
+        blurTarget={blurTarget}
+        fadeProgress={glass.fadeProgress}
       />
-      {!isScheduleEnabled() ? (
-        // 꺼짐이면 쿼리가 돌지 않아 로딩이 끝나지 않으므로 먼저 안내한다.
-        <Empty
-          icon="calendar"
-          title="교회 일정을 준비하고 있어요"
-          description="일정이 등록되면 여기에서 볼 수 있어요."
-          style={styles.state}
-          testID="schedule-detail-not-ready"
-        />
-      ) : query.isPending ? (
-        <View style={styles.state}>
-          <ListSkeleton rows={3} />
-        </View>
-      ) : query.isError || !item ? (
-        <View style={styles.state}>
-          <ErrorState
-            message={
-              query.isError
-                ? "일정을 불러오지 못했어요."
-                : "일정을 찾을 수 없어요. 지워졌거나 날짜가 바뀌었을 수 있어요."
-            }
-            onRetry={() => query.refetch()}
-          />
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.body}>
-          <View style={styles.titleBlock}>
-            {item.partName ? (
-              <View
-                style={[styles.part, { backgroundColor: scheduleTint(item) }]}
-              >
-                <View
-                  style={[
-                    styles.partDot,
-                    { backgroundColor: scheduleColor(item) },
-                  ]}
-                />
-                <AppText variant="label" weight="semibold">
-                  {item.partName}
-                </AppText>
-              </View>
-            ) : null}
-            <AppText variant="display" testID="schedule-detail-title">
-              {item.title}
-            </AppText>
-          </View>
-
-          <WhenCard item={item} />
-
-          {item.description ? (
-            <Card style={styles.contentCard}>
-              <AppText variant="label" tone="muted">
-                내용
-              </AppText>
-              <AppText variant="body" testID="schedule-detail-content">
-                {item.description}
-              </AppText>
-            </Card>
-          ) : null}
-
-          <Button
-            icon="calendar"
-            size="lg"
-            variant={saved ? "secondary" : "primary"}
-            loading={saving}
-            onPress={() => void addToCalendar()}
-            accessibilityLabel="내 캘린더에 추가"
-            testID="schedule-detail-add-calendar"
-          >
-            {saved ? "내 캘린더에 저장했어요" : "내 캘린더에 추가"}
-          </Button>
-        </ScrollView>
-      )}
     </Screen>
   );
 }
@@ -183,6 +201,7 @@ function WhenCard({ item }: { item: ScheduleItem }) {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   state: {
     paddingHorizontal: theme.layout.screenX,
     paddingTop: theme.spacing[6],

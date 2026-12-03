@@ -1,5 +1,6 @@
+import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import { FaqItem } from "../../src/components/mypage/FaqItem";
@@ -10,7 +11,8 @@ import {
   ErrorState,
   FadeInList,
   FilterChips,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useFaqs } from "../../src/hooks/useSiteContent";
@@ -40,77 +42,95 @@ export default function FaqScreen() {
 
   const isTotalEmpty =
     !isLoading && (!faqCategories || faqCategories.length === 0);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll();
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="자주 묻는 질문" back onBack={() => router.back()} />
         {isLoading ? (
-          <View style={styles.emptyWrap}>
+          <View style={[styles.emptyWrap, glass.belowBarStyle]}>
             <ActivityIndicator color={theme.colors.primary} />
           </View>
         ) : isError && !faqCategories ? (
-          <ErrorState
-            message="자주 묻는 질문을 불러오지 못했어요. 다시 시도해주세요."
-            onRetry={() => void refetch()}
-          />
+          <View style={[styles.root, glass.belowBarStyle]}>
+            <ErrorState
+              message="자주 묻는 질문을 불러오지 못했어요. 다시 시도해주세요."
+              onRetry={() => void refetch()}
+            />
+          </View>
         ) : isTotalEmpty ? (
           // 질문이 없을 때는 문의 안내를 빈 화면 설명에 담아 막다른 길을 없앤다(따로 놀던 문의 카드는 숨김).
-          <Empty
-            icon="help-outline"
-            title="아직 올라온 질문이 없어요"
-            description="궁금한 점은 교회 사무실에 물어봐 주세요."
-            testID="faq-empty"
-          />
+          <View style={[styles.root, glass.belowBarStyle]}>
+            <Empty
+              icon="help-outline"
+              title="아직 올라온 질문이 없어요"
+              description="궁금한 점은 교회 사무실에 물어봐 주세요."
+              testID="faq-empty"
+            />
+          </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.body}>
-            {categories.length > 0 ? (
-              <FilterChips
-                items={categories.map((category) => ({
-                  key: category,
-                  label: category,
-                }))}
-                active={selectedCategory}
-                onChange={setSelectedCategory}
-                style={styles.chipsScroll}
-                testIDPrefix="faq-category"
-              />
-            ) : null}
-
-            {activeFaqs.length === 0 ? (
-              <Empty
-                icon="help-outline"
-                title="등록된 질문이 없어요"
-                description="이 카테고리에는 아직 질문이 없어요."
-              />
-            ) : (
-              <FadeInList>
-                {activeFaqs.map((faq) => (
-                  <FaqItem
-                    key={`${faq.id}-${faq.question}`}
-                    question={faq.question}
-                    answer={faq.answer}
-                    style={styles.faqRow}
-                  />
-                ))}
-              </FadeInList>
-            )}
-
-            {/* 문의 연락처는 서버·설정에 없어 교회 사무실 안내 글만 둔다. */}
-            <Card
-              variant="view"
-              style={styles.contactCard}
-              testID="faq-contact"
+          <BlurTargetView ref={blurTarget} style={styles.root}>
+            <ScrollView
+              {...glass.scrollProps}
+              contentContainerStyle={[styles.body, glass.contentStyle]}
             >
-              <AppText variant="body" weight="semibold">
-                찾는 답이 없나요?
-              </AppText>
-              <AppText variant="label" tone="muted">
-                궁금한 점은 교회 사무실에 물어봐 주세요.
-              </AppText>
-            </Card>
-          </ScrollView>
+              {categories.length > 0 ? (
+                <FilterChips
+                  items={categories.map((category) => ({
+                    key: category,
+                    label: category,
+                  }))}
+                  active={selectedCategory}
+                  onChange={setSelectedCategory}
+                  style={styles.chipsScroll}
+                  testIDPrefix="faq-category"
+                />
+              ) : null}
+
+              {activeFaqs.length === 0 ? (
+                <Empty
+                  icon="help-outline"
+                  title="등록된 질문이 없어요"
+                  description="이 카테고리에는 아직 질문이 없어요."
+                />
+              ) : (
+                <FadeInList>
+                  {activeFaqs.map((faq) => (
+                    <FaqItem
+                      key={`${faq.id}-${faq.question}`}
+                      question={faq.question}
+                      answer={faq.answer}
+                      style={styles.faqRow}
+                    />
+                  ))}
+                </FadeInList>
+              )}
+
+              {/* 문의 연락처는 서버·설정에 없어 교회 사무실 안내 글만 둔다. */}
+              <Card
+                variant="view"
+                style={styles.contactCard}
+                testID="faq-contact"
+              >
+                <AppText variant="body" weight="semibold">
+                  찾는 답이 없나요?
+                </AppText>
+                <AppText variant="label" tone="muted">
+                  궁금한 점은 교회 사무실에 물어봐 주세요.
+                </AppText>
+              </Card>
+            </ScrollView>
+          </BlurTargetView>
         )}
+        <GlassTopBar
+          title="자주 묻는 질문"
+          back
+          onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="faq-top-bar"
+        />
       </View>
     </Screen>
   );

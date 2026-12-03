@@ -136,7 +136,7 @@ export function TermsSheet({
             {effectiveDateText ? (
               <Text style={styles.effectiveDate}>{effectiveDateText}</Text>
             ) : null}
-            {sheetContent ? (
+            {sheetContent.trim() ? (
               <LegalBlocks content={sheetContent} />
             ) : (
               <Text style={styles.fullText}>등록된 약관 내용이 없어요.</Text>

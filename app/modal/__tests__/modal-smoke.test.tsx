@@ -108,8 +108,9 @@ describe("modal smoke screens", () => {
     expect(screen.queryByLabelText("뒤로")).toBeNull();
     expect(screen.getByLabelText("사진 추가")).toBeTruthy();
     expect(
-      StyleSheet.flatten(screen.getByTestId("market-form-screen").props.style),
-    ).toMatchObject({ paddingTop: theme.layout.screenX });
+      // 바텀 모달 위 여백 20 은 반투명 상단바(진행 막대 포함)가 안전 영역 없이 둔다.
+      StyleSheet.flatten(screen.getByTestId("market-form-header").props.style),
+    ).toMatchObject({ position: "absolute", paddingTop: theme.layout.screenX });
     expect(screen.getByText("사진 0/5")).toBeTruthy();
     expect(screen.queryByText("사용감 있음")).toBeNull();
     expect(
@@ -139,8 +140,9 @@ describe("modal smoke screens", () => {
     expect(screen.getByLabelText("닫기")).toBeTruthy();
     expect(screen.queryByText("닫기")).toBeNull();
     expect(
-      StyleSheet.flatten(screen.getByTestId("group-form-screen").props.style),
-    ).toMatchObject({ paddingTop: theme.layout.screenX });
+      // 바텀 모달 위 여백 20 은 반투명 상단바(진행 막대 포함)가 안전 영역 없이 둔다.
+      StyleSheet.flatten(screen.getByTestId("group-form-header").props.style),
+    ).toMatchObject({ position: "absolute", paddingTop: theme.layout.screenX });
     expect(screen.getByText("운동·건강")).toBeTruthy();
     expect(
       screen.getByPlaceholderText("소모임 이름을 입력해주세요 (최대 20자)"),
@@ -523,8 +525,9 @@ describe("modal smoke screens", () => {
       StyleSheet.flatten(screen.getByLabelText("닫기").props.style).marginLeft,
     ).toBeUndefined();
     expect(
-      StyleSheet.flatten(screen.getByTestId("prayer-form-screen").props.style),
-    ).toMatchObject({ paddingTop: theme.layout.screenX });
+      // 바텀 모달 위 여백 20 은 반투명 상단바(진행 막대 포함)가 안전 영역 없이 둔다.
+      StyleSheet.flatten(screen.getByTestId("prayer-form-header").props.style),
+    ).toMatchObject({ position: "absolute", paddingTop: theme.layout.screenX });
   });
 
   it("sends the anonymous choice when a prayer topic is registered (#304)", async () => {

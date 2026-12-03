@@ -8,6 +8,7 @@ import LoginScreenRoute from "../login";
 import SignupScreenRoute from "../signup";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import { theme } from "../../../src/constants/theme";
+import { SCREEN_HEADER_VERTICAL_PADDING } from "../../../src/components/ui/screen-header";
 import { useAuthStore } from "../../../src/store/authStore";
 import { ApiError } from "../../../src/lib/apiClient";
 import { authAdapter } from "../../../src/services/authAdapter";
@@ -297,15 +298,26 @@ describe("auth smoke screens", () => {
     );
   });
 
-  it("starts the signup form below the header with a scroll fallback", () => {
+  it("starts the signup form below the glass header with a scroll fallback", () => {
     renderWithClient(<SignupScreenRoute />);
 
+    // 진행 막대는 반투명 상단바 안에 함께 고정된다.
+    expect(
+      screen.getByTestId("signup-top-bar").findAllByProps({
+        testID: "signup-progress",
+      }).length,
+    ).toBeGreaterThan(0);
     const signupScroll = screen.getByTestId("signup-scroll");
     expect(signupScroll.props.keyboardShouldPersistTaps).toBe("handled");
+    // 안전 영역(테스트 24) + 20 + 상단바 아래에서 시작한다(진행 막대 높이는 onLayout 으로 더해짐).
     expect(
       StyleSheet.flatten(signupScroll.props.contentContainerStyle),
     ).toMatchObject({
-      paddingTop: theme.spacing[5],
+      paddingTop:
+        24 +
+        SCREEN_HEADER_VERTICAL_PADDING +
+        theme.size.topbarHeight +
+        theme.spacing[5],
     });
   });
 
@@ -626,7 +638,7 @@ describe("auth smoke screens", () => {
       "password1",
     );
 
-    expect(progress().props.accessibilityLabel).toBe("2 / 3단계 · 성도 정보");
+    expect(progress().props.accessibilityLabel).toBe("2 / 3단계 · 기본 정보");
     expect(progress().props.accessibilityValue.text).toBe("1단계 완료");
   });
 

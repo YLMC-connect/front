@@ -2,7 +2,6 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter, type Href } from "expo-router";
 import { useRef, useState, type ComponentProps } from "react";
 import { BlurTargetView } from "expo-blur";
-import { useSharedValue } from "react-native-reanimated";
 import {
   Pressable,
   RefreshControl,
@@ -10,7 +9,6 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
@@ -19,9 +17,8 @@ import {
   Card,
   ConfirmDialog,
   GlassTopBar,
-  useGlassTopBarInset,
+  useGlassTopBarScroll,
 } from "../../src/components/ui";
-import { HEADER_BOTTOM_FADE_HEIGHT } from "../../src/components/ui/screen-header";
 import { theme } from "../../src/constants/theme";
 import { useAuth } from "../../src/hooks/useAuth";
 import { useMemberMe } from "../../src/hooks/useMember";
@@ -75,8 +72,10 @@ export default function MyPageScreen() {
   const member = memberQuery.data;
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const blurTarget = useRef<View | null>(null);
-  const topInset = useGlassTopBarInset() + theme.spacing["2"];
-  const fadeProgress = useSharedValue(0);
+  const glass = useGlassTopBarScroll({
+    contentPaddingTop: theme.spacing["2"],
+    refreshable: true,
+  });
 
   const memberName = member?.name || "사용자";
   const churchLabel = member?.department
@@ -100,24 +99,15 @@ export default function MyPageScreen() {
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
           <ScrollView
-            contentContainerStyle={[styles.body, { paddingTop: topInset }]}
-            onScroll={(event) =>
-              fadeProgress.set(
-                Math.min(
-                  Math.max(event.nativeEvent.contentOffset.y, 0) /
-                    HEADER_BOTTOM_FADE_HEIGHT,
-                  1,
-                ),
-              )
-            }
-            scrollEventThrottle={16}
-            scrollIndicatorInsets={{ top: topInset }}
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
             refreshControl={
               <RefreshControl
                 refreshing={memberQuery.isRefetching}
                 onRefresh={() => void memberQuery.refetch()}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
               />
             }
           >
@@ -147,14 +137,28 @@ export default function MyPageScreen() {
 
             {/* 노약자도 바로 찾도록 글씨 크기는 맨 위에서 그 자리에서 고른다. */}
             <View style={styles.section} testID="mypage-font-size">
-              <Text style={styles.sectionTitle}>글씨 크기</Text>
+              <AppText
+                variant="label"
+                weight="semibold"
+                tone="muted"
+                style={styles.sectionTitle}
+              >
+                글씨 크기
+              </AppText>
               <Card style={styles.fontSizeCard}>
                 <FontSizePicker testIDPrefix="mypage-font-size" />
               </Card>
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>내 활동</Text>
+              <AppText
+                variant="label"
+                weight="semibold"
+                tone="muted"
+                style={styles.sectionTitle}
+              >
+                내 활동
+              </AppText>
               <View style={styles.tiles}>
                 {activityTiles.map((tile) => (
                   <View key={tile.label} style={styles.tileCell}>
@@ -206,7 +210,9 @@ export default function MyPageScreen() {
               로그아웃
             </Button>
 
-            <Text style={styles.version}>v 1.0.2 · 열린문커넥트</Text>
+            <AppText variant="caption" tone="muted" style={styles.version}>
+              v 1.0.2 · 열린문커넥트
+            </AppText>
           </ScrollView>
         </BlurTargetView>
         {/* 탭 머리글처럼 본문이 아래로 지나가며 흐려 보이는 반투명 상단바 */}
@@ -215,7 +221,7 @@ export default function MyPageScreen() {
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
-          fadeProgress={fadeProgress}
+          fadeProgress={glass.fadeProgress}
           testID="mypage-top-bar"
         />
 
@@ -248,7 +254,9 @@ function MenuRow({
       style={[styles.menuRow, last ? styles.menuRowLast : null]}
     >
       <AppIcon name={item.icon} size={20} color={theme.colors.textMuted} />
-      <Text style={styles.menuLabel}>{item.label}</Text>
+      <AppText variant="label" weight="medium" style={styles.menuLabel}>
+        {item.label}
+      </AppText>
       <AppIcon
         name="chevron-right"
         size={20}
@@ -262,7 +270,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   body: {
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing["2"],
     paddingBottom: theme.spacing["8"],
     gap: theme.spacing["5"],
   },
@@ -281,10 +288,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     paddingHorizontal: theme.spacing["1"],
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
   fontSizeCard: {
     padding: theme.spacing["3"],
@@ -335,16 +338,9 @@ const styles = StyleSheet.create({
   },
   menuLabel: {
     flex: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-    fontWeight: theme.fontWeight.medium,
   },
   version: {
     paddingVertical: theme.spacing["1"],
     textAlign: "center",
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
   },
 });

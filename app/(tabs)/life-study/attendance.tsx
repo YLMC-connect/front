@@ -21,7 +21,8 @@ import {
   FilterChips,
   ListSkeleton,
   MotionPressable,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { lifeStudyApiErrorMessages } from "../../../src/constants/apiErrorMessages";
 import { theme } from "../../../src/constants/theme";
@@ -61,72 +62,78 @@ export default function LifeStudyAttendanceScreen() {
     attendable.find((c) => String(c.id) === pickedId) ??
     defaultAttendanceClass(classes, today);
   const selectedId = selected ? String(selected.id) : undefined;
+  // 주차 칩이 상단바와 출석부 사이에 고정되어 있어 본문이 상단바 뒤로 지나가지 않는다(상단바만 유리).
+  const glass = useGlassTopBarScroll({ floating: false });
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar
+        <View style={[styles.content, glass.belowBarStyle]}>
+          {!cohortId ? (
+            <View style={styles.noCohort}>
+              <Empty
+                icon="book-open-page-variant-outline"
+                title="기수 정보를 찾을 수 없어요"
+                description="삶공부 상세에서 다시 출석체크를 눌러 주세요"
+                testID="attendance-no-cohort"
+              />
+              <View style={styles.noCohortAction}>
+                <Button
+                  variant="secondary"
+                  onPress={() => router.back()}
+                  testID="attendance-no-cohort-back"
+                >
+                  상세로 돌아가기
+                </Button>
+              </View>
+            </View>
+          ) : classesQuery.isPending ? (
+            <ListSkeleton
+              rows={5}
+              thumbnail={false}
+              testID="attendance-skeleton"
+            />
+          ) : classesQuery.isError ? (
+            <ErrorState
+              message={getApiErrorMessage(
+                classesQuery.error,
+                lifeStudyApiErrorMessages,
+                "수업 일정을 불러오지 못했어요. 다시 시도해주세요.",
+              )}
+              onRetry={() => void classesQuery.refetch()}
+            />
+          ) : !selected || !selectedId ? (
+            <BeforeFirstClass first={firstRegularClass(classes)} />
+          ) : (
+            <>
+              <FilterChips
+                items={attendable.map((c) => ({
+                  key: String(c.id),
+                  label: attendanceClassLabel(c),
+                }))}
+                active={selectedId}
+                onChange={setPickedId}
+                style={styles.chips}
+                testIDPrefix="attendance-class"
+              />
+              <Roster
+                key={selectedId}
+                classId={selectedId}
+                cohortId={cohortId}
+                classLabel={attendanceClassLabel(selected)}
+                classDate={selected.classDate}
+              />
+            </>
+          )}
+        </View>
+        <GlassTopBar
           title="출석체크"
           subtitle={title}
           back
           onBack={() => router.back()}
+          fadeProgress={glass.fadeProgress}
+          testID="attendance-top-bar"
         />
-        {!cohortId ? (
-          <View style={styles.noCohort}>
-            <Empty
-              icon="book-open-page-variant-outline"
-              title="기수 정보를 찾을 수 없어요"
-              description="삶공부 상세에서 다시 출석체크를 눌러 주세요"
-              testID="attendance-no-cohort"
-            />
-            <View style={styles.noCohortAction}>
-              <Button
-                variant="secondary"
-                onPress={() => router.back()}
-                testID="attendance-no-cohort-back"
-              >
-                상세로 돌아가기
-              </Button>
-            </View>
-          </View>
-        ) : classesQuery.isPending ? (
-          <ListSkeleton
-            rows={5}
-            thumbnail={false}
-            testID="attendance-skeleton"
-          />
-        ) : classesQuery.isError ? (
-          <ErrorState
-            message={getApiErrorMessage(
-              classesQuery.error,
-              lifeStudyApiErrorMessages,
-              "수업 일정을 불러오지 못했어요. 다시 시도해주세요.",
-            )}
-            onRetry={() => void classesQuery.refetch()}
-          />
-        ) : !selected || !selectedId ? (
-          <BeforeFirstClass first={firstRegularClass(classes)} />
-        ) : (
-          <>
-            <FilterChips
-              items={attendable.map((c) => ({
-                key: String(c.id),
-                label: attendanceClassLabel(c),
-              }))}
-              active={selectedId}
-              onChange={setPickedId}
-              style={styles.chips}
-              testIDPrefix="attendance-class"
-            />
-            <Roster
-              key={selectedId}
-              classId={selectedId}
-              cohortId={cohortId}
-              classLabel={attendanceClassLabel(selected)}
-              classDate={selected.classDate}
-            />
-          </>
-        )}
       </View>
     </Screen>
   );
@@ -335,6 +342,9 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: theme.colors.bg,
+  },
+  content: {
+    flex: 1,
   },
   chips: {
     flexGrow: 0,

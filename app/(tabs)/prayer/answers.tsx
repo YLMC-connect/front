@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
@@ -10,7 +12,8 @@ import {
   ErrorState,
   LoadMoreFooter,
   Skeleton,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { usePrayerAnswers } from "../../../src/hooks/usePrayers";
@@ -19,30 +22,42 @@ import { usePrayerAnswers } from "../../../src/hooks/usePrayers";
 export default function PrayerAnswersScreen() {
   const router = useRouter();
   const answers = usePrayerAnswers();
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({
+    contentPaddingTop: theme.spacing[2],
+    refreshable: true,
+  });
 
   const body = answers.isPending ? (
-    <View style={styles.list} testID="prayer-answers-skeleton">
+    <View
+      style={[styles.list, styles.skeleton, glass.belowBarStyle]}
+      testID="prayer-answers-skeleton"
+    >
       {[0, 1, 2].map((key) => (
         <Skeleton key={key} width="100%" height={132} />
       ))}
     </View>
   ) : answers.isError ? (
-    <ErrorState
-      message="기도 응답을 불러오지 못했어요."
-      onRetry={() => void answers.refetch()}
-    />
+    <View style={glass.belowBarStyle}>
+      <ErrorState
+        message="기도 응답을 불러오지 못했어요."
+        onRetry={() => void answers.refetch()}
+      />
+    </View>
   ) : (
     <FlatList
       testID="prayer-answers-list"
       data={answers.items}
       keyExtractor={(topic) => String(topic.id)}
       renderItem={({ item }) => <AnswerItem item={toAnswerItem(item)} />}
-      contentContainerStyle={styles.list}
+      {...glass.scrollProps}
+      contentContainerStyle={[styles.list, glass.contentStyle]}
       refreshControl={
         <RefreshControl
           refreshing={answers.isRefetching && !answers.isFetchingNextPage}
           onRefresh={() => void answers.refetch()}
           tintColor={theme.colors.primary}
+          progressViewOffset={glass.progressViewOffset}
         />
       }
       onEndReachedThreshold={0.4}
@@ -79,18 +94,28 @@ export default function PrayerAnswersScreen() {
   );
 
   return (
-    <Screen scroll={false} padded={false}>
-      <TopBar title="기도 응답" back onBack={() => router.back()} />
-      {body}
+    <Screen scroll={false} padded={false} applyTopInset={false}>
+      <BlurTargetView ref={blurTarget} style={styles.root}>
+        {body}
+      </BlurTargetView>
+      <GlassTopBar
+        title="기도 응답"
+        back
+        onBack={() => router.back()}
+        blurTarget={blurTarget}
+        fadeProgress={glass.fadeProgress}
+        testID="prayer-answers-top-bar"
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  skeleton: { paddingTop: theme.spacing[2] },
   list: {
     gap: theme.spacing[3],
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[2],
     paddingBottom: theme.spacing[10],
   },
 });

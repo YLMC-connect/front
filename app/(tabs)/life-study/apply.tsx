@@ -1,7 +1,8 @@
+import { BlurTargetView } from "expo-blur";
 import { AppText } from "@/components/ui/app-text";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
@@ -13,7 +14,8 @@ import {
   Card,
   Empty,
   FloatingBottomBar,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { lifeStudyApiErrorMessages } from "../../../src/constants/apiErrorMessages";
 import { theme } from "../../../src/constants/theme";
@@ -80,6 +82,8 @@ export default function LifeStudyApplyScreenRoute() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const applyMutation = useApplyLifeStudyCohort();
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[1] });
 
   const handleSubmit = async () => {
     setFormError(null);
@@ -120,11 +124,10 @@ export default function LifeStudyApplyScreenRoute() {
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="수강 신청" close onBack={() => router.back()} />
         {hasNoOpenCourse ? (
-          <View style={styles.emptyWrap}>
+          <View style={[styles.emptyWrap, glass.belowBarStyle]}>
             <Empty
               icon="book-open-page-variant-outline"
               title={
@@ -137,80 +140,85 @@ export default function LifeStudyApplyScreenRoute() {
           </View>
         ) : (
           <>
-            <ScrollView contentContainerStyle={styles.body}>
-              <Card
-                variant="view"
-                style={styles.card}
-                testID="life-study-apply-summary"
+            <BlurTargetView ref={blurTarget} style={styles.root}>
+              <ScrollView
+                {...glass.scrollProps}
+                contentContainerStyle={[styles.body, glass.contentStyle]}
               >
-                <AppText variant="title">{courseTitle}</AppText>
-                {courseMeta ? (
-                  <AppText variant="label" tone="muted">
-                    {courseMeta}
+                <Card
+                  variant="view"
+                  style={styles.card}
+                  testID="life-study-apply-summary"
+                >
+                  <AppText variant="title">{courseTitle}</AppText>
+                  {courseMeta ? (
+                    <AppText variant="label" tone="muted">
+                      {courseMeta}
+                    </AppText>
+                  ) : null}
+                  <View style={styles.divider} />
+                  {summaryRows.map((row) => (
+                    <View key={row.label} style={styles.summaryRow}>
+                      <AppText
+                        variant="label"
+                        tone="muted"
+                        style={styles.summaryLabel}
+                      >
+                        {row.label}
+                      </AppText>
+                      <AppText
+                        variant="body"
+                        weight="semibold"
+                        style={styles.summaryValue}
+                      >
+                        {row.value}
+                      </AppText>
+                    </View>
+                  ))}
+                  <AppText variant="label" tone="muted" style={styles.hint}>
+                    신청자 정보는 마이페이지 › 프로필 수정에서 바꿀 수 있어요.
+                  </AppText>
+                </Card>
+
+                {/* 약속 동의는 강조 카드 전체가 누름 칸이다 */}
+                <Card variant="accent" style={styles.promiseCard}>
+                  <Checkbox
+                    checked={promiseAgreed}
+                    onChange={(next) => {
+                      setPromiseAgreed(next);
+                      setFormError(null);
+                    }}
+                    accessibilityLabel={`수강 약속에 동의합니다. ${promiseDetail}`}
+                    style={styles.promise}
+                    testID="life-study-apply-promise"
+                    label={
+                      <>
+                        <AppText variant="body" weight="semibold">
+                          수강 약속에 동의합니다
+                        </AppText>
+                        <AppText variant="label">{promiseDetail}</AppText>
+                      </>
+                    }
+                  />
+                </Card>
+                {!promiseAgreed ? (
+                  <AppText
+                    variant="label"
+                    tone="muted"
+                    style={styles.reason}
+                    testID="life-study-apply-reason"
+                  >
+                    약속에 체크하면 신청할 수 있어요
                   </AppText>
                 ) : null}
-                <View style={styles.divider} />
-                {summaryRows.map((row) => (
-                  <View key={row.label} style={styles.summaryRow}>
-                    <AppText
-                      variant="label"
-                      tone="muted"
-                      style={styles.summaryLabel}
-                    >
-                      {row.label}
-                    </AppText>
-                    <AppText
-                      variant="body"
-                      weight="semibold"
-                      style={styles.summaryValue}
-                    >
-                      {row.value}
-                    </AppText>
-                  </View>
-                ))}
-                <AppText variant="label" tone="muted" style={styles.hint}>
-                  신청자 정보는 마이페이지 › 프로필 수정에서 바꿀 수 있어요.
-                </AppText>
-              </Card>
 
-              {/* 약속 동의는 강조 카드 전체가 누름 칸이다 */}
-              <Card variant="accent" style={styles.promiseCard}>
-                <Checkbox
-                  checked={promiseAgreed}
-                  onChange={(next) => {
-                    setPromiseAgreed(next);
-                    setFormError(null);
-                  }}
-                  accessibilityLabel={`수강 약속에 동의합니다. ${promiseDetail}`}
-                  style={styles.promise}
-                  testID="life-study-apply-promise"
-                  label={
-                    <>
-                      <AppText variant="body" weight="semibold">
-                        수강 약속에 동의합니다
-                      </AppText>
-                      <AppText variant="label">{promiseDetail}</AppText>
-                    </>
-                  }
-                />
-              </Card>
-              {!promiseAgreed ? (
-                <AppText
-                  variant="label"
-                  tone="muted"
-                  style={styles.reason}
-                  testID="life-study-apply-reason"
-                >
-                  약속에 체크하면 신청할 수 있어요
-                </AppText>
-              ) : null}
-
-              {formError ? (
-                <AppText variant="label" weight="semibold" tone="danger">
-                  {formError}
-                </AppText>
-              ) : null}
-            </ScrollView>
+                {formError ? (
+                  <AppText variant="label" weight="semibold" tone="danger">
+                    {formError}
+                  </AppText>
+                ) : null}
+              </ScrollView>
+            </BlurTargetView>
 
             <FloatingBottomBar
               disabled={applyMutation.isPending || !cohortId || !promiseAgreed}
@@ -221,6 +229,14 @@ export default function LifeStudyApplyScreenRoute() {
             />
           </>
         )}
+        <GlassTopBar
+          title="수강 신청"
+          close
+          onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="life-study-apply-top-bar"
+        />
       </View>
     </Screen>
   );
@@ -238,7 +254,6 @@ const styles = StyleSheet.create({
   body: {
     gap: theme.spacing[4],
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[1],
     paddingBottom: 132,
   },
   card: {

@@ -13,7 +13,8 @@ import {
   Card,
   ErrorState,
   FloatingBottomBar,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
   UnderlineTabs,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
@@ -55,6 +56,8 @@ export default function PrayerDetailScreen() {
   );
 
   const [activeTab, setActiveTab] = useState<TabKey>("pray");
+  // 탭 줄이 스크롤 안에서 위에 붙으므로(stickyHeaderIndices) 본문은 상단바 뒤로 지나가지 않는다.
+  const glass = useGlassTopBarScroll({ floating: false });
 
   const toggleCompletion = useTogglePrayerCompletion(id ?? "1");
   const statusQuery = useQuery({
@@ -164,12 +167,12 @@ export default function PrayerDetailScreen() {
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title={roomTitle} back onBack={() => router.back()} />
-
         {/* 요약 카드는 함께 올라가고, 탭 줄(자식 1번)만 위에 고정한다 (BUG-32) */}
         <ScrollView
+          {...glass.scrollProps}
+          style={glass.belowBarStyle}
           stickyHeaderIndices={[1]}
           contentContainerStyle={[
             styles.scrollContent,
@@ -290,6 +293,13 @@ export default function PrayerDetailScreen() {
             </Button>
           </FloatingBottomBar>
         ) : null}
+        <GlassTopBar
+          title={roomTitle}
+          back
+          onBack={() => router.back()}
+          fadeProgress={glass.fadeProgress}
+          testID="prayer-detail-top-bar"
+        />
       </View>
     </Screen>
   );

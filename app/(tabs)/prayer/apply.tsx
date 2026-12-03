@@ -1,16 +1,18 @@
+import { BlurTargetView } from "expo-blur";
 import { RadioRow } from "@/components/ui/checkbox";
 import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   ConfirmDialog,
   FloatingBottomBar,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { useMemberMe } from "../../../src/hooks/useMember";
@@ -68,6 +70,8 @@ export default function PrayerApplyScreenRoute() {
   );
   const [confirming, setConfirming] = useState(false);
   const createApplication = useCreatePrayerApplication();
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[1] });
   const selectedLabel = `${dayNames[selectedDay]} ${selectedTime} 기도방`;
   const memberName = member?.name ?? "";
   const memberPhone = member?.phone ?? "";
@@ -116,48 +120,60 @@ export default function PrayerApplyScreenRoute() {
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="기도방 참여 신청" close onBack={() => router.back()} />
-        <ScrollView contentContainerStyle={styles.body}>
-          <Text style={styles.heading}>요일과 시간을 골라 주세요</Text>
-          <InfoBox
-            description="승인 전에는 기도제목을 볼 수 없어요."
-            style={styles.notice}
-          />
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
+          >
+            <Text style={styles.heading}>요일과 시간을 골라 주세요</Text>
+            <InfoBox
+              description="승인 전에는 기도제목을 볼 수 없어요."
+              style={styles.notice}
+            />
 
-          <View style={styles.stack}>
-            <View>
-              <Text style={styles.sectionLabel}>요일</Text>
-              <View style={styles.optionStack}>
-                {days.map((day) => (
-                  <RadioRow
-                    key={day}
-                    label={dayNames[day]}
-                    selected={day === selectedDay}
-                    onPress={() => setSelectedDay(day)}
-                  />
-                ))}
+            <View style={styles.stack}>
+              <View>
+                <Text style={styles.sectionLabel}>요일</Text>
+                <View style={styles.optionStack}>
+                  {days.map((day) => (
+                    <RadioRow
+                      key={day}
+                      label={dayNames[day]}
+                      selected={day === selectedDay}
+                      onPress={() => setSelectedDay(day)}
+                    />
+                  ))}
+                </View>
+              </View>
+
+              <View>
+                <Text style={styles.sectionLabel}>시간</Text>
+                <View style={styles.timeGrid}>
+                  {times.map((time) => (
+                    <RadioRow
+                      accessibilityLabel={`${time} 기도방`}
+                      key={time}
+                      label={`${time} 기도방`}
+                      onPress={() => setSelectedTime(time)}
+                      selected={time === selectedTime}
+                      style={styles.timeOption}
+                    />
+                  ))}
+                </View>
               </View>
             </View>
-
-            <View>
-              <Text style={styles.sectionLabel}>시간</Text>
-              <View style={styles.timeGrid}>
-                {times.map((time) => (
-                  <RadioRow
-                    accessibilityLabel={`${time} 기도방`}
-                    key={time}
-                    label={`${time} 기도방`}
-                    onPress={() => setSelectedTime(time)}
-                    selected={time === selectedTime}
-                    style={styles.timeOption}
-                  />
-                ))}
-              </View>
-            </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </BlurTargetView>
+        <GlassTopBar
+          title="기도방 참여 신청"
+          close
+          onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="prayer-apply-top-bar"
+        />
 
         <FloatingBottomBar
           disabled={createApplication.isPending}
@@ -188,7 +204,6 @@ const styles = StyleSheet.create({
   body: {
     flexGrow: 1,
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[1],
     paddingBottom: 118,
   },
   heading: {

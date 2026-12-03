@@ -1,3 +1,4 @@
+import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +36,8 @@ import {
   motionEasing,
   PasswordStrength,
   ProgressBar,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { authApiErrorMessages } from "../../src/constants/apiErrorMessages";
@@ -91,6 +93,8 @@ export default function SignupScreen() {
       );
 
   const scrollRef = useRef<ScrollView>(null);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[5] });
   const idInputRef = useRef<TextInput>(null);
   const passwordInputRef = useRef<TextInput>(null);
   const nameInputRef = useRef<TextInput>(null);
@@ -366,7 +370,7 @@ export default function SignupScreen() {
   });
 
   // 위쪽 가입 진행 막대: 지금 단계 이름과 마친 단계 수
-  const signupStepNames = ["계정 정보", "성도 정보", "약관 동의"] as const;
+  const signupStepNames = ["계정 정보", "기본 정보", "약관 동의"] as const;
   const doneSteps = [
     isCard1Complete,
     unlockedStep >= 2 && isCard2Complete && isEmailChecked,
@@ -409,227 +413,342 @@ export default function SignupScreen() {
   }, [unlockedStep, isCard2Complete, currentEmailAvailability, reduceMotion]);
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar
-          title="회원가입"
-          back
-          onBack={() => {
-            // Web refresh / deep link can open /signup with an empty stack.
-            if (router.canGoBack()) {
-              router.back();
-              return;
-            }
-            router.replace("/login");
-          }}
-        />
-        <ProgressBar
-          value={(doneSteps / 3) * 100}
-          label={`${currentStep} / 3단계 · ${signupStepNames[currentStep - 1]}`}
-          valueText={`${doneSteps}단계 완료`}
-          style={styles.progress}
-          testID="signup-progress"
-        />
-        <ScrollView
-          ref={scrollRef}
-          testID="signup-scroll"
-          style={styles.scroll}
-          contentContainerStyle={[styles.body, { flexGrow: 1 }]}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}
-        >
-          <Pressable
-            accessible={false}
-            onPress={Keyboard.dismiss}
-            style={{ flexGrow: 1 }}
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            {...glass.scrollProps}
+            ref={scrollRef}
+            testID="signup-scroll"
+            style={styles.scroll}
+            contentContainerStyle={[
+              styles.body,
+              { flexGrow: 1 },
+              glass.contentStyle,
+            ]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
           >
-            <MotionEnter mode="fadeUp">
-              <AppText variant="display">정보를 입력해주세요</AppText>
-              <Text style={styles.headerSubtitle}>
-                열린문커넥트의 성도로 함께 소통해요
-              </Text>
-            </MotionEnter>
+            <Pressable
+              accessible={false}
+              onPress={Keyboard.dismiss}
+              style={{ flexGrow: 1 }}
+            >
+              <MotionEnter mode="fadeUp">
+                <AppText variant="display">정보를 입력해주세요</AppText>
+                <Text style={styles.headerSubtitle}>
+                  열린문커넥트의 성도로 함께 소통해요
+                </Text>
+              </MotionEnter>
 
-            <MotionEnter mode="fadeUp" style={styles.form}>
-              {/* 섹션 3: 약관 동의 (새로 작성할 카드가 위쪽에 추가) */}
-              {unlockedStep >= 3 ? (
-                <Animated.View
-                  entering={sectionEntering}
-                  layout={sectionLayout}
-                  style={styles.termsCard}
-                >
-                  <View style={styles.sectionHeader}>
-                    <View style={styles.sectionBadge}>
-                      <Text style={styles.sectionBadgeText}>3</Text>
-                    </View>
-                    <Text style={styles.sectionTitle}>약관 동의</Text>
-                  </View>
-
-                  {/* 맨 위 전체 동의 강조 카드: 카드 전체가 체크 칸 */}
-                  <Card variant="accent" style={styles.termsAllCard}>
-                    <Pressable
-                      testID="signup-terms-all"
-                      accessibilityRole="checkbox"
-                      accessibilityLabel="전체 동의하기"
-                      accessibilityState={{ checked: allTermsAgreed }}
-                      onPress={toggleAllTerms}
-                      style={styles.termsAllRow}
-                    >
-                      <CheckboxMark checked={allTermsAgreed} />
-                      <Text style={styles.termsAllText}>전체 동의하기</Text>
-                    </Pressable>
-                  </Card>
-
-                  <Text style={styles.termsGroupTitle}>꼭 동의해야 해요</Text>
-                  <View style={styles.termsList}>
-                    {(["tos", "privacy"] as const).map((key) => (
-                      <View key={key} style={styles.termsRow}>
-                        <Pressable
-                          testID={`signup-terms-${key}`}
-                          accessibilityRole="checkbox"
-                          accessibilityLabel={`필수 ${termLabels[key]} 동의`}
-                          accessibilityState={{ checked: agreedTerms[key] }}
-                          onPress={() =>
-                            setAgreedTerms((prev) => ({
-                              ...prev,
-                              [key]: !prev[key],
-                            }))
-                          }
-                          style={styles.termsCheckWrap}
-                        >
-                          <CheckboxMark checked={agreedTerms[key]} />
-                          <Text style={styles.termsItemText}>
-                            {termLabels[key]}
-                          </Text>
-                        </Pressable>
-                        <Button
-                          variant="text"
-                          accessibilityLabel={`${termLabels[key]} 전문 보기`}
-                          onPress={() => openTermsSheet(key)}
-                          testID={`signup-terms-${key}-view`}
-                        >
-                          전문 보기
-                        </Button>
+              <MotionEnter mode="fadeUp" style={styles.form}>
+                {/* 섹션 3: 약관 동의 (새로 작성할 카드가 위쪽에 추가) */}
+                {unlockedStep >= 3 ? (
+                  <Animated.View
+                    entering={sectionEntering}
+                    layout={sectionLayout}
+                    style={styles.termsCard}
+                  >
+                    <View style={styles.sectionHeader}>
+                      <View style={styles.sectionBadge}>
+                        <Text style={styles.sectionBadgeText}>3</Text>
                       </View>
-                    ))}
-                  </View>
-                </Animated.View>
-              ) : null}
+                      <Text style={styles.sectionTitle}>약관 동의</Text>
+                    </View>
 
-              {/* 섹션 2: 성도 정보 (새로 작성할 카드가 위쪽에 추가) */}
-              {unlockedStep >= 2 ? (
+                    {/* 맨 위 전체 동의 강조 카드: 카드 전체가 체크 칸 */}
+                    <Card variant="accent" style={styles.termsAllCard}>
+                      <Pressable
+                        testID="signup-terms-all"
+                        accessibilityRole="checkbox"
+                        accessibilityLabel="전체 동의하기"
+                        accessibilityState={{ checked: allTermsAgreed }}
+                        onPress={toggleAllTerms}
+                        style={styles.termsAllRow}
+                      >
+                        <CheckboxMark checked={allTermsAgreed} />
+                        <Text style={styles.termsAllText}>전체 동의하기</Text>
+                      </Pressable>
+                    </Card>
+
+                    <Text style={styles.termsGroupTitle}>꼭 동의해야 해요</Text>
+                    <View style={styles.termsList}>
+                      {(["tos", "privacy"] as const).map((key) => (
+                        <View key={key} style={styles.termsRow}>
+                          <Pressable
+                            testID={`signup-terms-${key}`}
+                            accessibilityRole="checkbox"
+                            accessibilityLabel={`필수 ${termLabels[key]} 동의`}
+                            accessibilityState={{ checked: agreedTerms[key] }}
+                            onPress={() =>
+                              setAgreedTerms((prev) => ({
+                                ...prev,
+                                [key]: !prev[key],
+                              }))
+                            }
+                            style={styles.termsCheckWrap}
+                          >
+                            <CheckboxMark checked={agreedTerms[key]} />
+                            <Text style={styles.termsItemText}>
+                              {termLabels[key]}
+                            </Text>
+                          </Pressable>
+                          <Button
+                            variant="text"
+                            accessibilityLabel={`${termLabels[key]} 전문 보기`}
+                            onPress={() => openTermsSheet(key)}
+                            testID={`signup-terms-${key}-view`}
+                          >
+                            전문 보기
+                          </Button>
+                        </View>
+                      ))}
+                    </View>
+                  </Animated.View>
+                ) : null}
+
+                {/* 섹션 2: 기본 정보 (새로 작성할 카드가 위쪽에 추가) */}
+                {unlockedStep >= 2 ? (
+                  <Animated.View
+                    entering={sectionEntering}
+                    layout={sectionLayout}
+                    style={styles.sectionCard}
+                  >
+                    <View style={styles.sectionHeader}>
+                      <View style={styles.sectionBadge}>
+                        <Text style={styles.sectionBadgeText}>2</Text>
+                      </View>
+                      <Text style={styles.sectionTitle}>기본 정보</Text>
+                    </View>
+
+                    <Field label="이름">
+                      <SignupInput
+                        ref={nameInputRef}
+                        testID="signup-name-input"
+                        value={values.userName}
+                        onChangeText={setField("userName")}
+                        onBlur={onNameBlur}
+                        placeholder="실명을 입력해주세요"
+                        autoComplete="name"
+                        textContentType="name"
+                        returnKeyType="next"
+                        onSubmitEditing={() => {
+                          onNameBlur();
+                          phoneInputRef.current?.focus();
+                        }}
+                        hasError={Boolean(nameErrorMessage)}
+                        trailing={
+                          isNameValid ? (
+                            <MotionPop>
+                              <AppIcon
+                                name="check-circle"
+                                size={18}
+                                color={theme.colors.successIcon}
+                              />
+                            </MotionPop>
+                          ) : null
+                        }
+                      />
+
+                      <InlineError>{nameErrorMessage}</InlineError>
+                    </Field>
+
+                    <Field label="연락처 (선택)">
+                      <SignupInput
+                        ref={phoneInputRef}
+                        testID="signup-phone-input"
+                        value={values.phone}
+                        onChangeText={setField("phone")}
+                        onBlur={onPhoneBlur}
+                        placeholder="010-XXXX-XXXX"
+                        keyboardType="phone-pad"
+                        autoComplete="tel"
+                        textContentType="telephoneNumber"
+                        returnKeyType="next"
+                        onSubmitEditing={() => {
+                          onPhoneBlur();
+                          emailInputRef.current?.focus();
+                        }}
+                        hasError={Boolean(phoneErrorMessage)}
+                        trailing={
+                          isPhoneValid ? (
+                            <MotionPop>
+                              <AppIcon
+                                name="check-circle"
+                                size={18}
+                                color={theme.colors.successIcon}
+                              />
+                            </MotionPop>
+                          ) : null
+                        }
+                      />
+
+                      <InlineError>{phoneErrorMessage}</InlineError>
+                    </Field>
+
+                    <Field label="이메일">
+                      <SignupInput
+                        ref={emailInputRef}
+                        testID="signup-email-input"
+                        value={values.email}
+                        onChangeText={setField("email")}
+                        placeholder="이메일 주소"
+                        keyboardType="email-address"
+                        autoComplete="email"
+                        textContentType="emailAddress"
+                        autoCapitalize="none"
+                        returnKeyType="done"
+                        onBlur={onEmailBlur}
+                        onSubmitEditing={() => {
+                          emailInputRef.current?.blur();
+                          onEmailBlur();
+                          if (isCard2Complete) {
+                            animateLayout(reduceMotion);
+                            setUnlockedStep((prev) => Math.max(prev, 3));
+                            scrollRef.current?.scrollTo({
+                              y: 0,
+                              animated: !reduceMotion,
+                            });
+                          }
+                        }}
+                        hasError={Boolean(emailErrorMessage)}
+                        trailing={
+                          checkAvailability.isPending &&
+                          lastAvailabilityTarget === "email" ? (
+                            <ActivityIndicator
+                              size="small"
+                              color={theme.colors.primaryStrong}
+                            />
+                          ) : currentEmailAvailability === true ? (
+                            <MotionPop>
+                              <AppIcon
+                                name="check-circle"
+                                size={18}
+                                color={theme.colors.successIcon}
+                              />
+                            </MotionPop>
+                          ) : null
+                        }
+                      />
+
+                      {/* Realtime email criteria feedback */}
+                      <View style={styles.passwordRulesRow}>
+                        <View
+                          accessible
+                          accessibilityLabel={`이메일 형식 ${hasValidEmailFormat ? "충족" : "미충족"}`}
+                          style={styles.ruleItem}
+                        >
+                          <AppIcon
+                            name={hasValidEmailFormat ? "check" : "circle"}
+                            size={12}
+                            color={
+                              hasValidEmailFormat
+                                ? theme.colors.primaryStrong
+                                : theme.colors.textMuted
+                            }
+                          />
+                          <Text
+                            style={[
+                              styles.ruleText,
+                              hasValidEmailFormat ? styles.ruleTextPass : null,
+                            ]}
+                          >
+                            이메일 형식
+                          </Text>
+                        </View>
+                        <View
+                          accessible
+                          accessibilityLabel={`중복 확인 ${isEmailChecked ? "완료" : "미완료"}`}
+                          style={styles.ruleItem}
+                        >
+                          <AppIcon
+                            name={isEmailChecked ? "check" : "circle"}
+                            size={12}
+                            color={
+                              isEmailChecked
+                                ? theme.colors.primaryStrong
+                                : theme.colors.textMuted
+                            }
+                          />
+                          <Text
+                            style={[
+                              styles.ruleText,
+                              isEmailChecked ? styles.ruleTextPass : null,
+                            ]}
+                          >
+                            중복 확인 완료
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* Invisible trigger for automated tests and scripts */}
+                      <Pressable
+                        testID="signup-check-email"
+                        accessibilityRole="button"
+                        accessibilityLabel="이메일 중복 확인"
+                        onPress={() => onCheckAvailability("email")}
+                        style={styles.hiddenTrigger}
+                      />
+                      <InlineError>{emailErrorMessage}</InlineError>
+                      {currentEmailAvailability === true ? (
+                        <MotionPop>
+                          <View style={styles.successRow}>
+                            <AppIcon
+                              name="check-circle"
+                              size={14}
+                              color={theme.colors.successIcon}
+                            />
+                            <AppText
+                              variant="caption"
+                              tone="success"
+                              style={styles.successHint}
+                            >
+                              사용할 수 있는 이메일이에요
+                            </AppText>
+                          </View>
+                        </MotionPop>
+                      ) : null}
+                    </Field>
+                  </Animated.View>
+                ) : null}
+
+                {/* 섹션 1: 계정 정보 (최하단) */}
                 <Animated.View
-                  entering={sectionEntering}
                   layout={sectionLayout}
                   style={styles.sectionCard}
                 >
                   <View style={styles.sectionHeader}>
                     <View style={styles.sectionBadge}>
-                      <Text style={styles.sectionBadgeText}>2</Text>
+                      <Text style={styles.sectionBadgeText}>1</Text>
                     </View>
-                    <Text style={styles.sectionTitle}>성도 정보</Text>
+                    <Text style={styles.sectionTitle}>계정 정보</Text>
                   </View>
 
-                  <Field label="이름">
+                  <Field label="아이디">
                     <SignupInput
-                      ref={nameInputRef}
-                      testID="signup-name-input"
-                      value={values.userName}
-                      onChangeText={setField("userName")}
-                      onBlur={onNameBlur}
-                      placeholder="실명을 입력해주세요"
-                      autoComplete="name"
-                      textContentType="name"
-                      returnKeyType="next"
-                      onSubmitEditing={() => {
-                        onNameBlur();
-                        phoneInputRef.current?.focus();
-                      }}
-                      hasError={Boolean(nameErrorMessage)}
-                      trailing={
-                        isNameValid ? (
-                          <MotionPop>
-                            <AppIcon
-                              name="check-circle"
-                              size={18}
-                              color={theme.colors.successIcon}
-                            />
-                          </MotionPop>
-                        ) : null
-                      }
-                    />
-
-                    <InlineError>{nameErrorMessage}</InlineError>
-                  </Field>
-
-                  <Field label="연락처 (선택)">
-                    <SignupInput
-                      ref={phoneInputRef}
-                      testID="signup-phone-input"
-                      value={values.phone}
-                      onChangeText={setField("phone")}
-                      onBlur={onPhoneBlur}
-                      placeholder="010-XXXX-XXXX"
-                      keyboardType="phone-pad"
-                      autoComplete="tel"
-                      textContentType="telephoneNumber"
-                      returnKeyType="next"
-                      onSubmitEditing={() => {
-                        onPhoneBlur();
-                        emailInputRef.current?.focus();
-                      }}
-                      hasError={Boolean(phoneErrorMessage)}
-                      trailing={
-                        isPhoneValid ? (
-                          <MotionPop>
-                            <AppIcon
-                              name="check-circle"
-                              size={18}
-                              color={theme.colors.successIcon}
-                            />
-                          </MotionPop>
-                        ) : null
-                      }
-                    />
-
-                    <InlineError>{phoneErrorMessage}</InlineError>
-                  </Field>
-
-                  <Field label="이메일">
-                    <SignupInput
-                      ref={emailInputRef}
-                      testID="signup-email-input"
-                      value={values.email}
-                      onChangeText={setField("email")}
-                      placeholder="이메일 주소"
-                      keyboardType="email-address"
-                      autoComplete="email"
-                      textContentType="emailAddress"
+                      ref={idInputRef}
+                      testID="signup-id-input"
+                      value={values.id}
+                      keyboardType="ascii-capable"
                       autoCapitalize="none"
-                      returnKeyType="done"
-                      onBlur={onEmailBlur}
-                      onSubmitEditing={() => {
-                        emailInputRef.current?.blur();
-                        onEmailBlur();
-                        if (isCard2Complete) {
-                          animateLayout(reduceMotion);
-                          setUnlockedStep((prev) => Math.max(prev, 3));
-                          scrollRef.current?.scrollTo({
-                            y: 0,
-                            animated: !reduceMotion,
-                          });
-                        }
-                      }}
-                      hasError={Boolean(emailErrorMessage)}
+                      autoCorrect={false}
+                      autoComplete="username"
+                      textContentType="username"
+                      returnKeyType="next"
+                      onSubmitEditing={() => passwordInputRef.current?.focus()}
+                      onBlur={onIdBlur}
+                      onChangeText={setField("id")}
+                      placeholder="아이디"
+                      hasError={Boolean(idErrorMessage)}
                       trailing={
                         checkAvailability.isPending &&
-                        lastAvailabilityTarget === "email" ? (
+                        lastAvailabilityTarget === "id" ? (
                           <ActivityIndicator
                             size="small"
                             color={theme.colors.primaryStrong}
                           />
-                        ) : currentEmailAvailability === true ? (
+                        ) : currentIdAvailability === true ? (
                           <MotionPop>
                             <AppIcon
                               name="check-circle"
@@ -640,67 +759,16 @@ export default function SignupScreen() {
                         ) : null
                       }
                     />
-
-                    {/* Realtime email criteria feedback */}
-                    <View style={styles.passwordRulesRow}>
-                      <View
-                        accessible
-                        accessibilityLabel={`이메일 형식 ${hasValidEmailFormat ? "충족" : "미충족"}`}
-                        style={styles.ruleItem}
-                      >
-                        <AppIcon
-                          name={hasValidEmailFormat ? "check" : "circle"}
-                          size={12}
-                          color={
-                            hasValidEmailFormat
-                              ? theme.colors.primaryStrong
-                              : theme.colors.textMuted
-                          }
-                        />
-                        <Text
-                          style={[
-                            styles.ruleText,
-                            hasValidEmailFormat ? styles.ruleTextPass : null,
-                          ]}
-                        >
-                          이메일 형식
-                        </Text>
-                      </View>
-                      <View
-                        accessible
-                        accessibilityLabel={`중복 확인 ${isEmailChecked ? "완료" : "미완료"}`}
-                        style={styles.ruleItem}
-                      >
-                        <AppIcon
-                          name={isEmailChecked ? "check" : "circle"}
-                          size={12}
-                          color={
-                            isEmailChecked
-                              ? theme.colors.primaryStrong
-                              : theme.colors.textMuted
-                          }
-                        />
-                        <Text
-                          style={[
-                            styles.ruleText,
-                            isEmailChecked ? styles.ruleTextPass : null,
-                          ]}
-                        >
-                          중복 확인 완료
-                        </Text>
-                      </View>
-                    </View>
-
                     {/* Invisible trigger for automated tests and scripts */}
                     <Pressable
-                      testID="signup-check-email"
+                      testID="signup-check-id"
                       accessibilityRole="button"
-                      accessibilityLabel="이메일 중복 확인"
-                      onPress={() => onCheckAvailability("email")}
+                      accessibilityLabel="중복 확인"
+                      onPress={() => onCheckAvailability("id")}
                       style={styles.hiddenTrigger}
                     />
-                    <InlineError>{emailErrorMessage}</InlineError>
-                    {currentEmailAvailability === true ? (
+                    <InlineError>{idErrorMessage}</InlineError>
+                    {currentIdAvailability === true ? (
                       <MotionPop>
                         <View style={styles.successRow}>
                           <AppIcon
@@ -713,190 +781,142 @@ export default function SignupScreen() {
                             tone="success"
                             style={styles.successHint}
                           >
-                            사용할 수 있는 이메일이에요
+                            사용할 수 있는 아이디예요
                           </AppText>
                         </View>
                       </MotionPop>
                     ) : null}
                   </Field>
-                </Animated.View>
-              ) : null}
 
-              {/* 섹션 1: 계정 정보 (최하단) */}
-              <Animated.View layout={sectionLayout} style={styles.sectionCard}>
-                <View style={styles.sectionHeader}>
-                  <View style={styles.sectionBadge}>
-                    <Text style={styles.sectionBadgeText}>1</Text>
-                  </View>
-                  <Text style={styles.sectionTitle}>계정 정보</Text>
-                </View>
+                  <Field label="비밀번호">
+                    <SignupInput
+                      ref={passwordInputRef}
+                      testID="signup-password-input"
+                      value={values.password}
+                      onChangeText={setField("password")}
+                      placeholder="비밀번호 입력"
+                      secureTextEntry
+                      autoComplete="new-password"
+                      textContentType="newPassword"
+                      returnKeyType="next"
+                      onBlur={() => {
+                        if (isCard1Complete && unlockedStep < 2) {
+                          animateLayout(reduceMotion);
+                          setUnlockedStep(2);
+                          scrollRef.current?.scrollTo({
+                            y: 0,
+                            animated: !reduceMotion,
+                          });
+                        }
+                      }}
+                      onSubmitEditing={() => {
+                        if (isCard1Complete) {
+                          animateLayout(reduceMotion);
+                          setUnlockedStep((prev) => Math.max(prev, 2));
+                          scrollRef.current?.scrollTo({
+                            y: 0,
+                            animated: !reduceMotion,
+                          });
+                          setTimeout(() => nameInputRef.current?.focus(), 250);
+                        } else if (nameInputRef.current) {
+                          nameInputRef.current.focus();
+                        }
+                      }}
+                      hasError={Boolean(errors.password)}
+                    />
 
-                <Field label="아이디">
-                  <SignupInput
-                    ref={idInputRef}
-                    testID="signup-id-input"
-                    value={values.id}
-                    keyboardType="ascii-capable"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="username"
-                    textContentType="username"
-                    returnKeyType="next"
-                    onSubmitEditing={() => passwordInputRef.current?.focus()}
-                    onBlur={onIdBlur}
-                    onChangeText={setField("id")}
-                    placeholder="아이디"
-                    hasError={Boolean(idErrorMessage)}
-                    trailing={
-                      checkAvailability.isPending &&
-                      lastAvailabilityTarget === "id" ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={theme.colors.primaryStrong}
-                        />
-                      ) : currentIdAvailability === true ? (
-                        <MotionPop>
-                          <AppIcon
-                            name="check-circle"
-                            size={18}
-                            color={theme.colors.successIcon}
-                          />
-                        </MotionPop>
-                      ) : null
-                    }
-                  />
-                  {/* Invisible trigger for automated tests and scripts */}
-                  <Pressable
-                    testID="signup-check-id"
-                    accessibilityRole="button"
-                    accessibilityLabel="중복 확인"
-                    onPress={() => onCheckAvailability("id")}
-                    style={styles.hiddenTrigger}
-                  />
-                  <InlineError>{idErrorMessage}</InlineError>
-                  {currentIdAvailability === true ? (
-                    <MotionPop>
-                      <View style={styles.successRow}>
+                    {values.password.length > 0 ? (
+                      <PasswordStrength password={values.password} />
+                    ) : null}
+
+                    {/* Realtime password criteria feedback */}
+                    <View style={styles.passwordRulesRow}>
+                      <View style={styles.ruleItem}>
                         <AppIcon
-                          name="check-circle"
-                          size={14}
-                          color={theme.colors.successIcon}
+                          name={hasMinLength ? "check" : "circle"}
+                          size={12}
+                          color={
+                            hasMinLength
+                              ? theme.colors.primaryStrong
+                              : theme.colors.textMuted
+                          }
                         />
-                        <AppText
-                          variant="caption"
-                          tone="success"
-                          style={styles.successHint}
+                        <Text
+                          style={[
+                            styles.ruleText,
+                            hasMinLength ? styles.ruleTextPass : null,
+                          ]}
                         >
-                          사용할 수 있는 아이디예요
-                        </AppText>
+                          8자 이상
+                        </Text>
                       </View>
-                    </MotionPop>
-                  ) : null}
-                </Field>
-
-                <Field label="비밀번호">
-                  <SignupInput
-                    ref={passwordInputRef}
-                    testID="signup-password-input"
-                    value={values.password}
-                    onChangeText={setField("password")}
-                    placeholder="비밀번호 입력"
-                    secureTextEntry
-                    autoComplete="new-password"
-                    textContentType="newPassword"
-                    returnKeyType="next"
-                    onBlur={() => {
-                      if (isCard1Complete && unlockedStep < 2) {
-                        animateLayout(reduceMotion);
-                        setUnlockedStep(2);
-                        scrollRef.current?.scrollTo({
-                          y: 0,
-                          animated: !reduceMotion,
-                        });
-                      }
-                    }}
-                    onSubmitEditing={() => {
-                      if (isCard1Complete) {
-                        animateLayout(reduceMotion);
-                        setUnlockedStep((prev) => Math.max(prev, 2));
-                        scrollRef.current?.scrollTo({
-                          y: 0,
-                          animated: !reduceMotion,
-                        });
-                        setTimeout(() => nameInputRef.current?.focus(), 250);
-                      } else if (nameInputRef.current) {
-                        nameInputRef.current.focus();
-                      }
-                    }}
-                    hasError={Boolean(errors.password)}
-                  />
-
-                  {values.password.length > 0 ? (
-                    <PasswordStrength password={values.password} />
-                  ) : null}
-
-                  {/* Realtime password criteria feedback */}
-                  <View style={styles.passwordRulesRow}>
-                    <View style={styles.ruleItem}>
-                      <AppIcon
-                        name={hasMinLength ? "check" : "circle"}
-                        size={12}
-                        color={
-                          hasMinLength
-                            ? theme.colors.primaryStrong
-                            : theme.colors.textMuted
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.ruleText,
-                          hasMinLength ? styles.ruleTextPass : null,
-                        ]}
-                      >
-                        8자 이상
-                      </Text>
+                      <View style={styles.ruleItem}>
+                        <AppIcon
+                          name={hasAlphaNumeric ? "check" : "circle"}
+                          size={12}
+                          color={
+                            hasAlphaNumeric
+                              ? theme.colors.primaryStrong
+                              : theme.colors.textMuted
+                          }
+                        />
+                        <Text
+                          style={[
+                            styles.ruleText,
+                            hasAlphaNumeric ? styles.ruleTextPass : null,
+                          ]}
+                        >
+                          영문·숫자 조합
+                        </Text>
+                      </View>
                     </View>
-                    <View style={styles.ruleItem}>
-                      <AppIcon
-                        name={hasAlphaNumeric ? "check" : "circle"}
-                        size={12}
-                        color={
-                          hasAlphaNumeric
-                            ? theme.colors.primaryStrong
-                            : theme.colors.textMuted
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.ruleText,
-                          hasAlphaNumeric ? styles.ruleTextPass : null,
-                        ]}
-                      >
-                        영문·숫자 조합
-                      </Text>
-                    </View>
-                  </View>
 
-                  {errors.password ? (
-                    <InlineError>{passwordErrorMessage}</InlineError>
-                  ) : null}
-                </Field>
-              </Animated.View>
-            </MotionEnter>
+                    {errors.password ? (
+                      <InlineError>{passwordErrorMessage}</InlineError>
+                    ) : null}
+                  </Field>
+                </Animated.View>
+              </MotionEnter>
 
-            {signup.error ? (
-              <MotionFadeIn>
-                <Text style={styles.error}>
-                  {getApiErrorMessage(
-                    signup.error,
-                    authApiErrorMessages,
-                    "회원가입을 하지 못했어요. 입력 정보를 확인해주세요.",
-                  )}
-                </Text>
-              </MotionFadeIn>
-            ) : null}
-          </Pressable>
-        </ScrollView>
+              {signup.error ? (
+                <MotionFadeIn>
+                  <Text style={styles.error}>
+                    {getApiErrorMessage(
+                      signup.error,
+                      authApiErrorMessages,
+                      "회원가입을 하지 못했어요. 입력 정보를 확인해주세요.",
+                    )}
+                  </Text>
+                </MotionFadeIn>
+              ) : null}
+            </Pressable>
+          </ScrollView>
+        </BlurTargetView>
+        {/* 단계 진행 막대는 상단바와 함께 유리 안에 고정하고, 입력 카드가 그 아래로 지나간다. */}
+        <GlassTopBar
+          title="회원가입"
+          back
+          onBack={() => {
+            // Web refresh / deep link can open /signup with an empty stack.
+            if (router.canGoBack()) {
+              router.back();
+              return;
+            }
+            router.replace("/login");
+          }}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          onLayout={glass.onBarLayout}
+          testID="signup-top-bar"
+        >
+          <ProgressBar
+            value={(doneSteps / 3) * 100}
+            label={`${currentStep} / 3단계 · ${signupStepNames[currentStep - 1]}`}
+            valueText={`${doneSteps}단계 완료`}
+            style={styles.progress}
+            testID="signup-progress"
+          />
+        </GlassTopBar>
 
         <FloatingBottomBar
           disabled={isSubmitDisabled || signup.isPending}

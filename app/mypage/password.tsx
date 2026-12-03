@@ -1,5 +1,6 @@
+import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Alert,
   Keyboard,
@@ -20,7 +21,8 @@ import {
   FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
   PasswordStrength,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { ModalFormTextInput } from "../../src/components/ui/modal-form-layout";
 import { theme } from "../../src/constants/theme";
@@ -69,6 +71,8 @@ export default function PasswordChangeScreen() {
   const [currentError, setCurrentError] = useState<string | null>(null);
   const [newError, setNewError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll();
 
   const canSubmit =
     currentPassword.length > 0 &&
@@ -112,69 +116,79 @@ export default function PasswordChangeScreen() {
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.root}
       >
-        <TopBar title="비밀번호 변경" close onBack={() => router.back()} />
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={styles.body}
-        >
-          <Pressable
-            accessible={false}
-            onPress={Keyboard.dismiss}
-            style={styles.stack}
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
           >
-            <Card>
-              <FormFieldLabel required>현재 비밀번호</FormFieldLabel>
-              <PasswordInput
-                value={currentPassword}
-                onChangeText={(text) => {
-                  setCurrentPassword(text);
-                  setCurrentError(null);
-                }}
-                placeholder="현재 비밀번호"
-                error={currentError ?? undefined}
-                testID="password-current"
-              />
-            </Card>
+            <Pressable
+              accessible={false}
+              onPress={Keyboard.dismiss}
+              style={styles.stack}
+            >
+              <Card>
+                <FormFieldLabel required>현재 비밀번호</FormFieldLabel>
+                <PasswordInput
+                  value={currentPassword}
+                  onChangeText={(text) => {
+                    setCurrentPassword(text);
+                    setCurrentError(null);
+                  }}
+                  placeholder="현재 비밀번호"
+                  error={currentError ?? undefined}
+                  testID="password-current"
+                />
+              </Card>
 
-            <Card>
-              <FormFieldLabel required>새 비밀번호</FormFieldLabel>
-              <PasswordInput
-                value={newPassword}
-                onChangeText={(text) => {
-                  setNewPassword(text);
-                  setNewError(null);
-                }}
-                placeholder="새 비밀번호"
-                error={newError ?? undefined}
-                testID="password-new"
-              />
-              {newPassword.length > 0 ? (
-                <PasswordStrength password={newPassword} />
-              ) : null}
-              <FormFieldHint>{RULE_HINT}</FormFieldHint>
+              <Card>
+                <FormFieldLabel required>새 비밀번호</FormFieldLabel>
+                <PasswordInput
+                  value={newPassword}
+                  onChangeText={(text) => {
+                    setNewPassword(text);
+                    setNewError(null);
+                  }}
+                  placeholder="새 비밀번호"
+                  error={newError ?? undefined}
+                  testID="password-new"
+                />
+                {newPassword.length > 0 ? (
+                  <PasswordStrength password={newPassword} />
+                ) : null}
+                <FormFieldHint>{RULE_HINT}</FormFieldHint>
 
-              <View style={styles.fieldGap} />
+                <View style={styles.fieldGap} />
 
-              <FormFieldLabel required>새 비밀번호 확인</FormFieldLabel>
-              <PasswordInput
-                value={confirmPassword}
-                onChangeText={(text) => {
-                  setConfirmPassword(text);
-                  setConfirmError(null);
-                }}
-                placeholder="한 번 더 입력"
-                error={confirmError ?? undefined}
-                testID="password-confirm"
-              />
-            </Card>
-          </Pressable>
-        </ScrollView>
+                <FormFieldLabel required>새 비밀번호 확인</FormFieldLabel>
+                <PasswordInput
+                  value={confirmPassword}
+                  onChangeText={(text) => {
+                    setConfirmPassword(text);
+                    setConfirmError(null);
+                  }}
+                  placeholder="한 번 더 입력"
+                  error={confirmError ?? undefined}
+                  testID="password-confirm"
+                />
+              </Card>
+            </Pressable>
+          </ScrollView>
+        </BlurTargetView>
+        <GlassTopBar
+          title="비밀번호 변경"
+          close
+          onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="password-top-bar"
+        />
         <FloatingBottomBar
           label="변경하기"
           disabled={!canSubmit}

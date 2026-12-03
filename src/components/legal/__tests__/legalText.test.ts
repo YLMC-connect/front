@@ -1,4 +1,4 @@
-import { splitLegalBlocks, tidyLegalText } from "../LegalDocumentScreen";
+import { splitLegalBlocks, tidyLegalText } from "../legalText";
 
 describe("tidyLegalText", () => {
   it("collapses runs of blank or space-only lines into one blank line", () => {

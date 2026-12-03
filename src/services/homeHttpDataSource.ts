@@ -23,8 +23,7 @@ export interface HomeDataSource {
     size?: number;
   }): Promise<PageResponse<DailyQtResponse>>;
   fetchDailyQtDetail(id: number | string): Promise<DailyQtResponse>;
-  /** weekday: 1=월 … 7=일 */
-  /** weekday 를 빼면 모든 요일의 기도를 받는다. */
+  /** weekday: 1=월 … 7=일. 빼면 모든 요일의 기도를 받는다. */
   fetchWeekdayPrayers(weekday?: number): Promise<PrayerWeekdayTopicResponse[]>;
 }
 

@@ -1,6 +1,5 @@
 import { AppIcon } from "@/components/ui/app-icon";
 import { View } from "react-native";
-import { Text } from "@/components/ui/text";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -88,7 +87,9 @@ export function CarouselDot({
 export function CenterBadge({ label }: { label: string }) {
   return (
     <View pointerEvents="none" style={styles.centerBadge}>
-      <Text style={styles.centerBadgeText}>{label}</Text>
+      <AppText variant="title" style={styles.centerBadgeText}>
+        {label}
+      </AppText>
     </View>
   );
 }
@@ -110,14 +111,21 @@ export function StatusBanner({
         <AppIcon name={icon} size={16} color={theme.colors.onPrimary} />
       </View>
       <View style={styles.bannerTextWrap}>
-        <Text
-          style={[styles.bannerTitle, warn ? styles.bannerTitleWarn : null]}
+        <AppText
+          variant="label"
+          weight="bold"
+          style={warn ? styles.bannerTitleWarn : null}
         >
           {title}
-        </Text>
-        <Text style={[styles.bannerText, warn ? styles.bannerTextWarn : null]}>
+        </AppText>
+        <AppText
+          variant="caption"
+          tone="muted"
+          weight="regular"
+          style={[styles.bannerText, warn ? styles.bannerTextWarn : null]}
+        >
           {text}
-        </Text>
+        </AppText>
       </View>
     </View>
   );
@@ -136,7 +144,14 @@ export function CommentsSection({
 
   return (
     <View style={styles.comments}>
-      <Text style={styles.commentCount}>댓글 {activeCount}개</Text>
+      <AppText
+        variant="caption"
+        tone="muted"
+        weight="bold"
+        style={styles.commentCount}
+      >
+        댓글 {activeCount}개
+      </AppText>
       {/* 서버에 답글·좋아요가 없어 CommentBubble 의 답글 달기·하트는 넘기지 않는다(숨김). */}
       {comments.map((comment) => (
         <CommentBubble
@@ -150,7 +165,14 @@ export function CommentsSection({
           testID={`market-comment-${comment.id}`}
         >
           {comment.isDeleted ? (
-            <Text style={styles.deletedComment}>삭제된 댓글이에요</Text>
+            <AppText
+              variant="label"
+              tone="muted"
+              weight="regular"
+              style={styles.deletedComment}
+            >
+              삭제된 댓글이에요
+            </AppText>
           ) : (
             <>
               <AppText variant="label" weight="regular">

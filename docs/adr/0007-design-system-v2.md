@@ -62,8 +62,8 @@ theme 토큰은 73개 파일에서 쓰이고, 화면에 직접 쓴 색이 96곳 
 ### 2.4 모서리·그림자·간격·움직임·아이콘
 
 - 모서리는 **값 기준**으로 옮긴다: 앱 `sm` 10 → `sm` 12, `md` 14 → `md` 16, `lg` 16 → `md` 16, `xl` 20 → `lg` 20, `2xl` 28 → `xl` 28, `pill` → `full`. 이름이 겹치므로 별칭을 두지 않고 토큰 교체 PR에서 호출부를 한 번에 바꾼다.
-- 카드는 테두리를 빼고 `shadow.sm`만 쓴다. Android는 elevation으로 비슷하게 맞춘다. 그림자는 `sm`·`md`·`lg`·`sheet` 네 가지이고, 목록에 없는 `primary`·`raised`·`fab`·`float`은 컴포넌트 PR에서 이 넷으로 옮기거나 뺀다.
-- 간격은 4px 단위이며 `spacing[7]`(28)·`spacing[11]`(44)는 없어진다. 카드 안쪽 여백은 16이다.
+- ~~카드는 테두리를 빼고 `shadow.sm`만 쓴다.~~ → 이후 역할별 카드 3가지로 바뀌었다(#407): view 는 1px `border`·그림자 없음, press 는 `shadow.md` + ›, accent 는 `primary-subtle` 바탕. 지금 규칙은 `docs/features/common.md` 결정 사항을 따른다. Android는 elevation으로 비슷하게 맞춘다. 그림자는 `sm`·`md`·`lg`·`sheet` 네 가지이고, 목록에 없는 `primary`·`raised`·`fab`·`float`은 컴포넌트 PR에서 이 넷으로 옮기거나 뺀다.
+- 간격은 4px 단위이며 `spacing[7]`(28)·`spacing[11]`(44)는 없어진다. 카드 안쪽 여백은 ~~16~~ 20이다(#407).
 - 움직임 속도는 `fast` 120, `base` 200, `slow` 300, `stagger` 60이다. `overlay` 220 → `base`, `enter` 280 → `slow`.
 - 아이콘은 지금처럼 `AppIcon`을 통해 lucide를 쓰고, 기본 선 굵기를 2에서 1.5로 바꾼다. 쓰지 않는 `@expo/vector-icons`는 정리 PR에서 뺀다.
 

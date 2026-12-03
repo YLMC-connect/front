@@ -10,7 +10,7 @@ import {
   requireString,
 } from "../lib/parse";
 import { invalidResponse as invalid } from "../lib/reportResponseIssue";
-import { resolveImageUrl } from "./marketMapper";
+import { resolveImageUrl } from "../lib/imageUrl";
 import type {
   MyPageActivityComment,
   MyPageActivityGroup,

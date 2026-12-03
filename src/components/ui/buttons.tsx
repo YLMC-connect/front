@@ -23,16 +23,18 @@ export type ButtonVariant =
   | "outline"
   | "ghost"
   | "text"
+  | "quiet"
   | "danger";
 
 /**
- * 버튼 역할 3단계 + 위험. 변형 이름은 그대로 받고 역할로 묶는다.
+ * 버튼 역할 4단계 + 위험. 변형 이름은 그대로 받고 역할로 묶는다.
  * - main(주): primary — 파랑 꽉 참, 높이 52, 글자 body 17. 화면당 하나.
  * - sub(보조): secondary·outline — 흰 바탕 + 1.5 테두리(border-strong), 높이 48, 글자 label 15.
  * - text(글자): ghost·text — 바탕 없음, 파랑 글자 15 + ›, 누름 영역 44.
+ * - quiet(조용한 글자): quiet — 바탕·테두리·› 없음, 회색 글자 15 medium, 누름 영역 44. 로그아웃처럼 덜 눈에 띄어야 하는 동작.
  * - danger(위험): 예전 모양 그대로(높이는 size 를 따른다).
  */
-export type ButtonRole = "main" | "sub" | "text" | "danger";
+export type ButtonRole = "main" | "sub" | "text" | "quiet" | "danger";
 
 export function buttonRole(variant: ButtonVariant): ButtonRole {
   switch (variant) {
@@ -44,6 +46,8 @@ export function buttonRole(variant: ButtonVariant): ButtonRole {
     case "ghost":
     case "text":
       return "text";
+    case "quiet":
+      return "quiet";
     case "danger":
       return "danger";
   }
@@ -80,6 +84,10 @@ const roleColors: Record<
     bg: "transparent",
     fg: colors.primaryStrong,
   },
+  quiet: {
+    bg: "transparent",
+    fg: colors.textMuted,
+  },
   danger: {
     bg: colors.dangerBold,
     pressedBg: colors.dangerPressed,
@@ -88,7 +96,7 @@ const roleColors: Record<
 };
 
 /**
- * 알약 버튼. 높이와 글자는 역할(variant)이 정한다: 주 52 · 보조 48 · 글자 44.
+ * 알약 버튼. 높이와 글자는 역할(variant)이 정한다: 주 52 · 보조 48 · 글자·조용한 글자 44.
  * `size` 는 위험(danger) 버튼에만 쓰인다(`md` 44, `dialog` 48, `lg` 52). 다른 역할은 받아도 무시한다.
  * 한 화면에 주 버튼(primary)은 하나만 둔다.
  * 비활성은 모양을 그대로 두고 50% 흐리게 한다. 비활성 이유는 버튼이 아니라 화면이 알맞은 자리에 적는다.
@@ -148,7 +156,7 @@ export function Button({
       ? styles.buttonMain
       : role === "sub"
         ? styles.buttonSub
-        : role === "text"
+        : role === "text" || role === "quiet"
           ? styles.buttonText
           : size === "lg"
             ? styles.buttonLg
@@ -158,7 +166,9 @@ export function Button({
   const textStyle =
     role === "main" || (isDanger && size === "lg")
       ? styles.textLg
-      : styles.textMd;
+      : role === "quiet"
+        ? styles.textQuiet
+        : styles.textMd;
 
   return (
     // 비활성 흐림은 바깥 층에서 바탕·테두리·글자를 함께 흐린다(위험 버튼은 예전 덮개 방식).
@@ -365,6 +375,11 @@ const styles = StyleSheet.create({
   textMd: {
     ...theme.typography.label,
     fontFamily: theme.font.semibold,
+    fontWeight: "normal",
+  },
+  textQuiet: {
+    ...theme.typography.label,
+    fontFamily: theme.font.medium,
     fontWeight: "normal",
   },
   textLg: {

@@ -10,9 +10,10 @@ export const SCREEN_HEADER_HEIGHT = 89;
 export const SCREEN_HEADER_COMPACT_HEIGHT = 60;
 export const SCREEN_HEADER_VERTICAL_PADDING = 20;
 export const SCREEN_HEADER_COMPACT_VERTICAL_PADDING = 15;
-const BOTTOM_FADE_HEIGHT = 16;
+/** 머리글(또는 그 아래 고정 컨트롤) 아래로 이어지는 그라데이션 높이. 끊기지 않고 내용으로 스며들게 한다. */
+export const HEADER_BOTTOM_FADE_HEIGHT = 24;
 /** 아래 가장자리 그라데이션 끝 색(bg 투명). 디자인 시스템에 토큰이 없는 값. */
-const BOTTOM_FADE_COLORS = [
+export const HEADER_BOTTOM_FADE_COLORS = [
   theme.colors.barGlass,
   "rgba(246,247,249,0)",
 ] as const;
@@ -70,7 +71,7 @@ export function ScreenHeader({
       <GlassBackdrop blurTarget={blurTarget} testID={testID} />
       {bottomFade ? (
         <LinearGradient
-          colors={BOTTOM_FADE_COLORS}
+          colors={HEADER_BOTTOM_FADE_COLORS}
           pointerEvents="none"
           style={styles.bottomFade}
           testID={`${testID}-fade`}
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: "100%",
-    height: BOTTOM_FADE_HEIGHT,
+    height: HEADER_BOTTOM_FADE_HEIGHT,
   },
   text: {
     minWidth: 0,

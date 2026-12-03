@@ -61,6 +61,6 @@ describe("ScreenHeader bottom fade", () => {
 
     expect(
       StyleSheet.flatten(screen.getByTestId("root-header-fade").props.style),
-    ).toMatchObject({ top: "100%", height: 16 });
+    ).toMatchObject({ top: "100%", height: 24 });
   });
 });

@@ -35,7 +35,7 @@ export const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 56,
+    height: theme.size.topbarHeight,
     zIndex: 10,
     paddingHorizontal: theme.layout.screenX,
     flexDirection: "row",
@@ -58,22 +58,15 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // 공통 상단바(TopBar)의 뒤로 버튼과 같은 크기·위치.
   backButton: {
     minWidth: 68,
-    height: theme.layout.touchTarget,
-    marginLeft: -12,
+    minHeight: theme.layout.touchTarget,
     marginRight: 4,
-    paddingHorizontal: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-start",
     gap: 2,
-  },
-  backText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
   doneOverlay: {
     ...StyleSheet.absoluteFill,

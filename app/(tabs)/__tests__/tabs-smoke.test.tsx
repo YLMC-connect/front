@@ -986,9 +986,15 @@ describe("v1 tab smoke screens", () => {
     const backStyle = StyleSheet.flatten(
       screen.getByLabelText("뒤로").props.style,
     );
+    // 공통 상단바 뒤로 버튼과 같은 크기(아이콘 24 · label 글자 · 높이 44)
     expect(backStyle).toMatchObject({
       minWidth: 68,
-      height: 44,
+      minHeight: theme.layout.touchTarget,
+    });
+    expect(
+      StyleSheet.flatten(screen.getByText("뒤로").props.style),
+    ).toMatchObject({
+      fontSize: theme.typography.label.fontSize,
     });
     expect(backStyle.borderWidth).toBeUndefined();
     expect(backStyle.backgroundColor).toBeUndefined();

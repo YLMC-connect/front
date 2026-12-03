@@ -302,14 +302,16 @@ function noticeTime(item: unknown) {
 
 /**
  * 공지 목록. 서버 순서에 기대지 않고 최신 글(createdAt 내림차순)을 앞에 둔다.
- * 상세의 '최근 공지' 카드가 맨 앞 공지를 쓰기 때문이다. 시각을 못 읽는 글은 받은 순서를 지킨다.
+ * 상세의 '최근 공지' 카드가 맨 앞 공지를 쓰기 때문이다. 시각을 못 읽는 글은 맨 뒤(받은 순서대로)로 보낸다.
  */
 export function mapCommunionNoticeList(data: unknown, now?: Date) {
   if (!Array.isArray(data)) invalid(data);
   const sorted = [...(data as unknown[])].sort((a, b) => {
     const left = noticeTime(a);
     const right = noticeTime(b);
-    return left == null || right == null ? 0 : right - left;
+    if (left == null) return right == null ? 0 : 1;
+    if (right == null) return -1;
+    return right - left;
   });
   return sorted.flatMap((item) => {
     const notice = mapCommunionNotice(item, now);

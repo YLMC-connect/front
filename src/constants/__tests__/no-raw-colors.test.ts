@@ -7,10 +7,6 @@ import { join, relative } from "path";
  * 반투명 오버레이·그라데이션만 아래 목록에 사유와 개수를 적어 허용한다.
  */
 const ALLOWED: Record<string, { count: number; reason: string }> = {
-  "app/(auth)/splash.tsx": {
-    count: 2,
-    reason: "primary 바탕 위 반투명 흰 장식",
-  },
   "app/(tabs)/_layout.tsx": { count: 2, reason: "탭바 뒤 흰 그라데이션 띠" },
   "app/(tabs)/index.tsx": { count: 2, reason: "사진 위 반투명 배지" },
   "app/(tabs)/market/[id].tsx": {

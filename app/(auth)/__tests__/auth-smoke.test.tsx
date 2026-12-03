@@ -6,7 +6,6 @@ import { Platform, StyleSheet } from "react-native";
 import MyPageScreen from "../../mypage";
 import LoginScreenRoute from "../login";
 import SignupScreenRoute from "../signup";
-import SplashScreenRoute from "../splash";
 import TermsSheetScreenRoute from "../terms-sheet";
 import TermsScreenRoute from "../terms";
 import { renderWithClient } from "../../../src/test/renderWithClient";
@@ -93,13 +92,6 @@ describe("auth smoke screens", () => {
             : "개인정보 처리방침 전문입니다.",
         enforcedAt: "2026-01-01",
       }));
-  });
-
-  it("renders the splash screen", () => {
-    renderWithClient(<SplashScreenRoute />);
-
-    expect(screen.getByText("열린문커넥트")).toBeTruthy();
-    expect(screen.getByText("성도와 성도, 마음과 마음을 이어요")).toBeTruthy();
   });
 
   it("renders the terms agreement screen", () => {

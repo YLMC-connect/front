@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 120 120">
+  <!-- 시스템 스플래시: 닫힌 ㅁ. 앱 안 로고 애니메이션(AnimatedSplash)의 첫 장면과 같은 자리·크기 -->
+  <rect x="36" y="34" width="48" height="52" rx="8" fill="none" stroke="#3e68c8" stroke-width="10"/>
+</svg>

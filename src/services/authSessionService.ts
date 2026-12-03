@@ -28,7 +28,7 @@ type AuthSessionManagerOptions = {
 };
 
 /**
- * 서버가 refresh token 을 분명히 거절했는지. 서버는 만료·불일치·정지 계정을 모두 401 로 돌려준다.
+ * 서버가 refresh token 을 분명히 거절했는지. 서버는 만료·불일치·정지 계정을 모두 401 로 돌려준다(400·403 도 거절로 본다).
  * 네트워크 오류(status 0)·서버 오류(5xx)·알 수 없는 응답은 거절이 아니므로 저장된 로그인을 지우지 않는다.
  */
 function isRefreshRejected(error: unknown) {
@@ -36,7 +36,8 @@ function isRefreshRejected(error: unknown) {
     return false;
   }
   const { status } = error as { status: unknown };
-  return typeof status === "number" && status >= 400 && status < 500;
+  // 429(요청 제한)·408(시간 초과) 같은 일시적 4xx 로는 로그인을 끝내지 않는다.
+  return status === 400 || status === 401 || status === 403;
 }
 
 class MissingRefreshTokenError extends Error {
@@ -44,6 +45,11 @@ class MissingRefreshTokenError extends Error {
     super("저장된 refresh token이 없습니다.");
     this.name = "MissingRefreshTokenError";
   }
+}
+
+/** refresh 가 이 오류로 실패하면 로그인을 끝낸다. restore 도 같은 기준으로 연결 불가와 구분한다. */
+function endsSession(error: unknown) {
+  return error instanceof MissingRefreshTokenError || isRefreshRejected(error);
 }
 
 function isUnauthorized(error: unknown) {
@@ -101,12 +107,7 @@ export function createAuthSessionManager({
           return await persistSession(session);
         } catch (error) {
           // 서버가 거절했을 때만 로그인을 끝낸다. 연결이 잠깐 끊긴 것만으로 로그인이 풀리지 않게 한다.
-          if (
-            error instanceof MissingRefreshTokenError ||
-            isRefreshRejected(error)
-          ) {
-            await logout().catch(() => undefined);
-          }
+          if (endsSession(error)) await logout().catch(() => undefined);
           throw error;
         }
       })().finally(() => {
@@ -146,7 +147,7 @@ export function createAuthSessionManager({
       // 재발급이 거절되면 refresh 가 익명으로 바꾼다. 그 밖의 실패는 토큰을 둔 채 연결 불가로 둔다.
       const restoreByRefresh = () =>
         refresh().catch((error: unknown) => {
-          if (!isRefreshRejected(error)) state.setUnavailable();
+          if (!endsSession(error)) state.setUnavailable();
           throw error;
         });
 

@@ -267,6 +267,8 @@ describe("v1 tab smoke screens", () => {
           name: "토요 산악회",
           description: "함께 산을 오르며 교제해요",
           category: "HOBBY_CULTURE",
+          schedule: "매주 토요일",
+          location: "북한산",
           currentMembers: 6,
           maxMembers: 12,
           status: "open",
@@ -277,6 +279,8 @@ describe("v1 tab smoke screens", () => {
           name: "독서 나눔",
           description: "신앙 서적을 함께 읽어요",
           category: "WORSHIP_STUDY",
+          schedule: "",
+          location: "",
           currentMembers: 8,
           maxMembers: 10,
           status: "open",
@@ -287,6 +291,8 @@ describe("v1 tab smoke screens", () => {
           name: "엄마들의 수다방",
           description: "육아와 신앙을 나눠요",
           category: "CELL",
+          schedule: "",
+          location: "",
           currentMembers: 10,
           maxMembers: 15,
           status: "open",
@@ -297,6 +303,8 @@ describe("v1 tab smoke screens", () => {
           name: "화요 새벽기도회",
           description: "화요일 새벽을 깨워요",
           category: "PRAYER",
+          schedule: "",
+          location: "",
           currentMembers: 5,
           maxMembers: 20,
           status: "open",
@@ -307,6 +315,8 @@ describe("v1 tab smoke screens", () => {
           name: "찬양 동아리",
           description: "찬양으로 하나되는 모임",
           category: "HOBBY_CULTURE",
+          schedule: "",
+          location: "",
           currentMembers: 18,
           maxMembers: 24,
           status: "open",
@@ -319,6 +329,7 @@ describe("v1 tab smoke screens", () => {
           linkedGroupId: "5",
           name: "주방 봉사팀",
           schedule: "주일 10:30",
+          location: "교회 식당",
           description: "성도들의 식사를 섬겨요",
           currentMembers: 18,
           maxMembers: 24,
@@ -710,9 +721,10 @@ describe("v1 tab smoke screens", () => {
 
     expect(screen.getByText("나눔")).toBeTruthy();
     expect(screen.getByTestId("screen-market-sticky-controls")).toBeTruthy();
+    // 부제는 빼고 목록을 위로 올린다
     expect(
-      screen.getByText("이웃과 물건을 나누며 따뜻함을 전해요"),
-    ).toBeTruthy();
+      screen.queryByText("이웃과 물건을 나누며 따뜻함을 전해요"),
+    ).toBeNull();
     expect(screen.getByTestId("market-status-all")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("나눔하기"));
     expect(push).toHaveBeenCalledWith("/modal/market-new");
@@ -726,6 +738,62 @@ describe("v1 tab smoke screens", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByText("토스터기·전기주전자 세트 나눔해요")).toBeTruthy();
+  });
+
+  it("moves done posts to the '끝난 나눔' group at the end of 전체", async () => {
+    jest.spyOn(marketService, "fetchMarketOverviewPage").mockResolvedValue({
+      items: [
+        {
+          id: "10",
+          thumbSeed: 0,
+          title: "끝난 책 묶음",
+          authorName: "이민구",
+          createdLabel: "어제",
+          status: "done",
+          category: "BOOK_STATIONERY",
+          isMine: false,
+        },
+        {
+          id: "11",
+          thumbSeed: 1,
+          title: "예약된 유모차",
+          authorName: "박기쁜",
+          createdLabel: "1시간 전",
+          status: "reserved",
+          category: "BABY_KIDS",
+          isMine: false,
+        },
+        {
+          id: "12",
+          thumbSeed: 2,
+          title: "나눔중인 의자",
+          authorName: "장인욱",
+          createdLabel: "방금 전",
+          status: "sharing",
+          category: "APPLIANCE_FURNITURE",
+          isMine: false,
+        },
+      ],
+      nextCursor: null,
+      hasNext: false,
+    } as never);
+    jest.mocked(useLocalSearchParams).mockReturnValue({ status: "all" });
+    renderWithClient(<MarketScreen />);
+
+    const list = await screen.findByTestId("market-list");
+    expect(within(list).getByText("예약된 유모차")).toBeTruthy();
+    expect(within(list).getByText("나눔중인 의자")).toBeTruthy();
+    expect(within(list).queryByText("끝난 책 묶음")).toBeNull();
+    expect(screen.getByTestId("market-done-heading")).toHaveTextContent(
+      "끝난 나눔",
+    );
+    const doneList = screen.getByTestId("market-done-list");
+    expect(within(doneList).getByText("끝난 책 묶음")).toBeTruthy();
+    // 상태는 사진 위 배지로 보인다
+    expect(screen.getByTestId("market-post-10-done")).toBeTruthy();
+    expect(screen.getByTestId("market-post-11-reserved")).toBeTruthy();
+
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
   it("filters and searches market posts", async () => {
@@ -1080,6 +1148,29 @@ describe("v1 tab smoke screens", () => {
     expect(push).toHaveBeenCalledWith("/modal/group-new");
   });
 
+  it("shows schedule, location and remaining seats on each group card", async () => {
+    renderWithClient(<GroupScreen />);
+    await screen.findByTestId("group-card-1");
+
+    // 일정·장소가 있으면 한 줄로, 없으면 줄을 그리지 않는다
+    expect(screen.getByTestId("group-card-1-where")).toHaveTextContent(
+      "매주 토요일 · 북한산",
+    );
+    expect(screen.queryByTestId("group-card-2-where")).toBeNull();
+    const firstCard = screen.getByTestId("group-card-1");
+    expect(within(firstCard).getByText("6 / 12명")).toBeTruthy();
+    expect(within(firstCard).getByText("6자리 남음")).toBeTruthy();
+    expect(
+      within(screen.getByTestId("group-card-2")).getByText("2자리 남음"),
+    ).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("group-section-service"));
+    expect(
+      await screen.findByTestId("group-service-card-service-1-where"),
+    ).toHaveTextContent("주일 10:30 · 교회 식당");
+    expect(screen.getByText("참여 18 / 24명")).toBeTruthy();
+  });
+
   it("renders the joined groups when mine segment is selected", async () => {
     renderWithClient(<GroupScreen />);
     await screen.findByText("내 모임");
@@ -1256,14 +1347,12 @@ describe("v1 tab smoke screens", () => {
       "group-service-card-service-1",
     );
     expect(StyleSheet.flatten(serviceCard.props.style)).toEqual(groupCardStyle);
-    expect(groupCardStyle).toMatchObject({ minHeight: 120 });
     expect(screen.getByText("주방 봉사팀")).toBeTruthy();
-    expect(screen.getByText("주일 10:30")).toBeTruthy();
+    expect(screen.getByText("주일 10:30 · 교회 식당")).toBeTruthy();
     const serviceCount = screen.getByTestId(
       "group-service-card-service-1-member-count",
     );
-    expect(within(serviceCount).getByText("18")).toBeTruthy();
-    expect(within(serviceCount).getByText(/24명/)).toBeTruthy();
+    expect(within(serviceCount).getByText("참여 18 / 24명")).toBeTruthy();
     fireEvent.press(serviceCard);
     expect(dispatch).toHaveBeenCalledWith({
       type: "PUSH",

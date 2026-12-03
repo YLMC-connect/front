@@ -29,6 +29,7 @@
     "dangerPressed": "#932c29",
     "barGlass": "rgba(246,247,249,0.88)",
     "sheetOverlay": "rgba(25,31,40,0.5)",
+    "photoBadge": "rgba(25,31,40,0.6)",
     "borderButton": "#cfd4dc",
     "primary50": "#f1f4fb",
     "primary100": "#e4eaf7",

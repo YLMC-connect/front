@@ -111,7 +111,9 @@ export default function HomeScreen() {
         ) : (
           <FadeInList style={styles.cardsWrap}>
             {sundaySermon ? (
-              <MotionPressable
+              <Card
+                variant="press"
+                chevron={false}
                 accessibilityHint="유튜브에서 이번 주일 말씀 영상을 엽니다"
                 accessibilityLabel={`${sundaySermon.timeLabel} ${sundaySermon.title}`}
                 accessibilityRole="link"
@@ -120,7 +122,7 @@ export default function HomeScreen() {
                     void Linking.openURL(sundaySermon.videoUrl);
                   }
                 }}
-                style={styles.dawnCard}
+                style={styles.sermonCard}
                 testID="home-sunday-sermon"
               >
                 <View style={styles.sermonHeader}>
@@ -166,11 +168,15 @@ export default function HomeScreen() {
                     {sundaySermon.summary}
                   </AppText>
                 </View>
-              </MotionPressable>
+              </Card>
             ) : null}
 
             {dailyPrayer ? (
-              <View style={styles.dailyCard} testID="home-daily-prayer">
+              <Card
+                variant="accent"
+                style={styles.dailyCard}
+                testID="home-daily-prayer"
+              >
                 <View style={styles.cardHeaderRow}>
                   <View style={styles.dailyCategoryBadge}>
                     <AppText
@@ -181,11 +187,7 @@ export default function HomeScreen() {
                       오늘의 기도
                     </AppText>
                   </View>
-                  <AppText
-                    variant="caption"
-                    tone="inverse"
-                    style={styles.dailyDateText}
-                  >
+                  <AppText variant="caption" tone="muted">
                     {dailyPrayer.dateLabel} {dailyPrayer.weekdayLabel}
                   </AppText>
                 </View>
@@ -193,26 +195,17 @@ export default function HomeScreen() {
                   const expanded = expandedPrayerIds.includes(item.id);
                   const body = (
                     <>
-                      <AppText
-                        variant="heading"
-                        tone="inverse"
-                        style={styles.dailyTitle}
-                      >
+                      <AppText variant="heading" style={styles.dailyTitle}>
                         {item.title}
                       </AppText>
                       {item.summary ? (
-                        <AppText
-                          variant="body"
-                          tone="inverse"
-                          style={styles.dailySummary}
-                        >
+                        <AppText variant="body" style={styles.dailySummary}>
                           {item.summary}
                         </AppText>
                       ) : null}
                       {item.content && expanded ? (
                         <AppText
                           variant="body"
-                          tone="inverse"
                           style={styles.dailyContent}
                           testID="home-daily-prayer-content"
                         >
@@ -223,8 +216,8 @@ export default function HomeScreen() {
                         <View style={styles.dailyMoreRow}>
                           <AppText
                             variant="caption"
-                            tone="inverse"
-                            style={styles.dailyDateText}
+                            weight="semibold"
+                            tone="brand"
                           >
                             {expanded ? "접기" : "기도 내용 보기"}
                           </AppText>
@@ -252,12 +245,13 @@ export default function HomeScreen() {
                     </View>
                   );
                 })}
-              </View>
+              </Card>
             ) : null}
 
             {dawnPrayer ? (
               <Card
                 onPress={() => router.push(dawnPrayer.href as Href)}
+                chevron={false}
                 style={styles.cardInset}
                 testID="home-dawn-prayer"
               >
@@ -349,14 +343,9 @@ const styles = StyleSheet.create({
   userName: {
     flexShrink: 1,
   },
+  // 오늘의 기도는 홈의 강조 카드(accent, primary-subtle 바탕) 하나.
   dailyCard: {
     marginHorizontal: theme.layout.screenX,
-    position: "relative",
-    overflow: "hidden",
-    // 디자인 시스템: 홈의 큰 카드는 radius-xl + primary 바탕.
-    borderRadius: theme.radius.xl,
-    backgroundColor: theme.colors.primary,
-    padding: theme.spacing[5],
   },
   dailyEyebrow: {
     marginBottom: theme.spacing[1],
@@ -381,13 +370,12 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing[4],
     paddingTop: theme.spacing[4],
     borderTopWidth: 1,
-    borderTopColor: theme.colors.primaryStrong,
+    borderTopColor: theme.colors.primary200,
   },
-  dawnCard: {
+  // 주일 말씀은 사진·머리글이 각자 안쪽 여백을 가져 카드 안쪽 여백을 비운다.
+  sermonCard: {
     marginHorizontal: theme.layout.screenX,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    ...theme.shadow.sm,
+    padding: 0,
   },
   cardInset: {
     marginHorizontal: theme.layout.screenX,
@@ -412,9 +400,6 @@ const styles = StyleSheet.create({
   },
   dailyCategoryBadgeText: {
     fontWeight: theme.fontWeight.semibold,
-  },
-  dailyDateText: {
-    opacity: 0.92,
   },
   dawnTitle: {
     marginBottom: theme.spacing[2],

@@ -17,6 +17,7 @@ import { StickyHeaderScreen } from "../layout/StickyHeaderScreen";
 import { AppIcon } from "../ui/app-icon";
 import {
   AppText,
+  Card,
   Empty,
   ErrorState,
   FadeInList,
@@ -152,7 +153,7 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
     (path.completedRequired / path.totalRequired) * 100,
   );
   return (
-    <View style={styles.pathCard} testID="life-study-path">
+    <Card style={styles.pathCard} testID="life-study-path">
       <View style={styles.pathTop}>
         <AppText variant="label" weight="semibold">
           필수 과정{" "}
@@ -192,7 +193,7 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
           </AppText>
         </AppText>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -406,10 +407,6 @@ const styles = StyleSheet.create({
   pathCard: {
     marginHorizontal: theme.layout.screenX,
     marginBottom: theme.spacing[2],
-    padding: theme.spacing[4],
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    ...theme.shadow.sm,
   },
   pathTop: {
     flexDirection: "row",

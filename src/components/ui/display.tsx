@@ -38,35 +38,84 @@ function avatarColorFor(seed: string | number) {
   return avatarPalettes[hash % avatarPalettes.length];
 }
 
+/**
+ * 카드 역할 3가지(1단계 확정 "B 역할별 카드"). 모서리 16·안쪽 20 은 셋 다 같다.
+ * - view: 흰 바탕 + 1px border, 그림자 없음. 정보를 보여 주기만 하는 카드.
+ * - press: 흰 바탕 + 그림자 md + 오른쪽 › (20). 누르면 바탕 surface-subtle, 0.97 로 작아진다.
+ * - accent: 옅은 파랑(primary-subtle) 바탕, 테두리·그림자 없음. 화면당 하나만.
+ */
+export type CardVariant = "view" | "press" | "accent";
+
+const CHEVRON_SIZE = 20;
+
 export function Card({
   children,
   style,
+  variant,
+  chevron,
   animated = false,
   animationDelay = 0,
   onPress,
   accessibilityLabel,
+  accessibilityHint,
+  accessibilityRole = "button",
   testID,
 }: {
   children: ReactNode;
+  /** 바깥 여백·안쪽 여백·안쪽 배치만 덧쓴다. 바탕·테두리·그림자·모서리는 variant 가 정한다. */
   style?: StyleProp<ViewStyle>;
+  /** 주지 않으면 onPress 가 있을 때 press, 없을 때 view. */
+  variant?: CardVariant;
+  /** press 카드 오른쪽 ›. 기본은 press 일 때만 보이고, 화면에 이미 화살표가 있으면 false. */
+  chevron?: boolean;
   animated?: boolean;
   animationDelay?: number;
   /** 주면 누를 수 있는 카드가 되고, 누르는 동안 0.97 로 작아진다(120ms). */
   onPress?: () => void;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
+  accessibilityRole?: "button" | "link";
   testID?: string;
 }) {
   const reduceMotion = useReducedMotion();
+  const role: CardVariant = variant ?? (onPress ? "press" : "view");
+  const showChevron = chevron ?? role === "press";
+  const surface = cardSurfaceStyles[role];
+  const chevronNode = showChevron ? (
+    <View pointerEvents="none" style={styles.cardChevron} testID="card-chevron">
+      <AppIcon
+        name="chevron-right"
+        size={CHEVRON_SIZE}
+        color={theme.colors.borderStrong}
+      />
+    </View>
+  ) : null;
+  const content = (
+    <>
+      {children}
+      {chevronNode}
+    </>
+  );
+  const chevronPad = showChevron ? styles.cardWithChevron : null;
+  // animated 이면 바깥 Animated.View 가 여백(style)을 갖고, 안쪽 카드는 모양만 갖는다.
+  const ownStyle = animated && onPress ? null : style;
 
   const body = onPress ? (
     <MotionPressable
       testID={testID}
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={animated ? styles.card : [styles.card, style]}
+      style={({ pressed }) => [
+        styles.card,
+        surface,
+        ownStyle,
+        chevronPad,
+        pressed && role !== "accent" ? styles.cardPressed : null,
+      ]}
     >
-      {children}
+      {content}
     </MotionPressable>
   ) : null;
 
@@ -81,17 +130,17 @@ export function Card({
                 animationDelay,
               )
         }
-        style={onPress ? style : [styles.card, style]}
+        style={onPress ? style : [styles.card, surface, style, chevronPad]}
       >
-        {body ?? children}
+        {body ?? content}
       </Animated.View>
     );
   }
 
   return (
     body ?? (
-      <View testID={testID} style={[styles.card, style]}>
-        {children}
+      <View testID={testID} style={[styles.card, surface, style, chevronPad]}>
+        {content}
       </View>
     )
   );
@@ -302,12 +351,39 @@ export function Chip({
   );
 }
 
+const cardSurfaceStyles = StyleSheet.create({
+  view: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  press: {
+    backgroundColor: theme.colors.surface,
+    ...theme.shadow.md,
+  },
+  accent: {
+    backgroundColor: theme.colors.primarySubtle,
+  },
+});
+
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.md,
     padding: theme.layout.cardPadding,
-    ...theme.shadow.sm,
+  },
+  // 오른쪽 › 자리: 안쪽 20 + 화살표 20 + 간격 8.
+  cardWithChevron: {
+    paddingRight: theme.layout.cardPadding + CHEVRON_SIZE + theme.spacing[2],
+  },
+  cardChevron: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: theme.layout.cardPadding,
+    justifyContent: "center",
+  },
+  cardPressed: {
+    backgroundColor: theme.colors.surfaceSubtle,
   },
   badge: {
     alignSelf: "flex-start",

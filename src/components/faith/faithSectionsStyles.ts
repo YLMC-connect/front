@@ -45,11 +45,6 @@ export const styles = StyleSheet.create({
     marginHorizontal: theme.layout.screenX,
     marginTop: theme.spacing[2],
     marginBottom: theme.spacing[3],
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-    padding: theme.layout.cardPadding,
   },
   todayTop: {
     flexDirection: "row",
@@ -87,14 +82,6 @@ export const styles = StyleSheet.create({
   stack: {
     paddingHorizontal: theme.layout.screenX,
     gap: theme.spacing[3],
-  },
-  stackEmpty: {
-    flex: 1,
-    justifyContent: "center",
-  },
-  inlineEmpty: {
-    paddingTop: 28,
-    paddingBottom: 32,
   },
   roomCard: {
     borderRadius: theme.radius.md,
@@ -167,13 +154,9 @@ export const styles = StyleSheet.create({
   },
   requestCard: {
     minHeight: 88,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing[4],
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    ...theme.shadow.sm,
   },
   requestTitle: {
     marginTop: 8,

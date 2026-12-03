@@ -272,7 +272,7 @@ export default function CalendarScreen() {
             </View>
           ) : (
             <>
-              <View style={styles.gridCard} testID="calendar-grid">
+              <Card style={styles.gridCard} testID="calendar-grid">
                 <View style={styles.weekdayRow}>
                   {WEEKDAY_LABELS.map((label, weekday) => (
                     <View key={label} style={styles.weekdayCell}>
@@ -306,7 +306,7 @@ export default function CalendarScreen() {
                     ))}
                   </View>
                 ))}
-              </View>
+              </Card>
 
               <View style={styles.dayList} testID="calendar-day-list">
                 <View style={styles.dayListHeader}>
@@ -379,11 +379,6 @@ function ScheduleRow({
         ) : null}
         <SchedulePart item={item} />
       </View>
-      <AppIcon
-        name="chevron-right"
-        size={20}
-        color={theme.colors.borderStrong}
-      />
     </Card>
   );
 }
@@ -563,10 +558,8 @@ const styles = StyleSheet.create({
   },
   gridCard: {
     marginHorizontal: theme.layout.screenX,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
+    padding: 0,
     overflow: "hidden",
-    ...theme.shadow.sm,
   },
   gridRow: {
     flexDirection: "row",

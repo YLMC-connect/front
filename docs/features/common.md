@@ -42,6 +42,7 @@
 - **글씨 크기는 노약자가 찾기 쉬운 세 곳에서 고른다** — ① 마이페이지 프로필 바로 아래 "가 / 가 / 가" 3칸(`FontSizePicker`, 누르면 바로 저장) ② 로그인 뒤 한 번만 뜨는 안내 시트(`FirstFontSizePrompt`, 확인·닫기 시 `promptSeen` 기기 저장, 저장 값을 다 읽기 전엔 띄우지 않음) ③ 읽는 화면(새벽기도 말씀요약·일정 상세) 상단 바의 글씨 크기 버튼(`FontSizeButton` → 같은 3칸 시트). 따로 있던 설정 화면(`/mypage/font-size`)은 없앴고, 홈에는 두지 않는다.
 - **글꼴·아이콘은 공통 컴포넌트가 고른다** — 글자는 `AppText` 나 `@/components/ui/text` 의 `Text`·`TextInput` 으로 그려야 굵기에 맞는 Pretendard 파일이 쓰인다(react-native `Text` 를 바로 쓰면 시스템 글꼴). 한국어 줄바꿈은 `AppText` 기본값 `lineBreakStrategyIOS="hangul-word"`. 아이콘은 `AppIcon`(Lucide).
 - **스타일은 React Native StyleSheet + `theme` 단일 표준 (ADR 0006)** — Gluestack UI·NativeWind 는 쓰지 않는다. 공통 UI 는 `src/components/ui` 에 있고 `index.tsx` 가 barrel export 한다.
+- **카드는 역할별 3가지만 쓴다** — `Card variant` 로 고르고 style 덧쓰기는 여백·안쪽 배치만 둔다. 모서리 16·안쪽 20(`theme.layout.cardPadding`) 은 셋 다 같다. view(기본, `onPress` 없음): 흰 바탕 + 1px `border`, 그림자 없음. press(기본, `onPress` 있음): 흰 바탕 + `shadow.md` + 오른쪽 › 20, 누르면 바탕 `surfaceSubtle`·0.97 축소 — 화면에 이미 화살표가 있으면 `chevron={false}`. accent: `primarySubtle` 바탕, 테두리·그림자 없음, 화면당 하나(홈은 오늘의 기도). 홈 큰 카드를 radius-xl + primary 바탕으로 두던 규칙은 없앴다. (#407)
 - **끝난 항목은 일부러 흐리게 둔다** — 모집완료 카드는 `theme.opacity.disabled`(0.5), 나눔완료는 `theme.opacity.soft`(0.8). 대비가 4.5:1 아래로 내려가는 것은 접근성 점검(#237)에서 확인 후 의도적으로 유지했고, 배지 글자로 상태를 함께 알린다.
 - **버튼은 역할 3단계 + 위험** — 높이·글자는 `variant` 가 정한다. 주(`primary`): 파랑 꽉 참 52·body 17, 화면당 하나. 보조(`secondary`·`outline`): 흰 바탕 + 1.5 테두리(border-strong) 48·label 15. 글자(`ghost`·`text`): 바탕 없이 파랑 15 + ›, 누름 영역 44 — 상세의 작은 행동(`DetailMiniAction`)·전체보기 류. 위험(`danger`)과 처리 중(점 세 개) 모습은 예전 그대로이고 `size`(md 44·dialog 48·lg 52)는 위험 버튼에만 쓰인다. 비활성은 모양 그대로 50% 흐림(`theme.opacity.disabled`, 위험은 예전 덮개). 비활성 이유는 Button 이 받지 않고, 화면이 알맞은 자리(입력칸 아래·섹션 위 안내)에 적는다.
 - **확인 다이얼로그는 버튼을 세로로 쌓는다** — 폭 최대 320, 주 버튼(52, 꽉 참) 위 · 바탕 없는 취소 글자 버튼(44, › 없음, 보조 글자색) 아래. 위험 동작은 제목 위 경고 원 아이콘(48, danger-subtle) + 빨강 주 버튼. 제목 heading 20, 본문 body 17 본문색. 바텀시트(`RadioSheet`)는 버튼 두 개를 가로로 두고 둘 다 52 로 맞춘다.
@@ -50,6 +51,7 @@
 - **작성 입력은 `ModalFormTextInput` 소유** — 화면은 값·제약만 넘긴다. 검색은 `SearchField`.
 - **입력 화면의 선택 칩은 줄바꿈** — 목록 필터는 가로 스크롤, 개설·등록 화면 카테고리는 `FilterChips wrap` 으로 모든 선택지를 한눈에 보인다.
 - **체크 모양** — 여러 개 고르기·동의는 둥근 네모(`Checkbox`, 직접 그리면 `CheckboxMark`), 하나만 고르기는 동그라미(`Radio`).
+- **빈 화면·오류는 크기 2단** — 화면 전체는 `Empty`·`ErrorState` 기본(전체용: 아이콘 64·제목 20·설명 17·버튼 48, 오류는 ↻ 다시 시도 주 버튼). 카드·섹션 안은 `size="section"`(아이콘 없는 회색 상자 한 줄 + 오른쪽 글자 버튼). 오류 제목은 원인을 말한다: 오프라인(`useIsOnline`)이거나 `isNetworkError(error)` 면 "인터넷 연결이 끊겼어요", 그 밖에는 "불러오지 못했어요". 목록 로딩 `ListSkeleton` 은 `ListRow` 와 같은 모양에 빛이 지나가는 shimmer(동작 줄이기면 정지).
 - **sticky 헤더 기본 숨김은 direction(아래 12px / 위 4px)** — 화면이 `past-inset` / `never` 로 바꿀 수 있다. 숨긴 route 의 0 크기 layout 은 탭·필터 geometry 로 쓰지 않는다.
 - **런타임 설정** — Node 는 `package.json` `engines`. iOS 는 `expo-build-properties` 의 `ios.enableSceneSupport` 로 scene lifecycle 을 켠다. `ios/`·`android/` 는 gitignore 이며 prebuild 로 다시 만든다.
 

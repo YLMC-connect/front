@@ -260,8 +260,10 @@ export default function MarketNewModal() {
               ) : null}
               {categoriesQuery.isError && categories.length === 0 ? (
                 <ErrorState
-                  message="카테고리를 불러오지 못했어요."
+                  size="section"
+                  error={categoriesQuery.error}
                   onRetry={() => void categoriesQuery.refetch()}
+                  testID="market-form-categories-error"
                 />
               ) : null}
               <View style={styles.chips} testID="market-form-categories">

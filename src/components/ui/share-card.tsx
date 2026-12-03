@@ -7,14 +7,16 @@ import { theme } from "../../constants/theme";
 import { AppText } from "./app-text";
 import { MotionPressable } from "./motion";
 
-/** 나눔 상태. 나눔중(open)은 표시 없음. */
+/** 나눔 상태. 나눔중(open)은 표시 없음, 예약중·나눔완료는 사진 왼쪽 위 배지. */
 export type ShareCardState = "open" | "reserved" | "done";
 
 const PHOTO_RADIUS = 10;
 /** 흰 배경 사진도 보이게 하는 안쪽 1px 선. 디자인 시스템에 토큰이 없는 반투명 값. */
 const PHOTO_INNER_LINE = "rgba(25,31,40,0.06)";
-/** 사진 위 1/N 알약 바탕. 디자인 시스템에 토큰이 없는 반투명 값. */
-const COUNT_PILL_BG = "rgba(25,31,40,0.6)";
+const STATE_LABEL: Record<Exclude<ShareCardState, "open">, string> = {
+  reserved: "예약중",
+  done: "나눔완료",
+};
 const thumbColors = [
   theme.colors.thumb1,
   theme.colors.thumb2,
@@ -86,7 +88,6 @@ export function ShareCard({
   testID?: string;
 }) {
   const done = state === "done";
-  const reserved = state === "reserved";
   const thumbColor = thumbColors[Math.abs(thumbSeed) % thumbColors.length];
 
   return (
@@ -116,20 +117,11 @@ export function ShareCard({
           />
         )}
         <View pointerEvents="none" style={styles.photoLine} />
-        {done ? (
+        {/* 당근처럼 상태는 사진 안 왼쪽 위 작은 배지 하나로만 보인다. */}
+        {state !== "open" ? (
           <View
-            style={styles.doneOverlay}
-            testID={testID ? `${testID}-done` : undefined}
-          >
-            <AppText variant="caption" weight="bold" tone="inverse">
-              나눔완료
-            </AppText>
-          </View>
-        ) : null}
-        {reserved ? (
-          <View
-            style={styles.reservedLabel}
-            testID={testID ? `${testID}-reserved` : undefined}
+            style={styles.stateBadge}
+            testID={testID ? `${testID}-${state}` : undefined}
           >
             <AppText
               variant="caption"
@@ -137,7 +129,7 @@ export function ShareCard({
               tone="inverse"
               style={styles.smallText}
             >
-              예약중
+              {STATE_LABEL[state]}
             </AppText>
           </View>
         ) : null}
@@ -235,19 +227,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: PHOTO_INNER_LINE,
   },
-  // ShareCard 규격의 나눔완료 덮개(50% 어두움)는 sheetOverlay 와 같은 값이다.
-  doneOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: theme.colors.sheetOverlay,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reservedLabel: {
+  // 사진 위 상태 배지: 반투명 어두운 바탕(photo-badge) + 흰 글자.
+  stateBadge: {
     position: "absolute",
     left: 5,
     top: 5,
     borderRadius: 6,
-    backgroundColor: theme.colors.warningText,
+    backgroundColor: theme.colors.photoBadge,
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
@@ -256,7 +242,7 @@ const styles = StyleSheet.create({
     right: 5,
     bottom: 5,
     borderRadius: theme.radius.full,
-    backgroundColor: COUNT_PILL_BG,
+    backgroundColor: theme.colors.photoBadge,
     paddingHorizontal: 6,
     paddingVertical: 1,
   },

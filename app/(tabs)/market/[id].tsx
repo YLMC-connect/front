@@ -29,6 +29,7 @@ import {
   AppText,
   Avatar,
   Badge,
+  Card,
   ConfirmDialog,
   RadioSheet,
   DetailAction,
@@ -427,7 +428,7 @@ export default function MarketDetailScreen() {
             ) : null}
 
             {isOwn ? (
-              <View style={styles.actions}>
+              <Card style={styles.actions}>
                 {!isDone ? (
                   <>
                     <DetailAction
@@ -472,7 +473,7 @@ export default function MarketDetailScreen() {
                     />
                   </>
                 )}
-              </View>
+              </Card>
             ) : null}
 
             <CommentsSection

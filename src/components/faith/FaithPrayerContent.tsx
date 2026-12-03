@@ -11,6 +11,7 @@ import {
 import {
   AppText,
   Badge,
+  Card,
   ConfirmDialog,
   Empty,
   ErrorState,
@@ -77,7 +78,7 @@ export function PrayerContent() {
 
   return (
     <FadeInList style={styles.contentFill}>
-      <View style={styles.todayCard}>
+      <Card style={styles.todayCard}>
         <View style={styles.todayTop}>
           <View>
             <AppText variant="caption" tone="brand">
@@ -97,7 +98,7 @@ export function PrayerContent() {
         <AppText variant="caption" tone="muted" style={styles.todayMeta}>
           참여 중인 기도방 {joinedRooms.length}개 · 전체 {weekMembers}명
         </AppText>
-      </View>
+      </Card>
 
       <View style={styles.section}>
         <AppText variant="heading" style={styles.sectionTitle}>
@@ -106,10 +107,8 @@ export function PrayerContent() {
         <View style={styles.stack}>
           {data.rooms.length === 0 ? (
             <Empty
-              icon="groups"
+              size="section"
               title="참여 중인 기도방이 없어요"
-              description="중보기도 신청을 통해 기도방에 참여해보세요."
-              style={styles.inlineEmpty}
               testID="prayer-rooms-empty"
             />
           ) : (
@@ -209,23 +208,16 @@ export function PrayerContent() {
           style={styles.sectionHeader}
           testID="prayer-request-section-header"
         />
-        <View
-          style={[
-            styles.stack,
-            data.requests.length === 0 ? styles.stackEmpty : null,
-          ]}
-        >
+        <View style={styles.stack}>
           {data.requests.length === 0 ? (
             <Empty
-              icon="hands-pray"
+              size="section"
               title="등록된 기도제목이 없어요"
-              description="기도제목 작성을 통해 기도제목을 나눠보세요."
-              style={styles.inlineEmpty}
               testID="prayer-requests-empty"
             />
           ) : (
             data.requests.map((item) => (
-              <View
+              <Card
                 key={item.id}
                 testID={`prayer-request-card-${item.id}`}
                 style={styles.requestCard}
@@ -252,7 +244,7 @@ export function PrayerContent() {
                     {item.description}
                   </AppText>
                 </View>
-              </View>
+              </Card>
             ))
           )}
         </View>

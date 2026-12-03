@@ -313,14 +313,16 @@ function LiveLifeStudyDetail({
                   ))
                 ) : courseLessonsQuery.isError ? (
                   <ErrorState
-                    message="커리큘럼을 불러오지 못했어요. 다시 시도해주세요."
+                    size="section"
+                    error={courseLessonsQuery.error}
                     onRetry={() => void courseLessonsQuery.refetch()}
+                    testID="life-study-curriculum-error"
                   />
                 ) : (
                   <Empty
-                    icon="book-open-page-variant-outline"
+                    size="section"
                     title="등록된 커리큘럼이 없어요"
-                    description="개강하면 주차별 강의 커리큘럼이 공개돼요."
+                    testID="life-study-curriculum-empty"
                   />
                 )}
               </View>

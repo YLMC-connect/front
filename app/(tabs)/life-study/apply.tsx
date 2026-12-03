@@ -12,6 +12,7 @@ import {
 } from "../../../src/components/life-study/lifeStudyFormat";
 import {
   Avatar,
+  Card,
   Empty,
   FloatingBottomBar,
   TopBar,
@@ -134,7 +135,7 @@ export default function LifeStudyApplyScreenRoute() {
             <ScrollView contentContainerStyle={styles.body}>
               {notice ? <InfoBox description={notice} /> : null}
 
-              <View style={styles.card} testID="life-study-apply-summary">
+              <Card style={styles.card} testID="life-study-apply-summary">
                 <AppText variant="body" weight="semibold">
                   {courseTitle}
                 </AppText>
@@ -143,9 +144,9 @@ export default function LifeStudyApplyScreenRoute() {
                     {courseMeta}
                   </AppText>
                 ) : null}
-              </View>
+              </Card>
 
-              <View style={styles.card}>
+              <Card style={styles.card}>
                 <AppText variant="caption" weight="semibold" tone="muted">
                   신청자
                 </AppText>
@@ -168,9 +169,9 @@ export default function LifeStudyApplyScreenRoute() {
                 <AppText variant="caption" tone="muted">
                   바꾸려면 마이페이지 › 프로필 수정에서 바꿔 주세요.
                 </AppText>
-              </View>
+              </Card>
 
-              <View style={styles.card}>
+              <Card style={styles.card}>
                 <Checkbox
                   checked={promiseAgreed}
                   onChange={setPromiseAgreed}
@@ -187,7 +188,7 @@ export default function LifeStudyApplyScreenRoute() {
                     </>
                   }
                 />
-              </View>
+              </Card>
 
               {formError ? (
                 <AppText variant="caption" weight="semibold" tone="danger">
@@ -227,10 +228,6 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: theme.spacing[1],
-    padding: theme.spacing[4],
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    ...theme.shadow.sm,
   },
   applicant: {
     flexDirection: "row",

@@ -23,3 +23,8 @@ export function getApiErrorMessage(
 
   return fallback;
 }
+
+/** 서버에 닿지 못한 실패(인터넷 끊김·타임아웃 등)인지. apiClient 가 NETWORK_ERROR 로 감싼다. */
+export function isNetworkError(error: unknown) {
+  return error instanceof ApiError && error.code === "NETWORK_ERROR";
+}

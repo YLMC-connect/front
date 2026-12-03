@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -15,6 +16,8 @@ import { restoreAuthSession } from "../src/services/authService";
 import { useAuthStore } from "../src/store/authStore";
 
 initSentry();
+// 시스템 스플래시는 AnimatedSplash 가 그려진 뒤 그쪽에서 내린다.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export { ErrorBoundary } from "expo-router";
 

@@ -1,3 +1,4 @@
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
 import Animated, {
@@ -13,7 +14,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import Svg, { Ellipse, G, Path, Polygon, Rect } from "react-native-svg";
+import Svg, { Ellipse, G, Path, Rect } from "react-native-svg";
 import { theme } from "../../constants/theme";
 
 /**
@@ -54,13 +55,9 @@ const REDUCED_MS = 600;
 const D_PATH = `M${R} ${T}H${L + CORNER}Q${L} ${T} ${L} ${T + CORNER}V${B - CORNER}Q${L} ${B} ${L + CORNER} ${B}H${R}`;
 
 const AnimatedG = Animated.createAnimatedComponent(G);
-const AnimatedPolygon = Animated.createAnimatedComponent(Polygon);
 const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
-
-/** 닫힌 ㅁ(네 모서리 둥근 사각형) → 열린 ㄷ+문짝으로 바꿔 끼우는 시간. */
-const SWAP_MS = 150;
 
 function phase(ms: number, start: number, end: number) {
   "worklet";
@@ -143,11 +140,13 @@ export function AnimatedSplash({
     };
   });
 
+  // 열리기 시작하는 순간 닫힌 ㅁ(네 모서리 둥근 사각형)을 열린 ㄷ+문짝으로 한 번에 바꾼다.
+  // 그 순간 두 모양은 거의 같아서 바뀌는 게 보이지 않고, 겹쳐 바꾸면 반투명해져 연해 보인다.
   const closedProps = useAnimatedProps(() => ({
-    opacity: 1 - phase(ms.value, OPEN_START, OPEN_START + SWAP_MS),
+    opacity: ms.value < OPEN_START ? 1 : 0,
   }));
   const openProps = useAnimatedProps(() => ({
-    opacity: phase(ms.value, OPEN_START, OPEN_START + SWAP_MS),
+    opacity: ms.value < OPEN_START ? 0 : 1,
   }));
 
   const leafProps = useAnimatedProps(() => {
@@ -163,19 +162,22 @@ export function AnimatedSplash({
       HINGE_X,
       B + 3,
     ];
-    let points = "";
+    // Polygon 의 points 는 react-native-svg 가 JS 에서 path 로 바꿔 그려서,
+    // animatedProps 로 넘기면 기기에서 모양이 바뀌지 않는다. Path 의 d 로 직접 만든다.
+    let d = "";
     for (let i = 0; i < 8; i += 2) {
       const x = lerp(closed[i], opened[i], o);
       const y = lerp(closed[i + 1], opened[i + 1], o);
-      points += `${x.toFixed(2)},${y.toFixed(2)} `;
+      d += `${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
     }
+    d += "Z";
     const color = interpolateColor(
       o,
       [0, 1],
       [theme.colors.primary, theme.colors.primary200],
     );
     return {
-      points,
+      d,
       fill: color,
       stroke: color,
       strokeWidth: lerp(STROKE, 0.01, o),
@@ -211,6 +213,8 @@ export function AnimatedSplash({
       accessibilityLabel="열린문커넥트"
       pointerEvents="none"
       style={[styles.root, rootStyle]}
+      // 이 화면이 그려진 뒤에 시스템 스플래시를 내려야 그 사이 흰 화면이 끼지 않는다.
+      onLayout={() => SplashScreen.hide()}
     >
       <Animated.View style={logoStyle}>
         <Svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="0 0 120 120">
@@ -227,10 +231,7 @@ export function AnimatedSplash({
               strokeWidth={STROKE}
             />
             <AnimatedG animatedProps={openProps}>
-              <AnimatedPolygon
-                animatedProps={leafProps}
-                strokeLinejoin="round"
-              />
+              <AnimatedPath animatedProps={leafProps} strokeLinejoin="round" />
               <Path
                 d={D_PATH}
                 fill="none"

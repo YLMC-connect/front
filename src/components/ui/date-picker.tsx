@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
-import { AppIcon } from "./app-icon";
 import { BottomSheet } from "./dialog";
 import { MotionFadeIn } from "./motion";
+import { PeriodStepper } from "./period-stepper";
 import { Text } from "./text";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -58,29 +58,18 @@ export function Calendar({
 
   return (
     <View style={styles.card} testID={testID}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityLabel="이전 달"
-          accessibilityRole="button"
-          onPress={() => move(-1)}
-          style={styles.nav}
-          testID={`${testID}-prev`}
-        >
-          <AppIcon name="chevron-left" size={20} color={theme.colors.text} />
-        </Pressable>
-        <Text style={styles.month} testID={`${testID}-month`}>
-          {`${view.year}년 ${view.month + 1}월`}
-        </Text>
-        <Pressable
-          accessibilityLabel="다음 달"
-          accessibilityRole="button"
-          onPress={() => move(1)}
-          style={styles.nav}
-          testID={`${testID}-next`}
-        >
-          <AppIcon name="chevron-right" size={20} color={theme.colors.text} />
-        </Pressable>
-      </View>
+      <PeriodStepper
+        label={`${view.year}년 ${view.month + 1}월`}
+        labelVariant="body"
+        onPrev={() => move(-1)}
+        onNext={() => move(1)}
+        prevLabel="이전 달"
+        nextLabel="다음 달"
+        style={styles.header}
+        prevTestID={`${testID}-prev`}
+        nextTestID={`${testID}-next`}
+        labelTestID={`${testID}-month`}
+      />
       <View style={styles.grid}>
         {WEEKDAYS.map((day) => (
           <View key={day} style={styles.cell}>
@@ -160,22 +149,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
   },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     marginBottom: theme.spacing["2"],
-  },
-  nav: {
-    width: theme.size.buttonHeightSm,
-    height: theme.size.buttonHeightSm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  month: {
-    ...theme.typography.body,
-    fontFamily: theme.font.semibold,
-    fontWeight: "normal",
-    color: theme.colors.text,
   },
   grid: {
     flexDirection: "row",

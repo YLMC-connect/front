@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../src/components/layout/Screen";
-import { AppIcon } from "../src/components/ui/app-icon";
 import {
   AppText,
   Card,
   ErrorState,
   ListSkeleton,
   TopBar,
+  PeriodStepper,
 } from "../src/components/ui";
 import { FontSizeButton } from "../src/components/font-size";
 import { theme } from "../src/constants/theme";
@@ -67,47 +67,22 @@ export default function DawnPrayerScreen() {
           contentContainerStyle={styles.body}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.dateNav}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="이전 날짜"
-              accessibilityState={{ disabled: prevId == null }}
-              disabled={prevId == null}
-              onPress={() => goTo(prevId)}
-              style={styles.dateNavButton}
-              testID="dawn-prev-date"
-            >
-              <AppIcon
-                name="chevron-left"
-                size={22}
-                color={
-                  prevId == null ? theme.colors.textDisabled : theme.colors.text
-                }
-              />
-            </Pressable>
-            <AppText variant="label" weight="semibold">
-              {detail.data.fullDateLabel ||
-                detail.data.dateLabel ||
-                detail.data.timeLabel}
-            </AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="다음 날짜"
-              accessibilityState={{ disabled: nextId == null }}
-              disabled={nextId == null}
-              onPress={() => goTo(nextId)}
-              style={styles.dateNavButton}
-              testID="dawn-next-date"
-            >
-              <AppIcon
-                name="chevron-right"
-                size={22}
-                color={
-                  nextId == null ? theme.colors.textDisabled : theme.colors.text
-                }
-              />
-            </Pressable>
-          </View>
+          <PeriodStepper
+            label={
+              detail.data.fullDateLabel ||
+              detail.data.dateLabel ||
+              detail.data.timeLabel
+            }
+            labelVariant="label"
+            onPrev={() => goTo(prevId)}
+            onNext={() => goTo(nextId)}
+            prevDisabled={prevId == null}
+            nextDisabled={nextId == null}
+            prevLabel="이전 날짜"
+            nextLabel="다음 날짜"
+            prevTestID="dawn-prev-date"
+            nextTestID="dawn-next-date"
+          />
           <AppText variant="display" style={styles.title}>
             {detail.data.title}
           </AppText>
@@ -151,19 +126,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing[4],
   },
   // 이전·다음 날짜: 양쪽 44 버튼, 가운데 날짜. 버튼 안쪽 여백만큼 바깥으로 뺀다.
-  dateNav: {
-    minHeight: theme.layout.touchTarget,
-    marginHorizontal: -theme.spacing[3],
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  dateNavButton: {
-    width: theme.layout.touchTarget,
-    height: theme.layout.touchTarget,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   title: {
     color: theme.colors.text,
   },

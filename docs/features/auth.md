@@ -48,7 +48,7 @@
 
 ## 코드 위치
 
-- 화면: `app/(auth)/` (login, signup, splash, terms, terms-sheet)
+- 화면: `app/(auth)/` (login, signup, terms, terms-sheet). 앱 시작 로고 애니메이션은 `src/components/auth/AnimatedSplash.tsx`(루트 레이아웃이 덮어 씀)
 - 화면 부품: `src/components/auth/` (`AuthRouteNavigator`, `TermsAgreementScreen`, `auth-input`, `signup/`)
 - 데이터: `src/services/auth*`, `src/hooks/useAuth.ts`, `src/store/authStore.ts`, `src/types/auth*`
 - 토큰·오류: `src/lib/secureStore.ts`, `src/lib/authRecovery.ts`, `src/lib/apiErrorMessage.ts`, `src/constants/apiErrorMessages.ts`

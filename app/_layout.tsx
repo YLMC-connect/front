@@ -1,16 +1,18 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AnimatedSplash } from "../src/components/auth/AnimatedSplash";
 import { AuthRouteNavigator } from "../src/components/auth/AuthRouteNavigator";
 import { appFontAssets } from "../src/constants/fonts";
 import { theme } from "../src/constants/theme";
 import { queryClient } from "../src/lib/queryClient";
 import { initSentry, wrapWithSentry } from "../src/lib/sentry";
 import { restoreAuthSession } from "../src/services/authService";
+import { useAuthStore } from "../src/store/authStore";
 
 initSentry();
 
@@ -18,31 +20,42 @@ export { ErrorBoundary } from "expo-router";
 
 function RootLayout() {
   const [fontsLoaded] = useFonts(appFontAssets);
-
-  if (!fontsLoaded) {
-    return (
-      <View style={styles.boot}>
-        <ActivityIndicator color={theme.colors.primary} />
-      </View>
-    );
-  }
+  const authStatus = useAuthStore((state) => state.status);
+  const [splashDone, setSplashDone] = useState(false);
+  const hideSplash = useCallback(() => setSplashDone(true), []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
-        <AuthSessionBootstrap />
-        <SafeAreaProvider>
-          <StatusBar style="dark" />
-          <AuthRouteNavigator />
-        </SafeAreaProvider>
-      </QueryClientProvider>
-    </GestureHandlerRootView>
+    <View style={styles.root}>
+      {fontsLoaded ? (
+        <GestureHandlerRootView style={styles.root}>
+          <QueryClientProvider client={queryClient}>
+            <AuthSessionBootstrap />
+            <SafeAreaProvider>
+              <StatusBar style="dark" />
+              <AuthRouteNavigator />
+            </SafeAreaProvider>
+          </QueryClientProvider>
+        </GestureHandlerRootView>
+      ) : (
+        <View style={styles.boot}>
+          <ActivityIndicator color={theme.colors.primary} />
+        </View>
+      )}
+      {/* 로고 애니메이션을 끝까지 보여 준 뒤, 글꼴·로그인 확인까지 끝나면 걷어 낸다. */}
+      {splashDone ? null : (
+        <AnimatedSplash
+          ready={fontsLoaded && authStatus !== "restoring"}
+          onDone={hideSplash}
+        />
+      )}
+    </View>
   );
 }
 
 export default wrapWithSentry(RootLayout);
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   boot: {
     flex: 1,
     alignItems: "center",

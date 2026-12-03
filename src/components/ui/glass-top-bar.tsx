@@ -122,7 +122,7 @@ export function GlassTopBar({
   onLayout,
   safeArea = true,
   ...topBarProps
-}: Omit<ComponentProps<typeof TopBar>, "bottomFade" | "overPhoto"> & {
+}: Omit<ComponentProps<typeof TopBar>, "overPhoto"> & {
   blurTarget?: RefObject<View | null>;
   /** 상단바 아래에 함께 붙여 둘 얇은 요소(단계 진행 막대 등). 높이는 `onLayout` 으로 재서 본문 여백에 더한다. */
   children?: ReactNode;
@@ -144,7 +144,7 @@ export function GlassTopBar({
       onLayout={onLayout}
     >
       <GlassBackdrop blurTarget={blurTarget} testID={`${testID}-glass`} />
-      <TopBar {...topBarProps} bottomFade={false} />
+      <TopBar {...topBarProps} />
       {children}
     </View>
   );

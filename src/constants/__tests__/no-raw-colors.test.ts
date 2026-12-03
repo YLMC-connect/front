@@ -33,10 +33,6 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
     count: 1,
     reason: "사진 타일 지우기 원·대표 띠·업로드 덮개 60% 어두움",
   },
-  "src/components/ui/screen-header.tsx": {
-    count: 1,
-    reason: "머리글 아래 가장자리 그라데이션 끝(bg 투명)",
-  },
   "src/components/ui/share-card.tsx": {
     count: 1,
     reason: "나눔 사진 안쪽 1px 선",

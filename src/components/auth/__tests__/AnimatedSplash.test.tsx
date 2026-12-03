@@ -29,4 +29,18 @@ describe("AnimatedSplash", () => {
     rerender(<AnimatedSplash ready onDone={onDone} />);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+
+  it("shows the app name under the logo only after fonts are ready", () => {
+    const { rerender } = render(
+      <AnimatedSplash ready={false} fontsReady={false} onDone={jest.fn()} />,
+    );
+    expect(
+      screen.queryByText("커넥트", { includeHiddenElements: true }),
+    ).toBeNull();
+
+    rerender(<AnimatedSplash ready={false} fontsReady onDone={jest.fn()} />);
+    expect(
+      screen.getByText("커넥트", { includeHiddenElements: true }),
+    ).toBeTruthy();
+  });
 });

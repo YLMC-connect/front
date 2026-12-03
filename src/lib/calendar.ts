@@ -46,10 +46,13 @@ export interface MonthCell {
   inMonth: boolean;
 }
 
-/** month 는 0~11. 그 달을 덮는 6주(42칸) — 줄 수가 달마다 바뀌어 화면이 흔들리지 않게 고정한다. */
+/** month 는 0~11. 그 달을 덮는 주만큼(4~6주) 일요일부터 칸을 만든다. 이달 날짜가 없는 빈 주는 그리지 않는다. */
 export function buildMonthGrid(year: number, month: number): MonthCell[] {
-  const first = startOfWeek(new Date(year, month, 1));
-  return Array.from({ length: 42 }, (_, index) => {
+  const firstDay = new Date(year, month, 1);
+  const first = startOfWeek(firstDay);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const weeks = Math.ceil((firstDay.getDay() + daysInMonth) / 7);
+  return Array.from({ length: weeks * 7 }, (_, index) => {
     const date = addDays(first, index);
     return {
       key: toDateKey(date),

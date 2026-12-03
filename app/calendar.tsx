@@ -121,7 +121,7 @@ export default function CalendarScreen() {
   const openDetail = (item: ScheduleItem, dateKey: string) =>
     router.push(scheduleHref(item, dateKey));
 
-  const rows = Array.from({ length: 6 }, (_, row) =>
+  const rows = Array.from({ length: cells.length / 7 }, (_, row) =>
     cells.slice(row * 7, row * 7 + 7),
   );
 

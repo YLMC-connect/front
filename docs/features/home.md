@@ -17,7 +17,7 @@
 - 다가오는 일정 카드(`src/components/home/UpcomingScheduleCard.tsx`): `GET /api/schedules/upcoming?size=8`. 오늘 걸친 일정은 맨 위 진한 상자에 "오늘 · 시각"과 큰 제목으로 최대 2개, 그 아래 다가오는 일정을 순서대로 4개(왼쪽 날짜 칸·기간/시각·부서 색 점). 줄을 누르면 일정 상세, `캘린더 >` 는 캘린더.
 - 일정 상세 `app/schedule/[id].tsx`(루트 Stack, `?date=`): 상세 API 가 없어 그 날짜가 속한 달 목록(`GET /api/schedules?year=&month=`)에서 id 로 찾는다. 부서(일정 색 점)·큰 제목·날짜(여러 날이면 "부터/까지")·시간(종일)·내용. 아래 `내 캘린더에 추가` 는 휴대폰 기본 새 일정 화면(`expo-calendar/legacy` `createEventInCalendarAsync`)을 띄운다.
 - 인사 줄에는 `내 정보`(마이페이지)만 둔다. 글씨 크기 버튼은 두지 않는다(마이페이지 맨 위·읽는 화면에서 고름, common 결정 참고).
-- 캘린더 `app/calendar.tsx`(루트 Stack, `?date=`): 그 달 일정(`GET /api/schedules?year=&month=`)을 "달력 / 목록"으로 본다. 달력은 6주 고정, 칸마다 일정 색 막대 2개 + "+n", 고른 날 목록이 아래. 목록은 날짜별 묶음. 글자 배율(시스템 × 앱)이 1.1 을 넘으면 처음 보기가 목록이고 달력 칸은 색 점. 앞뒤 달 칸은 비워 둔다(서버가 그 달 일정만 준다).
+- 캘린더 `app/calendar.tsx`(루트 Stack, `?date=`): 그 달 일정(`GET /api/schedules?year=&month=`)을 "달력 / 목록"으로 본다. 달력은 그 달에 필요한 주만큼(4~6주, 이달 날짜가 없는 빈 주는 안 그림), 칸마다 일정 색 막대 2개 + "+n", 고른 날 목록이 아래. 목록은 날짜별 묶음. 글자 배율(시스템 × 앱)이 1.1 을 넘으면 처음 보기가 목록이고 달력 칸은 색 점. 앞뒤 달 칸은 비워 둔다(서버가 그 달 일정만 준다).
 - `npm run test:api:contract -- home` 이 설교·큐티 OpenAPI 계약을 검사한다.
 
 ## 데이터 타입

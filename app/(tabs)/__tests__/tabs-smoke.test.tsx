@@ -53,6 +53,11 @@ import type {
   MarketOverviewItem,
 } from "../../../src/types/market";
 
+// 프로필 수정·비밀번호 변경의 닫기 확인(usePreventRemove)은 네비게이터가 있어야 돌아서 막아 둔다.
+jest.mock("expo-router/react-navigation", () => ({
+  usePreventRemove: jest.fn(),
+}));
+
 describe("v1 tab smoke screens", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
@@ -3011,7 +3016,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<MyPageScreen />);
 
     fireEvent.press(screen.getByTestId("mypage-logout"));
-    expect(screen.getByText("로그아웃 하시겠어요?")).toBeTruthy();
+    expect(screen.getByText("로그아웃할까요?")).toBeTruthy();
 
     const logoutButtons = screen.getAllByText("로그아웃");
     fireEvent.press(logoutButtons[logoutButtons.length - 1]);
@@ -3026,10 +3031,10 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<MyPageScreen />);
 
     fireEvent.press(screen.getByTestId("mypage-logout"));
-    expect(screen.getByText("로그아웃 하시겠어요?")).toBeTruthy();
+    expect(screen.getByText("로그아웃할까요?")).toBeTruthy();
 
     fireEvent.press(screen.getByText("취소"));
-    expect(screen.queryByText("로그아웃 하시겠어요?")).toBeNull();
+    expect(screen.queryByText("로그아웃할까요?")).toBeNull();
   });
 
   it("opens activity screens from the mypage tiles", () => {
@@ -3057,7 +3062,7 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("바꿀 수 없는 정보")).toBeTruthy();
     expect(screen.getByText("소속 교회")).toBeTruthy();
     expect(
-      screen.getByText("바꾸려면 교회 사무실에 말씀해 주세요."),
+      screen.getByText("바꾸려면 교회 사무실에 말씀해주세요."),
     ).toBeTruthy();
     expect(screen.queryByPlaceholderText("현재 비밀번호")).toBeNull();
     expect(screen.getByText("회원 탈퇴")).toBeTruthy();
@@ -3129,7 +3134,7 @@ describe("v1 tab smoke screens", () => {
         "활동 내역을 불러오지 못했어요. 다시 시도해주세요.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByText("작성한 게시글이 없어요")).toBeNull();
+    expect(screen.queryByText("작성한 나눔 글이 없어요")).toBeNull();
 
     fireEvent.press(screen.getByText("다시 시도"));
     expect(await screen.findByText("유아용 카시트 나눔해요")).toBeTruthy();
@@ -3227,7 +3232,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<MyPageTermsScreen />);
 
     expect(
-      await screen.findByText("약관을 불러오지 못했어요. 다시 시도해 주세요."),
+      await screen.findByText("약관을 불러오지 못했어요. 다시 시도해주세요."),
     ).toBeTruthy();
     expect(screen.queryByText("등록된 약관이 없어요")).toBeNull();
   });

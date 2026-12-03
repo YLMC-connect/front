@@ -1,6 +1,6 @@
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Keyboard,
@@ -11,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { formatPhoneNumber } from "../../src/components/auth/signup/signupForm";
-import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   FormFieldHint,
@@ -20,17 +19,22 @@ import {
 import {
   AppText,
   Card,
+  ConfirmDialog,
   FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
   GlassTopBar,
+  Toast,
   useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { ModalFormTextInput } from "../../src/components/ui/modal-form-layout";
 import { theme } from "../../src/constants/theme";
 import { useMemberMe, useUpdateMemberMe } from "../../src/hooks/useMember";
+import { useStepForm } from "../../src/hooks/useStepForm";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 const PHONE_DUP_MESSAGE = "이미 사용 중인 연락처예요";
+/** 저장 토스트가 보일 만큼 기다렸다가 화면을 닫는다. */
+const LEAVE_DELAY_MS = 1200;
 
 export default function EditProfileScreen() {
   const router = useRouter();
@@ -50,24 +54,36 @@ export default function EditProfileScreen() {
 
   const hasChange =
     phone.trim() !== "" && phone.trim() !== (member?.phone || "");
+  const [saved, setSaved] = useState(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 바뀐 연락처가 있으면 닫기(‹·뒤로·밀어 닫기) 전에 확인 창을 띄운다.
+  const form = useStepForm({ total: 1, isDirty: hasChange && !saved });
+
+  useEffect(() => {
+    return () => {
+      if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    };
+  }, []);
 
   const handleSave = async () => {
-    if (!hasChange || updateMember.isPending) return;
+    if (!hasChange || saved || updateMember.isPending) return;
     setPhoneError(null);
 
     try {
       await updateMember.mutateAsync({ phone: phone.trim() });
-      Alert.alert("알림", "프로필을 저장했어요.", [
-        { text: "확인", onPress: () => router.back() },
-      ]);
+      setSaved(true);
+      leaveTimer.current = setTimeout(
+        () => form.leave(() => router.back()),
+        LEAVE_DELAY_MS,
+      );
     } catch (error: unknown) {
       const err = error as { code?: string; message?: string };
       if (err.code === "MEM002") {
         setPhoneError(PHONE_DUP_MESSAGE);
       } else {
         Alert.alert(
-          "오류",
-          err.message || "저장하지 못했어요. 다시 시도해 주세요.",
+          "저장 실패",
+          err.message || "저장하지 못했어요. 다시 시도해주세요.",
         );
       }
     }
@@ -123,7 +139,7 @@ export default function EditProfileScreen() {
                   tone="muted"
                   style={styles.readonlyHint}
                 >
-                  바꾸려면 교회 사무실에 말씀해 주세요.
+                  바꾸려면 교회 사무실에 말씀해주세요.
                 </AppText>
               </Card>
 
@@ -136,7 +152,14 @@ export default function EditProfileScreen() {
                   style={styles.withdrawLink}
                   testID="profile-edit-withdraw"
                 >
-                  <Text style={styles.withdrawText}>회원 탈퇴</Text>
+                  <AppText
+                    variant="label"
+                    tone="muted"
+                    weight="regular"
+                    style={styles.withdrawText}
+                  >
+                    회원 탈퇴
+                  </AppText>
                 </Pressable>
               </View>
             </Pressable>
@@ -145,16 +168,30 @@ export default function EditProfileScreen() {
         <GlassTopBar
           title="프로필 수정"
           back
-          onBack={() => router.back()}
+          onBack={form.requestClose}
           blurTarget={blurTarget}
           testID="profile-edit-top-bar"
         />
         <FloatingBottomBar
           label="저장하기"
-          disabled={!hasChange}
+          disabled={!hasChange || saved}
           loading={updateMember.isPending}
           onPress={() => void handleSave()}
           testID="profile-edit-save"
+        />
+        <Toast
+          message={saved ? "프로필을 저장했어요" : undefined}
+          offset={FLOATING_BOTTOM_BAR_INSET}
+        />
+        <ConfirmDialog
+          visible={form.closeConfirm.visible}
+          title="작성 중인 내용이 사라져요"
+          message="지금 닫으면 입력한 내용은 저장되지 않아요."
+          confirmText="닫기"
+          cancelText="계속 쓰기"
+          danger
+          onCancel={form.closeConfirm.onCancel}
+          onConfirm={form.closeConfirm.onConfirm}
         />
       </KeyboardAvoidingView>
     </Screen>
@@ -222,9 +259,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing["3"],
   },
   withdrawText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
     textDecorationLine: "underline",
   },
 });

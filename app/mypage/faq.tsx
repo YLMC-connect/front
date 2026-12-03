@@ -1,7 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { useMemo, useState, useRef } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import { FaqItem } from "../../src/components/mypage/FaqItem";
 import {
@@ -11,6 +11,7 @@ import {
   ErrorState,
   FadeInList,
   FilterChips,
+  ListSkeleton,
   GlassTopBar,
   useGlassTopBarScroll,
 } from "../../src/components/ui";
@@ -50,8 +51,8 @@ export default function FaqScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         {isLoading ? (
-          <View style={[styles.emptyWrap, glass.belowBarStyle]}>
-            <ActivityIndicator color={theme.colors.primary} />
+          <View style={[styles.root, glass.belowBarStyle]}>
+            <ListSkeleton rows={5} thumbnail={false} />
           </View>
         ) : isError && !faqCategories ? (
           <View style={[styles.root, glass.belowBarStyle]}>
@@ -66,7 +67,7 @@ export default function FaqScreen() {
             <Empty
               icon="help-outline"
               title="아직 올라온 질문이 없어요"
-              description="궁금한 점은 교회 사무실에 물어봐 주세요."
+              description="궁금한 점은 교회 사무실에 물어봐주세요."
               testID="faq-empty"
             />
           </View>
@@ -118,7 +119,7 @@ export default function FaqScreen() {
                   찾는 답이 없나요?
                 </AppText>
                 <AppText variant="label" tone="muted">
-                  궁금한 점은 교회 사무실에 물어봐 주세요.
+                  궁금한 점은 교회 사무실에 물어봐주세요.
                 </AppText>
               </Card>
             </PageScrollView>
@@ -157,10 +158,5 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing["6"],
     marginHorizontal: theme.layout.screenX,
     gap: theme.spacing["1"],
-  },
-  emptyWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
   },
 });

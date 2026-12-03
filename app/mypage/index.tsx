@@ -2,7 +2,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter, type Href } from "expo-router";
 import { useRef, useState, type ComponentProps } from "react";
 import { BlurTargetView } from "expo-blur";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
@@ -16,6 +16,7 @@ import {
 import { theme } from "../../src/constants/theme";
 import { useAuth } from "../../src/hooks/useAuth";
 import { useMemberMe } from "../../src/hooks/useMember";
+import { MotionPressable } from "../../src/components/ui/motion";
 import { FontSizePicker } from "../../src/components/font-size";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
@@ -221,7 +222,7 @@ export default function MyPageScreen() {
 
         <ConfirmDialog
           visible={showLogoutConfirm}
-          title="로그아웃 하시겠어요?"
+          title="로그아웃할까요?"
           cancelText="취소"
           confirmText="로그아웃"
           onCancel={() => setShowLogoutConfirm(false)}
@@ -242,7 +243,7 @@ function MenuRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="button"
       onPress={onPress}
       style={[styles.menuRow, last ? styles.menuRowLast : null]}
@@ -256,7 +257,7 @@ function MenuRow({
         size={20}
         color={theme.colors.borderStrong}
       />
-    </Pressable>
+    </MotionPressable>
   );
 }
 

@@ -34,11 +34,11 @@ import { useMotionRouteParam } from "../../../src/hooks/useMotionRouteParam";
 import { useTabReselect } from "../../../src/hooks/useTabReselect";
 import { useScaleHeightForFont } from "../../../src/lib/fontScale";
 
-type MarketSegment = "all" | "sharing" | "mine";
+/** 세그먼트는 누가 올렸는지 하나로만 나눈다. 끝난 나눔은 '전체' 목록 맨 아래에 모인다. */
+type MarketSegment = "all" | "mine";
 
 const statusTabs: readonly { key: MarketSegment; label: string }[] = [
   { key: "all", label: "전체" },
-  { key: "sharing", label: "나눔중" },
   { key: "mine", label: "내 나눔" },
 ];
 
@@ -52,12 +52,8 @@ export default function MarketScreen() {
     category?: string;
     status?: string;
   }>();
-  const routeStatus =
-    params.status === "all" ||
-    params.status === "sharing" ||
-    params.status === "mine"
-      ? params.status
-      : "sharing";
+  // 예전 딥링크의 status=sharing 은 '전체'로 본다.
+  const routeStatus: MarketSegment = params.status === "mine" ? "mine" : "all";
   const categories = useMarketCategories();
   // 필터 칩은 "전체" + 서버 카테고리 목록(노출 순서)
   const categoryChips = [
@@ -71,7 +67,7 @@ export default function MarketScreen() {
   const [activeStatus, setActiveStatus] = useMotionRouteParam<MarketSegment>(
     routeStatus,
     (status) => {
-      router.setParams({ status: status === "sharing" ? undefined : status });
+      router.setParams({ status: status === "all" ? undefined : status });
     },
   );
   const [selectedCategory, setCategory] = useMotionRouteParam(
@@ -91,9 +87,9 @@ export default function MarketScreen() {
       : selectedCategory;
   const categoryFilter =
     category === "all" ? undefined : (category as MarketCategoryCode);
-  // 나눔 탭을 다시 누르면 세그먼트·카테고리를 기본값(나눔중·전체)으로 되돌린다
+  // 나눔 탭을 다시 누르면 세그먼트·카테고리를 기본값(전체·전체)으로 되돌린다
   useTabReselect(() => {
-    setActiveStatus("sharing");
+    setActiveStatus("all");
     setCategory("all");
   });
   const overview = useMarketOverview(categoryFilter);
@@ -101,21 +97,15 @@ export default function MarketScreen() {
   const list = activeStatus === "mine" ? mine : overview;
   const isError = list.isError;
   const sourceItems = list.data?.items ?? [];
-  const statusPosts = isError
-    ? []
-    : activeStatus === "sharing"
-      ? sourceItems.filter(
-          (post) => post.status === "sharing" || post.status === "reserved",
-        )
-      : sourceItems;
+  const statusPosts = isError ? [] : sourceItems;
   const visiblePosts =
     activeStatus === "mine"
       ? statusPosts
       : statusPosts.filter(
           (post) => category === "all" || post.category === category,
         );
-  // "나눔중"(나눔중+예약중)은 서버 상태값 하나로 거를 수 없어 화면에서 거른다.
-  // 받은 페이지에 맞는 글이 없으면 다음 페이지를 이어 받아 빈 화면을 잘못 띄우지 않는다
+  // 카테고리는 화면에서 거른다. 받은 페이지에 맞는 글이 없으면 다음 페이지를 이어 받아
+  // 빈 화면을 잘못 띄우지 않는다
   const needsMore =
     !isError &&
     !list.isPending &&
@@ -285,17 +275,11 @@ function MarketEmptyState({
           description:
             "내가 올린 물건과 진행 상태를\n이곳에서 확인할 수 있어요.",
         }
-      : status === "sharing"
-        ? {
-            title: "진행 중인 나눔이 없어요",
-            description:
-              "첫 나눔을 시작해보세요.\n받는 분께 사랑을 전할 수 있어요.",
-          }
-        : {
-            title: "아직 나눔 게시글이 없어요",
-            description:
-              "첫 나눔을 시작해보세요.\n받는 분께 사랑을 전할 수 있어요.",
-          };
+      : {
+          title: "아직 나눔 게시글이 없어요",
+          description:
+            "첫 나눔을 시작해보세요.\n받는 분께 사랑을 전할 수 있어요.",
+        };
 
   return (
     <Empty

@@ -229,12 +229,19 @@ describe("home service", () => {
   });
 
   it("shows the nearest past weekday prayer when today has none", async () => {
-    // 2026-12-03 은 목요일(4). 수요일(3)에만 기도가 있다.
+    // 2026-12-03 은 목요일(4). 월요일(1)·수요일(3)에만 기도가 있다 → 가장 가까운 수요일.
     const weekdaySpy = jest
       .spyOn(httpHomeDataSource, "fetchWeekdayPrayers")
       .mockImplementation(async (weekday) =>
-        weekday === 3
+        weekday == null
           ? [
+              {
+                id: 2,
+                weekday: 1,
+                title: "월요일 기도제목",
+                summary: "",
+                content: null,
+              },
               {
                 id: 1,
                 weekday: 3,
@@ -264,8 +271,10 @@ describe("home service", () => {
 
     const overview = await fetchHomeOverview(new Date("2026-12-03T09:00:00"));
 
-    expect(weekdaySpy).toHaveBeenCalledWith(4);
-    expect(weekdaySpy).toHaveBeenCalledWith(3);
+    // 오늘 요일 한 번 + 모든 요일 한 번
+    expect(weekdaySpy).toHaveBeenCalledTimes(2);
+    expect(weekdaySpy).toHaveBeenNthCalledWith(1, 4);
+    expect(weekdaySpy).toHaveBeenNthCalledWith(2);
     expect(overview.dailyPrayer).toMatchObject({
       isToday: false,
       weekday: "wed",

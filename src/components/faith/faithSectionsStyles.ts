@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import { theme } from "../../constants/theme";
+import { FAB_BOTTOM } from "../ui/buttons";
 
 export const styles = StyleSheet.create({
   segmented: {
@@ -10,7 +11,8 @@ export const styles = StyleSheet.create({
     marginBottom: theme.spacing[3],
   },
   // 탭바에 가리지 않게 아래를 비운다
-  body: { paddingBottom: 116 },
+  // 탭바(바닥 14 + 높이) 위로 마지막 줄이 가리지 않게 띄운다.
+  body: { paddingBottom: FAB_BOTTOM + theme.spacing[6] },
   contentFill: {
     flex: 1,
   },
@@ -41,6 +43,10 @@ export const styles = StyleSheet.create({
   },
   focusProgress: {
     marginTop: theme.spacing[4],
+  },
+  focusActions: {
+    marginTop: theme.spacing[4],
+    gap: theme.spacing[1],
   },
   cardAction: {
     marginTop: theme.spacing[4],

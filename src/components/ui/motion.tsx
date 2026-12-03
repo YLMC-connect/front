@@ -105,6 +105,11 @@ type MotionPresenceOptions = {
   /** 퇴장 시간. 기본 등장의 60%. */
   exitDuration?: number;
   enterReady?: boolean;
+  /**
+   * 동작 줄이기일 때 쓸 시간. 주면 이동 없이 투명도만 이 시간 동안 바꾸고(바텀시트 120ms),
+   * 주지 않으면 바로 나타나고 사라진다.
+   */
+  reducedDuration?: number;
 };
 
 export function useMotionPresence(
@@ -113,6 +118,7 @@ export function useMotionPresence(
     duration = theme.motion.duration.base,
     exitDuration = motionExitDuration(duration),
     enterReady = true,
+    reducedDuration,
   }: MotionPresenceOptions = {},
 ) {
   const reduceMotion = useReducedMotion();
@@ -131,6 +137,10 @@ export function useMotionPresence(
   }, [progress]);
 
   useEffect(() => {
+    const instant = reduceMotion && reducedDuration == null;
+    const enterMs = reduceMotion ? (reducedDuration ?? 0) : duration;
+    const exitMs = reduceMotion ? (reducedDuration ?? 0) : exitDuration;
+
     if (visible) {
       if (!mountedRef.current) {
         mountedRef.current = true;
@@ -138,16 +148,14 @@ export function useMotionPresence(
       }
 
       if (enterReady) {
-        progress.set(
-          reduceMotion ? 1 : withTiming(1, standardTiming(duration)),
-        );
+        progress.set(instant ? 1 : withTiming(1, standardTiming(enterMs)));
       }
       return;
     }
 
     if (!mountedRef.current) return;
 
-    if (reduceMotion) {
+    if (instant) {
       progress.set(0);
       queueMicrotask(finishUnmount);
       return;
@@ -156,7 +164,10 @@ export function useMotionPresence(
     progress.set(
       withTiming(
         0,
-        { duration: exitDuration, easing: motionEasing.exit },
+        {
+          duration: exitMs,
+          easing: motionEasing.exit,
+        },
         (finished) => {
           if (finished) {
             runOnJS(finishUnmount)();
@@ -171,17 +182,11 @@ export function useMotionPresence(
     finishUnmount,
     progress,
     reduceMotion,
+    reducedDuration,
     visible,
   ]);
 
   return { hideImmediately, mounted, progress, reduceMotion };
-}
-
-/** 목록 첫 진입 때 순서대로 떠오르는 항목 수(디자인 시스템 motion: 처음 8개, 60ms 간격). */
-export const MOTION_STAGGER_LIMIT = 8;
-
-export function motionStaggerDelay(index: number) {
-  return index * theme.motion.stagger;
 }
 
 type MotionEnterProps = {
@@ -431,18 +436,41 @@ export function AnimatedProgressFill({
   return <Animated.View testID={testID} style={[style, animatedStyle]} />;
 }
 
-/** 목록 첫 진입: 처음 8개 항목만 60ms 간격으로 8px 아래에서 떠오른다. */
-export function StaggerItem({
-  index,
-  children,
-}: {
-  index: number;
+type FadeInListProps = {
   children: ReactNode;
-}) {
-  if (index >= MOTION_STAGGER_LIMIT) return <>{children}</>;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+};
+
+/**
+ * 목록·카드 첫 등장: 목록 전체를 한 덩어리로 투명도 0→1(보통 200ms, standard), 이동 없음.
+ * 처음 붙을 때 한 번만 움직인다. 새로고침·탭 복귀·더 불러오기처럼 같은 목록이 그대로 남는
+ * 경우에는 다시 움직이지 않는다. 동작 줄이기면 바로 보인다.
+ */
+export function FadeInList({ children, style, testID }: FadeInListProps) {
+  const reduceMotion = useReducedMotion();
+  const progress = useSharedValue(reduceMotion ? 1 : 0);
+  const playedRef = useRef(false);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      cancelAnimation(progress);
+      progress.value = 1;
+      playedRef.current = true;
+      return;
+    }
+    if (playedRef.current) return;
+    playedRef.current = true;
+    progress.value = withTiming(1, standardTiming(theme.motion.duration.base));
+  }, [progress, reduceMotion]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+  }));
+
   return (
-    <MotionEnter mode="fadeUp" delay={motionStaggerDelay(index)}>
+    <Animated.View testID={testID} style={[style, animatedStyle]}>
       {children}
-    </MotionEnter>
+    </Animated.View>
   );
 }

@@ -43,7 +43,9 @@
 - **글꼴·아이콘은 공통 컴포넌트가 고른다** — 글자는 `AppText` 나 `@/components/ui/text` 의 `Text`·`TextInput` 으로 그려야 굵기에 맞는 Pretendard 파일이 쓰인다(react-native `Text` 를 바로 쓰면 시스템 글꼴). 한국어 줄바꿈은 `AppText` 기본값 `lineBreakStrategyIOS="hangul-word"`. 아이콘은 `AppIcon`(Lucide).
 - **스타일은 React Native StyleSheet + `theme` 단일 표준 (ADR 0006)** — Gluestack UI·NativeWind 는 쓰지 않는다. 공통 UI 는 `src/components/ui` 에 있고 `index.tsx` 가 barrel export 한다.
 - **끝난 항목은 일부러 흐리게 둔다** — 모집완료 카드는 `theme.opacity.disabled`(0.5), 나눔완료는 `theme.opacity.soft`(0.8). 대비가 4.5:1 아래로 내려가는 것은 접근성 점검(#237)에서 확인 후 의도적으로 유지했고, 배지 글자로 상태를 함께 알린다.
-- **버튼 높이 규격** — 다이얼로그 `Button size="dialog"`(48), 카드 안 `md`(44), 화면 하단 주 버튼 `lg`(52).
+- **버튼 높이 규격** — 카드 안 `md`(44), 화면 하단 주 버튼 `lg`(52).
+- **확인 다이얼로그는 버튼을 세로로 쌓는다** — 폭 최대 320, 주 버튼(`lg` 52, 꽉 참) 위 · 바탕 없는 취소 글자 버튼(44) 아래. 위험 동작은 제목 위 경고 원 아이콘(48, danger-subtle) + 빨강 주 버튼. 제목 heading 20, 본문 body 17 본문색. 바텀시트 버튼은 가로 그대로.
+- **움직임 규격** — 목록·카드 첫 등장은 `FadeInList` 로 목록 전체를 한 번에 투명도만 200ms(이동·순차 없음), 처음 붙을 때만. 바텀시트는 높이 200 이하 200ms · 그 위 300ms, 배경 200ms, 닫힘 180ms(exit). 스택 화면은 `useStackAnimation`(slide_from_right, 안드로이드 300ms). 동작 줄이기면 목록은 바로 보이고, 시트는 투명도만 120ms, 화면 넘어감은 fade 200ms.
 - **화면 상단은 `safe area + 20px`** — 이미지 hero overlay 는 예외, 등록 바텀 모달(`presentation: "modal"`)은 safe area 대신 좌우 여백과 같은 20px.
 - **작성 입력은 `ModalFormTextInput` 소유** — 화면은 값·제약만 넘긴다. 검색은 `SearchField`.
 - **입력 화면의 선택 칩은 줄바꿈** — 목록 필터는 가로 스크롤, 개설·등록 화면 카테고리는 `FilterChips wrap` 으로 모든 선택지를 한눈에 보인다.

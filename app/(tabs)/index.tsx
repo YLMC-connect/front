@@ -11,8 +11,8 @@ import {
   Badge,
   Card,
   ErrorState,
+  FadeInList,
   ListSkeleton,
-  MotionEnter,
   MotionPressable,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -109,7 +109,7 @@ export default function HomeScreen() {
             />
           </View>
         ) : (
-          <MotionEnter style={styles.cardsWrap}>
+          <FadeInList style={styles.cardsWrap}>
             {sundaySermon ? (
               <MotionPressable
                 accessibilityHint="유튜브에서 이번 주일 말씀 영상을 엽니다"
@@ -295,7 +295,7 @@ export default function HomeScreen() {
                 </View>
               </Card>
             ) : null}
-          </MotionEnter>
+          </FadeInList>
         )}
       </View>
     </StickyHeaderScreen>

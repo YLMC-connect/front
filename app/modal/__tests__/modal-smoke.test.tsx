@@ -523,7 +523,7 @@ describe("modal smoke screens", () => {
     ).toMatchObject({ height: 60 });
   });
 
-  it("renders confirm dialog with horizontal padding matching bottom padding (20px)", () => {
+  it("renders confirm dialog at 320 max width with a stacked cancel text button", () => {
     renderWithClient(
       <ConfirmDialog
         visible
@@ -545,8 +545,10 @@ describe("modal smoke screens", () => {
         screen.getByTestId("confirm-dialog-panel").props.style,
       ),
     ).toMatchObject({
+      maxWidth: 320,
       paddingHorizontal: 20,
-      paddingBottom: 20,
+      // 아래쪽 여백은 취소 글자 버튼(44)의 안쪽 공간이 함께 맡는다.
+      paddingBottom: 12,
     });
   });
 });

@@ -9,8 +9,8 @@ import {
   Button,
   Card,
   Empty,
+  FadeInList,
   MotionPressable,
-  StaggerItem,
 } from "../../ui";
 import { ProgressBar } from "../../ui/progress-bar";
 import { theme } from "../../../constants/theme";
@@ -53,13 +53,11 @@ export function PrayerPanel({
   }
 
   return (
-    <View style={styles.stack}>
+    <FadeInList style={styles.stack}>
       {urgent.length > 0 ? (
         <Section title="긴급 기도제목">
-          {urgent.map((item, index) => (
-            <StaggerItem key={item.title} index={index}>
-              <PrayerItem item={item} />
-            </StaggerItem>
+          {urgent.map((item) => (
+            <PrayerItem key={item.title} item={item} />
           ))}
         </Section>
       ) : null}
@@ -88,15 +86,13 @@ export function PrayerPanel({
                 <View style={styles.categoryLine} />
               </View>
               {group.items.map((item, index) => (
-                <StaggerItem key={`${item.title}-${index}`} index={index}>
-                  <PrayerItem item={item} />
-                </StaggerItem>
+                <PrayerItem key={`${item.title}-${index}`} item={item} />
               ))}
             </View>
           ))}
         </Section>
       ) : null}
-    </View>
+    </FadeInList>
   );
 }
 
@@ -150,11 +146,9 @@ export function AnswersPanel({
   }
 
   return (
-    <View style={styles.stack}>
-      {items.map((item, index) => (
-        <StaggerItem key={item.title} index={index}>
-          <PrayerItem item={item} answer />
-        </StaggerItem>
+    <FadeInList style={styles.stack}>
+      {items.map((item) => (
+        <PrayerItem key={item.title} item={item} answer />
       ))}
       {onShowAll ? (
         <Button
@@ -165,7 +159,7 @@ export function AnswersPanel({
           응답 전체 보기
         </Button>
       ) : null}
-    </View>
+    </FadeInList>
   );
 }
 

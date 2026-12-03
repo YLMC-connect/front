@@ -12,7 +12,6 @@ import {
   MotionPressable,
   MotionShake,
   SegmentedTabs,
-  motionStaggerDelay,
 } from "../index";
 
 describe("common motion", () => {
@@ -40,8 +39,6 @@ describe("common motion", () => {
   });
 
   it("exposes enter helpers used by auth screens", () => {
-    expect(motionStaggerDelay(3)).toBe(180);
-
     const enter = render(
       <MotionEnter testID="enter-block" delay={0}>
         <Text>진입</Text>

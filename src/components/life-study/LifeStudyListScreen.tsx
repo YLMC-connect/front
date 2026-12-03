@@ -19,10 +19,10 @@ import {
   AppText,
   Empty,
   ErrorState,
+  FadeInList,
   ListSkeleton,
   MotionPressable,
   SegmentedTabs,
-  StaggerItem,
 } from "../ui";
 import {
   buildMyLifeStudySections,
@@ -130,18 +130,17 @@ function CourseList({
           }
         />
       ) : (
-        <View testID={`life-study-${segment}-list`}>
-          {courses.map((course, index) => (
-            <StaggerItem
+        <FadeInList testID={`life-study-${segment}-list`}>
+          {courses.map((course) => (
+            <CourseRow
               key={
                 segment === "open" ? (course.cohortId ?? course.id) : course.id
               }
-              index={index}
-            >
-              <CourseRow course={course} open={segment === "open"} />
-            </StaggerItem>
+              course={course}
+              open={segment === "open"}
+            />
           ))}
-        </View>
+        </FadeInList>
       )}
     </View>
   );

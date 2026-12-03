@@ -6,9 +6,7 @@ import {
   Card,
   Empty,
   ErrorState,
-  MotionEnter,
-  MOTION_STAGGER_LIMIT,
-  motionStaggerDelay,
+  FadeInList,
   TopBar,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -70,7 +68,7 @@ export default function PrayerHistoryScreen() {
             />
           ) : null}
           {rows.length > 0 ? (
-            <>
+            <FadeInList>
               {/* 서버가 주는 참여 기록으로 셀 수 있는 값만 보여 준다. */}
               <Card style={styles.summary}>
                 <Stat value={`${current.length}곳`} label="활동 중" />
@@ -83,7 +81,7 @@ export default function PrayerHistoryScreen() {
                 items={past}
                 offset={current.length}
               />
-            </>
+            </FadeInList>
           ) : null}
         </ScrollView>
       </View>
@@ -118,37 +116,31 @@ function HistoryGroup({
         const period = historyPeriod(item);
         const role = roleLabel(item);
         return (
-          <MotionEnter
+          <View
             key={`${item.cohortId}-${item.joinedAt ?? order}`}
-            mode="fadeUp"
-            enabled={order < MOTION_STAGGER_LIMIT}
-            delay={motionStaggerDelay(order)}
+            style={[
+              styles.row,
+              index === items.length - 1 ? styles.rowLast : null,
+            ]}
           >
-            <View
-              style={[
-                styles.row,
-                index === items.length - 1 ? styles.rowLast : null,
-              ]}
-            >
-              <View style={styles.rowIcon}>
-                <AppIcon
-                  name="hands-pray"
-                  size={18}
-                  color={theme.colors.primaryStrong}
-                />
-              </View>
-              <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{historyTitle(item)}</Text>
-                {period ? <Text style={styles.rowMeta}>{period}</Text> : null}
-                {item.leaveReason ? (
-                  <Text style={styles.rowMeta}>
-                    {`종료 사유: ${item.leaveReason}`}
-                  </Text>
-                ) : null}
-              </View>
-              {role ? <Text style={styles.rowTrailing}>{role}</Text> : null}
+            <View style={styles.rowIcon}>
+              <AppIcon
+                name="hands-pray"
+                size={18}
+                color={theme.colors.primaryStrong}
+              />
             </View>
-          </MotionEnter>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>{historyTitle(item)}</Text>
+              {period ? <Text style={styles.rowMeta}>{period}</Text> : null}
+              {item.leaveReason ? (
+                <Text style={styles.rowMeta}>
+                  {`종료 사유: ${item.leaveReason}`}
+                </Text>
+              ) : null}
+            </View>
+            {role ? <Text style={styles.rowTrailing}>{role}</Text> : null}
+          </View>
         );
       })}
     </View>

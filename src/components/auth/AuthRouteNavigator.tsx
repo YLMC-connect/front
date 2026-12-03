@@ -1,11 +1,13 @@
 import { Stack } from "expo-router";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
+import { useStackAnimation } from "../../hooks/useStackAnimation";
 import { useAuthStore } from "../../store/authStore";
 import { FirstFontSizePrompt } from "../font-size/FirstFontSizePrompt";
 
 export function AuthRouteNavigator() {
   const status = useAuthStore((state) => state.status);
+  const stackAnimation = useStackAnimation();
 
   if (status === "restoring") {
     return (
@@ -31,22 +33,10 @@ export function AuthRouteNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="dawn"
-            options={{ animation: "slide_from_right" }}
-          />
-          <Stack.Screen
-            name="calendar"
-            options={{ animation: "slide_from_right" }}
-          />
-          <Stack.Screen
-            name="schedule/[id]"
-            options={{ animation: "slide_from_right" }}
-          />
-          <Stack.Screen
-            name="mypage"
-            options={{ animation: "slide_from_right" }}
-          />
+          <Stack.Screen name="dawn" options={stackAnimation} />
+          <Stack.Screen name="calendar" options={stackAnimation} />
+          <Stack.Screen name="schedule/[id]" options={stackAnimation} />
+          <Stack.Screen name="mypage" options={stackAnimation} />
           <Stack.Screen
             name="modal/market-new"
             options={{ presentation: "modal" }}

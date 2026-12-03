@@ -90,6 +90,8 @@ export function AnimatedLogoMark({
       lookX.value = 0;
       lookY.value = 0;
       blink.value = 0;
+      // 누른 채로 화면을 떠나면 end 를 못 받으므로 여기서 같이 풀어 둔다.
+      touching.current = false;
       return;
     }
     let timer: ReturnType<typeof setTimeout>;

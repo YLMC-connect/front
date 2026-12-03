@@ -6,7 +6,6 @@ export const styles = StyleSheet.create({
   scroll: { flex: 1 },
   body: {
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[5],
     paddingBottom: 130,
   },
   headerSubtitle: {

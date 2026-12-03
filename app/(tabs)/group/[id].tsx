@@ -1,6 +1,7 @@
+import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode, useRef } from "react";
 import {
   Alert,
   Pressable,
@@ -28,7 +29,8 @@ import {
   FloatingBottomBar,
   MotionPressable,
   Skeleton,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { communionApiErrorMessages } from "../../../src/constants/apiErrorMessages";
 import { theme } from "../../../src/constants/theme";
@@ -66,6 +68,8 @@ export default function GroupDetailScreen() {
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showCancelApplyConfirm, setShowCancelApplyConfirm] = useState(false);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ refreshable: true });
   const membershipBusy =
     joinGroupMutation.isPending ||
     leaveGroupMutation.isPending ||
@@ -98,14 +102,20 @@ export default function GroupDetailScreen() {
   };
   if (detail.isPending) {
     return (
-      <Screen padded={false}>
-        <TopBar title="소모임" back onBack={() => router.back()} />
-        <View style={styles.loading}>
+      <Screen scroll={false} padded={false} applyTopInset={false}>
+        <View style={[styles.loading, glass.belowBarStyle]}>
           <View style={styles.loadingBody}>
             <Skeleton width="70%" height={26} />
             <Skeleton width="100%" height={76} />
           </View>
         </View>
+        <GlassTopBar
+          title="소모임"
+          back
+          onBack={() => router.back()}
+          fadeProgress={glass.fadeProgress}
+          testID="group-detail-top-bar"
+        />
       </Screen>
     );
   }
@@ -216,181 +226,199 @@ export default function GroupDetailScreen() {
   );
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        {/* 동행에는 사진이 없다(서버에 이미지 필드 없음). 대표 사진 자리 없이 일반 상단 바로 둔다. */}
-        <TopBar title="소모임" back onBack={() => router.back()} />
-        <ScrollView
-          contentContainerStyle={[styles.body, styles.bodyWithBottomBar]}
-          refreshControl={
-            <RefreshControl
-              refreshing={detail.isRefetching}
-              onRefresh={() => void detail.refetch()}
-              tintColor={theme.colors.primary}
-              colors={[theme.colors.primary]}
-            />
-          }
-        >
-          <View style={styles.sheet} testID="group-detail-sheet">
-            <View style={styles.header}>
-              <View style={styles.chips}>
-                {isLeader && isApproved ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`모집 상태 변경: 현재 ${isClosed ? "모집완료" : "모집중"}`}
-                    disabled={updateStatusMutation.isPending}
-                    hitSlop={{ top: 9, bottom: 9 }}
-                    onPress={() => {
-                      updateStatusMutation.mutate(isClosed ? "open" : "closed");
-                    }}
-                  >
-                    {statusBadge}
-                  </Pressable>
-                ) : (
-                  statusBadge
-                )}
-                <Badge tone="info">
-                  {groupCategoryName(group.category, categoriesQuery.data)}
-                </Badge>
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[
+              styles.body,
+              styles.bodyWithBottomBar,
+              glass.contentStyle,
+            ]}
+            refreshControl={
+              <RefreshControl
+                refreshing={detail.isRefetching}
+                onRefresh={() => void detail.refetch()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
+          >
+            <View style={styles.sheet} testID="group-detail-sheet">
+              <View style={styles.header}>
+                <View style={styles.chips}>
+                  {isLeader && isApproved ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`모집 상태 변경: 현재 ${isClosed ? "모집완료" : "모집중"}`}
+                      disabled={updateStatusMutation.isPending}
+                      hitSlop={{ top: 9, bottom: 9 }}
+                      onPress={() => {
+                        updateStatusMutation.mutate(
+                          isClosed ? "open" : "closed",
+                        );
+                      }}
+                    >
+                      {statusBadge}
+                    </Pressable>
+                  ) : (
+                    statusBadge
+                  )}
+                  <Badge tone="info">
+                    {groupCategoryName(group.category, categoriesQuery.data)}
+                  </Badge>
+                </View>
+
+                <AppText variant="title">{group.name}</AppText>
               </View>
 
-              <AppText variant="title">{group.name}</AppText>
-            </View>
-
-            {/* 가입한 분이 가장 자주 볼 최근 공지를 이름 바로 아래에 둔다 */}
-            {group.isJoined ? (
-              latestNotice ? (
-                <Card
-                  variant="accent"
-                  chevron
-                  onPress={openNotices}
-                  accessibilityLabel={`최근 공지 ${latestNotice.title}, ${latestNotice.createdLabel}. 공지 전체보기`}
-                  style={styles.noticeCard}
-                  testID="group-recent-notice"
-                >
-                  <AppText variant="caption" tone="muted">
-                    최근 공지 · {latestNotice.createdLabel}
-                    {latestNotice.isEdited ? " · 수정됨" : ""}
-                  </AppText>
-                  <AppText
-                    variant="body"
-                    weight="semibold"
-                    numberOfLines={1}
-                    style={styles.noticeTitle}
+              {/* 가입한 분이 가장 자주 볼 최근 공지를 이름 바로 아래에 둔다 */}
+              {group.isJoined ? (
+                latestNotice ? (
+                  <Card
+                    variant="accent"
+                    chevron
+                    onPress={openNotices}
+                    accessibilityLabel={`최근 공지 ${latestNotice.title}, ${latestNotice.createdLabel}. 공지 전체보기`}
+                    style={styles.noticeCard}
+                    testID="group-recent-notice"
                   >
-                    {latestNotice.title}
-                  </AppText>
-                  {latestNotice.preview ? (
-                    <AppText variant="label" tone="muted" numberOfLines={2}>
-                      {latestNotice.preview}
+                    <AppText variant="caption" tone="muted">
+                      최근 공지 · {latestNotice.createdLabel}
+                      {latestNotice.isEdited ? " · 수정됨" : ""}
                     </AppText>
-                  ) : null}
-                </Card>
-              ) : (
-                <Empty
-                  size="section"
-                  title="아직 공지가 없어요"
-                  actionLabel={isLeader ? "공지 쓰기" : undefined}
-                  onAction={
-                    isLeader
-                      ? () => router.push(`/group/notices?id=${id}&mode=write`)
-                      : undefined
-                  }
-                  style={styles.noticeCard}
-                  testID="group-notice-empty"
-                />
-              )
-            ) : null}
-
-            {group.description ? (
-              <AppText variant="body" style={styles.description}>
-                {group.description}
-              </AppText>
-            ) : null}
-
-            <Card
-              variant="view"
-              style={styles.infoCard}
-              testID="group-detail-info"
-            >
-              <InfoLine icon="star" label="소모임장" first>
-                <Avatar name={leaderName} size={24} />
-                <Text style={styles.infoValue}>{leaderName}</Text>
-              </InfoLine>
-              <InfoLine icon="groups" label="인원">
-                <Text style={styles.infoValue}>
-                  <Text style={styles.memberCount}>{current}</Text> /{" "}
-                  {group.maxMembers}명
-                </Text>
-              </InfoLine>
-              {group.schedule ? (
-                <InfoLine icon="schedule" label="일정">
-                  <Text style={styles.infoValue}>{group.schedule}</Text>
-                </InfoLine>
+                    <AppText
+                      variant="body"
+                      weight="semibold"
+                      numberOfLines={1}
+                      style={styles.noticeTitle}
+                    >
+                      {latestNotice.title}
+                    </AppText>
+                    {latestNotice.preview ? (
+                      <AppText variant="label" tone="muted" numberOfLines={2}>
+                        {latestNotice.preview}
+                      </AppText>
+                    ) : null}
+                  </Card>
+                ) : (
+                  <Empty
+                    size="section"
+                    title="아직 공지가 없어요"
+                    actionLabel={isLeader ? "공지 쓰기" : undefined}
+                    onAction={
+                      isLeader
+                        ? () =>
+                            router.push(`/group/notices?id=${id}&mode=write`)
+                        : undefined
+                    }
+                    style={styles.noticeCard}
+                    testID="group-notice-empty"
+                  />
+                )
               ) : null}
-              {group.location ? (
-                <InfoLine icon="place" label="장소">
-                  <Text style={styles.infoValue}>{group.location}</Text>
-                </InfoLine>
-              ) : null}
-            </Card>
 
-            {isLeader && group.pendingMembers.length > 0 ? (
-              <MotionPressable
-                accessibilityRole="button"
-                accessibilityLabel={`가입 신청 ${group.pendingMembers.length}명 확인하기`}
-                onPress={() =>
-                  router.push(`/group/members?id=${id}&tab=requests`)
-                }
-                style={styles.pendingBanner}
-                testID="group-pending-members"
+              {group.description ? (
+                <AppText variant="body" style={styles.description}>
+                  {group.description}
+                </AppText>
+              ) : null}
+
+              <Card
+                variant="view"
+                style={styles.infoCard}
+                testID="group-detail-info"
               >
-                <Badge tone="warning">{`가입 신청 ${group.pendingMembers.length}명`}</Badge>
-                <Text style={styles.pendingBannerText}>
-                  승인을 기다리고 있어요
-                </Text>
-                <AppIcon
-                  name="chevron-right"
-                  size={18}
-                  color={theme.colors.textMuted}
-                />
-              </MotionPressable>
-            ) : null}
-
-            <SectionTitle
-              title="멤버"
-              count={group.members.length}
-              onViewAll={openMembers}
-              testID="group-members-section"
-            />
-            <View style={styles.memberRail}>
-              {visibleMembers.map((name) => (
-                <View key={name} style={styles.memberItem}>
-                  <Avatar name={name} size={44} />
-                  <Text numberOfLines={1} style={styles.memberName}>
-                    {name}
+                <InfoLine icon="star" label="소모임장" first>
+                  <Avatar name={leaderName} size={24} />
+                  <Text style={styles.infoValue}>{leaderName}</Text>
+                </InfoLine>
+                <InfoLine icon="groups" label="인원">
+                  <Text style={styles.infoValue}>
+                    <Text style={styles.memberCount}>{current}</Text> /{" "}
+                    {group.maxMembers}명
                   </Text>
-                </View>
-              ))}
-              {hiddenMemberCount > 0 ? (
-                <Pressable
+                </InfoLine>
+                {group.schedule ? (
+                  <InfoLine icon="schedule" label="일정">
+                    <Text style={styles.infoValue}>{group.schedule}</Text>
+                  </InfoLine>
+                ) : null}
+                {group.location ? (
+                  <InfoLine icon="place" label="장소">
+                    <Text style={styles.infoValue}>{group.location}</Text>
+                  </InfoLine>
+                ) : null}
+              </Card>
+
+              {isLeader && group.pendingMembers.length > 0 ? (
+                <MotionPressable
                   accessibilityRole="button"
-                  accessibilityLabel={`멤버 ${hiddenMemberCount}명 더보기`}
-                  onPress={openMembers}
-                  style={styles.memberItem}
-                  testID="group-members-more"
+                  accessibilityLabel={`가입 신청 ${group.pendingMembers.length}명 확인하기`}
+                  onPress={() =>
+                    router.push(`/group/members?id=${id}&tab=requests`)
+                  }
+                  style={styles.pendingBanner}
+                  testID="group-pending-members"
                 >
-                  <View style={styles.moreAvatar}>
-                    <Text style={styles.moreAvatarText}>
-                      +{hiddenMemberCount}
+                  <Badge tone="warning">{`가입 신청 ${group.pendingMembers.length}명`}</Badge>
+                  <Text style={styles.pendingBannerText}>
+                    승인을 기다리고 있어요
+                  </Text>
+                  <AppIcon
+                    name="chevron-right"
+                    size={18}
+                    color={theme.colors.textMuted}
+                  />
+                </MotionPressable>
+              ) : null}
+
+              <SectionTitle
+                title="멤버"
+                count={group.members.length}
+                onViewAll={openMembers}
+                testID="group-members-section"
+              />
+              <View style={styles.memberRail}>
+                {visibleMembers.map((name) => (
+                  <View key={name} style={styles.memberItem}>
+                    <Avatar name={name} size={44} />
+                    <Text numberOfLines={1} style={styles.memberName}>
+                      {name}
                     </Text>
                   </View>
-                  <Text style={styles.moreLabel}>더보기</Text>
-                </Pressable>
-              ) : null}
+                ))}
+                {hiddenMemberCount > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`멤버 ${hiddenMemberCount}명 더보기`}
+                    onPress={openMembers}
+                    style={styles.memberItem}
+                    testID="group-members-more"
+                  >
+                    <View style={styles.moreAvatar}>
+                      <Text style={styles.moreAvatarText}>
+                        +{hiddenMemberCount}
+                      </Text>
+                    </View>
+                    <Text style={styles.moreLabel}>더보기</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </BlurTargetView>
+        {/* 동행에는 사진이 없다(서버에 이미지 필드 없음). 대표 사진 자리 없이 일반 상단 바로 둔다. */}
+        <GlassTopBar
+          title="소모임"
+          back
+          onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="group-detail-top-bar"
+        />
 
         <FloatingBottomBar testID="group-detail-bottom-bar">
           {membershipError ? (

@@ -1,7 +1,8 @@
+import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
@@ -10,7 +11,8 @@ import {
   ErrorState,
   FadeInList,
   ShareCard,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
   UnderlineTabs,
 } from "../../src/components/ui";
 import { MotionPressable } from "../../src/components/ui/motion";
@@ -81,90 +83,106 @@ export default function ActivityScreen() {
   // 줄을 누르면 원래 글·원글·소모임 상세로 간다.
   const openPost = (id: string) => router.push(`/market/${id}`);
   const openGroup = (id: string) => router.push(`/group/${id}`);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ contentPaddingTop: 12 });
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="활동 내역" back onBack={() => router.back()} />
-        <UnderlineTabs
-          items={tabItems}
-          active={activeTab}
-          variant="border"
-          onChange={(tab) => setActiveTab(tab as ActivityTab)}
-          testIDPrefix="activity-tabs"
-        />
-
-        <ScrollView contentContainerStyle={styles.body}>
-          {isLoading ? (
-            <View style={styles.emptyWrap}>
-              <ActivityIndicator color={theme.colors.primary} />
-            </View>
-          ) : isError && !data ? (
-            <ErrorState
-              message="활동 내역을 불러오지 못했어요. 다시 시도해주세요."
-              onRetry={() => void refetch()}
-            />
-          ) : activeTab === "posts" ? (
-            posts.length === 0 ? (
-              <Empty
-                icon="inbox"
-                title="작성한 게시글이 없어요"
-                description="나눔 탭에서 물품을 등록해보세요."
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
+          >
+            {isLoading ? (
+              <View style={styles.emptyWrap}>
+                <ActivityIndicator color={theme.colors.primary} />
+              </View>
+            ) : isError && !data ? (
+              <ErrorState
+                message="활동 내역을 불러오지 못했어요. 다시 시도해주세요."
+                onRetry={() => void refetch()}
               />
-            ) : (
-              <FadeInList>
-                {posts.map((post, index) => (
-                  <PostRow
-                    key={post.id}
-                    post={post}
-                    last={index === posts.length - 1}
-                    onPress={() => openPost(post.id)}
-                  />
-                ))}
-              </FadeInList>
-            )
-          ) : activeTab === "comments" ? (
-            comments.length === 0 ? (
-              <Empty
-                icon="description"
-                title="작성한 댓글이 없어요"
-                description="게시글에 따뜻한 댓글을 남겨보세요."
-              />
-            ) : (
-              <FadeInList>
-                {comments.map((comment, index) => (
-                  <CommentRow
-                    key={comment.id}
-                    comment={comment}
-                    last={index === comments.length - 1}
-                    onPress={
-                      comment.shareId
-                        ? () => openPost(comment.shareId as string)
-                        : undefined
-                    }
-                  />
-                ))}
-              </FadeInList>
-            )
-          ) : groups.length === 0 ? (
-            <Empty
-              icon="groups"
-              title="참여한 소모임이 없어요"
-              description="관심 있는 소모임에 참여해보세요."
-            />
-          ) : (
-            <FadeInList>
-              {groups.map((group, index) => (
-                <GroupRow
-                  key={group.id}
-                  group={group}
-                  last={index === groups.length - 1}
-                  onPress={() => openGroup(group.id)}
+            ) : activeTab === "posts" ? (
+              posts.length === 0 ? (
+                <Empty
+                  icon="inbox"
+                  title="작성한 게시글이 없어요"
+                  description="나눔 탭에서 물품을 등록해보세요."
                 />
-              ))}
-            </FadeInList>
-          )}
-        </ScrollView>
+              ) : (
+                <FadeInList>
+                  {posts.map((post, index) => (
+                    <PostRow
+                      key={post.id}
+                      post={post}
+                      last={index === posts.length - 1}
+                      onPress={() => openPost(post.id)}
+                    />
+                  ))}
+                </FadeInList>
+              )
+            ) : activeTab === "comments" ? (
+              comments.length === 0 ? (
+                <Empty
+                  icon="description"
+                  title="작성한 댓글이 없어요"
+                  description="게시글에 따뜻한 댓글을 남겨보세요."
+                />
+              ) : (
+                <FadeInList>
+                  {comments.map((comment, index) => (
+                    <CommentRow
+                      key={comment.id}
+                      comment={comment}
+                      last={index === comments.length - 1}
+                      onPress={
+                        comment.shareId
+                          ? () => openPost(comment.shareId as string)
+                          : undefined
+                      }
+                    />
+                  ))}
+                </FadeInList>
+              )
+            ) : groups.length === 0 ? (
+              <Empty
+                icon="groups"
+                title="참여한 소모임이 없어요"
+                description="관심 있는 소모임에 참여해보세요."
+              />
+            ) : (
+              <FadeInList>
+                {groups.map((group, index) => (
+                  <GroupRow
+                    key={group.id}
+                    group={group}
+                    last={index === groups.length - 1}
+                    onPress={() => openGroup(group.id)}
+                  />
+                ))}
+              </FadeInList>
+            )}
+          </ScrollView>
+        </BlurTargetView>
+        {/* 탭 줄은 상단바와 함께 유리 안에 고정하고, 목록이 그 아래로 지나간다. */}
+        <GlassTopBar
+          title="활동 내역"
+          back
+          onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          onLayout={glass.onBarLayout}
+          testID="activity-top-bar"
+        >
+          <UnderlineTabs
+            items={tabItems}
+            active={activeTab}
+            variant="border"
+            onChange={(tab) => setActiveTab(tab as ActivityTab)}
+            testIDPrefix="activity-tabs"
+          />
+        </GlassTopBar>
       </View>
     </Screen>
   );
@@ -309,7 +327,6 @@ const styles = StyleSheet.create({
   },
   body: {
     flexGrow: 1,
-    paddingTop: 12,
     paddingBottom: 16,
   },
   commentRow: {

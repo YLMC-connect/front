@@ -1,9 +1,10 @@
+import { BlurTargetView } from "expo-blur";
 import { InfoBox } from "@/components/ui/info-box";
 import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../../src/components/layout/Screen";
@@ -16,7 +17,8 @@ import {
   FadeInList,
   ListSkeleton,
   ModalFormTextInput,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { useRequestPrayerTopicAnswer } from "../../../src/hooks/usePrayers";
@@ -69,6 +71,8 @@ export default function PrayerRequestScreenRoute() {
     queryFn: fetchMyPrayerTopics,
   });
   const rows = topics.data ?? [];
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[1] });
 
   const toggleAnswer = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -106,111 +110,120 @@ export default function PrayerRequestScreenRoute() {
   const isEmpty = !topics.isPending && !topics.isError && rows.length === 0;
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="내 기도제목" back />
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.body}
-        >
-          <InfoBox
-            title="기도제목은 승인 후 공개돼요"
-            description="이름·개인정보·민감한 표현을 관리자가 검토한 뒤 중보기도요원에게 보여 줘요."
-            style={styles.notice}
-          />
-
-          {topics.isPending ? (
-            <ListSkeleton rows={3} thumbnail={false} />
-          ) : topics.isError ? (
-            <ErrorState
-              error={topics.error}
-              onRetry={() => void topics.refetch()}
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
+          >
+            <InfoBox
+              title="기도제목은 승인 후 공개돼요"
+              description="이름·개인정보·민감한 표현을 관리자가 검토한 뒤 중보기도요원에게 보여 줘요."
+              style={styles.notice}
             />
-          ) : isEmpty ? (
-            <Empty
-              icon="hands-pray"
-              title="등록된 기도제목이 없어요"
-              description="기도제목을 작성하여 중보기도를 요청해보세요."
-              actionLabel="기도제목 작성"
-              onAction={() => router.push("/modal/prayer-new")}
-              testID="prayer-request-empty"
-            />
-          ) : (
-            <FadeInList style={styles.rowList}>
-              {rows.map((topic) => {
-                const id = String(topic.id);
-                const status = topicStatusLabel[topic.status];
-                const canRequestAnswer = topic.status === "OPEN";
-                const open = canRequestAnswer && openId === id;
-                const hint = statusHint(topic);
-                return (
-                  <Card
-                    key={id}
-                    variant="view"
-                    testID={`prayer-request-item-${id}`}
-                  >
-                    <View style={styles.badgeRow}>
-                      <Badge tone="neutral">{topic.categoryName}</Badge>
-                      <Badge tone={status.tone}>{status.label}</Badge>
-                    </View>
-                    <Text style={styles.title}>{topic.title}</Text>
-                    <Text style={styles.desc}>{topic.content}</Text>
-                    {hint ? (
-                      <Text style={[styles.hint, styles.statusHint]}>
-                        {hint}
-                      </Text>
-                    ) : null}
 
-                    {canRequestAnswer ? (
-                      <View style={styles.cardAction}>
-                        <Button
-                          variant="secondary"
-                          onPress={() => toggleAnswer(id)}
-                          testID={`prayer-request-open-${id}`}
-                        >
-                          {open ? "닫기" : "응답받았어요"}
-                        </Button>
+            {topics.isPending ? (
+              <ListSkeleton rows={3} thumbnail={false} />
+            ) : topics.isError ? (
+              <ErrorState
+                error={topics.error}
+                onRetry={() => void topics.refetch()}
+              />
+            ) : isEmpty ? (
+              <Empty
+                icon="hands-pray"
+                title="등록된 기도제목이 없어요"
+                description="기도제목을 작성하여 중보기도를 요청해보세요."
+                actionLabel="기도제목 작성"
+                onAction={() => router.push("/modal/prayer-new")}
+                testID="prayer-request-empty"
+              />
+            ) : (
+              <FadeInList style={styles.rowList}>
+                {rows.map((topic) => {
+                  const id = String(topic.id);
+                  const status = topicStatusLabel[topic.status];
+                  const canRequestAnswer = topic.status === "OPEN";
+                  const open = canRequestAnswer && openId === id;
+                  const hint = statusHint(topic);
+                  return (
+                    <Card
+                      key={id}
+                      variant="view"
+                      testID={`prayer-request-item-${id}`}
+                    >
+                      <View style={styles.badgeRow}>
+                        <Badge tone="neutral">{topic.categoryName}</Badge>
+                        <Badge tone={status.tone}>{status.label}</Badge>
                       </View>
-                    ) : null}
+                      <Text style={styles.title}>{topic.title}</Text>
+                      <Text style={styles.desc}>{topic.content}</Text>
+                      {hint ? (
+                        <Text style={[styles.hint, styles.statusHint]}>
+                          {hint}
+                        </Text>
+                      ) : null}
 
-                    {open ? (
-                      <View style={styles.answerForm}>
-                        <View style={styles.answerHead}>
-                          <Text style={styles.answerLabel}>응답 내용</Text>
-                          <Text style={styles.hint}>
-                            {`${answerContent.length}/500`}
-                          </Text>
+                      {canRequestAnswer ? (
+                        <View style={styles.cardAction}>
+                          <Button
+                            variant="secondary"
+                            onPress={() => toggleAnswer(id)}
+                            testID={`prayer-request-open-${id}`}
+                          >
+                            {open ? "닫기" : "응답받았어요"}
+                          </Button>
                         </View>
-                        <ModalFormTextInput
-                          accessibilityLabel="응답 내용"
-                          multiline
-                          maxLength={500}
-                          onChangeText={setAnswerContent}
-                          placeholder="어떻게 기도에 응답받으셨는지 나눠주세요"
-                          style={styles.answerInput}
-                          testID="prayer-request-answer"
-                          textAlignVertical="top"
-                          value={answerContent}
-                        />
-                        <Button
-                          disabled={
-                            !answerContent.trim() ||
-                            requestAnswerMutation.isPending
-                          }
-                          loading={requestAnswerMutation.isPending}
-                          onPress={() => sendAnswer(id)}
-                          testID="prayer-request"
-                        >
-                          보내기
-                        </Button>
-                      </View>
-                    ) : null}
-                  </Card>
-                );
-              })}
-            </FadeInList>
-          )}
-        </ScrollView>
+                      ) : null}
+
+                      {open ? (
+                        <View style={styles.answerForm}>
+                          <View style={styles.answerHead}>
+                            <Text style={styles.answerLabel}>응답 내용</Text>
+                            <Text style={styles.hint}>
+                              {`${answerContent.length}/500`}
+                            </Text>
+                          </View>
+                          <ModalFormTextInput
+                            accessibilityLabel="응답 내용"
+                            multiline
+                            maxLength={500}
+                            onChangeText={setAnswerContent}
+                            placeholder="어떻게 기도에 응답받으셨는지 나눠주세요"
+                            style={styles.answerInput}
+                            testID="prayer-request-answer"
+                            textAlignVertical="top"
+                            value={answerContent}
+                          />
+                          <Button
+                            disabled={
+                              !answerContent.trim() ||
+                              requestAnswerMutation.isPending
+                            }
+                            loading={requestAnswerMutation.isPending}
+                            onPress={() => sendAnswer(id)}
+                            testID="prayer-request"
+                          >
+                            보내기
+                          </Button>
+                        </View>
+                      ) : null}
+                    </Card>
+                  );
+                })}
+              </FadeInList>
+            )}
+          </ScrollView>
+        </BlurTargetView>
+        <GlassTopBar
+          title="내 기도제목"
+          back
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="prayer-request-top-bar"
+        />
       </View>
     </Screen>
   );
@@ -223,7 +236,6 @@ const styles = StyleSheet.create({
   body: {
     flexGrow: 1,
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[1],
     paddingBottom: theme.spacing[10],
   },
   notice: {

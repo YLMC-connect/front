@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { BlurTargetView } from "expo-blur";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
@@ -15,7 +17,8 @@ import {
   ErrorState,
   FadeInList,
   ListSkeleton,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useMyLifeStudies } from "../../src/hooks/useLifeStudyCourses";
@@ -53,58 +56,71 @@ export default function LifeStudyHistoryScreen() {
   );
   const isEmpty =
     history.isSuccess && ongoing.length === 0 && completed.length === 0;
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing["2"] });
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="삶공부 수강 내역" back />
-        <ScrollView contentContainerStyle={styles.body}>
-          {history.isPending ? (
-            <ListSkeleton rows={3} thumbnail={false} />
-          ) : null}
-          {history.isError ? (
-            <ErrorState
-              message="수강 내역을 불러오지 못했어요. 다시 시도해 주세요."
-              onRetry={() => void history.refetch()}
-            />
-          ) : null}
-          {isEmpty ? (
-            // 전체 빈 화면: 할 일 버튼은 보조 버튼(높이 48)으로 노약자도 누르기 쉽게.
-            <View style={styles.empty} testID="life-study-history-empty">
-              <Empty
-                icon="book-open-page-variant-outline"
-                title="수강 내역이 없어요"
-                description="지금 신청 가능한 과정을 둘러보세요"
-                style={styles.emptyState}
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
+          >
+            {history.isPending ? (
+              <ListSkeleton rows={3} thumbnail={false} />
+            ) : null}
+            {history.isError ? (
+              <ErrorState
+                message="수강 내역을 불러오지 못했어요. 다시 시도해 주세요."
+                onRetry={() => void history.refetch()}
               />
-              <View style={styles.emptyAction}>
-                <Button
-                  variant="secondary"
-                  onPress={openCourses}
-                  testID="life-study-history-browse"
-                >
-                  과정 보기
-                </Button>
+            ) : null}
+            {isEmpty ? (
+              // 전체 빈 화면: 할 일 버튼은 보조 버튼(높이 48)으로 노약자도 누르기 쉽게.
+              <View style={styles.empty} testID="life-study-history-empty">
+                <Empty
+                  icon="book-open-page-variant-outline"
+                  title="수강 내역이 없어요"
+                  description="지금 신청 가능한 과정을 둘러보세요"
+                  style={styles.emptyState}
+                />
+                <View style={styles.emptyAction}>
+                  <Button
+                    variant="secondary"
+                    onPress={openCourses}
+                    testID="life-study-history-browse"
+                  >
+                    과정 보기
+                  </Button>
+                </View>
               </View>
-            </View>
-          ) : null}
-          {history.isSuccess && !isEmpty ? (
-            <FadeInList style={styles.stack}>
-              <CourseGroup
-                title="수강 중"
-                rows={ongoing}
-                status="ongoing"
-                emptyText="지금 수강 중인 과정이 없어요."
-              />
-              <CourseGroup
-                title="수료"
-                rows={completed}
-                status="completed"
-                emptyText="아직 수료한 과정이 없어요."
-              />
-            </FadeInList>
-          ) : null}
-        </ScrollView>
+            ) : null}
+            {history.isSuccess && !isEmpty ? (
+              <FadeInList style={styles.stack}>
+                <CourseGroup
+                  title="수강 중"
+                  rows={ongoing}
+                  status="ongoing"
+                  emptyText="지금 수강 중인 과정이 없어요."
+                />
+                <CourseGroup
+                  title="수료"
+                  rows={completed}
+                  status="completed"
+                  emptyText="아직 수료한 과정이 없어요."
+                />
+              </FadeInList>
+            ) : null}
+          </ScrollView>
+        </BlurTargetView>
+        <GlassTopBar
+          title="삶공부 수강 내역"
+          back
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="life-study-history-top-bar"
+        />
       </View>
     </Screen>
   );
@@ -178,7 +194,6 @@ const styles = StyleSheet.create({
   body: {
     flexGrow: 1,
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing["2"],
     paddingBottom: theme.spacing["8"],
   },
   empty: {

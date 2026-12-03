@@ -69,11 +69,8 @@ async function findRecentDailyPrayer(
   for (let daysAgo = 1; daysAgo <= 6; daysAgo += 1) {
     const past = new Date(date);
     past.setDate(date.getDate() - daysAgo);
-    const weekday = toWeekdayTopicNumber(past);
-    const prayer = buildHomeDailyPrayer(
-      all.filter((topic) => topic.weekday === weekday),
-      past,
-    );
+    // buildHomeDailyPrayer 가 그날 요일 항목만 고른다
+    const prayer = buildHomeDailyPrayer(all, past);
     if (prayer) return { ...prayer, isToday: false };
   }
   return null;

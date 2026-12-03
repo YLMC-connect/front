@@ -1,6 +1,7 @@
+import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Screen } from "../../src/components/layout/Screen";
@@ -10,7 +11,8 @@ import {
   ConfirmDialog,
   FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useWithdrawMember } from "../../src/hooks/useMember";
@@ -30,6 +32,8 @@ export default function WithdrawScreen() {
   const [agreed, setAgreed] = useState(false);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const withdrawMutation = useWithdrawMember();
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll();
 
   const handleWithdraw = async () => {
     try {
@@ -42,50 +46,62 @@ export default function WithdrawScreen() {
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="회원 탈퇴" back onBack={() => router.back()} />
-        <ScrollView contentContainerStyle={styles.body}>
-          <View style={styles.header}>
-            <Text style={styles.title}>{"탈퇴하기 전에\n확인해 주세요"}</Text>
-            <Text style={styles.desc}>
-              계정과 개인정보는 탈퇴 30일 뒤에 완전히 지워져요.
-            </Text>
-          </View>
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
+          >
+            <View style={styles.header}>
+              <Text style={styles.title}>{"탈퇴하기 전에\n확인해 주세요"}</Text>
+              <Text style={styles.desc}>
+                계정과 개인정보는 탈퇴 30일 뒤에 완전히 지워져요.
+              </Text>
+            </View>
 
-          <Card>
-            <View style={styles.cautionHead}>
-              <AppIcon
-                name="warning-amber"
-                size={18}
-                color={theme.colors.dangerText}
+            <Card>
+              <View style={styles.cautionHead}>
+                <AppIcon
+                  name="warning-amber"
+                  size={18}
+                  color={theme.colors.dangerText}
+                />
+                <Text style={styles.cautionTitle}>탈퇴하면 이렇게 돼요</Text>
+              </View>
+              <View style={styles.cautionList}>
+                {cautions.map((item) => (
+                  <View key={item} style={styles.cautionRow}>
+                    <View style={styles.bullet} />
+                    <Text style={styles.cautionText}>{item}</Text>
+                  </View>
+                ))}
+              </View>
+            </Card>
+
+            <Card style={styles.agreeCard}>
+              <Checkbox
+                checked={agreed}
+                onChange={setAgreed}
+                accessibilityLabel="안내 내용을 모두 확인했어요"
+                label={
+                  <Text style={styles.agreeText}>
+                    안내 내용을 모두 확인했어요
+                  </Text>
+                }
+                testID="withdraw-agree"
               />
-              <Text style={styles.cautionTitle}>탈퇴하면 이렇게 돼요</Text>
-            </View>
-            <View style={styles.cautionList}>
-              {cautions.map((item) => (
-                <View key={item} style={styles.cautionRow}>
-                  <View style={styles.bullet} />
-                  <Text style={styles.cautionText}>{item}</Text>
-                </View>
-              ))}
-            </View>
-          </Card>
-
-          <Card style={styles.agreeCard}>
-            <Checkbox
-              checked={agreed}
-              onChange={setAgreed}
-              accessibilityLabel="안내 내용을 모두 확인했어요"
-              label={
-                <Text style={styles.agreeText}>
-                  안내 내용을 모두 확인했어요
-                </Text>
-              }
-              testID="withdraw-agree"
-            />
-          </Card>
-        </ScrollView>
+            </Card>
+          </ScrollView>
+        </BlurTargetView>
+        <GlassTopBar
+          title="회원 탈퇴"
+          back
+          onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="withdraw-top-bar"
+        />
 
         <FloatingBottomBar
           disabled={!agreed || withdrawMutation.isPending}

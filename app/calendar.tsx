@@ -1,5 +1,6 @@
+import { BlurTargetView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../src/components/layout/Screen";
 import {
@@ -19,8 +20,9 @@ import {
   ListSkeleton,
   MotionPressable,
   SegmentedTabs,
-  TopBar,
+  GlassTopBar,
   PeriodStepper,
+  useGlassTopBarScroll,
 } from "../src/components/ui";
 import { theme } from "../src/constants/theme";
 import { useMonthSchedules } from "../src/hooks/useSchedules";
@@ -75,6 +77,8 @@ export default function CalendarScreen() {
     [month.year, month.month],
   );
   const query = useMonthSchedules(month.year, month.month + 1);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ refreshable: true });
   const monthRange = useMemo(() => {
     const inMonth = cells.filter((cell) => cell.inMonth);
     return { from: inMonth[0].key, to: inMonth[inMonth.length - 1].key };
@@ -126,8 +130,190 @@ export default function CalendarScreen() {
   );
 
   return (
-    <Screen scroll={false} padded={false} testID="screen-calendar">
-      <TopBar
+    <Screen
+      scroll={false}
+      padded={false}
+      applyTopInset={false}
+      testID="screen-calendar"
+    >
+      <BlurTargetView ref={blurTarget} style={styles.root}>
+        {!isScheduleEnabled() ? (
+          <Empty
+            icon="calendar"
+            title="교회 일정을 준비하고 있어요"
+            description="일정이 등록되면 여기에서 볼 수 있어요."
+            style={[styles.state, glass.belowBarStyle]}
+            testID="calendar-not-ready"
+          />
+        ) : query.isError ? (
+          <View style={[styles.state, glass.belowBarStyle]}>
+            <ErrorState
+              message="일정을 불러오지 못했어요."
+              onRetry={() => query.refetch()}
+            />
+          </View>
+        ) : (
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.scroll, glass.contentStyle]}
+            refreshControl={
+              <RefreshControl
+                refreshing={query.isRefetching}
+                onRefresh={() => void query.refetch()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
+          >
+            {/* "‹ 2026년 12월 ›" 를 가운데에 한 묶음으로 둔다. 화살표가 화면 끝(상단 '뒤로' 아래)에 붙지 않게. */}
+            <PeriodStepper
+              label={`${month.year}년 ${month.month + 1}월`}
+              labelVariant="title"
+              onPrev={() => moveMonth(-1)}
+              onNext={() => moveMonth(1)}
+              prevLabel="이전 달"
+              nextLabel="다음 달"
+              style={styles.monthHeader}
+              testID="calendar-month-header"
+              prevTestID="calendar-prev-month"
+              nextTestID="calendar-next-month"
+              labelTestID="calendar-month-label"
+            />
+
+            <SegmentedTabs
+              items={[
+                { key: "month", label: "달력" },
+                { key: "list", label: "목록" },
+              ]}
+              active={mode}
+              onChange={setMode}
+              style={styles.modeTabs}
+              testIDPrefix="calendar-mode"
+            />
+
+            {query.isPending ? (
+              <View style={styles.loading}>
+                <ListSkeleton rows={3} />
+              </View>
+            ) : mode === "list" ? (
+              <View style={styles.list} testID="calendar-list">
+                {listDates.length === 0 ? (
+                  <Empty
+                    size="section"
+                    title="이번 달 일정이 없어요"
+                    testID="calendar-list-empty"
+                  />
+                ) : (
+                  listDates.map((dateKey) => (
+                    <View key={dateKey} style={styles.listGroup}>
+                      <View style={styles.listDateRow}>
+                        <AppText
+                          variant="heading"
+                          style={{
+                            color: weekdayTone(
+                              parseDateKey(dateKey)?.getDay() ?? 1,
+                            ),
+                          }}
+                        >
+                          {formatLongDate(dateKey)}
+                        </AppText>
+                        {dateKey === todayKey ? (
+                          <Badge solid>오늘</Badge>
+                        ) : null}
+                      </View>
+                      {listByDate[dateKey].map((item) => (
+                        <ScheduleRow
+                          key={`${dateKey}-${item.id}`}
+                          item={item}
+                          onPress={() => openDetail(item, dateKey)}
+                          testID={`calendar-list-row-${dateKey}-${item.id}`}
+                        />
+                      ))}
+                    </View>
+                  ))
+                )}
+              </View>
+            ) : (
+              <>
+                <Card style={styles.gridCard} testID="calendar-grid">
+                  <View style={styles.weekdayRow}>
+                    {WEEKDAY_LABELS.map((label, weekday) => (
+                      <View key={label} style={styles.weekdayCell}>
+                        <AppText
+                          variant="caption"
+                          weight="semibold"
+                          style={{ color: weekdayTone(weekday) }}
+                        >
+                          {label}
+                        </AppText>
+                      </View>
+                    ))}
+                  </View>
+                  {rows.map((week, rowIndex) => (
+                    <View
+                      key={week[0].key}
+                      style={[
+                        styles.gridRow,
+                        rowIndex > 0 && styles.gridRowLine,
+                      ]}
+                    >
+                      {week.map((cell) => (
+                        <DayCell
+                          key={cell.key}
+                          cell={cell}
+                          items={byDate[cell.key] ?? []}
+                          lanes={lanes}
+                          monthRange={monthRange}
+                          isToday={cell.key === todayKey}
+                          isSelected={cell.key === selectedKey}
+                          dotMode={largeText}
+                          onPress={() => setSelectedKey(cell.key)}
+                        />
+                      ))}
+                    </View>
+                  ))}
+                </Card>
+
+                <View style={styles.dayList} testID="calendar-day-list">
+                  <View style={styles.dayListHeader}>
+                    <AppText variant="heading">
+                      {formatLongDate(selectedKey)}
+                    </AppText>
+                    {selectedItems.length > 0 ? (
+                      <AppText variant="label" tone="muted">
+                        일정 {selectedItems.length}개
+                      </AppText>
+                    ) : null}
+                  </View>
+                  {selectedItems.length === 0 ? (
+                    <Empty
+                      size="section"
+                      title="이날은 일정이 없어요"
+                      actionLabel="이달 목록"
+                      onAction={() => setMode("list")}
+                      testID="calendar-day-empty"
+                    />
+                  ) : (
+                    selectedItems.map((item) => (
+                      <ScheduleRow
+                        key={item.id}
+                        item={item}
+                        onPress={() => openDetail(item, selectedKey)}
+                        testID={`calendar-day-row-${item.id}`}
+                      />
+                    ))
+                  )}
+                </View>
+              </>
+            )}
+          </ScrollView>
+        )}
+      </BlurTargetView>
+      <GlassTopBar
+        blurTarget={blurTarget}
+        fadeProgress={glass.fadeProgress}
+        testID="calendar-top-bar"
         title="교회 일정"
         back
         onBack={() => {
@@ -154,172 +340,6 @@ export default function CalendarScreen() {
           ) : undefined
         }
       />
-
-      {!isScheduleEnabled() ? (
-        <Empty
-          icon="calendar"
-          title="교회 일정을 준비하고 있어요"
-          description="일정이 등록되면 여기에서 볼 수 있어요."
-          style={styles.state}
-          testID="calendar-not-ready"
-        />
-      ) : query.isError ? (
-        <View style={styles.state}>
-          <ErrorState
-            message="일정을 불러오지 못했어요."
-            onRetry={() => query.refetch()}
-          />
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          refreshControl={
-            <RefreshControl
-              refreshing={query.isRefetching}
-              onRefresh={() => void query.refetch()}
-              tintColor={theme.colors.primary}
-              colors={[theme.colors.primary]}
-            />
-          }
-        >
-          {/* "‹ 2026년 12월 ›" 를 가운데에 한 묶음으로 둔다. 화살표가 화면 끝(상단 '뒤로' 아래)에 붙지 않게. */}
-          <PeriodStepper
-            label={`${month.year}년 ${month.month + 1}월`}
-            labelVariant="title"
-            onPrev={() => moveMonth(-1)}
-            onNext={() => moveMonth(1)}
-            prevLabel="이전 달"
-            nextLabel="다음 달"
-            style={styles.monthHeader}
-            testID="calendar-month-header"
-            prevTestID="calendar-prev-month"
-            nextTestID="calendar-next-month"
-            labelTestID="calendar-month-label"
-          />
-
-          <SegmentedTabs
-            items={[
-              { key: "month", label: "달력" },
-              { key: "list", label: "목록" },
-            ]}
-            active={mode}
-            onChange={setMode}
-            style={styles.modeTabs}
-            testIDPrefix="calendar-mode"
-          />
-
-          {query.isPending ? (
-            <View style={styles.loading}>
-              <ListSkeleton rows={3} />
-            </View>
-          ) : mode === "list" ? (
-            <View style={styles.list} testID="calendar-list">
-              {listDates.length === 0 ? (
-                <Empty
-                  size="section"
-                  title="이번 달 일정이 없어요"
-                  testID="calendar-list-empty"
-                />
-              ) : (
-                listDates.map((dateKey) => (
-                  <View key={dateKey} style={styles.listGroup}>
-                    <View style={styles.listDateRow}>
-                      <AppText
-                        variant="heading"
-                        style={{
-                          color: weekdayTone(
-                            parseDateKey(dateKey)?.getDay() ?? 1,
-                          ),
-                        }}
-                      >
-                        {formatLongDate(dateKey)}
-                      </AppText>
-                      {dateKey === todayKey ? <Badge solid>오늘</Badge> : null}
-                    </View>
-                    {listByDate[dateKey].map((item) => (
-                      <ScheduleRow
-                        key={`${dateKey}-${item.id}`}
-                        item={item}
-                        onPress={() => openDetail(item, dateKey)}
-                        testID={`calendar-list-row-${dateKey}-${item.id}`}
-                      />
-                    ))}
-                  </View>
-                ))
-              )}
-            </View>
-          ) : (
-            <>
-              <Card style={styles.gridCard} testID="calendar-grid">
-                <View style={styles.weekdayRow}>
-                  {WEEKDAY_LABELS.map((label, weekday) => (
-                    <View key={label} style={styles.weekdayCell}>
-                      <AppText
-                        variant="caption"
-                        weight="semibold"
-                        style={{ color: weekdayTone(weekday) }}
-                      >
-                        {label}
-                      </AppText>
-                    </View>
-                  ))}
-                </View>
-                {rows.map((week, rowIndex) => (
-                  <View
-                    key={week[0].key}
-                    style={[styles.gridRow, rowIndex > 0 && styles.gridRowLine]}
-                  >
-                    {week.map((cell) => (
-                      <DayCell
-                        key={cell.key}
-                        cell={cell}
-                        items={byDate[cell.key] ?? []}
-                        lanes={lanes}
-                        monthRange={monthRange}
-                        isToday={cell.key === todayKey}
-                        isSelected={cell.key === selectedKey}
-                        dotMode={largeText}
-                        onPress={() => setSelectedKey(cell.key)}
-                      />
-                    ))}
-                  </View>
-                ))}
-              </Card>
-
-              <View style={styles.dayList} testID="calendar-day-list">
-                <View style={styles.dayListHeader}>
-                  <AppText variant="heading">
-                    {formatLongDate(selectedKey)}
-                  </AppText>
-                  {selectedItems.length > 0 ? (
-                    <AppText variant="label" tone="muted">
-                      일정 {selectedItems.length}개
-                    </AppText>
-                  ) : null}
-                </View>
-                {selectedItems.length === 0 ? (
-                  <Empty
-                    size="section"
-                    title="이날은 일정이 없어요"
-                    actionLabel="이달 목록"
-                    onAction={() => setMode("list")}
-                    testID="calendar-day-empty"
-                  />
-                ) : (
-                  selectedItems.map((item) => (
-                    <ScheduleRow
-                      key={item.id}
-                      item={item}
-                      onPress={() => openDetail(item, selectedKey)}
-                      testID={`calendar-day-row-${item.id}`}
-                    />
-                  ))
-                )}
-              </View>
-            </>
-          )}
-        </ScrollView>
-      )}
     </Screen>
   );
 }
@@ -485,6 +505,9 @@ function DayCell({
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   todayButton: {
     minHeight: theme.layout.touchTarget,
     paddingHorizontal: theme.spacing[2],

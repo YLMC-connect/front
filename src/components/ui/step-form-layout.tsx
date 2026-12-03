@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { BlurTargetView } from "expo-blur";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -16,8 +17,8 @@ import {
   FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
 } from "./floating-bottom-bar";
+import { GlassTopBar, useGlassTopBarScroll } from "./glass-top-bar";
 import { AnimatedProgressFill } from "./motion";
-import { TopBar } from "./navigation";
 
 /** 단계 진행 막대. 위 상단 바 오른쪽의 "1/3" 과 함께 지금 위치를 알린다. */
 export function StepProgress({
@@ -54,6 +55,8 @@ export function StepProgress({
  * 상단 바(첫 단계 ×, 그다음 ‹ 뒤로 + 오른쪽 "n/전체") → 진행 막대 → 단계 제목 → 입력 →
  * 아래 주 버튼("다음", 마지막 단계는 `submitLabel`). 닫기 확인 창도 여기서 그린다.
  * 단계 상태와 뒤로·닫기 동작은 `useStepForm` 이 맡는다.
+ * 상단 바와 진행 막대는 함께 반투명 유리(`GlassTopBar`) 안에 떠 있고 입력이 그 아래로 지나간다.
+ * 바텀 모달이라 위 안전 영역 없이 20 만 비운다.
  */
 export function StepFormLayout({
   form,
@@ -87,6 +90,13 @@ export function StepFormLayout({
   submitTestID?: string;
 }) {
   const { step, total, isFirst, isLast } = form;
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ safeArea: false });
+  const { fadeProgress } = glass;
+  // 단계가 바뀌면 스크롤을 새로 그려 맨 위부터 보이므로 그라데이션도 처음(0)으로 되돌린다.
+  useEffect(() => {
+    fadeProgress.set(0);
+  }, [fadeProgress, step]);
 
   return (
     <KeyboardAvoidingView
@@ -94,10 +104,44 @@ export function StepFormLayout({
       style={styles.root}
       testID={testID}
     >
-      <TopBar
+      <BlurTargetView ref={blurTarget} style={styles.scrollArea}>
+        <ScrollView
+          // 단계가 바뀌면 맨 위부터 보이게 새로 그린다.
+          key={step}
+          {...glass.scrollProps}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={[styles.body, glass.contentStyle]}
+        >
+          <TouchableWithoutFeedback
+            onPress={Keyboard.dismiss}
+            accessible={false}
+          >
+            <View>
+              <AppText
+                accessibilityRole="header"
+                variant="title"
+                style={styles.heading}
+              >
+                {heading}
+              </AppText>
+              {children}
+              {error ? (
+                <AppText
+                  accessibilityRole="alert"
+                  variant="label"
+                  tone="danger"
+                  style={styles.errorText}
+                >
+                  {error}
+                </AppText>
+              ) : null}
+            </View>
+          </TouchableWithoutFeedback>
+        </ScrollView>
+      </BlurTargetView>
+      <GlassTopBar
         title={title}
-        // 바로 아래 단계 진행 막대를 그라데이션이 가리지 않게 끈다.
-        bottomFade={false}
         close={isFirst}
         back={!isFirst}
         onBack={isFirst ? form.requestClose : form.back}
@@ -111,44 +155,18 @@ export function StepFormLayout({
             {`${step + 1}/${total}`}
           </AppText>
         }
+        safeArea={false}
+        blurTarget={blurTarget}
+        fadeProgress={glass.fadeProgress}
+        onLayout={glass.onBarLayout}
         testID={headerTestID}
-      />
-      <StepProgress
-        step={step}
-        total={total}
-        testID={testID ? `${testID}-progress` : undefined}
-      />
-
-      <ScrollView
-        // 단계가 바뀌면 맨 위부터 보이게 새로 그린다.
-        key={step}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.body}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View>
-            <AppText
-              accessibilityRole="header"
-              variant="title"
-              style={styles.heading}
-            >
-              {heading}
-            </AppText>
-            {children}
-            {error ? (
-              <AppText
-                accessibilityRole="alert"
-                variant="label"
-                tone="danger"
-                style={styles.errorText}
-              >
-                {error}
-              </AppText>
-            ) : null}
-          </View>
-        </TouchableWithoutFeedback>
-      </ScrollView>
+        <StepProgress
+          step={step}
+          total={total}
+          testID={testID ? `${testID}-progress` : undefined}
+        />
+      </GlassTopBar>
 
       <FloatingBottomBar
         disabled={loading}
@@ -182,8 +200,8 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: theme.colors.bg,
-    paddingTop: theme.layout.screenX,
   },
+  scrollArea: { flex: 1 },
   track: {
     height: 4,
     marginHorizontal: theme.layout.screenX,

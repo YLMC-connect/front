@@ -1,5 +1,6 @@
+import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
-import { Fragment } from "react";
+import { Fragment, useRef } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
@@ -10,7 +11,8 @@ import {
   Empty,
   ErrorState,
   FadeInList,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { useMyPrayerHistory } from "../../src/hooks/usePrayers";
@@ -57,86 +59,99 @@ export default function PrayerHistoryScreen() {
   const rows = history.data ?? [];
   const current = rows.filter((item) => item.active);
   const past = rows.filter((item) => !item.active);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing["2"] });
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar title="중보기도 활동" back />
-        <ScrollView contentContainerStyle={styles.body}>
-          {history.isPending ? (
-            <AppText variant="label" tone="muted">
-              불러오는 중이에요.
-            </AppText>
-          ) : null}
-          {history.isError ? (
-            <ErrorState
-              message="활동 이력을 불러오지 못했어요. 다시 시도해 주세요."
-              onRetry={() => void history.refetch()}
-            />
-          ) : null}
-          {!history.isPending && !history.isError && rows.length === 0 ? (
-            <Empty
-              icon="hands-pray"
-              title="중보기도 활동이 없어요"
-              description="기도방에 참여하면 활동 기간이 여기에 보여요."
-              testID="prayer-history-empty"
-            />
-          ) : null}
-          {rows.length > 0 ? (
-            <FadeInList style={styles.stack}>
-              {current.length > 0 ? (
-                <View style={styles.section}>
-                  <AppText
-                    variant="label"
-                    weight="semibold"
-                    tone="muted"
-                    style={styles.sectionTitle}
-                  >
-                    지금 활동 중
-                  </AppText>
-                  {/* 지금 기도방은 화면의 강조 카드 하나에 담는다(보통 한 곳). */}
-                  <Card variant="accent" testID="prayer-history-current">
-                    {current.map((item, index) => (
-                      <Fragment key={itemKey(item, index)}>
-                        {index > 0 ? <View style={styles.divider} /> : null}
-                        <CurrentRoom
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[styles.body, glass.contentStyle]}
+          >
+            {history.isPending ? (
+              <AppText variant="label" tone="muted">
+                불러오는 중이에요.
+              </AppText>
+            ) : null}
+            {history.isError ? (
+              <ErrorState
+                message="활동 이력을 불러오지 못했어요. 다시 시도해 주세요."
+                onRetry={() => void history.refetch()}
+              />
+            ) : null}
+            {!history.isPending && !history.isError && rows.length === 0 ? (
+              <Empty
+                icon="hands-pray"
+                title="중보기도 활동이 없어요"
+                description="기도방에 참여하면 활동 기간이 여기에 보여요."
+                testID="prayer-history-empty"
+              />
+            ) : null}
+            {rows.length > 0 ? (
+              <FadeInList style={styles.stack}>
+                {current.length > 0 ? (
+                  <View style={styles.section}>
+                    <AppText
+                      variant="label"
+                      weight="semibold"
+                      tone="muted"
+                      style={styles.sectionTitle}
+                    >
+                      지금 활동 중
+                    </AppText>
+                    {/* 지금 기도방은 화면의 강조 카드 하나에 담는다(보통 한 곳). */}
+                    <Card variant="accent" testID="prayer-history-current">
+                      {current.map((item, index) => (
+                        <Fragment key={itemKey(item, index)}>
+                          {index > 0 ? <View style={styles.divider} /> : null}
+                          <CurrentRoom
+                            item={item}
+                            onOpen={() =>
+                              router.push({
+                                pathname: "/prayer/[id]",
+                                params: { id: String(item.cohortId) },
+                              })
+                            }
+                          />
+                        </Fragment>
+                      ))}
+                    </Card>
+                  </View>
+                ) : null}
+                {past.length > 0 ? (
+                  <View style={styles.section}>
+                    <AppText
+                      variant="label"
+                      weight="semibold"
+                      tone="muted"
+                      style={styles.sectionTitle}
+                    >
+                      지난 기도방
+                    </AppText>
+                    <Card variant="view" style={styles.pastCard}>
+                      {past.map((item, index) => (
+                        <PastRoom
+                          key={itemKey(item, index)}
                           item={item}
-                          onOpen={() =>
-                            router.push({
-                              pathname: "/prayer/[id]",
-                              params: { id: String(item.cohortId) },
-                            })
-                          }
+                          last={index === past.length - 1}
                         />
-                      </Fragment>
-                    ))}
-                  </Card>
-                </View>
-              ) : null}
-              {past.length > 0 ? (
-                <View style={styles.section}>
-                  <AppText
-                    variant="label"
-                    weight="semibold"
-                    tone="muted"
-                    style={styles.sectionTitle}
-                  >
-                    지난 기도방
-                  </AppText>
-                  <Card variant="view" style={styles.pastCard}>
-                    {past.map((item, index) => (
-                      <PastRoom
-                        key={itemKey(item, index)}
-                        item={item}
-                        last={index === past.length - 1}
-                      />
-                    ))}
-                  </Card>
-                </View>
-              ) : null}
-            </FadeInList>
-          ) : null}
-        </ScrollView>
+                      ))}
+                    </Card>
+                  </View>
+                ) : null}
+              </FadeInList>
+            ) : null}
+          </ScrollView>
+        </BlurTargetView>
+        <GlassTopBar
+          title="중보기도 활동"
+          back
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="prayer-history-top-bar"
+        />
       </View>
     </Screen>
   );
@@ -209,7 +224,6 @@ const styles = StyleSheet.create({
   body: {
     flexGrow: 1,
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing["2"],
     paddingBottom: theme.spacing["8"],
   },
   stack: {

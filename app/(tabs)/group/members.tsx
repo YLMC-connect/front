@@ -1,3 +1,4 @@
+import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Radio } from "@/components/ui/checkbox";
 import { InfoBox } from "@/components/ui/info-box";
@@ -27,7 +28,8 @@ import {
   FloatingBottomBar,
   MotionPressable,
   Toast,
-  TopBar,
+  GlassTopBar,
+  useGlassTopBarScroll,
   UnderlineTabs,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
@@ -70,6 +72,8 @@ export default function GroupMembersScreenRoute() {
   );
   const [toastMessage, setToastMessage] = useState<string>();
   const transferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const blurTarget = useRef<View | null>(null);
+  const glass = useGlassTopBarScroll();
 
   useEffect(() => {
     return () => {
@@ -141,140 +145,146 @@ export default function GroupMembersScreenRoute() {
     : [];
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        <TopBar
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <ScrollView
+            {...glass.scrollProps}
+            contentContainerStyle={[
+              styles.body,
+              isTransfer ? styles.bodyWithBottomBar : null,
+              glass.contentStyle,
+            ]}
+          >
+            {membersQuery.isPending ? (
+              <View style={styles.loading}>
+                <ActivityIndicator color={theme.colors.primary} />
+              </View>
+            ) : membersQuery.isError ? (
+              <ErrorState
+                message="멤버 정보를 다시 불러와주세요."
+                error={membersQuery.error}
+                onRetry={() => void membersQuery.refetch()}
+              />
+            ) : isTransfer ? (
+              <>
+                <InfoBox
+                  tone="warning"
+                  description="이관 후에는 일반 멤버로 변경되며 권한이 즉시 사라집니다."
+                  style={styles.warningBox}
+                />
+                {members.map((member, index) => (
+                  <MemberRow
+                    key={member.userId}
+                    member={member}
+                    transfer
+                    canManage={canManage}
+                    selected={selectedTransferMember?.userId === member.userId}
+                    last={index === members.length - 1}
+                    onSelect={() => setSelectedTransferMember(member)}
+                  />
+                ))}
+              </>
+            ) : (
+              <>
+                {showTabs ? (
+                  <UnderlineTabs
+                    items={[
+                      { key: "members", label: `멤버 ${members.length}` },
+                      {
+                        key: "requests",
+                        label: `가입 신청 ${pendingMembers.length}`,
+                      },
+                    ]}
+                    active={tab}
+                    onChange={setTab}
+                    testIDPrefix="group-members-tabs"
+                  />
+                ) : null}
+                {showRequests ? (
+                  <View style={styles.cardList} testID="group-pending-section">
+                    {pendingMembers.length === 0 ? (
+                      <Empty
+                        size="section"
+                        title="기다리는 가입 신청이 없어요"
+                        testID="group-pending-empty"
+                      />
+                    ) : (
+                      pendingMembers.map((member) => (
+                        <Card
+                          key={member.userId}
+                          variant="view"
+                          testID={`member-request-${member.userId}`}
+                        >
+                          <MemberInfo member={member} requested />
+                          <View style={styles.decisionRow}>
+                            <View style={styles.decisionItem}>
+                              <Button
+                                variant="secondary"
+                                accessibilityLabel={`${member.userName} 가입 반려`}
+                                disabled={memberStatusMutation.isPending}
+                                onPress={() => decide(member, false)}
+                                testID={`member-reject-${member.userId}`}
+                              >
+                                반려
+                              </Button>
+                            </View>
+                            <View style={styles.decisionItem}>
+                              <Button
+                                accessibilityLabel={`${member.userName} 가입 승인`}
+                                disabled={memberStatusMutation.isPending}
+                                onPress={() => decide(member, true)}
+                                testID={`member-approve-${member.userId}`}
+                              >
+                                승인
+                              </Button>
+                            </View>
+                          </View>
+                        </Card>
+                      ))
+                    )}
+                  </View>
+                ) : (
+                  <>
+                    {showTabs ? null : (
+                      <Text style={styles.total}>전체 {members.length}명</Text>
+                    )}
+                    <Card
+                      variant="view"
+                      style={[
+                        styles.memberCard,
+                        showTabs ? styles.memberCardTop : null,
+                      ]}
+                      testID="group-member-list"
+                    >
+                      {members.map((member, index) => (
+                        <MemberRow
+                          key={member.userId}
+                          member={member}
+                          transfer={false}
+                          canManage={canManage}
+                          selected={false}
+                          last={index === members.length - 1}
+                          onOpenActions={() => setSheetMember(member)}
+                        />
+                      ))}
+                    </Card>
+                  </>
+                )}
+              </>
+            )}
+          </ScrollView>
+        </BlurTargetView>
+        <GlassTopBar
           title={
             isTransfer ? "소모임장 이관" : canManage ? "멤버 관리" : "멤버"
           }
           back
           onBack={() => router.back()}
+          blurTarget={blurTarget}
+          fadeProgress={glass.fadeProgress}
+          testID="group-members-top-bar"
         />
-
-        <ScrollView
-          contentContainerStyle={[
-            styles.body,
-            isTransfer ? styles.bodyWithBottomBar : null,
-          ]}
-        >
-          {membersQuery.isPending ? (
-            <View style={styles.loading}>
-              <ActivityIndicator color={theme.colors.primary} />
-            </View>
-          ) : membersQuery.isError ? (
-            <ErrorState
-              message="멤버 정보를 다시 불러와주세요."
-              error={membersQuery.error}
-              onRetry={() => void membersQuery.refetch()}
-            />
-          ) : isTransfer ? (
-            <>
-              <InfoBox
-                tone="warning"
-                description="이관 후에는 일반 멤버로 변경되며 권한이 즉시 사라집니다."
-                style={styles.warningBox}
-              />
-              {members.map((member, index) => (
-                <MemberRow
-                  key={member.userId}
-                  member={member}
-                  transfer
-                  canManage={canManage}
-                  selected={selectedTransferMember?.userId === member.userId}
-                  last={index === members.length - 1}
-                  onSelect={() => setSelectedTransferMember(member)}
-                />
-              ))}
-            </>
-          ) : (
-            <>
-              {showTabs ? (
-                <UnderlineTabs
-                  items={[
-                    { key: "members", label: `멤버 ${members.length}` },
-                    {
-                      key: "requests",
-                      label: `가입 신청 ${pendingMembers.length}`,
-                    },
-                  ]}
-                  active={tab}
-                  onChange={setTab}
-                  testIDPrefix="group-members-tabs"
-                />
-              ) : null}
-              {showRequests ? (
-                <View style={styles.cardList} testID="group-pending-section">
-                  {pendingMembers.length === 0 ? (
-                    <Empty
-                      size="section"
-                      title="기다리는 가입 신청이 없어요"
-                      testID="group-pending-empty"
-                    />
-                  ) : (
-                    pendingMembers.map((member) => (
-                      <Card
-                        key={member.userId}
-                        variant="view"
-                        testID={`member-request-${member.userId}`}
-                      >
-                        <MemberInfo member={member} requested />
-                        <View style={styles.decisionRow}>
-                          <View style={styles.decisionItem}>
-                            <Button
-                              variant="secondary"
-                              accessibilityLabel={`${member.userName} 가입 반려`}
-                              disabled={memberStatusMutation.isPending}
-                              onPress={() => decide(member, false)}
-                              testID={`member-reject-${member.userId}`}
-                            >
-                              반려
-                            </Button>
-                          </View>
-                          <View style={styles.decisionItem}>
-                            <Button
-                              accessibilityLabel={`${member.userName} 가입 승인`}
-                              disabled={memberStatusMutation.isPending}
-                              onPress={() => decide(member, true)}
-                              testID={`member-approve-${member.userId}`}
-                            >
-                              승인
-                            </Button>
-                          </View>
-                        </View>
-                      </Card>
-                    ))
-                  )}
-                </View>
-              ) : (
-                <>
-                  {showTabs ? null : (
-                    <Text style={styles.total}>전체 {members.length}명</Text>
-                  )}
-                  <Card
-                    variant="view"
-                    style={[
-                      styles.memberCard,
-                      showTabs ? styles.memberCardTop : null,
-                    ]}
-                    testID="group-member-list"
-                  >
-                    {members.map((member, index) => (
-                      <MemberRow
-                        key={member.userId}
-                        member={member}
-                        transfer={false}
-                        canManage={canManage}
-                        selected={false}
-                        last={index === members.length - 1}
-                        onOpenActions={() => setSheetMember(member)}
-                      />
-                    ))}
-                  </Card>
-                </>
-              )}
-            </>
-          )}
-        </ScrollView>
 
         {isTransfer && membersQuery.data ? (
           <FloatingBottomBar

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Keyboard, StyleSheet } from "react-native";
 import GroupNewModal from "../group-new";
@@ -11,6 +11,21 @@ import { renderWithClient } from "../../../src/test/renderWithClient";
 import * as groupService from "../../../src/services/groupService";
 import * as marketService from "../../../src/services/marketService";
 import * as prayerService from "../../../src/services/prayerService";
+
+// 창 닫힘 막기(usePreventRemove)는 네비게이터가 있어야 돌아서, 받은 값·콜백만 붙잡아 둔다.
+const mockPreventRemove: {
+  enabled: boolean;
+  callback?: (event: { data: { action: { type: string } } }) => void;
+} = { enabled: false };
+jest.mock("expo-router/react-navigation", () => ({
+  usePreventRemove: (
+    enabled: boolean,
+    callback: (event: { data: { action: { type: string } } }) => void,
+  ) => {
+    mockPreventRemove.enabled = enabled;
+    mockPreventRemove.callback = callback;
+  },
+}));
 
 // 사진 축소는 resizeImage 단위 테스트에서 검증한다. 화면 테스트에선 원본 그대로.
 jest.mock("../../../src/lib/resizeImage", () => ({
@@ -28,12 +43,46 @@ function countFocusRings() {
   ).length;
 }
 
+/** 안드로이드 뒤로·iOS 밀어 닫기처럼 창을 닫으려는 동작을 흉내 낸다. */
+function attemptNativeBack(type = "GO_BACK") {
+  act(() => mockPreventRemove.callback?.({ data: { action: { type } } }));
+}
+
+/** 나눔 1단계(사진·제목)를 채우고 다음으로. */
+async function fillMarketStep1() {
+  jest
+    .mocked(ImagePicker.requestMediaLibraryPermissionsAsync)
+    .mockResolvedValue({ granted: true } as never);
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: "file://market.jpg" }],
+  } as never);
+  fireEvent.press(screen.getByLabelText("사진 추가"));
+  await waitFor(() => expect(screen.getByText("사진 1/5")).toBeTruthy());
+  fireEvent.changeText(screen.getByLabelText("나눔 제목"), "새 나눔");
+  fireEvent.press(screen.getByTestId("market-new-next"));
+}
+
+/** 소모임 1단계(이름·설명)를 채우고 다음으로. */
+function fillGroupStep1(name = "새 소모임") {
+  fireEvent.changeText(screen.getByLabelText("소모임 이름"), name);
+  fireEvent.changeText(
+    screen.getByLabelText("소모임 설명"),
+    "함께 말씀을 나누는 모임입니다.",
+  );
+  fireEvent.press(screen.getByTestId("group-new-next"));
+}
+
 describe("modal smoke screens", () => {
   const router = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
+  const navigation = { dispatch: jest.fn() };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPreventRemove.enabled = false;
+    mockPreventRemove.callback = undefined;
     jest.mocked(useRouter).mockReturnValue(router as never);
+    jest.mocked(useNavigation).mockReturnValue(navigation as never);
     jest.mocked(useLocalSearchParams).mockReturnValue({} as never);
     jest.spyOn(Keyboard, "dismiss");
     jest.spyOn(prayerService, "fetchPrayerCategories").mockResolvedValue([]);
@@ -49,8 +98,12 @@ describe("modal smoke screens", () => {
   it("renders the market create modal", () => {
     renderWithClient(<MarketNewModal />);
 
-    expect(screen.getAllByText("나눔 등록")).toHaveLength(2);
-    // 입력 집중 화면이라 TopBar 는 뒤로 대신 닫기(×).
+    // 1단계(사진·제목)만 보이고 아래 버튼은 '다음'.
+    expect(screen.getAllByText("나눔 등록")).toHaveLength(1);
+    expect(screen.getByText("1/3")).toBeTruthy();
+    expect(screen.getByText("사진과 제목을 넣어 주세요")).toBeTruthy();
+    expect(screen.getByTestId("market-new-next")).toBeTruthy();
+    // 첫 단계 TopBar 는 뒤로 대신 닫기(×).
     expect(screen.getByLabelText("닫기")).toBeTruthy();
     expect(screen.queryByLabelText("뒤로")).toBeNull();
     expect(screen.getByLabelText("사진 추가")).toBeTruthy();
@@ -58,7 +111,7 @@ describe("modal smoke screens", () => {
       StyleSheet.flatten(screen.getByTestId("market-form-screen").props.style),
     ).toMatchObject({ paddingTop: theme.layout.screenX });
     expect(screen.getByText("사진 0/5")).toBeTruthy();
-    expect(screen.getByText("사용감 있음")).toBeTruthy();
+    expect(screen.queryByText("사용감 있음")).toBeNull();
     expect(
       screen.getByPlaceholderText("제목을 입력해주세요 (최대 30자)"),
     ).toBeTruthy();
@@ -67,7 +120,6 @@ describe("modal smoke screens", () => {
     expect(StyleSheet.flatten(titleInput.props.style)).toMatchObject({
       height: 48,
     });
-    // 물품 상태 RadioRow 의 선택 층·라디오도 2px primary 라 포커스 전 개수를 기준으로 센다.
     const ringsBeforeFocus = countFocusRings();
     fireEvent(titleInput, "focus");
     expect(StyleSheet.flatten(titleInput.props.style)).toMatchObject({
@@ -81,7 +133,9 @@ describe("modal smoke screens", () => {
   it("renders the group create modal", () => {
     renderWithClient(<GroupNewModal />);
 
-    expect(screen.getAllByText("소모임 개설")).toHaveLength(2);
+    expect(screen.getAllByText("소모임 개설")).toHaveLength(1);
+    expect(screen.getByText("1/2")).toBeTruthy();
+    expect(screen.getByText("어떤 모임인가요?")).toBeTruthy();
     expect(screen.getByLabelText("닫기")).toBeTruthy();
     expect(screen.queryByText("닫기")).toBeNull();
     expect(
@@ -91,11 +145,39 @@ describe("modal smoke screens", () => {
     expect(
       screen.getByPlaceholderText("소모임 이름을 입력해주세요 (최대 20자)"),
     ).toBeTruthy();
+    // 어떻게 모이는지는 2단계에서 묻는다
+    expect(screen.queryByLabelText("소모임 최대인원")).toBeNull();
+    // 서버 코드가 없는 카테고리는 보이지 않는다.
+    ["봉사", "목장", "선교", "카풀"].forEach((label) =>
+      expect(screen.queryByText(label)).toBeNull(),
+    );
 
     const nameInput = screen.getByLabelText("소모임 이름");
     expect(StyleSheet.flatten(nameInput.props.style)).toMatchObject({
       height: 48,
     });
+    fireEvent(nameInput, "focus");
+    expect(StyleSheet.flatten(nameInput.props.style)).toMatchObject({
+      outlineColor: "transparent",
+      outlineWidth: 0,
+    });
+    // 포커스 테두리는 입력창 위에 겹쳐 그리는 공통 InputSurface 고리(2px primary)
+    expect(countFocusRings()).toBe(1);
+  });
+
+  it("asks how the group meets on step 2, marking schedule and place as optional", () => {
+    renderWithClient(<GroupNewModal />);
+
+    // 1단계 검사를 통과해야 넘어간다
+    fireEvent.press(screen.getByTestId("group-new-next"));
+    expect(screen.getByText("소모임명은 2~20자로 입력해주세요.")).toBeTruthy();
+    expect(screen.getByText("1/2")).toBeTruthy();
+
+    fillGroupStep1();
+    expect(screen.getByText("2/2")).toBeTruthy();
+    expect(screen.getByText("어떻게 모이나요?")).toBeTruthy();
+    expect(screen.getAllByText("비워도 돼요")).toHaveLength(2);
+    expect(screen.getAllByText("소모임 개설")).toHaveLength(2);
     const capacityInput = screen.getByLabelText("소모임 최대인원");
     expect(StyleSheet.flatten(capacityInput.props.style)).toMatchObject({
       height: 48,
@@ -109,25 +191,14 @@ describe("modal smoke screens", () => {
       screen.getByTestId("group-form-requires-approval").props
         .accessibilityState,
     ).toMatchObject({ checked: false });
-    // 서버 코드가 없는 카테고리는 보이지 않는다.
-    ["봉사", "목장", "선교", "카풀"].forEach((label) =>
-      expect(screen.queryByText(label)).toBeNull(),
-    );
-
-    fireEvent(nameInput, "focus");
-    expect(StyleSheet.flatten(nameInput.props.style)).toMatchObject({
-      outlineColor: "transparent",
-      outlineWidth: 0,
-    });
-    // 포커스 테두리는 입력창 위에 겹쳐 그리는 공통 InputSurface 고리(2px primary)
-    expect(countFocusRings()).toBe(1);
   });
 
-  it("shows a loading placeholder while market categories are loading", () => {
+  it("shows a loading placeholder while market categories are loading", async () => {
     jest
       .spyOn(marketService, "fetchMarketCategories")
       .mockReturnValue(new Promise(() => {}));
     renderWithClient(<MarketNewModal />);
+    await fillMarketStep1();
 
     expect(screen.getByTestId("market-form-categories-loading")).toBeTruthy();
   });
@@ -147,27 +218,25 @@ describe("modal smoke screens", () => {
       isMine: true,
       comments: [],
     });
-    jest
-      .mocked(ImagePicker.requestMediaLibraryPermissionsAsync)
-      .mockResolvedValue({ granted: true } as never);
-    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
-      canceled: false,
-      assets: [{ uri: "file://market.jpg" }],
-    } as never);
     renderWithClient(<MarketNewModal />);
 
-    fireEvent.press(screen.getByLabelText("사진 추가"));
-    await waitFor(() => expect(screen.getByText("사진 1/5")).toBeTruthy());
-    expect(screen.getByLabelText("사진 1 삭제")).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText("나눔 제목"), "새 나눔");
+    await fillMarketStep1();
+    expect(screen.getByText("2/3")).toBeTruthy();
+    expect(screen.getByLabelText("뒤로")).toBeTruthy();
+    // 카테고리를 고르지 않으면 다음으로 가지 않는다
+    fireEvent.press(screen.getByTestId("market-new-next"));
+    expect(screen.getByText("카테고리를 골라주세요.")).toBeTruthy();
+    // 카테고리 칩은 서버 목록으로 그린다
+    fireEvent.press(await screen.findByText("기타"));
+    expect(screen.queryByText("카테고리를 골라주세요.")).toBeNull();
+    fireEvent.press(screen.getByTestId("market-new-next"));
+    expect(screen.getByText("3/3")).toBeTruthy();
     fireEvent.changeText(
       screen.getByLabelText("나눔 상세 설명"),
       "깨끗하게 사용한 물품입니다.",
     );
     fireEvent.changeText(screen.getByLabelText("나눔 수령 장소"), "교회 로비");
-    // 카테고리 칩은 서버 목록으로 그린다
-    fireEvent.press(await screen.findByText("기타"));
-    fireEvent.press(screen.getAllByText("나눔 등록")[1]);
+    fireEvent.press(screen.getByTestId("market-new"));
 
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith(
@@ -209,13 +278,15 @@ describe("modal smoke screens", () => {
         "겨울 패딩 나눔",
       ),
     );
-    expect(screen.getByLabelText("나눔 상세 설명").props.value).toBe(
-      "한 번 입은 패딩입니다.",
-    );
     expect(screen.getByText("나눔 수정")).toBeTruthy();
     // 수정에서도 사진을 더하거나 뺄 수 있다
     expect(screen.getByTestId("market-photo-0")).toBeTruthy();
     expect(screen.getByTestId("market-photo-add")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("market-new-next"));
+    fireEvent.press(screen.getByTestId("market-new-next"));
+    expect(screen.getByLabelText("나눔 상세 설명").props.value).toBe(
+      "한 번 입은 패딩입니다.",
+    );
     expect(screen.getByDisplayValue("교회 1층 로비")).toBeTruthy();
     expect(
       screen.queryByDisplayValue("아이 장난감 정리하면서 나눔합니다"),
@@ -258,12 +329,8 @@ describe("modal smoke screens", () => {
     });
     renderWithClient(<GroupNewModal />);
 
-    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "새 소모임");
-    fireEvent.changeText(
-      screen.getByLabelText("소모임 설명"),
-      "함께 말씀을 나누는 모임입니다.",
-    );
-    fireEvent.press(screen.getAllByText("소모임 개설")[1]);
+    fillGroupStep1();
+    fireEvent.press(screen.getByTestId("group-new"));
 
     // 창을 닫고 목록 위에 상세를 쌓는다(뒤로가기가 목록으로 가게)
     await waitFor(() =>
@@ -295,12 +362,8 @@ describe("modal smoke screens", () => {
     expect(screen.queryByTestId("group-form-category-scroll")).toBeNull();
 
     fireEvent.press(screen.getByTestId("group-form-category-MUSIC"));
-    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "찬양 모임");
-    fireEvent.changeText(
-      screen.getByLabelText("소모임 설명"),
-      "함께 찬양하는 모임입니다.",
-    );
-    fireEvent.press(screen.getAllByText("소모임 개설")[1]);
+    fillGroupStep1("찬양 모임");
+    fireEvent.press(screen.getByTestId("group-new"));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({ category: "MUSIC" }),
@@ -322,12 +385,8 @@ describe("modal smoke screens", () => {
     expect(screen.getAllByText("기타")).toHaveLength(1);
     expect(screen.queryByTestId("group-form-category-OTHER")).toBeNull();
 
-    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "새 모임");
-    fireEvent.changeText(
-      screen.getByLabelText("소모임 설명"),
-      "함께하는 모임입니다.",
-    );
-    fireEvent.press(screen.getAllByText("소모임 개설")[1]);
+    fillGroupStep1("새 모임");
+    fireEvent.press(screen.getByTestId("group-new"));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({ category: "ETC" }),
@@ -354,12 +413,8 @@ describe("modal smoke screens", () => {
     expect(
       screen.getByTestId("group-form-category-HOBBY_CULTURE"),
     ).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "새 모임");
-    fireEvent.changeText(
-      screen.getByLabelText("소모임 설명"),
-      "함께하는 모임입니다.",
-    );
-    fireEvent.press(screen.getAllByText("소모임 개설")[1]);
+    fillGroupStep1("새 모임");
+    fireEvent.press(screen.getByTestId("group-new"));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({ category: "HOBBY_CULTURE" }),
@@ -369,6 +424,7 @@ describe("modal smoke screens", () => {
 
   it("updates capacity with stepper buttons and quick preset chips", () => {
     renderWithClient(<GroupNewModal />);
+    fillGroupStep1();
 
     const capacityInput = screen.getByLabelText("소모임 최대인원");
     expect(capacityInput.props.value).toBe("10");
@@ -418,6 +474,7 @@ describe("modal smoke screens", () => {
     expect(screen.getByLabelText("소모임 설명").props.value).toBe(
       "수요일 저녁에 함께 기도합니다.",
     );
+    fireEvent.press(screen.getByTestId("group-new-next"));
     expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("12");
     expect(screen.queryByDisplayValue("토요 산악회")).toBeNull();
     expect(screen.getByLabelText("모임 일정").props.value).toBe(
@@ -442,6 +499,7 @@ describe("modal smoke screens", () => {
 
   it("clears the preset chip highlight once capacity leaves the preset values", () => {
     renderWithClient(<GroupNewModal />);
+    fillGroupStep1();
 
     fireEvent.press(screen.getByText("8명"));
     expect(
@@ -458,7 +516,8 @@ describe("modal smoke screens", () => {
   it("renders the prayer create modal with top padding matching horizontal screen inset", () => {
     renderWithClient(<PrayerNewModal />);
 
-    expect(screen.getAllByText("기도제목 등록")).toHaveLength(2);
+    expect(screen.getAllByText("기도제목 등록")).toHaveLength(1);
+    expect(screen.getByText("어떤 기도인가요?")).toBeTruthy();
     expect(screen.getByLabelText("닫기")).toBeTruthy();
     expect(
       StyleSheet.flatten(screen.getByLabelText("닫기").props.style).marginLeft,
@@ -479,14 +538,27 @@ describe("modal smoke screens", () => {
       .mockResolvedValue(21);
     renderWithClient(<PrayerNewModal />);
 
+    // 1단계: 큰 칸에서 분류를 고른다(첫 칸이 기본 선택)
     expect(await screen.findByText("건강")).toBeTruthy();
-    expect(screen.getByText("이름 표시")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("prayer-form-visibility-anonymous"));
+    expect(
+      screen.getByTestId("prayer-form-category-3").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    fireEvent.press(screen.getByTestId("prayer-new-next"));
+
+    // 2단계: 제목·내용. 짧으면 넘어가지 않는다
     fireEvent.changeText(screen.getByLabelText("기도제목 제목"), "어머니 회복");
+    fireEvent.press(screen.getByTestId("prayer-new-next"));
+    expect(screen.getByText("기도 내용을 5자 이상 입력해주세요.")).toBeTruthy();
     fireEvent.changeText(
       screen.getByLabelText("기도 내용"),
       "수술이 잘 끝나기를 기도해 주세요",
     );
+    fireEvent.press(screen.getByTestId("prayer-new-next"));
+
+    // 3단계: 이름 표시 고르고 등록
+    expect(screen.getByText("3/3")).toBeTruthy();
+    expect(screen.getByText("이름 표시")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("prayer-form-visibility-anonymous"));
     fireEvent.press(screen.getByTestId("prayer-new"));
 
     await waitFor(() =>
@@ -497,6 +569,63 @@ describe("modal smoke screens", () => {
         anonymous: true,
       }),
     );
+    // 등록이 끝나면 닫힘 막기를 풀고 창을 닫는다
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(mockPreventRemove.enabled).toBe(false);
+  });
+
+  it("closes right away with × when nothing was entered", () => {
+    renderWithClient(<GroupNewModal />);
+
+    expect(mockPreventRemove.enabled).toBe(false);
+    fireEvent.press(screen.getByLabelText("닫기"));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("작성 중인 내용이 사라져요")).toBeNull();
+  });
+
+  it("warns before × throws away what was typed", () => {
+    renderWithClient(<GroupNewModal />);
+
+    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "새 모임");
+    expect(mockPreventRemove.enabled).toBe(true);
+    fireEvent.press(screen.getByLabelText("닫기"));
+    expect(screen.getByText("작성 중인 내용이 사라져요")).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+
+    // 계속 쓰기: 창도 입력도 그대로
+    fireEvent.press(screen.getByText("계속 쓰기"));
+    expect(screen.getByLabelText("소모임 이름").props.value).toBe("새 모임");
+    expect(router.back).not.toHaveBeenCalled();
+
+    // 닫기: 막기를 푼 뒤 창을 닫는다
+    fireEvent.press(screen.getByLabelText("닫기"));
+    fireEvent.press(screen.getByText("닫기"));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(mockPreventRemove.enabled).toBe(false);
+  });
+
+  it("goes back a step with ‹ and with the hardware back, keeping the input", () => {
+    renderWithClient(<GroupNewModal />);
+
+    fillGroupStep1();
+    expect(screen.getByLabelText("뒤로")).toBeTruthy();
+    expect(screen.queryByLabelText("닫기")).toBeNull();
+    fireEvent.press(screen.getByLabelText("뒤로"));
+    expect(screen.getByText("1/2")).toBeTruthy();
+    expect(screen.getByLabelText("소모임 이름").props.value).toBe("새 소모임");
+
+    // 2단계에서 안드로이드 뒤로·iOS 밀어 닫기는 창을 닫지 않고 이전 단계로
+    fireEvent.press(screen.getByTestId("group-new-next"));
+    expect(mockPreventRemove.enabled).toBe(true);
+    attemptNativeBack("POP");
+    expect(screen.getByText("1/2")).toBeTruthy();
+    expect(navigation.dispatch).not.toHaveBeenCalled();
+
+    // 첫 단계에서 또 누르면 닫기 전에 경고하고, 닫기를 고르면 원래 동작을 보낸다
+    attemptNativeBack();
+    expect(screen.getByText("작성 중인 내용이 사라져요")).toBeTruthy();
+    fireEvent.press(screen.getByText("닫기"));
+    expect(navigation.dispatch).toHaveBeenCalledWith({ type: "GO_BACK" });
   });
 
   it("supports size options in 4px increments and custom height prop on ModalFormTextInput", () => {

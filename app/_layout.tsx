@@ -13,10 +13,13 @@ import { theme } from "../src/constants/theme";
 import { queryClient } from "../src/lib/queryClient";
 import { reportTouchEnd, reportTouchMove } from "../src/lib/touchGaze";
 import { initSentry, wrapWithSentry } from "../src/lib/sentry";
+import { installNavigationGuard } from "../src/lib/navigationGuard";
 import { restoreAuthSession } from "../src/services/authService";
 import { useAuthStore } from "../src/store/authStore";
 
 initSentry();
+// 빠르게 두 번 눌러 같은 화면이 두 번 열리지 않게 모든 화면 이동에 짧은 잠금을 건다.
+installNavigationGuard();
 // 시스템 스플래시는 AnimatedSplash 가 그려진 뒤 그쪽에서 내린다.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 

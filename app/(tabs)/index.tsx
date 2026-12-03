@@ -311,7 +311,6 @@ export default function HomeScreen() {
   );
 }
 
-/** 머리줄 로고 높이(pt). 좁은 머리줄(60) 안 글자 줄 높이에 맞춘다. */
 const styles = StyleSheet.create({
   brand: {
     flexDirection: "row",

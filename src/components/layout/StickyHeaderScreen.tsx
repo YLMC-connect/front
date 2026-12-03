@@ -1,4 +1,5 @@
 import { BlurTargetView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useScrollToTop } from "expo-router";
 import {
   useEffect,
@@ -33,6 +34,8 @@ import {
   SCREEN_HEADER_HEIGHT,
   ScreenHeader,
   useScreenHeaderHeight,
+  HEADER_BOTTOM_FADE_COLORS,
+  HEADER_BOTTOM_FADE_HEIGHT,
 } from "../ui/screen-header";
 import { GlassBackdrop } from "../ui/glass-backdrop";
 import { OfflineBanner } from "../ui/offline-banner";
@@ -360,6 +363,8 @@ export function StickyHeaderScreen({
         ) : null}
         <ScreenHeader
           blurTarget={blurTarget}
+          // 고정 컨트롤이 있으면 그 아래(또는 숨었을 때 머리글 바로 아래)에 컨트롤 층이 그라데이션을 둔다.
+          bottomFade={!hasStickyControls}
           compact={compact}
           right={right}
           subtitle={subtitle}
@@ -515,17 +520,39 @@ function StickyControlsLayer({
     transform: [{ translateY: translateY.value }],
   }));
 
+  // 컨트롤 아래 가장자리(숨으면 머리글 아래 가장자리)를 따라가는 그라데이션.
+  // 유리 배경이 딱 끊기지 않고 아래 내용으로 이어지게 한다.
+  const fadeStyle = useAnimatedStyle(() => {
+    const visibleHeight = heightProgress
+      ? collapsedHeight + (height - collapsedHeight) * heightProgress.value
+      : height;
+    return { top: top + visibleHeight + translateY.value };
+  });
+
   return (
-    <Animated.View
-      accessibilityElementsHidden={hidden}
-      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
-      pointerEvents={hidden ? "none" : "auto"}
-      style={[styles.stickyControls, { height, top }, animatedStyle]}
-      testID={testID}
-    >
-      <GlassBackdrop blurTarget={blurTarget} testID={`${testID}-glass`} />
-      {children}
-    </Animated.View>
+    <>
+      <Animated.View
+        accessibilityElementsHidden={hidden}
+        importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+        pointerEvents={hidden ? "none" : "auto"}
+        style={[styles.stickyControls, { height, top }, animatedStyle]}
+        testID={testID}
+      >
+        <GlassBackdrop blurTarget={blurTarget} testID={`${testID}-glass`} />
+        {children}
+      </Animated.View>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.stickyFade, fadeStyle]}
+        testID={`${testID}-fade`}
+      >
+        <LinearGradient
+          colors={HEADER_BOTTOM_FADE_COLORS}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+    </>
   );
 }
 
@@ -549,6 +576,13 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 19,
     overflow: "hidden",
+  },
+  stickyFade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: HEADER_BOTTOM_FADE_HEIGHT,
+    zIndex: 19,
   },
   overlay: {
     ...StyleSheet.absoluteFill,

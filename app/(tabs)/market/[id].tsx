@@ -104,7 +104,10 @@ export default function MarketDetailScreen() {
       scrollX.value = event.contentOffset.x;
     },
   });
-  const heroThreshold = Math.max(width - (insets.top + 56), 1);
+  const heroThreshold = Math.max(
+    width - (insets.top + theme.size.topbarHeight),
+    1,
+  );
   const headerTint = isPastHero ? theme.colors.text : theme.colors.onPrimary;
   const isFocused = useIsFocused();
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -240,7 +243,10 @@ export default function MarketDetailScreen() {
           style={[
             styles.stickyHeader,
             insets.top > 0
-              ? { paddingTop: insets.top, height: insets.top + 56 }
+              ? {
+                  paddingTop: insets.top,
+                  height: insets.top + theme.size.topbarHeight,
+                }
               : null,
             isPastHero
               ? styles.stickyHeaderScrolled
@@ -285,7 +291,7 @@ export default function MarketDetailScreen() {
               onRefresh={() => void detail.refetch()}
               tintColor={theme.colors.primary}
               colors={[theme.colors.primary]}
-              progressViewOffset={insets.top + 56}
+              progressViewOffset={insets.top + theme.size.topbarHeight}
             />
           }
           onScroll={handleScroll}
@@ -346,7 +352,7 @@ export default function MarketDetailScreen() {
                     </CarouselSlide>
                   ))}
             </Animated.ScrollView>
-            {/* 디자인 시스템 "사진 위 헤더": 위 60% → 45% → 0% 어두운 그라데이션. 밝은 사진에서도 뒤로 버튼이 보이게 버튼 아래(safe-top + 56 + 48)까지 */}
+            {/* 디자인 시스템 "사진 위 헤더": 위 60% → 45% → 0% 어두운 그라데이션. 밝은 사진에서도 뒤로 버튼이 보이게 버튼 아래(safe-top + 상단바 + 48)까지 */}
             <LinearGradient
               colors={theme.scrim.photoHeader.colors}
               end={{ x: 0.5, y: 1 }}
@@ -355,7 +361,10 @@ export default function MarketDetailScreen() {
               start={{ x: 0.5, y: 0 }}
               style={[
                 styles.heroScrim,
-                { height: insets.top + 56 + theme.spacing[12] },
+                {
+                  height:
+                    insets.top + theme.size.topbarHeight + theme.spacing[12],
+                },
               ]}
               testID="market-hero-scrim"
             />

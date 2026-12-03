@@ -16,6 +16,7 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 import { ErrorState } from "../ui";
+import { LegalBlocks } from "../legal/LegalBlocks";
 import { theme } from "../../constants/theme";
 import { useActiveSitePolicy } from "../../hooks/useSiteContent";
 import type { SitePolicyType } from "../../types/siteContentApi";
@@ -135,9 +136,11 @@ export function TermsSheet({
             {effectiveDateText ? (
               <Text style={styles.effectiveDate}>{effectiveDateText}</Text>
             ) : null}
-            <Text style={styles.fullText}>
-              {sheetContent || "등록된 약관 내용이 없어요."}
-            </Text>
+            {sheetContent ? (
+              <LegalBlocks content={sheetContent} />
+            ) : (
+              <Text style={styles.fullText}>등록된 약관 내용이 없어요.</Text>
+            )}
           </ScrollView>
         )}
       </Animated.View>

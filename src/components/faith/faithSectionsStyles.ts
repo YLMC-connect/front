@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import { theme } from "../../constants/theme";
+import { FAB_BOTTOM } from "../ui/buttons";
 
 export const styles = StyleSheet.create({
   segmented: {
@@ -10,7 +11,10 @@ export const styles = StyleSheet.create({
     marginBottom: theme.spacing[3],
   },
   // 탭바에 가리지 않게 아래를 비운다
-  body: { paddingBottom: 116 },
+  // 떠 있는 버튼(FAB)에 마지막 줄이 가리지 않게 버튼 높이만큼 더 띄운다
+  body: {
+    paddingBottom: FAB_BOTTOM + theme.size.fabHeight + theme.spacing[6],
+  },
   contentFill: {
     flex: 1,
   },
@@ -41,10 +45,6 @@ export const styles = StyleSheet.create({
   },
   focusProgress: {
     marginTop: theme.spacing[4],
-  },
-  focusActions: {
-    marginTop: theme.spacing[4],
-    gap: theme.spacing[1],
   },
   cardAction: {
     marginTop: theme.spacing[4],
@@ -97,5 +97,41 @@ export const styles = StyleSheet.create({
   },
   requestTitle: {
     marginTop: 8,
+  },
+  fabBackdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: theme.colors.sheetOverlay,
+    zIndex: theme.zIndex.sheet - 1,
+  },
+  fabContainer: {
+    position: "absolute",
+    right: theme.layout.screenX,
+    bottom: FAB_BOTTOM,
+    zIndex: theme.zIndex.sheet,
+    alignItems: "flex-end",
+  },
+  fabButton: {
+    position: "relative",
+    right: 0,
+    bottom: 0,
+  },
+  fabMenu: {
+    marginBottom: theme.spacing[3],
+    gap: theme.spacing[2],
+    alignItems: "flex-end",
+  },
+  fabMenuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.surface,
+    ...theme.shadow.sm,
+  },
+  fabMenuItemText: {
+    color: theme.colors.primaryStrong,
+    fontWeight: theme.fontWeight.bold,
   },
 });

@@ -266,7 +266,8 @@ export default function PrayerDetailScreen() {
           </View>
         </ScrollView>
 
-        {activeTab === "pray" && !isPrayEmpty ? (
+        {/* 이번 주 기도 완료는 여기서만 누른다(기도 탭 첫 화면에는 없음). 기도제목이 없어도 완료할 수 있다 */}
+        {activeTab === "pray" && room ? (
           <FloatingBottomBar testID="prayer-detail-bottom-bar">
             {completionBlocked ? (
               <Text

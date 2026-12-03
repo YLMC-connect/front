@@ -553,29 +553,23 @@ export default function MarketDetailScreen() {
                 }
                 onPress={onSubmitComment}
                 disabled={!comment.trim() || isCommentPending}
-                hitSlop={3}
-                style={[
-                  styles.sendButton,
-                  !comment.trim() && !isCommentPending
-                    ? styles.sendButtonDisabled
-                    : null,
-                ]}
+                hitSlop={4}
+                style={styles.sendButton}
               >
+                {/* 알약 입력칸 안에 동그란 버튼을 또 넣지 않고, 무엇을 하는지 바로 읽히는 글자 버튼으로 둔다 */}
                 {isCommentPending ? (
                   <ActivityIndicator
                     size="small"
-                    color={theme.colors.onPrimary}
+                    color={theme.colors.primary}
                   />
                 ) : (
-                  <AppIcon
-                    name="send"
-                    size={17}
-                    color={
-                      !comment.trim()
-                        ? theme.colors.textMuted
-                        : theme.colors.onPrimary
-                    }
-                  />
+                  <AppText
+                    variant="label"
+                    weight="semibold"
+                    tone={comment.trim() ? "brand" : "muted"}
+                  >
+                    {editingCommentId ? "수정" : "등록"}
+                  </AppText>
                 )}
               </Pressable>
             </View>

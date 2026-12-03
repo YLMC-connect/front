@@ -5,19 +5,21 @@ import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator,
+  Alert,
+  RefreshControl,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { Text } from "@/components/ui/text";
+import { FLOATING_BOTTOM_BAR_INSET } from "@/components/ui/floating-bottom-bar";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   GroupActionSheet,
   type GroupSheetAction,
 } from "../../../src/components/group/GroupActionSheet";
 import {
+  AppText,
   Avatar,
   Button,
   Card,
@@ -25,6 +27,7 @@ import {
   Empty,
   ErrorState,
   FloatingBottomBar,
+  ListSkeleton,
   MotionPressable,
   Toast,
   GlassTopBar,
@@ -42,6 +45,8 @@ import {
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import type { GroupMemberDetail } from "../../../src/types/group";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+
+const TOAST_MS = 2400;
 
 export default function GroupMembersScreenRoute() {
   const router = useRouter();
@@ -73,13 +78,19 @@ export default function GroupMembersScreenRoute() {
   const [toastMessage, setToastMessage] = useState<string>();
   const transferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTarget = useRef<View | null>(null);
-  const glass = useGlassTopBarScroll();
+  const glass = useGlassTopBarScroll({ refreshable: true });
 
   useEffect(() => {
     return () => {
       if (transferTimerRef.current) clearTimeout(transferTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(undefined), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
 
   const allMembers = membersQuery.data ?? [];
   // 승인 대기 신청은 소모임장에게만 오고, 멤버 목록과 따로 보인다
@@ -102,13 +113,14 @@ export default function GroupMembersScreenRoute() {
               : `${member.userName}님의 가입 신청을 반려했어요`,
           ),
         onError: (error) =>
-          setToastMessage(
+          Alert.alert(
+            approve ? "가입 승인 실패" : "가입 반려 실패",
             getApiErrorMessage(
               error,
               communionApiErrorMessages,
               approve
-                ? "가입을 승인하지 못했어요."
-                : "가입 신청을 반려하지 못했어요.",
+                ? "가입을 승인하지 못했어요. 다시 시도해주세요."
+                : "가입 신청을 반려하지 못했어요. 다시 시도해주세요.",
             ),
           ),
       },
@@ -155,14 +167,25 @@ export default function GroupMembersScreenRoute() {
               isTransfer ? styles.bodyWithBottomBar : null,
               glass.contentStyle,
             ]}
+            refreshControl={
+              <RefreshControl
+                refreshing={membersQuery.isRefetching}
+                onRefresh={() => void membersQuery.refetch()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={glass.progressViewOffset}
+              />
+            }
           >
             {membersQuery.isPending ? (
-              <View style={styles.loading}>
-                <ActivityIndicator color={theme.colors.primary} />
-              </View>
+              <ListSkeleton
+                rows={5}
+                thumbnail={false}
+                testID="group-members-skeleton"
+              />
             ) : membersQuery.isError ? (
               <ErrorState
-                message="멤버 정보를 다시 불러와주세요."
+                message="멤버 정보를 불러오지 못했어요. 다시 시도해주세요."
                 error={membersQuery.error}
                 onRetry={() => void membersQuery.refetch()}
               />
@@ -170,7 +193,7 @@ export default function GroupMembersScreenRoute() {
               <>
                 <InfoBox
                   tone="warning"
-                  description="이관 후에는 일반 멤버로 변경되며 권한이 즉시 사라집니다."
+                  description="이관하면 일반 멤버로 바뀌고 소모임장 권한이 바로 사라져요."
                   style={styles.warningBox}
                 />
                 {members.map((member, index) => (
@@ -247,7 +270,14 @@ export default function GroupMembersScreenRoute() {
                 ) : (
                   <>
                     {showTabs ? null : (
-                      <Text style={styles.total}>전체 {members.length}명</Text>
+                      <AppText
+                        variant="caption"
+                        weight="semibold"
+                        tone="muted"
+                        style={styles.total}
+                      >
+                        전체 {members.length}명
+                      </AppText>
                     )}
                     <Card
                       variant="view"
@@ -317,11 +347,12 @@ export default function GroupMembersScreenRoute() {
               setToastMessage(`${name}님을 내보냈어요`);
             } catch (error) {
               setKickingMember(null);
-              setToastMessage(
+              Alert.alert(
+                "내보내기 실패",
                 getApiErrorMessage(
                   error,
                   communionApiErrorMessages,
-                  "멤버를 내보내지 못했어요.",
+                  "멤버를 내보내지 못했어요. 다시 시도해주세요.",
                 ),
               );
             }
@@ -330,8 +361,9 @@ export default function GroupMembersScreenRoute() {
         <ConfirmDialog
           visible={showTransferConfirm}
           title={`${transferTargetName ?? "멤버"}님께 소모임장을 이관할까요?`}
-          message="이관 즉시 본인은 일반 멤버로 변경되며 되돌릴 수 없습니다."
+          message="이관하면 바로 일반 멤버로 바뀌고, 되돌릴 수 없어요."
           confirmText="이관"
+          danger
           onCancel={() => setShowTransferConfirm(false)}
           onConfirm={() => {
             if (!selectedTransferMember || transferLeaderMutation.isPending) {
@@ -342,9 +374,7 @@ export default function GroupMembersScreenRoute() {
             void transferLeaderMutation
               .mutateAsync(target.userId)
               .then(() => {
-                setToastMessage(
-                  `${target.userName}님께 소모임장이 이관되었습니다`,
-                );
+                setToastMessage(`${target.userName}님께 소모임장을 넘겼어요`);
                 transferTimerRef.current = setTimeout(() => {
                   try {
                     router.back?.();
@@ -354,11 +384,12 @@ export default function GroupMembersScreenRoute() {
                 }, 700);
               })
               .catch((error: unknown) => {
-                setToastMessage(
+                Alert.alert(
+                  "이관 실패",
                   getApiErrorMessage(
                     error,
                     communionApiErrorMessages,
-                    "소모임장을 이관하지 못했습니다.",
+                    "소모임장을 넘기지 못했어요. 다시 시도해주세요.",
                   ),
                 );
               });
@@ -463,25 +494,41 @@ function MemberInfo({
       <Avatar name={member.userName} size={40} seed={member.userName} />
       <View style={styles.personBody}>
         <View style={styles.nameLine}>
-          <Text numberOfLines={1} style={styles.name}>
+          <AppText
+            variant="body"
+            weight="semibold"
+            numberOfLines={1}
+            style={styles.name}
+          >
             {member.userName}
-          </Text>
+          </AppText>
           {member.isMine ? (
             <View style={[styles.tag, styles.tagNeutral]}>
-              <Text style={[styles.tagText, styles.tagTextNeutral]}>나</Text>
+              <AppText
+                variant="caption"
+                weight="semibold"
+                style={styles.tagTextNeutral}
+              >
+                나
+              </AppText>
             </View>
           ) : null}
           {member.isLeader ? (
             <View style={[styles.tag, styles.tagLeader]}>
-              <Text style={[styles.tagText, styles.tagTextLeader]}>
+              <AppText variant="caption" weight="semibold" tone="brand">
                 소모임장
-              </Text>
+              </AppText>
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={1} style={styles.joined}>
+        <AppText
+          variant="caption"
+          weight="regular"
+          tone="muted"
+          numberOfLines={1}
+        >
           {member.joinedLabel} {requested ? "신청" : "가입"}
-        </Text>
+        </AppText>
       </View>
       {trailing}
     </View>
@@ -493,27 +540,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   body: {
-    paddingBottom: 24,
+    paddingBottom: theme.spacing[6],
   },
   bodyWithBottomBar: {
-    paddingBottom: 88,
-  },
-  loading: {
-    paddingTop: 80,
-    alignItems: "center",
+    paddingBottom: FLOATING_BOTTOM_BAR_INSET,
   },
   warningBox: {
     marginHorizontal: theme.layout.screenX,
-    marginTop: 4,
-    marginBottom: 14,
+    marginTop: theme.spacing[1],
+    marginBottom: theme.spacing[3],
   },
   total: {
     paddingHorizontal: theme.layout.screenX,
     paddingVertical: theme.spacing[2],
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
   rowBorder: {
     borderBottomWidth: 1,
@@ -572,20 +611,11 @@ const styles = StyleSheet.create({
   },
   name: {
     flexShrink: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.body.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
   },
-  joined: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-  },
-  // 이름 옆 작은 배지: 모서리 6, 안쪽 0×6, 12/600.
+  // 이름 옆 작은 배지: 모서리 8, 안쪽 0×8, 13/600.
   tag: {
-    borderRadius: 6,
-    paddingHorizontal: 6,
+    borderRadius: theme.radius.xs,
+    paddingHorizontal: theme.spacing[2],
   },
   tagNeutral: {
     backgroundColor: theme.colors.surfaceSubtle,
@@ -593,15 +623,7 @@ const styles = StyleSheet.create({
   tagLeader: {
     backgroundColor: theme.colors.primarySubtle,
   },
-  tagText: {
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
   tagTextNeutral: {
     color: theme.colors.neutral700,
-  },
-  tagTextLeader: {
-    color: theme.colors.primaryStrong,
   },
 });

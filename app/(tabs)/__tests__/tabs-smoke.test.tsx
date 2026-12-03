@@ -53,6 +53,11 @@ import type {
   MarketOverviewItem,
 } from "../../../src/types/market";
 
+// 창 닫힘 막기(usePreventRemove)는 네비게이터가 있어야 돌아서 화면 테스트에선 비워 둔다.
+jest.mock("expo-router/react-navigation", () => ({
+  usePreventRemove: jest.fn(),
+}));
+
 describe("v1 tab smoke screens", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
@@ -735,7 +740,7 @@ describe("v1 tab smoke screens", () => {
       screen.queryByText("이웃과 물건을 나누며 따뜻함을 전해요"),
     ).toBeNull();
     expect(screen.getByTestId("market-status-all")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("나눔하기"));
+    fireEvent.press(screen.getByLabelText("나눔 등록"));
     expect(push).toHaveBeenCalledWith("/modal/market-new");
     // 세그먼트는 '전체 / 내 나눔' 두 개이고 '전체'가 기본이다
     expect(screen.queryByTestId("market-status-sharing")).toBeNull();
@@ -1684,8 +1689,9 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<GroupNoticesScreen />);
 
     expect(screen.getByText("공지 작성")).toBeTruthy();
-    expect(screen.getByLabelText("닫기")).toBeTruthy();
-    expect(screen.queryByText("닫기")).toBeNull();
+    // 옆으로 밀려 들어오는 화면이라 왼쪽 위는 ‹ 뒤로
+    expect(screen.getByLabelText("뒤로")).toBeTruthy();
+    expect(screen.queryByLabelText("닫기")).toBeNull();
     expect(
       screen.getByText(
         "등록하면 소모임 화면 맨 위에 보여요. 멤버만 볼 수 있어요.",
@@ -1911,7 +1917,7 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("소모임장 이관")).toBeTruthy();
     expect(
       await screen.findByText(
-        "이관 후에는 일반 멤버로 변경되며 권한이 즉시 사라집니다.",
+        "이관하면 일반 멤버로 바뀌고 소모임장 권한이 바로 사라져요.",
       ),
     ).toBeTruthy();
 
@@ -1928,9 +1934,7 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(transferButton);
 
     expect(
-      screen.getByText(
-        "이관 즉시 본인은 일반 멤버로 변경되며 되돌릴 수 없습니다.",
-      ),
+      screen.getByText("이관하면 바로 일반 멤버로 바뀌고, 되돌릴 수 없어요."),
     ).toBeTruthy();
     fireEvent.press(screen.getByText("이관"));
     await waitFor(() =>
@@ -2537,7 +2541,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<PrayerApplyScreenRoute />);
 
     expect(screen.getByText("기도방 참여 신청")).toBeTruthy();
-    expect(screen.getByText("요일과 시간을 골라 주세요")).toBeTruthy();
+    expect(screen.getByText("요일과 시간을 골라주세요")).toBeTruthy();
     expect(screen.getByText("다음")).toBeTruthy();
     // 신청자 정보 카드는 뺀다
     expect(screen.queryByText("신청자 정보")).toBeNull();
@@ -2571,6 +2575,10 @@ describe("v1 tab smoke screens", () => {
         applicantPhone: "010-1234-5678",
       }),
     );
+    // 성공은 시스템 알림 대신 토스트로 알린다
+    expect(
+      await screen.findByText("금요일 오후 기도방 참여를 신청했어요"),
+    ).toBeTruthy();
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
@@ -2632,6 +2640,7 @@ describe("v1 tab smoke screens", () => {
         answerContent: "수술이 잘 끝났습니다",
       }),
     );
+    expect(await screen.findByText("응답완료를 요청했어요")).toBeTruthy();
   });
 
   it("shows the not-found state instead of sample copy when the route id is missing", async () => {

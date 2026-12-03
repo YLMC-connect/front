@@ -98,7 +98,8 @@ export function LifeStudyListScreen() {
         <ListSkeleton rows={4} thumbnail={false} testID="life-study-skeleton" />
       ) : overview.isError || !overview.data ? (
         <ErrorState
-          message="삶공부 정보를 다시 불러와주세요."
+          message="삶공부 정보를 불러오지 못했어요. 다시 시도해주세요."
+          error={overview.error}
           onRetry={() => void overview.refetch()}
         />
       ) : (
@@ -517,7 +518,8 @@ function MyCourses({
   if (query.isError) {
     return (
       <ErrorState
-        message="수강 내역을 다시 불러와주세요."
+        message="수강 내역을 불러오지 못했어요. 다시 시도해주세요."
+        error={query.error}
         onRetry={() => void query.refetch()}
       />
     );

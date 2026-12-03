@@ -41,7 +41,8 @@ export default function PrayerAnswersScreen() {
   ) : answers.isError ? (
     <View style={glass.belowBarStyle}>
       <ErrorState
-        message="기도 응답을 불러오지 못했어요."
+        message="기도 응답을 불러오지 못했어요. 다시 시도해주세요."
+        error={answers.error}
         onRetry={() => void answers.refetch()}
       />
     </View>

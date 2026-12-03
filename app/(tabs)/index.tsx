@@ -61,10 +61,11 @@ export default function HomeScreen() {
 
   return (
     <StickyHeaderScreen
-      compact
       contentContainerStyle={styles.content}
       testID="screen-home"
       title="열린문커넥트"
+      // 다른 탭과 같은 머리글 높이·제목 위치가 되도록 소제목을 둔다.
+      subtitle="교회 가족과 함께하는 따뜻한 일상"
       titleContent={
         <View style={styles.brand}>
           <AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />

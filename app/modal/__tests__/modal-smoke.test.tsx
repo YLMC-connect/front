@@ -145,7 +145,7 @@ describe("modal smoke screens", () => {
     ).toMatchObject({ position: "absolute", paddingTop: theme.layout.screenX });
     expect(screen.getByText("운동·건강")).toBeTruthy();
     expect(
-      screen.getByPlaceholderText("소모임 이름을 입력해주세요 (최대 20자)"),
+      screen.getByPlaceholderText("소모임 이름을 입력해주세요 (2~20자)"),
     ).toBeTruthy();
     // 어떻게 모이는지는 2단계에서 묻는다
     expect(screen.queryByLabelText("소모임 최대인원")).toBeNull();
@@ -170,9 +170,16 @@ describe("modal smoke screens", () => {
   it("asks how the group meets on step 2, marking schedule and place as optional", () => {
     renderWithClient(<GroupNewModal />);
 
-    // 1단계 검사를 통과해야 넘어간다
+    // 1단계 검사를 통과해야 넘어간다. 오류는 맨 아래가 아니라 그 입력칸 바로 아래에 보인다
     fireEvent.press(screen.getByTestId("group-new-next"));
     expect(screen.getByText("소모임명은 2~20자로 입력해주세요.")).toBeTruthy();
+    expect(screen.getByText("1/2")).toBeTruthy();
+    // 이름을 고치면 이름 오류가 사라지고, 짧은 설명은 설명 칸 오류로 알린다
+    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "새 소모임");
+    expect(screen.queryByText("소모임명은 2~20자로 입력해주세요.")).toBeNull();
+    fireEvent.changeText(screen.getByLabelText("소모임 설명"), "짧음");
+    fireEvent.press(screen.getByTestId("group-new-next"));
+    expect(screen.getByText("설명은 5~200자로 입력해주세요.")).toBeTruthy();
     expect(screen.getByText("1/2")).toBeTruthy();
 
     fillGroupStep1();
@@ -374,6 +381,76 @@ describe("modal smoke screens", () => {
         expect.objectContaining({ category: "MUSIC" }),
       ),
     );
+  });
+
+  it("finds a desired manager in a centered popup and sends the chosen member", async () => {
+    const search = jest
+      .spyOn(groupService, "searchGroupManagerCandidates")
+      .mockResolvedValue([
+        { userId: "u1", userName: "홍길동", mokjangName: "은혜목장" },
+        { userId: "u2", userName: "홍길동B", mokjangName: "사랑목장" },
+      ]);
+    const create = jest
+      .spyOn(groupService, "createGroup")
+      .mockRejectedValueOnce(new Error("stop"));
+    renderWithClient(<GroupNewModal />);
+    fillGroupStep1();
+
+    fireEvent.press(screen.getByTestId("group-form-manager"));
+    expect(screen.getByTestId("manager-search-dialog")).toBeTruthy();
+    // 검색하기 전에는 직접 입력 버튼이 없다
+    expect(screen.queryByTestId("manager-search-manual")).toBeNull();
+
+    fireEvent.changeText(screen.getByLabelText("담당자 이름"), "홍길동");
+    fireEvent.press(screen.getByTestId("manager-search-submit"));
+    expect(await screen.findByText("홍길동B · 사랑목장")).toBeTruthy();
+    expect(search).toHaveBeenCalledWith("홍길동");
+    expect(
+      screen.getByText("찾는 분이 없나요? '홍길동'으로 입력하기"),
+    ).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("manager-candidate-u1"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("manager-search-dialog")).toBeNull(),
+    );
+    expect(screen.getByText("홍길동 · 은혜목장")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("group-new"));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          desiredManager: {
+            kind: "member",
+            userId: "u1",
+            userName: "홍길동",
+            mokjangName: "은혜목장",
+          },
+        }),
+      ),
+    );
+  });
+
+  it("lets the leader type a desired manager's name after searching, and clear it", async () => {
+    jest
+      .spyOn(groupService, "searchGroupManagerCandidates")
+      .mockResolvedValue([]);
+    renderWithClient(<GroupNewModal />);
+    fillGroupStep1();
+
+    fireEvent.press(screen.getByTestId("group-form-manager"));
+    fireEvent.changeText(screen.getByLabelText("담당자 이름"), "김철수");
+    fireEvent.press(screen.getByTestId("manager-search-submit"));
+    expect(
+      await screen.findByText("'김철수' 이름의 회원을 찾지 못했어요."),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByTestId("manager-search-manual"));
+
+    await waitFor(() =>
+      expect(screen.getByText("김철수 (직접 입력)")).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByLabelText("희망 담당자 지우기"));
+    expect(screen.queryByText("김철수 (직접 입력)")).toBeNull();
+    expect(screen.getByTestId("group-form-manager")).toBeTruthy();
   });
 
   it("starts a new group on the server's 기타 and shows it only once", async () => {

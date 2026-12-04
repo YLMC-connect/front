@@ -33,7 +33,15 @@ import {
   FALLBACK_GROUP_CATEGORIES,
   groupCategoryName,
 } from "../../src/services/groupMapper";
-import type { GroupDetail, GroupInput } from "../../src/types/group";
+import type {
+  GroupDesiredManager,
+  GroupDetail,
+  GroupInput,
+} from "../../src/types/group";
+import {
+  ManagerSearchDialog,
+  managerCandidateLabel,
+} from "../../src/components/group/ManagerSearchDialog";
 
 const SCHEDULE_PRESETS = [
   "매주 토요일",
@@ -113,6 +121,65 @@ function ChoiceChips<T extends string>({
     >
       {chips}
     </ScrollView>
+  );
+}
+
+/** 폼에 보이는 희망 담당자: 회원이면 "이름 · 목장", 직접 입력이면 "이름 (직접 입력)". */
+function desiredManagerLabel(manager: GroupDesiredManager) {
+  return manager.kind === "member"
+    ? managerCandidateLabel(manager)
+    : `${manager.name} (직접 입력)`;
+}
+
+/**
+ * 희망 담당자(선택) 칸. 누르면 가운데 팝업으로 찾는다(바텀시트 위에 시트를 겹치지 않는다).
+ * 고른 뒤에는 이름과 ✕(지우기)를 보인다.
+ */
+function DesiredManagerField({
+  value,
+  onChange,
+}: {
+  value: GroupDesiredManager | null | undefined;
+  onChange: (next: GroupDesiredManager | null) => void;
+}) {
+  const [searchOpen, setSearchOpen] = useState(false);
+  return (
+    <Section card label="희망 담당자" hint="선택">
+      {value ? (
+        <View style={styles.managerSelected} testID="group-form-manager-value">
+          <AppText variant="body" style={styles.managerText} numberOfLines={1}>
+            {desiredManagerLabel(value)}
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="희망 담당자 지우기"
+            hitSlop={10}
+            onPress={() => onChange(null)}
+            testID="group-form-manager-clear"
+          >
+            <AppIcon name="close" size={18} color={theme.colors.textMuted} />
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="희망 담당자 찾기"
+          onPress={() => setSearchOpen(true)}
+          style={styles.managerField}
+          testID="group-form-manager"
+        >
+          <AppText variant="body" tone="muted" style={styles.managerText}>
+            이름으로 찾기
+          </AppText>
+          <AppIcon name="search" size={18} color={theme.colors.textMuted} />
+        </Pressable>
+      )}
+      <ManagerSearchDialog
+        visible={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelect={onChange}
+      />
+    </Section>
   );
 }
 
@@ -267,12 +334,20 @@ function GroupForm({
   }
   const [capacity, setCapacity] = useState(String(initialValues.maxMembers));
   const [error, setError] = useState<string>();
+  /** 1단계 글자 수 오류. 맨 아래가 아니라 그 입력칸 바로 아래에 보인다(버튼·키보드에 가리지 않게). */
+  const [fieldError, setFieldError] = useState<{
+    field: "name" | "description";
+    message: string;
+  }>();
 
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const form = useStepForm({
     total: STEP_HEADINGS.length,
     isDirty,
-    onStepChange: () => setError(undefined),
+    onStepChange: () => {
+      setError(undefined);
+      setFieldError(undefined);
+    },
   });
 
   const update = <Key extends keyof GroupInput>(
@@ -280,6 +355,7 @@ function GroupForm({
     value: GroupInput[Key],
   ) => {
     setError(undefined);
+    if (key === fieldError?.field) setFieldError(undefined);
     setValues((current) => ({ ...current, [key]: value }));
   };
 
@@ -300,19 +376,25 @@ function GroupForm({
     if (step !== 0) return undefined;
     const name = values.name.trim();
     if (name.length < 2 || name.length > 20) {
-      return "소모임명은 2~20자로 입력해주세요.";
+      return {
+        field: "name" as const,
+        message: "소모임명은 2~20자로 입력해주세요.",
+      };
     }
     const description = values.description.trim();
     if (description.length < 5 || description.length > 200) {
-      return "설명은 5~200자로 입력해주세요.";
+      return {
+        field: "description" as const,
+        message: "설명은 5~200자로 입력해주세요.",
+      };
     }
     return undefined;
   };
 
   const onNext = () => {
-    const message = validateStep(form.step);
-    if (message) {
-      setError(message);
+    const invalid = validateStep(form.step);
+    if (invalid) {
+      setFieldError(invalid);
       return;
     }
     form.next();
@@ -396,7 +478,10 @@ function GroupForm({
               value={values.name}
               onChangeText={(name) => update("name", name)}
               maxLength={20}
-              placeholder="소모임 이름을 입력해주세요 (최대 20자)"
+              placeholder="소모임 이름을 입력해주세요 (2~20자)"
+              error={
+                fieldError?.field === "name" ? fieldError.message : undefined
+              }
             />
           </Section>
 
@@ -413,7 +498,12 @@ function GroupForm({
               value={values.description}
               onChangeText={(description) => update("description", description)}
               maxLength={200}
-              placeholder="어떤 소모임인지, 어떻게 모이는지 알려주세요"
+              placeholder="어떤 소모임인지, 어떻게 모이는지 알려주세요 (5자 이상)"
+              error={
+                fieldError?.field === "description"
+                  ? fieldError.message
+                  : undefined
+              }
               textAlignVertical="top"
             />
           </Section>
@@ -528,6 +618,14 @@ function GroupForm({
             />
           </Section>
 
+          {/* 희망 담당자는 개설할 때만 받는다(수정 API 에는 없다). */}
+          {!isEdit ? (
+            <DesiredManagerField
+              value={values.desiredManager}
+              onChange={(manager) => update("desiredManager", manager)}
+            />
+          ) : null}
+
           <Section card label="참여 방식">
             <Checkbox
               checked={values.requiresApproval}
@@ -639,4 +737,25 @@ const styles = StyleSheet.create({
   quickPresetScroll: {
     marginTop: theme.spacing[3],
   },
+  managerField: {
+    minHeight: theme.size.inputHeight,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+  managerSelected: {
+    minHeight: theme.size.inputHeight,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.primarySubtle,
+  },
+  managerText: { flex: 1 },
 });

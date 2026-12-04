@@ -12,6 +12,7 @@
 - 소모임 목록은 `GET /api/communion?type=SMALL_GROUP&size=&lastId=` 커서 무한 스크롤. 첫 페이지에서만 `type=VOLUNTEER` 목록과 `/api/communion/my?type=VOLUNTEER` 를 함께 읽고, `내 모임` 은 `/api/communion/my?type=SMALL_GROUP` 전체 결과를 쓴다. 목록·상세는 당겨서 새로고침.
 - 상세 `/group/[id]` 는 `GET /api/communion/{id}` + `/members` + `/notices`. 참여 `POST /join`, 대기 중 신청 취소 `DELETE /apply`, 탈퇴 `DELETE /leave`. 상세·공지·멤버는 동행 탭 Stack 에 쌓여 뒤로가기 시 같은 필터·목록으로 돌아온다.
 - 개설·수정 `modal/group-new`(`?kind=service` 면 `type=VOLUNTEER`): `POST /api/communion`(JSON), `PUT /api/communion/{id}`. 개설하면 창을 닫고 목록 위에 상세를 쌓고, 수정은 창만 닫는다.
+- 개설 2단계의 `희망 담당자`(선택)는 가운데 팝업에서 `GET /api/communion/manager-candidates?name=` 로 찾는다(이름 전체, 최대 20건, 동명이인은 서버가 `홍길동B` 처럼 접미사).
 - 소모임장 관리: 모집 상태 `PUT /{id}/status`, 삭제 `DELETE /{id}`, 내보내기 `DELETE /{id}/kick/{targetUserId}`, 이관 `PUT /{id}/leader`, 공지 CUD `/{id}/notices[/{noticeId}]`.
 - 멤버 화면 `/group/members` 는 상세 `전체보기` 로 일반 멤버도 들어온다(탭 없이 목록만). 소모임장에게는 `멤버 N | 가입 신청 M` 밑줄 탭이 있고, 상세의 가입 신청 배너는 `&tab=requests` 로 신청 탭부터 연다. 내보내기·이관은 소모임장이 멤버 줄을 누르면 여는 시트에서 고른다.
 - 공지 화면 `/group/notices?id=` 는 지난 공지 목록이다. 소모임장은 맨 위 `새 공지 쓰기`(`&mode=write`)와 카드를 눌러 수정 폼(`&noticeId=`)으로 가고, 멤버는 내용까지 읽기만 한다. 폼은 저장·삭제 뒤 이전 화면으로 돌아간다.
@@ -25,6 +26,7 @@
 - 매핑: 상태 `RECRUITING`→open(모집중), `COMPLETED`→closed(모집완료), `PENDING`→pending(승인대기), `REJECTED`→rejected(반려). 상태 변경은 open·closed 만 보내고 closed 를 `COMPLETED` 로 보낸다(서버 명세에 `CLOSED` 는 없다). `CANCELED` 는 매핑하지 않는다. 카테고리는 서버 코드(`categoryCode`)를 그대로 쓰고, 이름은 `GET /api/communion/categories`(사용 중인 카테고리만, 노출 순서대로 `id`·`code`·`name`·`orderNum`)에서 찾는다.
 - 목록 응답에 본문이 없어 카드 `description` 은 빈 문자열. 소모임·봉사 카드 모두 목록의 `schedule`·`location`(`CommunionDto`, 없으면 빈 글자)을 쓴다. 봉사 항목은 `linkedGroupId`(자기 id)로 상세에 연결.
 - 개설·수정 입력(`GroupInput`·`GroupUpdateInput`)과 상세(`GroupDetail`)에 `schedule`·`location`(선택, 없으면 빈 글자)·`requiresApproval` 이 있다. 개설은 빈 일정·장소를 보내지 않고, 수정은 지운 값을 반영하려고 빈 글자로 보낸다.
+- 희망 담당자: 후보 `GroupManagerCandidate`(`userId`·`userName`·`mokjangName`, 목장 없으면 빈 글자). 개설 입력 `GroupInput.desiredManager` 는 `{ kind: "member", ...후보 }` 또는 `{ kind: "name", name }`. 개설 본문에 회원이면 `desiredManagerId`(userId), 직접 입력이면 `desiredManagerName`, 없으면 둘 다 보내지 않는다. 수정(`PUT`)에는 없다.
 - 멤버(`GroupMemberDetail.status`): `PENDING`/`APPROVED`/`REJECTED` → pending/approved/rejected, 값이 없으면 approved. 상세 `members`·참여 여부는 approved 만, 승인 대기는 `pendingMembers`(서버가 소모임장에게만 준다).
 - 내 신청 상태: 상세 `myMemberStatus`(null/PENDING/APPROVED/REJECTED) → `GroupDetail.myApplicationStatus`(null/pending/approved/rejected). 상세 `isLeader` 가 true 면 소모임장으로 본다(없으면 `leaderId` 비교).
 - `isLeader`/`isJoined` 는 `leaderId`·멤버 `userId` 를 `authStore` 현재 사용자와 비교해 만든다. 상세 멤버는 소모임장을 맨 앞에 둔다.
@@ -47,6 +49,7 @@
 - **이관은 `PUT /api/communion/{id}/leader`** — 본문은 `newLeaderUserId` 하나. 기존 방장은 일반 멤버로 남고 상세·멤버·목록 쿼리를 다시 읽는다. `COM003`/`COM011`/`COM012` 는 토스트 문구로 보인다. (#197)
 - **입력 제한은 서비스에서 검증한다** — 소모임명 2~20자, 설명 5~200자, 정원 2~100명, 공지 제목 30자·내용 500자.
 - **카테고리 필터는 전체 목록에만 적용** — `내 모임` 은 가입한 모임 전체를 유지한다. 필터·세그먼트는 route query 로 보존해 상세에서 돌아와도 유지된다.
+- **희망 담당자는 가운데 팝업으로 찾는다** — 개설 창(바텀시트) 위에 시트를 겹치지 않는다. 팝업은 키보드에 가리지 않게 위쪽에 두고, 뒤로가기는 팝업만 닫는다. 자동완성 없이 이름 전체 + [검색]. 결과는 `이름 · 목장`, 누르면 고르고 닫힌다. 검색한 뒤에만 "찾는 분이 없나요? '이름'으로 입력하기"로 직접 입력을 허용한다. 폼에는 `홍길동 · 은혜목장` 또는 `홍길동 (직접 입력)` 과 ✕(지우기)를 보인다.
 - **수정 폼은 서버 상세로 채운다** — `id` 가 없으면 빈 개설 폼이다.
 
 ## 미결

@@ -150,31 +150,29 @@ export const styles = StyleSheet.create({
   doneContent: {
     opacity: theme.opacity.soft,
   },
+  // 글쓴이 한 줄. 아래 얇은 선으로 본문과 나눈다
   authorRow: {
-    paddingTop: 16,
-    paddingHorizontal: 22,
-    paddingBottom: 6,
+    marginHorizontal: theme.layout.screenX,
+    paddingVertical: theme.spacing[4],
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: theme.spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
   authorText: { flex: 1 },
   meta: {
-    marginTop: 2,
+    marginTop: theme.spacing[1],
   },
   article: {
-    paddingHorizontal: 22,
-    paddingTop: 8,
-    paddingBottom: 22,
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing[5],
+    paddingBottom: theme.spacing[6],
   },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginBottom: 10,
-  },
+  // 긴 글도 읽기 편하게 줄 간격을 조금 넓힌다
   body: {
     marginTop: theme.spacing[4],
+    lineHeight: 28,
   },
   comments: {
     marginHorizontal: theme.layout.screenX,
@@ -192,16 +190,39 @@ export const styles = StyleSheet.create({
     marginTop: 0,
   },
   commentCount: {
-    paddingVertical: theme.spacing[2],
+    paddingTop: theme.spacing[2],
+    paddingBottom: theme.spacing[1],
+  },
+  commentRow: {
+    flexDirection: "row",
+    gap: theme.spacing[3],
+    paddingTop: theme.spacing[4],
+  },
+  commentBody: { flex: 1 },
+  commentHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: theme.spacing[2],
+  },
+  authorTag: {
+    paddingHorizontal: theme.spacing[2],
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.primarySubtle,
+  },
+  commentText: {
+    marginTop: 2,
   },
   deletedComment: {
     fontStyle: "italic",
   },
   commentActions: {
-    marginTop: 6,
+    marginTop: theme.spacing[1],
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: theme.spacing[2],
   },
+  commentActionPressed: { opacity: theme.opacity.disabled },
   composer: {
     position: "absolute",
     left: 0,

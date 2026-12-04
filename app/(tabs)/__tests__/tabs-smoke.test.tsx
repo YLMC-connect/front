@@ -959,8 +959,19 @@ describe("v1 tab smoke screens", () => {
         "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
       ),
     ).toBeTruthy();
-    expect(screen.getByText("댓글 3개")).toBeTruthy();
+    expect(screen.getByText("댓글 3")).toBeTruthy();
     expect(screen.getByPlaceholderText("댓글을 입력해주세요")).toBeTruthy();
+    // 당근형: 글쓴이 한 줄(아래 선) → 제목 → 회색 정보 한 줄. 상태 배지 줄은 없다
+    expect(
+      StyleSheet.flatten(screen.getByTestId("market-author-row").props.style),
+    ).toMatchObject({
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.border,
+    });
+    expect(screen.getByTestId("market-meta")).toHaveTextContent(
+      /상태 좋음 · 10분 전$/,
+    );
+    expect(screen.queryByText("나눔중")).toBeNull();
   });
 
   it("centers the market detail error state in the available screen", async () => {
@@ -1076,7 +1087,7 @@ describe("v1 tab smoke screens", () => {
     });
     expect(screen.getByText("3 / 3")).toBeTruthy();
 
-    // 본문과 댓글 사이 얇은 선, 댓글은 연회색 말풍선
+    // 본문과 댓글 사이 얇은 선, 댓글은 말풍선 없이 평평한 줄
     const comments = StyleSheet.flatten(
       screen.getByTestId("market-comments").props.style,
     );
@@ -1084,11 +1095,14 @@ describe("v1 tab smoke screens", () => {
       borderTopWidth: 1,
       borderTopColor: theme.colors.border,
     });
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId("market-comment-comment-1-body").props.style,
-      ),
-    ).toMatchObject({ backgroundColor: theme.colors.surfaceSubtle });
+    const row = StyleSheet.flatten(
+      screen.getByTestId("market-comment-comment-1").props.style,
+    );
+    expect(row.flexDirection).toBe("row");
+    expect(row.backgroundColor).toBeUndefined();
+    // 내 글에 내가 단 댓글에만 '작성자' 표시
+    expect(screen.getByTestId("market-comment-author-comment-4")).toBeTruthy();
+    expect(screen.queryByTestId("market-comment-author-comment-1")).toBeNull();
   });
 
   it("hides the photo counter when the share has no photos", async () => {
@@ -1145,7 +1159,7 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(screen.getByLabelText("댓글 등록"));
 
     expect(await screen.findByText("새로 등록한 댓글")).toBeTruthy();
-    expect(screen.getByText("댓글 4개")).toBeTruthy();
+    expect(screen.getByText("댓글 4")).toBeTruthy();
     await waitFor(() =>
       expect(
         screen.getByPlaceholderText("댓글을 입력해주세요").props.value,

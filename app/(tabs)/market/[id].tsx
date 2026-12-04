@@ -33,7 +33,6 @@ import {
 import {
   AppText,
   Avatar,
-  Badge,
   ConfirmDialog,
   RadioSheet,
   ErrorState,
@@ -515,37 +514,28 @@ export default function MarketDetailScreen() {
           ) : null}
 
           <View style={isDone ? styles.doneContent : null}>
-            <View style={styles.authorRow}>
-              <Avatar name={authorName} size={40} />
-              <View style={styles.authorText}>
-                <AppText variant="body" weight="bold">
-                  {authorName}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  tone="muted"
-                  weight="regular"
-                  style={styles.meta}
-                >
-                  {market.createdLabel}
-                </AppText>
-              </View>
+            {/* 당근형: 글쓴이 한 줄 → 구분선 → 제목 → 회색 정보 한 줄 → 본문.
+                예약중·나눔완료는 사진 위 표시와 안내 띠가 있어 상태 배지는 두지 않는다. */}
+            <View style={styles.authorRow} testID="market-author-row">
+              <Avatar name={authorName} size={36} />
+              <AppText variant="label" weight="bold" style={styles.authorText}>
+                {authorName}
+              </AppText>
             </View>
 
             <View style={styles.article}>
-              <View style={styles.chips}>
-                <Badge
-                  tone={isDone ? "neutral" : isReserved ? "warning" : "success"}
-                >
-                  {STATUS_OPTIONS.find((option) => option.value === status)
-                    ?.label ?? "나눔중"}
-                </Badge>
-                {categoryName ? (
-                  <Badge tone="info">{categoryName}</Badge>
-                ) : null}
-                <Badge tone="neutral">{market.conditionLabel}</Badge>
-              </View>
-              <AppText variant="title">{market.title}</AppText>
+              <AppText variant="heading">{market.title}</AppText>
+              <AppText
+                variant="caption"
+                tone="muted"
+                weight="regular"
+                style={styles.meta}
+                testID="market-meta"
+              >
+                {[categoryName, market.conditionLabel, market.createdLabel]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </AppText>
               <AppText variant="body" style={styles.body}>
                 {market.content}
               </AppText>
@@ -560,6 +550,7 @@ export default function MarketDetailScreen() {
             ) : null}
 
             <CommentsSection
+              isPostMine={isOwn}
               afterPlace={Boolean(market.location)}
               comments={market.comments}
               onEdit={onEditComment}

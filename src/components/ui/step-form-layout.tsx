@@ -1,5 +1,5 @@
 import { BlurTargetView } from "expo-blur";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -96,6 +96,10 @@ export function StepFormLayout({
 }) {
   const { step, total, isFirst, isLast } = form;
   const blurTarget = useRef<View | null>(null);
+  // 오류 문구는 아래 고정 바 안에서 버튼 위에 붙어 바를 키운다. 그만큼 본문 아래 여백도 늘려
+  // 마지막 입력칸(과 그 칸의 오류)이 커진 바 뒤에 가리지 않게 한다.
+  const [errorHeight, setErrorHeight] = useState(0);
+  const errorInset = error ? errorHeight + ERROR_GAP : 0;
   const glass = useGlassTopBarScroll({ safeArea: false });
 
   return (
@@ -108,10 +112,17 @@ export function StepFormLayout({
         <PageScrollView
           // 단계가 바뀌면 맨 위부터 보이게 새로 그린다.
           key={step}
+          testID={testID ? `${testID}-scroll` : undefined}
           {...glass.scrollProps}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerStyle={[styles.body, glass.contentStyle]}
+          contentContainerStyle={[
+            styles.body,
+            glass.contentStyle,
+            errorInset
+              ? { paddingBottom: FLOATING_BOTTOM_BAR_INSET + errorInset }
+              : null,
+          ]}
         >
           <TouchableWithoutFeedback
             onPress={Keyboard.dismiss}
@@ -172,6 +183,9 @@ export function StepFormLayout({
             variant="label"
             tone="danger"
             style={styles.errorText}
+            onLayout={(event) =>
+              setErrorHeight(event.nativeEvent.layout.height)
+            }
             testID={testID ? `${testID}-error` : undefined}
           >
             {error}
@@ -208,6 +222,9 @@ export function StepFormLayout({
   );
 }
 
+/** 버튼 위 오류 문구와 버튼 사이. 본문 아래 여백에도 더한다. */
+const ERROR_GAP = theme.spacing["2"];
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -234,6 +251,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     textAlign: "center",
-    marginBottom: theme.spacing["2"],
+    marginBottom: ERROR_GAP,
   },
 });

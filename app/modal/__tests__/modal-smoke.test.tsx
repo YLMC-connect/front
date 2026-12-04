@@ -590,6 +590,17 @@ describe("modal smoke screens", () => {
     expect(screen.getByTestId("market-form-screen-error")).toHaveTextContent(
       "사진을 1장 이상 추가해주세요.",
     );
+    // 문구가 아래 바를 키운 만큼 본문 아래 여백도 늘려 마지막 칸이 가리지 않게 한다
+    const bodyInset = () =>
+      StyleSheet.flatten(
+        screen.getByTestId("market-form-screen-scroll").props
+          .contentContainerStyle,
+      ).paddingBottom as number;
+    const baseInset = bodyInset();
+    fireEvent(screen.getByTestId("market-form-screen-error"), "layout", {
+      nativeEvent: { layout: { height: 20 } },
+    });
+    expect(bodyInset()).toBe(baseInset + 20);
 
     // 사진을 넣고 제목이 짧으면 제목 칸 아래에 알리고, 버튼 위 문구는 사라진다
     jest

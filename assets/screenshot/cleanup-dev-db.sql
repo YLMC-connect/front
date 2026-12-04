@@ -1,0 +1,25 @@
+-- seed.sql 로 넣은 스크린샷용 예시 데이터만 지운다.
+set names utf8mb4; start transaction;
+delete from prayer_completion_likes where id between 9001 and 9999;
+delete from prayer_completions where id between 9001 and 9999;
+delete from prayer_cohort_members where id between 9001 and 9999;
+delete from prayer_cohorts where id between 9001 and 9999;
+delete from prayer_topics where id between 9001 and 9999;
+delete from prayer_weekday_topics where id between 9001 and 9999;
+delete from prayer_categories where id between 9001 and 9999;
+delete from share_comments where id between 9001 and 9999;
+delete from attachments where ref_type='SHARE' and ref_id between 9001 and 9999;
+delete from shares where id between 9001 and 9999;
+delete from share_categories where id between 9001 and 9999;
+delete from communion_notices where id between 9001 and 9999;
+delete from communion_members where communion_id between 9001 and 9999;
+delete from communion where id between 9001 and 9999;
+delete from communion_categories where id between 9001 and 9999;
+delete from life_study_attend where id between 9001 and 9999;
+delete from life_study_completions where cohort_id between 9001 and 9999;
+delete from life_study_cohorts where id between 9001 and 9999;
+delete from schedule where id between 9001 and 9999;
+delete from sermons where id between 9001 and 9999;
+delete from daily_qt where id between 9001 and 9999;
+delete from users where id in ('demo','demo1','demo2','demo3','demo4','demo5','demo6');
+commit;

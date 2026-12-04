@@ -14,7 +14,9 @@ import {
   routeId,
 } from "../../../src/components/life-study/detail/lifeStudyDetailData";
 import { styles } from "../../../src/components/life-study/detail/lifeStudyDetailStyles";
+import { MyCourseCard } from "../../../src/components/life-study/MyCourseCard";
 import {
+  buildMyLifeStudySections,
   courseKindLabel,
   courseScheduleLabel,
   formatMonthDay,
@@ -43,6 +45,7 @@ import {
   useLifeStudyCohortDetail,
   useLifeStudyCourseLessons,
   useLifeStudyOverview,
+  useMyLifeStudies,
 } from "../../../src/hooks/useLifeStudyCourses";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { theme } from "../../../src/constants/theme";
@@ -51,6 +54,17 @@ import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 const TOAST_MS = 2400;
 /** 커리큘럼은 처음에 3주까지만 보이고 나머지는 "전체 보기" 로 편다. */
 const LESSON_PREVIEW_COUNT = 3;
+/** 내 수강 카드 맨 위 글. 과정 이름은 화면 제목에 이미 있다. */
+const MINE_TITLE = {
+  ongoing: "수강 중이에요",
+  applications: "수강 신청했어요",
+  completed: "수료했어요",
+} as const;
+const MINE_BADGE = {
+  ongoing: "수강 중",
+  applications: "신청 중",
+  completed: "수료",
+} as const;
 
 function LiveLifeStudyDetail({
   id,
@@ -89,6 +103,26 @@ function LiveLifeStudyDetail({
     ? undefined
     : (openCohort ?? cohortCourse ?? catalogCourse);
   const isAlreadyApplied = Boolean(cohortDetail?.applied);
+  // 내가 듣는(신청한·수료한) 기수면 신청 안내 대신 내 수강 정보를 보인다.
+  // 기수 ID 가 없으면 같은 과정의 수강 중·신청 중 기수를 찾는다(수료는 다시 들을 수 있어 넘긴다).
+  const myLifeStudies = useMyLifeStudies();
+  const mine = (() => {
+    const sections = buildMyLifeStudySections(myLifeStudies.data);
+    for (const section of sections) {
+      const row = section.rows.find((item) =>
+        activeCohortId && cohortIdParam
+          ? item.cohortId === activeCohortId
+          : section.key !== "completed" && item.courseId === id,
+      );
+      if (row) return { row, section: section.key };
+    }
+    return undefined;
+  })();
+  // 수강 중·수료한 기수에는 신청 버튼을 두지 않는다
+  const showApplyBar =
+    Boolean(openCohort) &&
+    mine?.section !== "ongoing" &&
+    mine?.section !== "completed";
   const canManageAttendance = Boolean(
     activeCohortId && cohortDetail?.canManageAttendance,
   );
@@ -168,7 +202,7 @@ function LiveLifeStudyDetail({
             {...glass.scrollProps}
             contentContainerStyle={[
               styles.body,
-              !openCohort ? styles.bodyNoBottomBar : null,
+              !showApplyBar ? styles.bodyNoBottomBar : null,
               glass.contentStyle,
             ]}
             refreshControl={
@@ -205,10 +239,20 @@ function LiveLifeStudyDetail({
             {course ? (
               <View style={styles.content}>
                 <View style={styles.badgeRow}>
-                  <Badge tone={openCohort ? "success" : "neutral"}>
-                    {openCohort
-                      ? "신청 가능"
-                      : lifeStudyStatusLabel[course.status ?? "pending"]}
+                  <Badge
+                    tone={
+                      mine?.section === "ongoing"
+                        ? "info"
+                        : openCohort && !mine
+                          ? "success"
+                          : "neutral"
+                    }
+                  >
+                    {mine
+                      ? MINE_BADGE[mine.section]
+                      : openCohort
+                        ? "신청 가능"
+                        : lifeStudyStatusLabel[course.status ?? "pending"]}
                   </Badge>
                   <Badge tone="neutral">{courseKindLabel(course.kind)}</Badge>
                 </View>
@@ -217,6 +261,16 @@ function LiveLifeStudyDetail({
                   <AppText variant="body" style={styles.desc}>
                     {course.summary}
                   </AppText>
+                ) : null}
+
+                {mine ? (
+                  <MyCourseCard
+                    row={mine.row}
+                    section={mine.section}
+                    title={MINE_TITLE[mine.section]}
+                    style={styles.infoCard}
+                    testID="life-study-detail-mine"
+                  />
                 ) : null}
 
                 <Card variant="view" style={styles.infoCard}>
@@ -242,7 +296,7 @@ function LiveLifeStudyDetail({
                               </AppText>{" "}
                               / {course.capacity}명
                             </AppText>
-                            {seats != null && !isAlreadyApplied ? (
+                            {seats != null && !isAlreadyApplied && !mine ? (
                               <AppText variant="label" tone="muted">
                                 {seats}자리 남음
                               </AppText>
@@ -394,7 +448,7 @@ function LiveLifeStudyDetail({
           blurTarget={blurTarget}
         />
 
-        {openCohort ? (
+        {openCohort && showApplyBar ? (
           <FloatingBottomBar>
             <Button
               size="lg"
@@ -420,7 +474,7 @@ function LiveLifeStudyDetail({
         ) : null}
         <Toast
           message={justApplied ? "수강 신청했어요" : undefined}
-          offset={openCohort ? 140 : 28}
+          offset={showApplyBar ? 140 : 28}
         />
       </View>
     </Screen>

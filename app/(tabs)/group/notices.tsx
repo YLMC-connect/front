@@ -40,6 +40,7 @@ import { useStepForm } from "../../../src/hooks/useStepForm";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
+import { formatRelativeTime } from "../../../src/lib/relativeTime";
 
 /**
  * `/group/notices?id=` 는 지난 공지 목록, `&mode=write` 는 새 공지 쓰기,
@@ -129,8 +130,8 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
                 <FadeInList style={styles.noticeCards}>
                   {notices.map((notice) => {
                     const when = notice.isEdited
-                      ? `${notice.createdLabel} · 수정됨`
-                      : notice.createdLabel;
+                      ? `${formatRelativeTime(notice.createdAt)} · 수정됨`
+                      : formatRelativeTime(notice.createdAt);
                     return isLeader ? (
                       <Card
                         key={notice.id}

@@ -46,8 +46,10 @@ export const secureTokenStore = {
     return { accessToken, refreshToken };
   },
   async setTokens(accessToken: string, refreshToken: string) {
-    await setItem(ACCESS_TOKEN_KEY, accessToken);
+    // 갱신 토큰을 먼저 쓴다. 둘 사이에 앱이 꺼져도 새 갱신 토큰은 남아 다음 실행에 다시 발급받을 수 있다.
+    // (반대 순서면 서버가 이미 폐기한 옛 갱신 토큰만 남아 로그인이 풀린다.)
     await setItem(REFRESH_TOKEN_KEY, refreshToken);
+    await setItem(ACCESS_TOKEN_KEY, accessToken);
   },
   async clear() {
     const results = await Promise.allSettled([

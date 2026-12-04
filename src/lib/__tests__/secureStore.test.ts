@@ -31,18 +31,18 @@ describe("secureTokenStore", () => {
     });
   });
 
-  it("stores both tokens", async () => {
+  it("stores the refresh token first, then the access token", async () => {
     await secureTokenStore.setTokens("access-token", "refresh-token");
 
     expect(SecureStore.setItemAsync).toHaveBeenNthCalledWith(
       1,
-      "ylmc.access_token",
-      "access-token",
+      "ylmc.refresh_token",
+      "refresh-token",
     );
     expect(SecureStore.setItemAsync).toHaveBeenNthCalledWith(
       2,
-      "ylmc.refresh_token",
-      "refresh-token",
+      "ylmc.access_token",
+      "access-token",
     );
   });
 

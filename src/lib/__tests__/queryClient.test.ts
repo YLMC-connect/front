@@ -68,6 +68,14 @@ describe("shouldRetryQuery", () => {
   });
 });
 
+describe("queryClient defaults", () => {
+  it("sends mutations even when offline so the screen can show the failure", () => {
+    expect(queryClient.getDefaultOptions().mutations?.networkMode).toBe(
+      "always",
+    );
+  });
+});
+
 describe("shouldPersistQuery", () => {
   const client = new QueryClient();
 
@@ -84,6 +92,15 @@ describe("shouldPersistQuery", () => {
     ["group.detail", queryKeys.group.detail("1")],
     ["group.members", queryKeys.group.members("1")],
     ["prayer.overview", queryKeys.prayer.overview()],
+    ["prayer.myTopics", queryKeys.prayer.myTopics()],
+    ["prayer.myHistory", queryKeys.prayer.myHistory()],
+    ["prayer.myApplications", queryKeys.prayer.myApplications()],
+    ["prayer.cohortStatus", queryKeys.prayer.cohortStatus("1")],
+    ["prayer.topicBoard", queryKeys.prayer.topicBoard()],
+    ["prayer.answers", queryKeys.prayer.answers()],
+    ["mypage.activity", queryKeys.mypage.activity()],
+    ["mypage.lifeStudies", queryKeys.mypage.lifeStudies()],
+    ["lifeStudy.myCompletions", queryKeys.lifeStudy.myCompletions()],
     ["lifeStudy.overview", queryKeys.lifeStudy.overview()],
     ["lifeStudy.cohortDetail", queryKeys.lifeStudy.cohortDetail("1")],
     ["lifeStudy.managedCohorts", queryKeys.lifeStudy.managedCohorts()],
@@ -99,7 +116,6 @@ describe("shouldPersistQuery", () => {
     ["market.detail", queryKeys.market.detail("1")],
     ["group.overview", queryKeys.group.overview()],
     ["lifeStudy.list", queryKeys.lifeStudy.list()],
-    ["prayer.categories", ["prayer", "categories"]],
     ["faqs", ["faqs", "all"]],
   ])("persists public query %s", (_, queryKey) => {
     expect(shouldPersistQuery(successQuery(queryKey))).toBe(true);

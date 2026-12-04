@@ -6,8 +6,15 @@ import type { ApiResponse } from "../types/api";
 type BaseUrlSource = string | (() => string);
 type FetchImplementation = typeof fetch;
 
+/** 기본 요청 시간 제한. 넘기면 TIMEOUT 오류로 끝낸다(iOS 기본 60초 동안 빙글빙글 도는 것을 막는다). */
+export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+/** 사진처럼 큰 본문을 올리는 요청의 시간 제한. */
+export const UPLOAD_REQUEST_TIMEOUT_MS = 60_000;
+
 export type ApiRequestOptions = RequestInit & {
   auth?: boolean;
+  /** 이 요청의 시간 제한(ms). 기본 DEFAULT_REQUEST_TIMEOUT_MS */
+  timeoutMs?: number;
   /** 공통 envelope가 아닌 성공 본문만 그대로 받는다 */
   format?: "envelope" | "json";
 };
@@ -18,6 +25,7 @@ export type ApiClientOptions = {
   getAccessToken?: () => Promise<string | null>;
   refreshAuth?: () => Promise<void>;
   onAuthFailure?: () => Promise<void> | void;
+  timeoutMs?: number;
 };
 
 export class ApiError extends Error {
@@ -108,6 +116,7 @@ export function createApiClient({
   getAccessToken = async () => null,
   refreshAuth,
   onAuthFailure,
+  timeoutMs: defaultTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
 }: ApiClientOptions) {
   let refreshPromise: Promise<boolean> | null = null;
 
@@ -138,7 +147,12 @@ export function createApiClient({
     options: ApiRequestOptions,
     canRefresh: boolean,
   ): Promise<T | null> => {
-    const { auth = true, format = "envelope", ...requestInit } = options;
+    const {
+      auth = true,
+      format = "envelope",
+      timeoutMs = defaultTimeoutMs,
+      ...requestInit
+    } = options;
     const headers = toHeaderRecord(requestInit.headers);
 
     if (!hasHeader(headers, "Accept")) headers.Accept = "application/json";
@@ -155,10 +169,38 @@ export function createApiClient({
     }
 
     const url = `${resolveBaseUrl(baseUrl)}/${path.replace(/^\/+/, "")}`;
+    // 시간 제한과 부른 쪽의 취소(signal)를 하나의 신호로 묶는다.
+    const controller = new AbortController();
+    const outerSignal = requestInit.signal;
+    let timedOut = false;
+    const onOuterAbort = () => controller.abort();
+    if (outerSignal?.aborted) controller.abort();
+    else outerSignal?.addEventListener("abort", onOuterAbort);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+
     let response: Response;
+    let text: string;
     try {
-      response = await fetchImpl(url, { ...requestInit, headers });
+      response = await fetchImpl(url, {
+        ...requestInit,
+        headers,
+        signal: controller.signal,
+      });
+      text = await response.text();
     } catch (error) {
+      // 부른 쪽이 취소했으면 그대로 넘긴다(react-query 가 취소로 처리한다).
+      if (outerSignal?.aborted && !timedOut) throw error;
+      if (timedOut) {
+        throw new ApiError({
+          code: "TIMEOUT",
+          message: "연결이 느려요. 잠시 후 다시 시도해주세요.",
+          status: 0,
+          cause: error,
+        });
+      }
       if (__DEV__) {
         console.warn(
           `[apiClient] ${requestInit.method ?? "GET"} ${url} 요청 실패: ${String(error)}`,
@@ -170,9 +212,11 @@ export function createApiClient({
         status: 0,
         cause: error,
       });
+    } finally {
+      clearTimeout(timer);
+      outerSignal?.removeEventListener("abort", onOuterAbort);
     }
 
-    const text = await response.text();
     let body: unknown;
     let parseError: unknown;
     try {

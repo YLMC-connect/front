@@ -51,6 +51,7 @@ import {
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
+import { formatRelativeTime } from "../../../src/lib/relativeTime";
 
 /** 멤버 줄에 아바타를 몇 명까지 보이고 나머지는 "+N 더보기" 로 묶을지. */
 const MEMBER_PREVIEW_LIMIT = 4;
@@ -304,12 +305,12 @@ export default function GroupDetailScreen() {
                     variant="accent"
                     chevron
                     onPress={openNotices}
-                    accessibilityLabel={`최근 공지 ${latestNotice.title}, ${latestNotice.createdLabel}. 공지 전체보기`}
+                    accessibilityLabel={`최근 공지 ${latestNotice.title}, ${formatRelativeTime(latestNotice.createdAt)}. 공지 전체보기`}
                     style={styles.noticeCard}
                     testID="group-recent-notice"
                   >
                     <AppText variant="caption" tone="muted">
-                      최근 공지 · {latestNotice.createdLabel}
+                      최근 공지 · {formatRelativeTime(latestNotice.createdAt)}
                       {latestNotice.isEdited ? " · 수정됨" : ""}
                     </AppText>
                     <AppText

@@ -10,6 +10,7 @@ import { AppText, CommentBubble } from "../../ui";
 import { theme } from "../../../constants/theme";
 import type { MarketDetailComment } from "../../../types/market";
 import { styles } from "./marketDetailStyles";
+import { formatRelativeTime } from "../../../lib/relativeTime";
 
 export function CarouselSlide({
   children,
@@ -130,8 +131,8 @@ export function CommentsSection({
           name={comment.authorName}
           time={
             comment.isEdited
-              ? `${comment.createdLabel} · 수정됨`
-              : comment.createdLabel
+              ? `${formatRelativeTime(comment.createdAt)} · 수정됨`
+              : formatRelativeTime(comment.createdAt)
           }
           author={isPostMine && comment.isMine && !comment.isDeleted}
           mine={comment.isMine && !comment.isDeleted}

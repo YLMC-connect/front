@@ -1,5 +1,9 @@
 import { File } from "expo-file-system";
-import { apiClient, type ApiRequestOptions } from "../lib/apiClient";
+import {
+  UPLOAD_REQUEST_TIMEOUT_MS,
+  apiClient,
+  type ApiRequestOptions,
+} from "../lib/apiClient";
 import { resizeImageForUpload } from "../lib/resizeImage";
 import { useAuthStore } from "../store/authStore";
 import type { MarketDataSource } from "./marketService";
@@ -147,6 +151,7 @@ export function createHttpMarketDataSource({
       const createdId = await client.request<number>("/api/share", {
         method: "POST",
         body: form,
+        timeoutMs: UPLOAD_REQUEST_TIMEOUT_MS,
       });
       if (createdId == null) {
         throw new Error("나눔 등록 결과를 확인할 수 없습니다.");
@@ -199,6 +204,7 @@ export function createHttpMarketDataSource({
       await client.request(`/api/share/${input.marketId}`, {
         method: "PUT",
         body: form,
+        timeoutMs: UPLOAD_REQUEST_TIMEOUT_MS,
       });
       return getDetail(input.marketId);
     },
@@ -241,7 +247,7 @@ export function createHttpMarketDataSource({
         ) ?? {
           id: String(createdId),
           authorName: user.name ?? user.id ?? "",
-          createdLabel: "방금 전",
+          createdAt: new Date().toISOString(),
           content: input.content,
           isMine: true,
           isEdited: false,

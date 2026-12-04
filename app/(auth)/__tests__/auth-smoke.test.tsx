@@ -200,13 +200,13 @@ describe("auth smoke screens", () => {
     });
     expect(SecureStore.setItemAsync).toHaveBeenNthCalledWith(
       1,
-      "ylmc.access_token",
-      "mock-access-token",
+      "ylmc.refresh_token",
+      "mock-refresh-token",
     );
     expect(SecureStore.setItemAsync).toHaveBeenNthCalledWith(
       2,
-      "ylmc.refresh_token",
-      "mock-refresh-token",
+      "ylmc.access_token",
+      "mock-access-token",
     );
     expect(useAuthStore.getState()).toMatchObject({
       isLoggedIn: true,

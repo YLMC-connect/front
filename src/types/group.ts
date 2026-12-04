@@ -105,7 +105,8 @@ export interface GroupDetailNotice {
   title: string;
   content: string;
   preview: string;
-  createdLabel: string;
+  /** 서버 작성 시각 원본. 화면에서 formatRelativeTime 으로 그린다. */
+  createdAt: string;
   isEdited: boolean;
 }
 

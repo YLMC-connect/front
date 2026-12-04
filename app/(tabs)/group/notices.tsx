@@ -27,8 +27,13 @@ import {
   ModalFormTextInput as FormInput,
   GlassTopBar,
   Skeleton,
+  Toast,
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
+import {
+  ReportSheet,
+  type ReportTarget,
+} from "../../../src/components/report/ReportSheet";
 import { theme } from "../../../src/constants/theme";
 import {
   useCreateGroupNotice,
@@ -65,6 +70,8 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
   const routeBase = useRouteBase();
   const detail = useGroupDetail(groupId);
   const isLeader = detail.data?.isLeader ?? false;
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [reportedMessage, setReportedMessage] = useState<string>();
   const notices = detail.data?.notices ?? [];
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => detail.refetch());
@@ -188,6 +195,28 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
                         <AppText variant="body" style={styles.noticeContent}>
                           {notice.content}
                         </AppText>
+                        {/* 앱 심사 1.2: 다른 사람이 쓴 글은 신고할 수 있어야 한다. */}
+                        <MotionPressable
+                          accessibilityLabel={`${notice.title} 공지 신고`}
+                          accessibilityRole="button"
+                          hitSlop={8}
+                          onPress={() =>
+                            setReportTarget({
+                              type: "COMMUNION_NOTICE",
+                              id: notice.id,
+                            })
+                          }
+                          style={styles.noticeReport}
+                          testID={`group-notice-report-${notice.id}`}
+                        >
+                          <AppText
+                            variant="caption"
+                            weight="semibold"
+                            tone="muted"
+                          >
+                            신고
+                          </AppText>
+                        </MotionPressable>
                       </Card>
                     );
                   })}
@@ -196,6 +225,16 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
             </PageScrollView>
           )}
         </BlurTargetView>
+        <ReportSheet
+          target={reportTarget}
+          onClose={() => setReportTarget(null)}
+          onReported={() => {
+            setReportTarget(null);
+            setReportedMessage("신고가 접수됐어요. 확인 후 조치할게요.");
+            setTimeout(() => setReportedMessage(undefined), 2500);
+          }}
+        />
+        <Toast message={reportedMessage} />
         <GlassTopBar
           title="공지"
           back
@@ -443,6 +482,11 @@ const styles = StyleSheet.create({
   },
   noticeContent: {
     marginTop: theme.spacing[3],
+  },
+  noticeReport: {
+    alignSelf: "flex-end",
+    marginTop: theme.spacing[2],
+    paddingVertical: theme.spacing[1],
   },
   body: {
     paddingBottom: FLOATING_BOTTOM_BAR_INSET,

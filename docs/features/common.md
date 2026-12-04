@@ -25,6 +25,7 @@
 
 ## 결정 사항 (지금 유효한 것만)
 
+- **신고 대상·사유 코드는 앱이 정한다** — `POST /api/reports` 는 `targetType`·`reportReasonCode` 를 문자열 그대로 저장한다(사유 20자, 내용 255자). 대상은 `SHARE`·`SHARE_COMMENT`·`COMMUNION_NOTICE`, 사유는 `SPAM`·`ABUSIVE`·`OBSCENE`·`PRIVACY`·`OTHER`(`src/services/reportService.ts`). 기타는 내용을 적어야 보낸다. 신고 뒤 처리(숨김·관리자 확인)는 서버 몫이고 앱은 접수 알림만 보인다. 사용자 차단 API 는 없어 서버에 요청해 두었다(#505).
 - **API origin 은 로컬 env 에만** — 실제 호스트를 코드·문서·`.env.example` 에 두지 않는다.
 - **검증 기준은 Expo Dev Client** — Expo Go 아님. 웹(`npm run web`)은 브라우저 CORS 때문에 라이브 API 검증 대상이 아니다.
 - **API client `format: "json"` 은 opt-in** — 기본은 envelope 의 `data` 만 반환. login 도 같은 envelope 다. envelope 가 없는 성공 응답만 `format: "json"`(예: `/api/auth/refresh`).

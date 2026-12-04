@@ -36,6 +36,7 @@ import {
   ConfirmDialog,
   RadioSheet,
   ErrorState,
+  Toast,
   GlassTopBar,
   ImageViewer,
   MotionPressable,
@@ -45,6 +46,10 @@ import {
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
+import {
+  ReportSheet,
+  type ReportTarget,
+} from "../../../src/components/report/ReportSheet";
 import {
   useCreateMarketComment,
   useDeleteMarketComment,
@@ -108,6 +113,8 @@ export default function MarketDetailScreen() {
   const [deleteCommentTarget, setDeleteCommentTarget] =
     useState<MarketDetailComment | null>(null);
   const [showManageSheet, setShowManageSheet] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [reportedMessage, setReportedMessage] = useState<string>();
   // 로딩·오류 화면은 사진이 없으니 다른 상세와 같은 유리 상단바를 쓴다
   const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll();
@@ -381,7 +388,29 @@ export default function MarketDetailScreen() {
                 )}
               </MarketHeaderChipContent>
             </MotionPressable>
-          ) : null}
+          ) : (
+            // 남의 글은 신고만 할 수 있다(앱 심사 1.2: 사용자 글 신고).
+            <MotionPressable
+              accessibilityLabel="이 나눔 글 신고"
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => setReportTarget({ type: "SHARE", id: market.id })}
+              style={[
+                styles.manageButton,
+                styles.headerChip,
+                styles.manageChip,
+              ]}
+              testID="market-report-button"
+            >
+              <MarketHeaderChipContent progress={headerProgress} align="end">
+                {(_tint, tone) => (
+                  <AppText variant="label" weight="semibold" tone={tone}>
+                    신고
+                  </AppText>
+                )}
+              </MarketHeaderChipContent>
+            </MotionPressable>
+          )}
         </View>
 
         <NoScrollEdge>
@@ -572,6 +601,9 @@ export default function MarketDetailScreen() {
                 comments={market.comments}
                 onEdit={onEditComment}
                 onDelete={onDeleteComment}
+                onReport={(target) =>
+                  setReportTarget({ type: "SHARE_COMMENT", id: target.id })
+                }
               />
             </View>
           </Animated.ScrollView>
@@ -678,6 +710,16 @@ export default function MarketDetailScreen() {
           onClose={() => setStatusDraft(null)}
           onConfirm={onConfirmStatus}
         />
+        <ReportSheet
+          target={reportTarget}
+          onClose={() => setReportTarget(null)}
+          onReported={() => {
+            setReportTarget(null);
+            setReportedMessage("신고가 접수됐어요. 확인 후 조치할게요.");
+            setTimeout(() => setReportedMessage(undefined), 2500);
+          }}
+        />
+        <Toast message={reportedMessage} />
         <GroupActionSheet
           visible={showManageSheet}
           title="나눔 글 관리"

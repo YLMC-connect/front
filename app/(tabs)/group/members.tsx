@@ -80,7 +80,7 @@ export default function GroupMembersScreenRoute() {
   const transferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => membersQuery.refetch());
-  const glass = useGlassTopBarScroll({ refreshable: true });
+  const glass = useGlassTopBarScroll();
 
   useEffect(() => {
     return () => {

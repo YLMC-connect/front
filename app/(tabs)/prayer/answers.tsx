@@ -28,7 +28,6 @@ export default function PrayerAnswersScreen() {
   const pull = usePullRefresh(() => answers.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing[2],
-    refreshable: true,
   });
 
   const body = answers.isPending ? (

@@ -69,7 +69,6 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
   const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing[2],
-    refreshable: true,
   });
 
   return (

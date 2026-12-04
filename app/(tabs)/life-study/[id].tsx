@@ -133,7 +133,7 @@ function LiveLifeStudyDetail({
   const deadline = formatMonthDay(openCohort?.applicationEndDate);
   const seats = openCohort ? seatsLeft(openCohort) : undefined;
   const blurTarget = useRef<View | null>(null);
-  const glass = useGlassTopBarScroll({ refreshable: true });
+  const glass = useGlassTopBarScroll();
   const refresh = () =>
     Promise.all([
       overview.refetch(),

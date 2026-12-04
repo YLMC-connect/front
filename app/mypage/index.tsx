@@ -72,7 +72,6 @@ export default function MyPageScreen() {
   const pull = usePullRefresh(() => memberQuery.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing["2"],
-    refreshable: true,
   });
 
   const memberName = member?.name || "사용자";

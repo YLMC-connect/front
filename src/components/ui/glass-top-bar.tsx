@@ -5,12 +5,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import {
-  type LayoutChangeEvent,
-  Platform,
-  StyleSheet,
-  View,
-} from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../constants/theme";
 import { useScaleHeightForFont } from "../../lib/fontScale";
@@ -45,7 +40,7 @@ export function useGlassTopBarInset(safeArea = true) {
  * 쓰는 법 (모든 안쪽 화면이 같은 모양):
  * ```tsx
  * const blurTarget = useRef<View | null>(null); // BlurTargetView ref 는 화면이 직접 만든다
- * const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing["4"], refreshable: true });
+ * const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing["4"] });
  * <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
  *   <ScrollView
  *     {...glass.scrollProps}
@@ -56,9 +51,9 @@ export function useGlassTopBarInset(safeArea = true) {
  * <GlassTopBar title="..." blurTarget={blurTarget} />
  * ```
  * - `contentPaddingTop`: 상단바 바로 아래 본문 첫 여백(예전 본문 paddingTop). `contentStyle` 이 이 값을 덮어쓰므로 본문 스타일 뒤에 둔다.
- * - 당겨서 새로고침이 있으면 `refreshable`. 상단바가 본문 위에 떠 있어 기본 스피너가 그 뒤에 숨기 때문에,
- *   iOS 는 위 여백을 `contentInset` 으로 주고(스피너가 상단바 바로 아래에서 내려옴), Android 는 `progressViewOffset` 으로 내린다.
- *   새로고침이 없으면 평범한 paddingTop 이라 `scrollTo({ y: 0 })` 같은 위치 계산이 그대로다.
+ * - 본문 위 여백은 늘 paddingTop 이다. 당겨서 새로고침 스피너는 상단바 뒤에 숨지 않게 `progressViewOffset` 으로
+ *   상단바 아래까지 내린다(iOS·Android 모두). iOS `contentInset` 은 쓰지 않는다: 탭·마이페이지처럼 묶음(중첩 스택)
+ *   안 화면에서는 적용되지 않아 첫 카드가 상단바 뒤에 숨고, 위로 당기면 새로고침만 걸렸다.
  * - 스크롤 밖에 그리는 로딩·오류·빈 화면은 `belowBarStyle` 로 상단바 아래에서 시작한다.
  * - `floating: false`: 스크롤 안에 위에 붙는 머리(stickyHeaderIndices)가 있어 본문이 상단바 뒤로 지나갈 수 없는 화면.
  *   스크롤 영역 자체를 `belowBarStyle` 로 상단바 아래에 둔다.
@@ -67,12 +62,10 @@ export function useGlassTopBarInset(safeArea = true) {
  */
 export function useGlassTopBarScroll({
   contentPaddingTop = 0,
-  refreshable = false,
   floating = true,
   safeArea = true,
 }: {
   contentPaddingTop?: number;
-  refreshable?: boolean;
   floating?: boolean;
   /** 등록 바텀 모달처럼 위 안전 영역을 비우지 않는 곳은 false. `GlassTopBar` 에도 같은 값을 준다. */
   safeArea?: boolean;
@@ -84,7 +77,6 @@ export function useGlassTopBarScroll({
   const onBarLayout = useCallback((event: LayoutChangeEvent) => {
     setMeasuredHeight(Math.round(event.nativeEvent.layout.height));
   }, []);
-  const useInset = floating && refreshable && Platform.OS === "ios";
   return {
     /** 상단바가 덮는 높이(안전 영역 + 20 + 상단바, 붙인 요소가 있으면 그 높이까지). */
     barInset,
@@ -94,19 +86,13 @@ export function useGlassTopBarScroll({
     belowBarStyle: { marginTop: barInset },
     /** 스크롤 본문 contentContainerStyle 맨 뒤에 둔다. */
     contentStyle: {
-      paddingTop: (floating && !useInset ? barInset : 0) + contentPaddingTop,
+      paddingTop: (floating ? barInset : 0) + contentPaddingTop,
     },
-    /** RefreshControl 에 넘긴다(Android 스피너 위치). */
+    /** RefreshControl 에 넘긴다(스피너를 상단바 아래로 내림). */
     progressViewOffset: floating ? barInset : 0,
     /** ScrollView·FlatList 에 펼쳐 넘긴다. */
     scrollProps: {
       ...(floating ? { scrollIndicatorInsets: { top: barInset } } : null),
-      ...(useInset
-        ? {
-            contentInset: { top: barInset },
-            contentOffset: { x: 0, y: -barInset },
-          }
-        : null),
     },
   };
 }

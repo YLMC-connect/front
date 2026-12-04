@@ -82,7 +82,7 @@ export default function GroupDetailScreen() {
   }, [toastMessage]);
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => detail.refetch());
-  const glass = useGlassTopBarScroll({ refreshable: true });
+  const glass = useGlassTopBarScroll();
   const membershipBusy =
     joinGroupMutation.isPending ||
     leaveGroupMutation.isPending ||

@@ -61,7 +61,6 @@ export default function LifeStudyHistoryScreen() {
   const pull = usePullRefresh(() => history.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing["2"],
-    refreshable: true,
   });
 
   return (

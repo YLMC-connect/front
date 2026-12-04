@@ -50,7 +50,6 @@ export default function ScheduleDetailScreen() {
   const pull = usePullRefresh(() => query.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.layout.screenX,
-    refreshable: true,
   });
 
   const [saving, setSaving] = useState(false);

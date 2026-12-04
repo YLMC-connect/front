@@ -22,6 +22,10 @@ export function shouldRetryQuery(
   if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
     return false;
   }
+  // 시간 초과는 이미 15초를 기다렸으니 한 번만 다시 시도한다(세 번이면 약 50초 동안 로딩만 보인다).
+  if (error instanceof ApiError && error.code === "TIMEOUT") {
+    return failureCount < 1;
+  }
   return failureCount < 2;
 }
 

@@ -42,7 +42,7 @@ describe("marketMapper", () => {
       thumbSeed: 1,
       title: "안쓰는 아기띠 나눔합니다",
       authorName: "selah",
-      createdLabel: "1시간 전",
+      createdAt: "2026-07-03T05:11:17",
       status: "sharing",
       category: "BABY_KIDS",
       isMine: false,

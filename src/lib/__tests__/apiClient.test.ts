@@ -331,4 +331,81 @@ describe("apiClient", () => {
     ).rejects.toMatchObject({ code: "MEM006", status: 401 });
     expect(refreshAuth).not.toHaveBeenCalled();
   });
+  describe("timeout", () => {
+    /** signal 이 끊기면 AbortError 로 실패하는 fetch */
+    function hangingFetch() {
+      return jest.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            const fail = () => {
+              const error = new Error("Aborted");
+              error.name = "AbortError";
+              reject(error);
+            };
+            if (init.signal?.aborted) fail();
+            else init.signal?.addEventListener("abort", fail);
+          }),
+      );
+    }
+
+    afterEach(() => jest.useRealTimers());
+
+    it("fails with TIMEOUT when the server does not answer in time", async () => {
+      jest.useFakeTimers();
+      const client = createApiClient({
+        baseUrl: "https://api.example.com",
+        fetchImpl: hangingFetch() as unknown as typeof fetch,
+        timeoutMs: 1000,
+      });
+
+      const result = client.request("/api/slow");
+      const assertion = expect(result).rejects.toMatchObject({
+        name: "ApiError",
+        code: "TIMEOUT",
+        status: 0,
+      });
+      await jest.advanceTimersByTimeAsync(1000);
+      await assertion;
+    });
+
+    it("uses the per-request timeout over the client default", async () => {
+      jest.useFakeTimers();
+      const client = createApiClient({
+        baseUrl: "https://api.example.com",
+        fetchImpl: hangingFetch() as unknown as typeof fetch,
+        timeoutMs: 1000,
+      });
+
+      let settled = false;
+      const result = client
+        .request("/api/upload", { timeoutMs: 5000 })
+        .catch((error: unknown) => {
+          settled = true;
+          throw error;
+        });
+      const assertion = expect(result).rejects.toMatchObject({
+        code: "TIMEOUT",
+      });
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(settled).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(4000);
+      await assertion;
+    });
+
+    it("passes a caller cancel through without turning it into an ApiError", async () => {
+      const client = createApiClient({
+        baseUrl: "https://api.example.com",
+        fetchImpl: hangingFetch() as unknown as typeof fetch,
+      });
+      const controller = new AbortController();
+
+      const result = client.request("/api/items", {
+        signal: controller.signal,
+      });
+      controller.abort();
+
+      await expect(result).rejects.toMatchObject({ name: "AbortError" });
+    });
+  });
 });

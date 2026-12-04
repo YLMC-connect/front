@@ -141,7 +141,7 @@ interface Member {
 ## 🌐 네트워크 레이어
 
 - **API origin** — 로컬 `.env` 의 `EXPO_PUBLIC_API_URL` 을 `app.config.ts` 가 `extra.apiUrl` 로 넘긴다. 없으면 설정 단계에서 실패한다. 실제 호스트는 코드·문서에 두지 않는다.
-- **`src/lib/apiClient.ts`** — `fetch` 기반. `{ code, message, data }` envelope 에서 `data` 만 돌려주고, 실패는 `ApiError { code, status, data }` 로 던진다. envelope 가 없는 응답만 `format: "json"` 으로 받는다.
+- **`src/lib/apiClient.ts`** — `fetch` 기반. `{ code, message, data }` envelope 에서 `data` 만 돌려주고, 실패는 `ApiError { code, status, data }` 로 던진다. envelope 가 없는 응답만 `format: "json"` 으로 받는다. 요청마다 시간 제한(기본 15초, 사진 올리기 60초)을 두고, 넘기면 `TIMEOUT` 으로 끝낸다.
 - **인증** — Authorization 헤더를 붙이고, 401 이면 `POST /api/auth/refresh` 로 한 번 재발급 후 재시도한다. 재발급이 실패하면 로그아웃한다.
 - **응답 검증** — mapper 는 화면이 쓰는 필드만 확인한다. 응답 형태가 틀리면 `INVALID_RESPONSE`, 목록의 잘못된 항목은 빼고 `reportResponseIssue` 로 경로·필드 이름만 알린다.
 - **빌드 변형** — `APP_VARIANT`(development / preview / production)에 따라 Bundle ID 를 `com.ylmc.connect.dev` / `.preview` / `com.ylmc.connect` 로 나눠 동시에 설치할 수 있다. EAS profile 은 `eas.json`.
@@ -172,9 +172,9 @@ queryKeys.group.members(id); // ["group", "detail", id, "members"]
 ### 영속 캐시
 
 - `@tanstack/query-async-storage-persister` + AsyncStorage 로 캐시를 24시간 보관한다(`buster` 로 형식 변경 시 일괄 폐기).
-- **개인정보 쿼리는 기기에 저장하지 않는다** — `NON_PERSISTED_QUERY_KEY_PREFIXES`(`member`, `market/mine`, `group/detail`, `prayer/overview`, `lifeStudy/overview`)는 메모리에만 둔다. 개인정보 쿼리를 새로 만들면 이 목록에 넣는다.
+- **개인정보 쿼리는 기기에 저장하지 않는다** — `NON_PERSISTED_QUERY_KEY_PREFIXES`(`member`, `market/mine`, `group/detail`, `prayer` 전체, `mypage` 전체, 내 삶공부 기록·기수·출석)는 메모리에만 둔다. 개인정보 쿼리를 새로 만들면 이 목록에 넣는다.
 - 로그인·가입·로그아웃·세션 만료 때 `clearQueryCache()` 로 메모리·기기 캐시를 모두 지운다.
-- 오프라인이면 `OfflineBanner` 를 띄운다. 오프라인 mutation 큐는 두지 않는다.
+- 오프라인이면 `OfflineBanner` 를 띄운다(와이파이에 붙었어도 인터넷이 안 되면 오프라인). 오프라인 mutation 큐는 두지 않고, 저장(mutation)은 `networkMode: "always"` 로 바로 보내 실패 안내를 보인다.
 
 ---
 

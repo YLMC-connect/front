@@ -223,7 +223,7 @@ describe("modal smoke screens", () => {
       conditionLabel: "사용감 있음",
       status: "sharing",
       authorName: "김은혜",
-      createdLabel: "방금 전",
+      createdAt: "2026-12-01T10:00:00",
       isMine: true,
       comments: [],
     });
@@ -272,7 +272,7 @@ describe("modal smoke screens", () => {
       conditionLabel: "새것",
       status: "sharing",
       authorName: "김은혜",
-      createdLabel: "방금 전",
+      createdAt: "2026-12-01T10:00:00",
       isMine: true,
       comments: [],
     });

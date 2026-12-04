@@ -294,7 +294,7 @@ export function createHttpGroupDataSource({
           title: input.title,
           content: input.content,
           preview: toNoticePreview(input.content),
-          createdLabel: "방금 전",
+          createdAt: new Date().toISOString(),
           isEdited: false,
         }
       );

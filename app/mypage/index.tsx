@@ -55,7 +55,7 @@ const activityTiles: readonly (MenuItem & { short: string; testID: string })[] =
     },
   ];
 
-/** 나머지 메뉴는 한 목록에 모은다. 로그아웃은 목록과 떨어진 맨 아래 회색 글자 버튼(테두리 없음). */
+/** 나머지 메뉴는 한 목록에 모은다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼(연회색 채움). */
 const menuItems: readonly MenuItem[] = [
   { label: "비밀번호 변경", icon: "verified-user", href: "/mypage/password" },
   { label: "자주 묻는 질문", icon: "help-outline", href: "/mypage/faq" },

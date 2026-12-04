@@ -17,7 +17,7 @@ type IconName = ComponentProps<typeof AppIcon>["name"];
 
 /**
  * 빈 화면·오류의 크기 2단.
- * - full: 화면 전체(아이콘 64 + 제목 20 + 설명 17 + 버튼 48).
+ * - full: 화면 전체(아이콘 64 + 제목 20 + 설명 17 + 주 버튼 52).
  * - section: 카드·섹션 안(아이콘 없이 회색 상자 한 줄 + 오른쪽 글자 버튼).
  */
 export type StateSize = "full" | "section";
@@ -32,7 +32,7 @@ export type EmptyProps = {
   /** 전체용에서만 보인다. */
   icon?: IconName;
   size?: StateSize;
-  /** 할 일 버튼(전체용: 버튼 48, 섹션용: 오른쪽 글자 버튼). */
+  /** 할 일 버튼(전체용: 주 버튼 52, 섹션용: 오른쪽 글자 버튼). */
   actionLabel?: string;
   onAction?: () => void;
   style?: StyleProp<ViewStyle>;

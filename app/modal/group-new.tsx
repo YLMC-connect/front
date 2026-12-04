@@ -33,7 +33,15 @@ import {
   FALLBACK_GROUP_CATEGORIES,
   groupCategoryName,
 } from "../../src/services/groupMapper";
-import type { GroupDetail, GroupInput } from "../../src/types/group";
+import type {
+  GroupDesiredManager,
+  GroupDetail,
+  GroupInput,
+} from "../../src/types/group";
+import {
+  ManagerSearchDialog,
+  managerCandidateLabel,
+} from "../../src/components/group/ManagerSearchDialog";
 
 const SCHEDULE_PRESETS = [
   "매주 토요일",
@@ -113,6 +121,65 @@ function ChoiceChips<T extends string>({
     >
       {chips}
     </ScrollView>
+  );
+}
+
+/** 폼에 보이는 희망 담당자: 회원이면 "이름 · 목장", 직접 입력이면 "이름 (직접 입력)". */
+function desiredManagerLabel(manager: GroupDesiredManager) {
+  return manager.kind === "member"
+    ? managerCandidateLabel(manager)
+    : `${manager.name} (직접 입력)`;
+}
+
+/**
+ * 희망 담당자(선택) 칸. 누르면 가운데 팝업으로 찾는다(바텀시트 위에 시트를 겹치지 않는다).
+ * 고른 뒤에는 이름과 ✕(지우기)를 보인다.
+ */
+function DesiredManagerField({
+  value,
+  onChange,
+}: {
+  value: GroupDesiredManager | null | undefined;
+  onChange: (next: GroupDesiredManager | null) => void;
+}) {
+  const [searchOpen, setSearchOpen] = useState(false);
+  return (
+    <Section card label="희망 담당자" hint="선택">
+      {value ? (
+        <View style={styles.managerSelected} testID="group-form-manager-value">
+          <AppText variant="body" style={styles.managerText} numberOfLines={1}>
+            {desiredManagerLabel(value)}
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="희망 담당자 지우기"
+            hitSlop={10}
+            onPress={() => onChange(null)}
+            testID="group-form-manager-clear"
+          >
+            <AppIcon name="close" size={18} color={theme.colors.textMuted} />
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="희망 담당자 찾기"
+          onPress={() => setSearchOpen(true)}
+          style={styles.managerField}
+          testID="group-form-manager"
+        >
+          <AppText variant="body" tone="muted" style={styles.managerText}>
+            이름으로 찾기
+          </AppText>
+          <AppIcon name="search" size={18} color={theme.colors.textMuted} />
+        </Pressable>
+      )}
+      <ManagerSearchDialog
+        visible={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelect={onChange}
+      />
+    </Section>
   );
 }
 
@@ -528,6 +595,14 @@ function GroupForm({
             />
           </Section>
 
+          {/* 희망 담당자는 개설할 때만 받는다(수정 API 에는 없다). */}
+          {!isEdit ? (
+            <DesiredManagerField
+              value={values.desiredManager}
+              onChange={(manager) => update("desiredManager", manager)}
+            />
+          ) : null}
+
           <Section card label="참여 방식">
             <Checkbox
               checked={values.requiresApproval}
@@ -639,4 +714,25 @@ const styles = StyleSheet.create({
   quickPresetScroll: {
     marginTop: theme.spacing[3],
   },
+  managerField: {
+    minHeight: theme.size.inputHeight,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+  managerSelected: {
+    minHeight: theme.size.inputHeight,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.primarySubtle,
+  },
+  managerText: { flex: 1 },
 });

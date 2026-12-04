@@ -9,6 +9,7 @@ import { queryKeys } from "../lib/queryKeys";
 import {
   createGroup,
   createGroupNotice,
+  searchGroupManagerCandidates,
   deleteGroup,
   deleteGroupNotice,
   fetchGroupCategories,
@@ -71,6 +72,13 @@ export function useGroupOverview() {
         }
       : undefined,
   };
+}
+
+/** 희망 담당자 검색. [검색] 버튼을 누를 때만 보내므로 mutation 으로 둔다(입력마다 묻지 않는다). */
+export function useSearchGroupManagerCandidates() {
+  return useMutation({
+    mutationFn: (name: string) => searchGroupManagerCandidates(name),
+  });
 }
 
 export function useCreateGroup() {

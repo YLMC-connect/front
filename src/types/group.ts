@@ -25,7 +25,21 @@ export interface GroupInput {
   coverImage?: string;
   /** 개설 종류. 없으면 소모임. */
   kind?: "group" | "service";
+  /** 희망 담당자(선택). 개설할 때만 보낸다. */
+  desiredManager?: GroupDesiredManager | null;
 }
+
+/** `GET /api/communion/manager-candidates?name=` 의 한 줄. 동명이인은 서버가 `홍길동B` 처럼 접미사를 붙인다. */
+export interface GroupManagerCandidate {
+  userId: string;
+  userName: string;
+  mokjangName: string;
+}
+
+/** 개설 폼의 희망 담당자: 회원을 골랐거나(`member`) 이름만 직접 입력했다(`name`). */
+export type GroupDesiredManager =
+  | ({ kind: "member" } & GroupManagerCandidate)
+  | { kind: "name"; name: string };
 
 export interface GroupUpdateInput {
   groupId: string;

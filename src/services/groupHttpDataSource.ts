@@ -1,6 +1,7 @@
 import { apiClient, type ApiRequestOptions } from "../lib/apiClient";
 import { useAuthStore } from "../store/authStore";
 import type { GroupDataSource } from "./groupService";
+import type { GroupInput } from "../types/group";
 import {
   mapCommunionDetail,
   mapCommunionMemberList,
@@ -9,6 +10,7 @@ import {
   isApprovedGroupStatus,
   mapCommunionOverviewItem,
   mapCommunionServiceItem,
+  mapManagerCandidates,
   readCommunionCategories,
   toCommunionStatus,
   toNoticePreview,
@@ -16,6 +18,7 @@ import {
 import type {
   CommunionDetailDto,
   CommunionListResponseDto,
+  CommunionManagerCandidateDto,
   CommunionMemberDto,
   CommunionNoticeDto,
 } from "../types/groupApi";
@@ -43,6 +46,14 @@ async function fetchCommunionPages(client: GroupApiClient, path: string) {
     lastId = data.nextCursor;
   }
   return items;
+}
+
+/** 희망 담당자: 회원이면 `desiredManagerId`, 직접 입력이면 `desiredManagerName`. 없으면 보내지 않는다. */
+function desiredManagerBody(manager: GroupInput["desiredManager"]) {
+  if (!manager) return {};
+  if (manager.kind === "member") return { desiredManagerId: manager.userId };
+  const name = manager.name.trim();
+  return name ? { desiredManagerName: name } : {};
 }
 
 function optionalText(key: "schedule" | "location", value: string) {
@@ -159,6 +170,14 @@ export function createHttpGroupDataSource({
       return readCommunionCategories(data);
     },
 
+    async searchManagerCandidates(name) {
+      const query = new URLSearchParams({ name });
+      const data = await client.request<CommunionManagerCandidateDto[]>(
+        `/api/communion/manager-candidates?${query.toString()}`,
+      );
+      return mapManagerCandidates(data);
+    },
+
     async createGroup(input) {
       const categoryCode = input.category.trim();
       if (!categoryCode) {
@@ -176,6 +195,7 @@ export function createHttpGroupDataSource({
           ...optionalText("schedule", input.schedule),
           ...optionalText("location", input.location),
           requiresApproval: input.requiresApproval,
+          ...desiredManagerBody(input.desiredManager),
         }),
       });
       if (createdId == null) {

@@ -63,3 +63,9 @@ export interface CommunionCategoryDto {
   name: string;
   orderNum: number;
 }
+
+export interface CommunionManagerCandidateDto {
+  userId: string;
+  userName: string;
+  mokjangName?: string | null;
+}

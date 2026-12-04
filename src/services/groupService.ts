@@ -8,6 +8,7 @@ import type {
   GroupNoticeUpdateInput,
   GroupOverview,
   GroupInput,
+  GroupManagerCandidate,
   GroupUpdateInput,
   GroupStatusUpdateInput,
   GroupKickMemberInput,
@@ -33,6 +34,8 @@ export interface GroupDataSource {
   getMembers(id: string): Promise<GroupMemberDetail[]>;
   /** 사용 중인 소모임 카테고리(노출 순서). */
   getCategories(): Promise<GroupCategoryOption[]>;
+  /** 희망 담당자 후보. 이름 전체로 찾고 서버가 최대 20건을 준다. */
+  searchManagerCandidates(name: string): Promise<GroupManagerCandidate[]>;
   createGroup(input: GroupInput): Promise<GroupDetail>;
   updateGroup(input: GroupUpdateInput): Promise<GroupDetail>;
   deleteGroup(id: string): Promise<void>;
@@ -70,6 +73,11 @@ export function createGroupService(dataSource: GroupDataSource) {
     fetchDetail: (id: string) => dataSource.getDetail(id),
     fetchMembers: (id: string) => dataSource.getMembers(id),
     fetchCategories: () => dataSource.getCategories(),
+    searchManagerCandidates: (name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) throw new Error("이름을 입력해주세요.");
+      return dataSource.searchManagerCandidates(trimmed);
+    },
     createGroup: (input: GroupInput) => {
       const normalized = {
         ...input,
@@ -168,6 +176,8 @@ export const fetchGroupDetail = groupService.fetchDetail;
 export const fetchGroupMembers = groupService.fetchMembers;
 export const fetchGroupCategories = groupService.fetchCategories;
 export const createGroup = groupService.createGroup;
+export const searchGroupManagerCandidates =
+  groupService.searchManagerCandidates;
 export const updateGroup = groupService.updateGroup;
 export const deleteGroup = groupService.deleteGroup;
 export const kickGroupMember = groupService.kickMember;

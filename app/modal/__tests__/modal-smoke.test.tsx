@@ -376,6 +376,76 @@ describe("modal smoke screens", () => {
     );
   });
 
+  it("finds a desired manager in a centered popup and sends the chosen member", async () => {
+    const search = jest
+      .spyOn(groupService, "searchGroupManagerCandidates")
+      .mockResolvedValue([
+        { userId: "u1", userName: "홍길동", mokjangName: "은혜목장" },
+        { userId: "u2", userName: "홍길동B", mokjangName: "사랑목장" },
+      ]);
+    const create = jest
+      .spyOn(groupService, "createGroup")
+      .mockRejectedValueOnce(new Error("stop"));
+    renderWithClient(<GroupNewModal />);
+    fillGroupStep1();
+
+    fireEvent.press(screen.getByTestId("group-form-manager"));
+    expect(screen.getByTestId("manager-search-dialog")).toBeTruthy();
+    // 검색하기 전에는 직접 입력 버튼이 없다
+    expect(screen.queryByTestId("manager-search-manual")).toBeNull();
+
+    fireEvent.changeText(screen.getByLabelText("담당자 이름"), "홍길동");
+    fireEvent.press(screen.getByTestId("manager-search-submit"));
+    expect(await screen.findByText("홍길동B · 사랑목장")).toBeTruthy();
+    expect(search).toHaveBeenCalledWith("홍길동");
+    expect(
+      screen.getByText("찾는 분이 없나요? '홍길동'으로 입력하기"),
+    ).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("manager-candidate-u1"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("manager-search-dialog")).toBeNull(),
+    );
+    expect(screen.getByText("홍길동 · 은혜목장")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("group-new"));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          desiredManager: {
+            kind: "member",
+            userId: "u1",
+            userName: "홍길동",
+            mokjangName: "은혜목장",
+          },
+        }),
+      ),
+    );
+  });
+
+  it("lets the leader type a desired manager's name after searching, and clear it", async () => {
+    jest
+      .spyOn(groupService, "searchGroupManagerCandidates")
+      .mockResolvedValue([]);
+    renderWithClient(<GroupNewModal />);
+    fillGroupStep1();
+
+    fireEvent.press(screen.getByTestId("group-form-manager"));
+    fireEvent.changeText(screen.getByLabelText("담당자 이름"), "김철수");
+    fireEvent.press(screen.getByTestId("manager-search-submit"));
+    expect(
+      await screen.findByText("'김철수' 이름의 회원을 찾지 못했어요."),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByTestId("manager-search-manual"));
+
+    await waitFor(() =>
+      expect(screen.getByText("김철수 (직접 입력)")).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByLabelText("희망 담당자 지우기"));
+    expect(screen.queryByText("김철수 (직접 입력)")).toBeNull();
+    expect(screen.getByTestId("group-form-manager")).toBeTruthy();
+  });
+
   it("starts a new group on the server's 기타 and shows it only once", async () => {
     jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
       { code: "PRAYER", name: "기도모임" },

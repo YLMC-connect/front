@@ -1,4 +1,8 @@
-import { getGivenName, getGivenNameInitial } from "../koreanName";
+import {
+  getGivenName,
+  getGivenNameInitial,
+  directionalParticle,
+} from "../koreanName";
 
 describe("koreanName", () => {
   it("strips a single-character surname", () => {
@@ -16,5 +20,17 @@ describe("koreanName", () => {
     expect(getGivenName("김")).toBe("김");
     expect(getGivenName("  ")).toBe("");
     expect(getGivenNameInitial("")).toBe("?");
+  });
+});
+
+describe("directionalParticle", () => {
+  it.each([
+    ["홍길동", "으로"],
+    ["김은혜", "로"],
+    ["이한결", "로"],
+    ["홍길동B", "(으)로"],
+    ["", "(으)로"],
+  ])("%s → %s", (word, particle) => {
+    expect(directionalParticle(word)).toBe(particle);
   });
 });

@@ -205,6 +205,73 @@ describe("httpGroupDataSource", () => {
     });
   });
 
+  it("searches desired manager candidates by full name", async () => {
+    const { request, dataSource } = setup();
+    request.mockResolvedValue([
+      { userId: "u1", userName: "홍길동", mokjangName: "은혜목장" },
+      { userId: "u2", userName: "홍길동B", mokjangName: null },
+      { userName: "id 없음" },
+    ]);
+
+    await expect(dataSource.searchManagerCandidates("홍길동")).resolves.toEqual(
+      [
+        { userId: "u1", userName: "홍길동", mokjangName: "은혜목장" },
+        { userId: "u2", userName: "홍길동B", mokjangName: "" },
+      ],
+    );
+    expect(request).toHaveBeenCalledWith(
+      `/api/communion/manager-candidates?name=${encodeURIComponent("홍길동")}`,
+    );
+  });
+
+  it.each([
+    [
+      {
+        kind: "member" as const,
+        userId: "u1",
+        userName: "홍길동",
+        mokjangName: "은혜목장",
+      },
+      { desiredManagerId: "u1" },
+    ],
+    [
+      { kind: "name" as const, name: " 홍길동 " },
+      { desiredManagerName: "홍길동" },
+    ],
+    [null, {}],
+  ])(
+    "sends the desired manager on create (%#)",
+    async (desiredManager, expected) => {
+      const { request, dataSource } = setup();
+      let body: Record<string, unknown> = {};
+      request.mockImplementation(async (path: string, options) => {
+        if (path === "/api/communion" && options?.method === "POST") {
+          body = JSON.parse(String(options.body));
+          return null;
+        }
+        return [];
+      });
+
+      await expect(
+        dataSource.createGroup({
+          name: "새 소모임",
+          description: "함께 말씀을 나눠요.",
+          category: "OTHER",
+          maxMembers: 5,
+          schedule: "",
+          location: "",
+          requiresApproval: false,
+          desiredManager,
+        }),
+      ).rejects.toThrow();
+      expect(body).toMatchObject(expected);
+      expect("desiredManagerId" in body).toBe("desiredManagerId" in expected);
+      expect("desiredManagerName" in body).toBe(
+        "desiredManagerName" in expected,
+      );
+    },
+  );
+
   it("creates a volunteer when opened from the service tab", async () => {
     const { request, dataSource } = setup();
     request.mockImplementation(async (path: string, options) => {

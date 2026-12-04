@@ -5,6 +5,7 @@ import type {
   GroupCategoryOption,
   GroupDetail,
   GroupDetailNotice,
+  GroupManagerCandidate,
   GroupMemberDetail,
   GroupMemberStatus,
   GroupOverviewItem,
@@ -12,6 +13,7 @@ import type {
   GroupServiceOverviewItem,
   GroupStatus,
 } from "../types/group";
+import type { CommunionManagerCandidateDto } from "../types/groupApi";
 const COMMUNION_STATUS_TO_DOMAIN = {
   RECRUITING: "open",
   CLOSED: "closed",
@@ -355,5 +357,22 @@ export function mapCommunionMemberList(
   return data.flatMap((item) => {
     const member = mapCommunionMember(item, leaderId, currentUserId, now);
     return member ? [member] : [];
+  });
+}
+
+/** 희망 담당자 후보 목록. 모양이 맞지 않는 줄은 버리고, 목장이 없으면 빈 글자. */
+export function mapManagerCandidates(data: unknown): GroupManagerCandidate[] {
+  if (!Array.isArray(data)) return [];
+  return data.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Partial<CommunionManagerCandidateDto>;
+    if (row.userId == null || !row.userName) return [];
+    return [
+      {
+        userId: String(row.userId),
+        userName: String(row.userName),
+        mokjangName: row.mokjangName ? String(row.mokjangName) : "",
+      },
+    ];
   });
 }

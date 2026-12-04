@@ -404,6 +404,19 @@ describe("auth smoke screens", () => {
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   });
 
+  it("keeps the signup button pressable and points to the first missing field", () => {
+    renderWithClient(<SignupScreenRoute />);
+
+    expect(
+      screen.getByTestId("signup-submit").props.accessibilityState.disabled,
+    ).toBe(false);
+    fireEvent.press(screen.getByTestId("signup-submit"));
+
+    expect(screen.getByText("아이디는 3자 이상 입력해주세요.")).toBeTruthy();
+    expect(screen.getByText("비밀번호는 8자 이상 입력해주세요.")).toBeTruthy();
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  });
+
   it("requires an available email before signup", async () => {
     renderWithClient(<SignupScreenRoute />);
 
@@ -473,7 +486,12 @@ describe("auth smoke screens", () => {
     );
     fireEvent.press(screen.getByTestId("signup-check-email"));
     await screen.findByText("사용할 수 있는 이메일이에요");
+    // 약관 동의 전에 누르면 약관 칸 아래에 이유를 적고 가입하지 않는다
+    fireEvent.press(screen.getByTestId("signup-submit"));
+    expect(screen.getByText("필수 약관에 동의해주세요.")).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
     fireEvent.press(screen.getByTestId("signup-terms-all"));
+    expect(screen.queryByText("필수 약관에 동의해주세요.")).toBeNull();
     fireEvent.press(screen.getByTestId("signup-submit"));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"), {
@@ -565,9 +583,10 @@ describe("auth smoke screens", () => {
     // Terms agreement checkboxes and sheet viewer
     const termsAll = screen.getByTestId("signup-terms-all");
     expect(termsAll.props.accessibilityState.checked).toBe(false);
+    // 가입 버튼은 늘 눌리고, 약관 동의 전에 누르면 이유를 알려 준다
     expect(
       screen.getByTestId("signup-submit").props.accessibilityState.disabled,
-    ).toBe(true);
+    ).toBe(false);
     expect(screen.getByText("전체 동의하기")).toBeTruthy();
     // 약관은 서버에 있는 필수 2개만, "꼭 동의해야 해요" 묶음으로
     expect(screen.getByText("꼭 동의해야 해요")).toBeTruthy();
@@ -579,18 +598,15 @@ describe("auth smoke screens", () => {
     fireEvent.press(screen.getByLabelText("닫기"));
     expect(screen.queryByText("시행일자: 2026년 1월 1일")).toBeNull();
 
-    // 필수 두 개를 하나씩 체크하면 전체 동의도 켜지고 가입 버튼이 켜진다
+    // 필수 두 개를 하나씩 체크하면 전체 동의도 켜진다
     fireEvent.press(screen.getByTestId("signup-terms-tos"));
-    expect(
-      screen.getByTestId("signup-submit").props.accessibilityState.disabled,
-    ).toBe(true);
     fireEvent.press(screen.getByTestId("signup-terms-privacy"));
     expect(
       screen.getByTestId("signup-terms-all").props.accessibilityState.checked,
     ).toBe(true);
-    expect(
-      screen.getByTestId("signup-submit").props.accessibilityState.disabled,
-    ).toBe(false);
+    // 이메일 중복 확인을 안 했으면 약관보다 앞 단계인 이메일 칸을 먼저 알려 준다
+    fireEvent.press(screen.getByTestId("signup-submit"));
+    expect(screen.getByText("이메일 중복 확인을 해주세요.")).toBeTruthy();
   });
 
   it("shows an error in the terms sheet when the policy fetch fails", async () => {

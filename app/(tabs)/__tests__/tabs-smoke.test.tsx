@@ -3070,6 +3070,45 @@ describe("v1 tab smoke screens", () => {
     }
   });
 
+  it("내 수강의 수강 중 기수로 열면 신청 버튼 대신 내 수강 정보를 보인다", async () => {
+    jest
+      .spyOn(mypageService, "fetchMyPageActivityLifeStudies")
+      .mockResolvedValue({
+        completionCount: 0,
+        applications: [],
+        ongoing: [
+          {
+            cohortId: 7,
+            lifeStudyId: 1,
+            name: "생명의 삶",
+            cohortNumber: 12,
+            period: "2026.07.08 ~ 2026.09.30",
+            progress: 40,
+            week: "5주차",
+            status: null,
+            nextClass: "2026-08-05",
+            attendCount: 4,
+            totalClassCount: 13,
+          },
+        ],
+        completed: [],
+      });
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-open-1",
+      cohortId: "7",
+    });
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    expect(await screen.findByText("수강 중이에요")).toBeTruthy();
+    expect(screen.getByTestId("life-study-detail-mine")).toBeTruthy();
+    expect(screen.getByText("12기 · 2026.07.08 ~ 2026.09.30")).toBeTruthy();
+    expect(screen.getByText("출석 4 / 13회")).toBeTruthy();
+    expect(screen.getByText("수강 중")).toBeTruthy();
+    expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull();
+    expect(screen.queryByText("이미 수강 신청한 과정이에요")).toBeNull();
+    expect(screen.queryByText("6자리 남음")).toBeNull();
+  });
+
   it("does not apply to another cohort when the requested cohort is not open", async () => {
     jest
       .mocked(useLocalSearchParams)

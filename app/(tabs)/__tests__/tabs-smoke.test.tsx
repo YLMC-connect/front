@@ -735,7 +735,14 @@ describe("v1 tab smoke screens", () => {
     await screen.findByTestId("home-daily-prayer");
     fireEvent.press(screen.getByTestId("home-dawn-prayer"));
     expect(push).toHaveBeenCalledWith("/dawn?id=1");
+    // 잘못 누름 대비: 먼저 묻고, 취소하면 열지 않는다
     fireEvent.press(screen.getByTestId("home-sunday-sermon"));
+    expect(openURLSpy).not.toHaveBeenCalled();
+    expect(screen.getByText("유튜브에서 말씀을 볼까요?")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("confirm-dialog-cancel"));
+    expect(openURLSpy).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("home-sunday-sermon"));
+    fireEvent.press(screen.getByTestId("confirm-dialog-confirm"));
     expect(openURLSpy).toHaveBeenCalledWith(
       "https://www.youtube.com/watch?v=1t5SPGmJxsg",
     );

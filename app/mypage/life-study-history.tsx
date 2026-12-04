@@ -1,3 +1,4 @@
+import { AppIcon } from "@/components/ui/app-icon";
 import { useRef } from "react";
 import { BlurTargetView } from "expo-blur";
 import { router } from "expo-router";
@@ -17,6 +18,7 @@ import {
   FadeInList,
   ListSkeleton,
   GlassTopBar,
+  MotionPressable,
   useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -28,7 +30,23 @@ type CourseRow = {
   key: string;
   name: string;
   meta: string;
+  /** 과정 소개 화면 주소. 서버가 과정 id 를 주지 않으면 없고, 그 줄은 누를 수 없다. */
+  href?: CourseHref;
 };
+
+type CourseHref = `/life-study/${string}`;
+
+/** 삶공부 탭 '내 수강' 카드와 같은 주소: 기수가 있으면 그 기수로 연다. */
+function courseHref(lifeStudyId: unknown, cohortId: unknown) {
+  const courseId = textOf(lifeStudyId);
+  if (!courseId) return undefined;
+  const cohort = textOf(cohortId);
+  return (
+    cohort
+      ? `/life-study/${courseId}?cohortId=${cohort}`
+      : `/life-study/${courseId}`
+  ) as CourseHref;
+}
 
 const openCourses = () => router.push("/life-study");
 
@@ -40,6 +58,7 @@ export default function LifeStudyHistoryScreen() {
       key: `ongoing-${textOf(item.cohortId) ?? index}`,
       name: textOf(item.name) ?? "이름 없는 과정",
       meta: joinParts([cohortLabel(item.cohortNumber), textOf(item.period)]),
+      href: courseHref(item.lifeStudyId, item.cohortId),
     }),
   );
   const completed: CourseRow[] = (history.data?.completed ?? []).map(
@@ -52,6 +71,7 @@ export default function LifeStudyHistoryScreen() {
           cohortLabel(item.cohortNumber),
           completedAt ? `${completedAt} 수료` : undefined,
         ]),
+        href: courseHref(item.lifeStudyId, item.cohortId),
       };
     },
   );
@@ -160,29 +180,46 @@ function CourseGroup({
         />
       ) : (
         <Card variant="view" style={styles.groupCard}>
-          {rows.map((row, index) => (
-            <View
-              key={row.key}
-              style={[
-                styles.row,
-                index === rows.length - 1 ? null : styles.rowDivider,
-              ]}
-            >
-              <View style={styles.rowText}>
-                <AppText variant="body" weight="semibold">
-                  {row.name}
-                </AppText>
-                {row.meta ? (
-                  <AppText variant="label" tone="muted">
-                    {row.meta}
+          {rows.map((row, index) => {
+            const { href } = row;
+            return (
+              <MotionPressable
+                key={row.key}
+                accessibilityRole={href ? "link" : undefined}
+                accessibilityLabel={
+                  href ? `${row.name} 과정 소개 보기` : undefined
+                }
+                disabled={!href}
+                onPress={href ? () => router.push(href) : undefined}
+                style={[
+                  styles.row,
+                  index === rows.length - 1 ? null : styles.rowDivider,
+                ]}
+                testID={`life-study-history-row-${row.key}`}
+              >
+                <View style={styles.rowText}>
+                  <AppText variant="body" weight="semibold">
+                    {row.name}
                   </AppText>
+                  {row.meta ? (
+                    <AppText variant="label" tone="muted">
+                      {row.meta}
+                    </AppText>
+                  ) : null}
+                </View>
+                <Badge tone={status === "ongoing" ? "info" : "neutral"}>
+                  {status === "ongoing" ? "수강중" : "수료"}
+                </Badge>
+                {href ? (
+                  <AppIcon
+                    name="chevron-right"
+                    size={20}
+                    color={theme.colors.borderStrong}
+                  />
                 ) : null}
-              </View>
-              <Badge tone={status === "ongoing" ? "info" : "neutral"}>
-                {status === "ongoing" ? "수강중" : "수료"}
-              </Badge>
-            </View>
-          ))}
+              </MotionPressable>
+            );
+          })}
         </Card>
       )}
     </View>

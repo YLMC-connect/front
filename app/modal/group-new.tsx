@@ -334,12 +334,20 @@ function GroupForm({
   }
   const [capacity, setCapacity] = useState(String(initialValues.maxMembers));
   const [error, setError] = useState<string>();
+  /** 1단계 글자 수 오류. 맨 아래가 아니라 그 입력칸 바로 아래에 보인다(버튼·키보드에 가리지 않게). */
+  const [fieldError, setFieldError] = useState<{
+    field: "name" | "description";
+    message: string;
+  }>();
 
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const form = useStepForm({
     total: STEP_HEADINGS.length,
     isDirty,
-    onStepChange: () => setError(undefined),
+    onStepChange: () => {
+      setError(undefined);
+      setFieldError(undefined);
+    },
   });
 
   const update = <Key extends keyof GroupInput>(
@@ -347,6 +355,7 @@ function GroupForm({
     value: GroupInput[Key],
   ) => {
     setError(undefined);
+    if (key === fieldError?.field) setFieldError(undefined);
     setValues((current) => ({ ...current, [key]: value }));
   };
 
@@ -367,19 +376,25 @@ function GroupForm({
     if (step !== 0) return undefined;
     const name = values.name.trim();
     if (name.length < 2 || name.length > 20) {
-      return "소모임명은 2~20자로 입력해주세요.";
+      return {
+        field: "name" as const,
+        message: "소모임명은 2~20자로 입력해주세요.",
+      };
     }
     const description = values.description.trim();
     if (description.length < 5 || description.length > 200) {
-      return "설명은 5~200자로 입력해주세요.";
+      return {
+        field: "description" as const,
+        message: "설명은 5~200자로 입력해주세요.",
+      };
     }
     return undefined;
   };
 
   const onNext = () => {
-    const message = validateStep(form.step);
-    if (message) {
-      setError(message);
+    const invalid = validateStep(form.step);
+    if (invalid) {
+      setFieldError(invalid);
       return;
     }
     form.next();
@@ -463,7 +478,10 @@ function GroupForm({
               value={values.name}
               onChangeText={(name) => update("name", name)}
               maxLength={20}
-              placeholder="소모임 이름을 입력해주세요 (최대 20자)"
+              placeholder="소모임 이름을 입력해주세요 (2~20자)"
+              error={
+                fieldError?.field === "name" ? fieldError.message : undefined
+              }
             />
           </Section>
 
@@ -480,7 +498,12 @@ function GroupForm({
               value={values.description}
               onChangeText={(description) => update("description", description)}
               maxLength={200}
-              placeholder="어떤 소모임인지, 어떻게 모이는지 알려주세요"
+              placeholder="어떤 소모임인지, 어떻게 모이는지 알려주세요 (5자 이상)"
+              error={
+                fieldError?.field === "description"
+                  ? fieldError.message
+                  : undefined
+              }
               textAlignVertical="top"
             />
           </Section>

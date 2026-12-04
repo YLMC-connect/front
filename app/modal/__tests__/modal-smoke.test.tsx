@@ -145,7 +145,7 @@ describe("modal smoke screens", () => {
     ).toMatchObject({ position: "absolute", paddingTop: theme.layout.screenX });
     expect(screen.getByText("운동·건강")).toBeTruthy();
     expect(
-      screen.getByPlaceholderText("소모임 이름을 입력해주세요 (최대 20자)"),
+      screen.getByPlaceholderText("소모임 이름을 입력해주세요 (2~20자)"),
     ).toBeTruthy();
     // 어떻게 모이는지는 2단계에서 묻는다
     expect(screen.queryByLabelText("소모임 최대인원")).toBeNull();
@@ -170,9 +170,16 @@ describe("modal smoke screens", () => {
   it("asks how the group meets on step 2, marking schedule and place as optional", () => {
     renderWithClient(<GroupNewModal />);
 
-    // 1단계 검사를 통과해야 넘어간다
+    // 1단계 검사를 통과해야 넘어간다. 오류는 맨 아래가 아니라 그 입력칸 바로 아래에 보인다
     fireEvent.press(screen.getByTestId("group-new-next"));
     expect(screen.getByText("소모임명은 2~20자로 입력해주세요.")).toBeTruthy();
+    expect(screen.getByText("1/2")).toBeTruthy();
+    // 이름을 고치면 이름 오류가 사라지고, 짧은 설명은 설명 칸 오류로 알린다
+    fireEvent.changeText(screen.getByLabelText("소모임 이름"), "새 소모임");
+    expect(screen.queryByText("소모임명은 2~20자로 입력해주세요.")).toBeNull();
+    fireEvent.changeText(screen.getByLabelText("소모임 설명"), "짧음");
+    fireEvent.press(screen.getByTestId("group-new-next"));
+    expect(screen.getByText("설명은 5~200자로 입력해주세요.")).toBeTruthy();
     expect(screen.getByText("1/2")).toBeTruthy();
 
     fillGroupStep1();

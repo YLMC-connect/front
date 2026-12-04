@@ -135,6 +135,7 @@ export default function SignupScreen() {
   });
 
   const allTermsAgreed = agreedTerms.tos && agreedTerms.privacy;
+  const [showTermsError, setShowTermsError] = useState(false);
   const toggleAllTerms = () => {
     const next = !allTermsAgreed;
     setAgreedTerms({ tos: next, privacy: next });
@@ -276,16 +277,52 @@ export default function SignupScreen() {
     }
   };
 
+  // 가입 버튼은 늘 눌린다. 빠진 것이 있으면 단계 순서대로 첫 칸으로 데려가 칸 아래에 이유를 적는다
+  // (흐린 버튼은 왜 못 누르는지 알려 주지 않아 막히기 쉽다).
   const onSubmit = () => {
     const nextErrors = validateSignup(values);
-    if (currentIdAvailability !== true) {
+    if (!nextErrors.id && currentIdAvailability !== true) {
       nextErrors.id = "아이디 중복 확인을 해주세요.";
     }
-    if (currentEmailAvailability !== true) {
+    if (
+      !nextErrors.password &&
+      !(/[a-zA-Z]/.test(values.password) && /\d/.test(values.password))
+    ) {
+      nextErrors.password = "비밀번호는 영문과 숫자를 함께 넣어주세요.";
+    }
+    if (!nextErrors.email && currentEmailAvailability !== true) {
       nextErrors.email = "이메일 중복 확인을 해주세요.";
     }
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+
+    if (nextErrors.id || nextErrors.password) {
+      setErrors({ id: nextErrors.id, password: nextErrors.password });
+      (nextErrors.id ? idInputRef : passwordInputRef).current?.focus();
+      return;
+    }
+    if (nextErrors.userName || nextErrors.phone || nextErrors.email) {
+      setErrors({
+        userName: nextErrors.userName,
+        phone: nextErrors.phone,
+        email: nextErrors.email,
+      });
+      setUnlockedStep((step) => Math.max(step, 2));
+      const target = nextErrors.userName
+        ? nameInputRef
+        : nextErrors.phone
+          ? phoneInputRef
+          : emailInputRef;
+      // 기본 정보 카드가 방금 열렸으면 그려진 뒤에 옮긴다
+      setTimeout(() => target.current?.focus(), 250);
+      return;
+    }
+    setErrors({});
+    if (!allTermsAgreed) {
+      setShowTermsError(true);
+      setUnlockedStep(3);
+      Keyboard.dismiss();
+      scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+      return;
+    }
 
     const { passwordConfirm: _passwordConfirm, ...signupInput } = values;
 
@@ -293,11 +330,6 @@ export default function SignupScreen() {
       onSuccess: () => router.replace("/"),
     });
   };
-
-  const allFilled = Boolean(
-    values.id && values.password && values.userName && values.email,
-  );
-  const isSubmitDisabled = !allFilled || !allTermsAgreed;
 
   const availabilityErrorMessage = checkAvailability.error
     ? getApiErrorMessage(
@@ -527,6 +559,9 @@ export default function SignupScreen() {
                         </View>
                       ))}
                     </View>
+                    {showTermsError && !allTermsAgreed ? (
+                      <InlineError>필수 약관에 동의해주세요.</InlineError>
+                    ) : null}
                   </Animated.View>
                 ) : null}
 
@@ -944,7 +979,7 @@ export default function SignupScreen() {
         </GlassTopBar>
 
         <FloatingBottomBar
-          disabled={isSubmitDisabled || signup.isPending}
+          disabled={signup.isPending}
           label="회원 가입"
           loading={signup.isPending}
           onPress={onSubmit}

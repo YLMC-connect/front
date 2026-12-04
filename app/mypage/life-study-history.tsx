@@ -191,32 +191,39 @@ function CourseGroup({
                 }
                 disabled={!href}
                 onPress={href ? () => router.push(href) : undefined}
-                style={[
-                  styles.row,
-                  index === rows.length - 1 ? null : styles.rowDivider,
-                ]}
+                style={styles.rowPress}
                 testID={`life-study-history-row-${row.key}`}
               >
-                <View style={styles.rowText}>
-                  <AppText variant="body" weight="semibold">
-                    {row.name}
-                  </AppText>
-                  {row.meta ? (
-                    <AppText variant="label" tone="muted">
-                      {row.meta}
+                <View
+                  style={[
+                    styles.row,
+                    index === rows.length - 1 ? null : styles.rowDivider,
+                  ]}
+                >
+                  <View style={styles.rowText}>
+                    <AppText variant="body" weight="semibold">
+                      {row.name}
                     </AppText>
+                    {row.meta ? (
+                      <AppText variant="label" tone="muted">
+                        {row.meta}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  {/* Badge 는 위쪽에 붙는 기본값이라 칸에 담아 세로 가운데에 둔다 */}
+                  <View style={styles.badgeSlot}>
+                    <Badge tone={status === "ongoing" ? "info" : "neutral"}>
+                      {status === "ongoing" ? "수강중" : "수료"}
+                    </Badge>
+                  </View>
+                  {href ? (
+                    <AppIcon
+                      name="chevron-right"
+                      size={20}
+                      color={theme.colors.borderStrong}
+                    />
                   ) : null}
                 </View>
-                <Badge tone={status === "ongoing" ? "info" : "neutral"}>
-                  {status === "ongoing" ? "수강중" : "수료"}
-                </Badge>
-                {href ? (
-                  <AppIcon
-                    name="chevron-right"
-                    size={20}
-                    color={theme.colors.borderStrong}
-                  />
-                ) : null}
               </MotionPressable>
             );
           })}
@@ -247,6 +254,11 @@ const styles = StyleSheet.create({
   groupCard: {
     paddingVertical: 0,
   },
+  // 카드 안쪽 여백까지 눌리게 줄을 카드 폭만큼 넓힌다
+  rowPress: {
+    marginHorizontal: -theme.layout.cardPadding,
+    paddingHorizontal: theme.layout.cardPadding,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -256,6 +268,9 @@ const styles = StyleSheet.create({
   rowDivider: {
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+  },
+  badgeSlot: {
+    justifyContent: "center",
   },
   rowText: {
     flex: 1,

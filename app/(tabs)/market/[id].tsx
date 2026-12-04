@@ -305,13 +305,6 @@ export default function MarketDetailScreen() {
       onPress: onDeletePost,
     },
   ];
-  // 동작이 하나뿐이면 시트 없이 바로 실행한다
-  const singleManageAction =
-    manageActions.length === 1 ? manageActions[0] : undefined;
-  const onPressManage = () => {
-    if (singleManageAction) singleManageAction.onPress();
-    else setShowManageSheet(true);
-  };
   const onConfirmDeletePost = () => {
     deletePost.mutate(undefined, {
       onSuccess: () => {
@@ -366,44 +359,21 @@ export default function MarketDetailScreen() {
               )}
             </MarketHeaderChipContent>
           </MotionPressable>
-          {isOwn ? (
-            <MotionPressable
-              accessibilityLabel={
-                singleManageAction ? singleManageAction.label : "나눔 글 관리"
-              }
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={onPressManage}
-              style={[
-                styles.manageButton,
-                styles.headerChip,
-                styles.manageChip,
-              ]}
-              testID="market-manage-button"
-            >
-              <MarketHeaderChipContent progress={headerProgress} align="end">
-                {(_tint, tone) => (
-                  <AppText variant="label" weight="semibold" tone={tone}>
-                    {singleManageAction ? singleManageAction.label : "더보기"}
-                  </AppText>
-                )}
-              </MarketHeaderChipContent>
-            </MotionPressable>
-          ) : (
-            // 남의 글은 ⋯ 메뉴에서 신고한다(앱 심사 1.2). 자주 쓰는 동작이 아니라 글자로 드러내지 않는다.
-            <MotionPressable
-              accessibilityLabel="나눔 글 메뉴"
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => setShowOtherSheet(true)}
-              style={styles.moreButton}
-              testID="market-more-button"
-            >
-              <MarketHeaderChipContent progress={headerProgress} align="center">
-                {(tint) => <AppIcon name="more-horiz" size={22} color={tint} />}
-              </MarketHeaderChipContent>
-            </MotionPressable>
-          )}
+          {/* 내 글은 관리(수정·상태·삭제), 남의 글은 신고. 둘 다 같은 ⋯ 버튼에서 메뉴로 연다(앱 심사 1.2). */}
+          <MotionPressable
+            accessibilityLabel={isOwn ? "나눔 글 관리" : "나눔 글 메뉴"}
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() =>
+              isOwn ? setShowManageSheet(true) : setShowOtherSheet(true)
+            }
+            style={styles.moreButton}
+            testID={isOwn ? "market-manage-button" : "market-more-button"}
+          >
+            <MarketHeaderChipContent progress={headerProgress} align="center">
+              {(tint) => <AppIcon name="more-horiz" size={22} color={tint} />}
+            </MarketHeaderChipContent>
+          </MotionPressable>
         </View>
 
         <NoScrollEdge>

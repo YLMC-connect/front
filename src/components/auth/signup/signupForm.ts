@@ -49,6 +49,8 @@ export function validateSignup(values: FormValues) {
   }
   if (values.userName.trim().length < 2) {
     errors.userName = "이름을 2자 이상 입력해주세요.";
+  } else if (values.userName.trim().length > 10) {
+    errors.userName = "이름은 10자 이하로 입력해주세요.";
   } else if (!/^[가-힣]+$/.test(values.userName.trim())) {
     errors.userName = "이름은 한글만 입력할 수 있어요.";
   }

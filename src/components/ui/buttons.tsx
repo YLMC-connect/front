@@ -342,7 +342,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing["2"],
     gap: theme.spacing["1"],
   },
-  // 글자 둘레만 눌리게 가운데 둔다(줄 전체가 눌리지 않게).
   buttonMd: {
     minHeight: theme.size.buttonHeightSm,
     paddingHorizontal: theme.spacing["5"],

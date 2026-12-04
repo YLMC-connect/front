@@ -13,6 +13,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     (process.env.APP_VARIANT as Variant | undefined) ?? "development";
   const resolvedVariant = variant in bundleIds ? variant : "development";
   const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim() || undefined;
+  // EAS 프로젝트 ID. `eas init` 으로 받은 값을 EAS 환경 변수(또는 .env)에 넣는다.
+  // 있어야 앱 내부 업데이트(expo-updates)가 켜진다. 없으면 빌드에 들어간 화면만 쓴다.
+  const easProjectId = process.env.EAS_PROJECT_ID?.trim() || undefined;
 
   if (!apiUrl && process.env.NODE_ENV !== "test") {
     throw new Error(
@@ -30,7 +33,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     }[resolvedVariant],
     slug: "ylmc-connect",
     scheme: "ylmc-connect",
+    // 사용자에게 보이는 버전. 빌드 번호는 EAS 가 올린다(eas.json appVersionSource: remote).
     version: "0.1.0",
+    // 앱 내부 업데이트는 같은 버전 빌드에만 내려간다. 네이티브 모듈을 바꾸면 version 을 올린다.
+    runtimeVersion: { policy: "appVersion" },
+    updates: easProjectId
+      ? { url: `https://u.expo.dev/${easProjectId}`, enabled: true }
+      : { enabled: false },
     orientation: "portrait",
     userInterfaceStyle: "light",
     // 앱 아이콘 원본은 assets/brand/*.svg. PNG 는 그 SVG 에서 만든다.
@@ -38,6 +47,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ios: {
       supportsTablet: false,
       bundleIdentifier: bundleIds[resolvedVariant],
+      // 표준 암호화(HTTPS)만 쓴다. 업로드마다 수출 규정 질문을 받지 않게 한다.
+      config: { usesNonExemptEncryption: false },
     },
     android: {
       package: bundleIds[resolvedVariant],
@@ -63,7 +74,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       "expo-router",
-      "expo-secure-store",
+      // 토큰 저장에 Face ID 를 쓰지 않는다. 쓰지 않는 권한 문구가 들어가지 않게 끈다.
+      ["expo-secure-store", { faceIDPermission: false }],
+      [
+        "expo-image-picker",
+        {
+          // 앨범에서 사진을 고르기만 한다. 카메라·마이크는 쓰지 않아 권한을 넣지 않는다.
+          photosPermission:
+            "나눔 글과 소모임 사진을 올리려고 앨범의 사진을 사용해요.",
+          cameraPermission: false,
+          microphonePermission: false,
+        },
+      ],
       "expo-font",
       "expo-image",
       "expo-status-bar",
@@ -109,9 +131,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
     ],
+    ...(process.env.EXPO_OWNER ? { owner: process.env.EXPO_OWNER } : {}),
     extra: {
       apiUrl,
       variant: resolvedVariant,
+      ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
     },
   };
 };

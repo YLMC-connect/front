@@ -145,6 +145,7 @@ interface Member {
 - **인증** — Authorization 헤더를 붙이고, 401 이면 `POST /api/auth/refresh` 로 한 번 재발급 후 재시도한다. 재발급이 실패하면 로그아웃한다.
 - **응답 검증** — mapper 는 화면이 쓰는 필드만 확인한다. 응답 형태가 틀리면 `INVALID_RESPONSE`, 목록의 잘못된 항목은 빼고 `reportResponseIssue` 로 경로·필드 이름만 알린다.
 - **빌드 변형** — `APP_VARIANT`(development / preview / production)에 따라 Bundle ID 를 `com.ylmc.connect.dev` / `.preview` / `com.ylmc.connect` 로 나눠 동시에 설치할 수 있다. EAS profile 은 `eas.json`.
+- **버전·앱 내부 업데이트** — 보이는 버전은 `app.config.ts` 의 `version`, 빌드 번호는 EAS 가 관리하고 production 빌드마다 올린다(`appVersionSource: remote`, `autoIncrement`). 앱 내부 업데이트는 `expo-updates`, channel 은 빌드 변형 이름과 같다. `EAS_PROJECT_ID` 가 있어야 켜진다([ADR 0008](docs/adr/0008-expo-updates.md)).
 
 ### TanStack Query 설정
 
@@ -245,9 +246,10 @@ queryKeys.group.members(id); // ["group", "detail", id, "members"]
 ## 📊 에러 추적 (Sentry)
 
 - `@sentry/react-native`. `app/_layout.tsx` 가 `initSentry()` 를 부른다. `__DEV__` 이거나 `EXPO_PUBLIC_SENTRY_DSN` 이 비면 켜지 않는다.
-- 보내는 것: 서버 응답 형식 오류(`INVALID_RESPONSE`, 4xx 제외)와 목록에서 버린 항목. 태그는 쿼리 키 앞 두 조각·HTTP status·code·경로·필드 이름뿐이다.
+- 보내는 것: 서버 응답 형식 오류(`INVALID_RESPONSE`, 4xx 제외)와 목록에서 버린 항목, 화면을 그리다 난 오류(루트 `ErrorBoundary` → `captureRenderError`)와 강제 종료. 태그는 쿼리 키 앞 두 조각·HTTP status·code·경로·필드 이름뿐이다.
 - 보내지 않는 것: 응답 본문·메시지·개인정보, 네트워크 오류, 4xx.
-- 소스맵·디버그 심볼 업로드는 아직 끔(`SENTRY_DISABLE_AUTO_UPLOAD=true`) — #212.
+- environment 는 빌드 변형(`production`·`preview`)으로 나눈다.
+- 소스맵·디버그 심볼은 EAS 빌드가 올린다(토큰 `SENTRY_AUTH_TOKEN` 은 EAS 비밀값). production 은 업로드에 실패하면 빌드를 멈추고, preview 는 실패해도 계속한다. development 는 올리지 않는다 — #212.
 - 사용성 분석(Analytics)은 도입하지 않았다.
 
 ---

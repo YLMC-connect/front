@@ -41,6 +41,13 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  // 사진을 지나면 서서히 깔리는 상단바 배경(상태 바 자리까지 덮는다)
+  stickyHeaderBar: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: theme.colors.bg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.colors.border,
+  },
   // 글쓴이 관리(더보기). 뒤로 버튼과 같은 누름 크기로 오른쪽 끝에 둔다.
   manageButton: {
     minWidth: 68,
@@ -62,10 +69,10 @@ export const styles = StyleSheet.create({
   },
   // 흰 글자가 밝은 사진에 묻히지 않게 버튼 뒤에 반투명 어두운 알약을 깐다. 스크롤해도 그대로 둔다.
   // 알약 여백만큼 바깥으로 당겨, 아이콘·글자는 공통 상단바 버튼과 같은 자리·크기(높이 44)에 둔다.
+  // 알약 바탕은 MarketHeaderChipContent 가 스크롤에 맞춰 그린다
   headerChip: {
     paddingHorizontal: theme.spacing["3"],
     borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.photoBadge,
   },
   backChip: {
     marginLeft: -theme.spacing["3"],
@@ -143,31 +150,29 @@ export const styles = StyleSheet.create({
   doneContent: {
     opacity: theme.opacity.soft,
   },
+  // 글쓴이 한 줄. 아래 얇은 선으로 본문과 나눈다
   authorRow: {
-    paddingTop: 16,
-    paddingHorizontal: 22,
-    paddingBottom: 6,
+    marginHorizontal: theme.layout.screenX,
+    paddingVertical: theme.spacing[4],
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: theme.spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
   authorText: { flex: 1 },
   meta: {
-    marginTop: 2,
+    marginTop: theme.spacing[1],
   },
   article: {
-    paddingHorizontal: 22,
-    paddingTop: 8,
-    paddingBottom: 22,
+    paddingHorizontal: theme.layout.screenX,
+    paddingTop: theme.spacing[5],
+    paddingBottom: theme.spacing[6],
   },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginBottom: 10,
-  },
+  // 긴 글도 읽기 편하게 줄 간격을 조금 넓힌다
   body: {
     marginTop: theme.spacing[4],
+    lineHeight: 28,
   },
   comments: {
     marginHorizontal: theme.layout.screenX,
@@ -185,16 +190,39 @@ export const styles = StyleSheet.create({
     marginTop: 0,
   },
   commentCount: {
-    paddingVertical: theme.spacing[2],
+    paddingTop: theme.spacing[2],
+    paddingBottom: theme.spacing[1],
+  },
+  commentRow: {
+    flexDirection: "row",
+    gap: theme.spacing[3],
+    paddingTop: theme.spacing[4],
+  },
+  commentBody: { flex: 1 },
+  commentHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: theme.spacing[2],
+  },
+  authorTag: {
+    paddingHorizontal: theme.spacing[2],
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.primarySubtle,
+  },
+  commentText: {
+    marginTop: 2,
   },
   deletedComment: {
     fontStyle: "italic",
   },
   commentActions: {
-    marginTop: 6,
+    marginTop: theme.spacing[1],
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: theme.spacing[2],
   },
+  commentActionPressed: { opacity: theme.opacity.disabled },
   composer: {
     position: "absolute",
     left: 0,

@@ -20,6 +20,8 @@ import {
 import { TextInput } from "@/components/ui/text";
 import Animated, {
   useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,7 +33,6 @@ import {
 import {
   AppText,
   Avatar,
-  Badge,
   ConfirmDialog,
   RadioSheet,
   ErrorState,
@@ -64,6 +65,10 @@ import {
   StatusBanner,
 } from "../../../src/components/market/detail/MarketDetailParts";
 import { styles } from "../../../src/components/market/detail/marketDetailStyles";
+import {
+  MarketHeaderChipContent,
+  headerFadeProgress,
+} from "../../../src/components/market/detail/MarketHeaderChipContent";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
@@ -122,13 +127,22 @@ export default function MarketDetailScreen() {
     width - (insets.top + theme.size.topbarHeight),
     1,
   );
-  // 뒤로·관리 버튼은 스크롤해도 같은 알약(어두운 바탕 + 흰 글자)으로 둔다. 모양이 바뀌며 움직이지 않게.
-  const headerTint = theme.colors.onPrimary;
-  const headerTone = "inverse";
+  // 사진이 끝나 가는 상단바 높이만큼 스크롤하는 동안 상단바 배경이 서서히 나타나고,
+  // 알약 바탕은 빠지며 글자는 흰색 → 본문색으로 바뀐다. 버튼 자리·크기는 그대로다.
+  const scrollY = useSharedValue(0);
+  const fadeLength = theme.size.topbarHeight;
+  const headerProgress = useDerivedValue(() =>
+    headerFadeProgress(scrollY.value, heroThreshold, fadeLength),
+  );
+  const headerBarStyle = useAnimatedStyle(() => ({
+    opacity: headerProgress.value,
+  }));
   const isFocused = useIsFocused();
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetY = event.nativeEvent.contentOffset.y;
-    const past = offsetY >= heroThreshold;
+    scrollY.set(offsetY);
+    // 상단바 배경이 반쯤 깔리면 상태 바 글자도 어둡게 바꾼다
+    const past = offsetY >= heroThreshold - theme.size.topbarHeight / 2;
     if (past !== isPastHero) {
       setIsPastHero(past);
     }
@@ -299,7 +313,7 @@ export default function MarketDetailScreen() {
       <View style={styles.root}>
         {/* 사진 위에서는 상태 바도 흰색. 이 화면이 보일 때만 바꾼다(다른 화면은 전역 dark) */}
         {isFocused ? <StatusBar style={isPastHero ? "dark" : "light"} /> : null}
-        {/* 상단바 배경 없이 뒤로·관리 알약만 띄운다. 빈 자리는 아래 본문이 눌리게 둔다 */}
+        {/* 사진 위에서는 뒤로·관리 알약만 띄우고, 사진을 지나면 상단바 배경이 서서히 깔린다. 빈 자리는 아래 본문이 눌리게 둔다 */}
         <View
           pointerEvents="box-none"
           testID="market-detail-sticky-header"
@@ -313,6 +327,11 @@ export default function MarketDetailScreen() {
               : null,
           ]}
         >
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.stickyHeaderBar, headerBarStyle]}
+            testID="market-detail-header-bar"
+          />
           <MotionPressable
             accessibilityLabel="뒤로"
             accessibilityRole="button"
@@ -321,10 +340,16 @@ export default function MarketDetailScreen() {
             style={[styles.backButton, styles.headerChip, styles.backChip]}
             testID="market-detail-back"
           >
-            <AppIcon name="chevron-left" size={24} color={headerTint} />
-            <AppText variant="label" weight="semibold" tone={headerTone}>
-              뒤로
-            </AppText>
+            <MarketHeaderChipContent progress={headerProgress} align="start">
+              {(tint, tone) => (
+                <>
+                  <AppIcon name="chevron-left" size={24} color={tint} />
+                  <AppText variant="label" weight="semibold" tone={tone}>
+                    뒤로
+                  </AppText>
+                </>
+              )}
+            </MarketHeaderChipContent>
           </MotionPressable>
           {isOwn ? (
             <MotionPressable
@@ -341,9 +366,13 @@ export default function MarketDetailScreen() {
               ]}
               testID="market-manage-button"
             >
-              <AppText variant="label" weight="semibold" tone={headerTone}>
-                {singleManageAction ? singleManageAction.label : "더보기"}
-              </AppText>
+              <MarketHeaderChipContent progress={headerProgress} align="end">
+                {(_tint, tone) => (
+                  <AppText variant="label" weight="semibold" tone={tone}>
+                    {singleManageAction ? singleManageAction.label : "더보기"}
+                  </AppText>
+                )}
+              </MarketHeaderChipContent>
             </MotionPressable>
           ) : null}
         </View>
@@ -486,37 +515,28 @@ export default function MarketDetailScreen() {
           ) : null}
 
           <View style={isDone ? styles.doneContent : null}>
-            <View style={styles.authorRow}>
-              <Avatar name={authorName} size={40} />
-              <View style={styles.authorText}>
-                <AppText variant="body" weight="bold">
-                  {authorName}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  tone="muted"
-                  weight="regular"
-                  style={styles.meta}
-                >
-                  {market.createdLabel}
-                </AppText>
-              </View>
+            {/* 당근형: 글쓴이 한 줄 → 구분선 → 제목 → 회색 정보 한 줄 → 본문.
+                예약중·나눔완료는 사진 위 표시와 안내 띠가 있어 상태 배지는 두지 않는다. */}
+            <View style={styles.authorRow} testID="market-author-row">
+              <Avatar name={authorName} size={36} />
+              <AppText variant="label" weight="bold" style={styles.authorText}>
+                {authorName}
+              </AppText>
             </View>
 
             <View style={styles.article}>
-              <View style={styles.chips}>
-                <Badge
-                  tone={isDone ? "neutral" : isReserved ? "warning" : "success"}
-                >
-                  {STATUS_OPTIONS.find((option) => option.value === status)
-                    ?.label ?? "나눔중"}
-                </Badge>
-                {categoryName ? (
-                  <Badge tone="info">{categoryName}</Badge>
-                ) : null}
-                <Badge tone="neutral">{market.conditionLabel}</Badge>
-              </View>
-              <AppText variant="title">{market.title}</AppText>
+              <AppText variant="heading">{market.title}</AppText>
+              <AppText
+                variant="caption"
+                tone="muted"
+                weight="regular"
+                style={styles.meta}
+                testID="market-meta"
+              >
+                {[categoryName, market.conditionLabel, market.createdLabel]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </AppText>
               <AppText variant="body" style={styles.body}>
                 {market.content}
               </AppText>
@@ -531,6 +551,7 @@ export default function MarketDetailScreen() {
             ) : null}
 
             <CommentsSection
+              isPostMine={isOwn}
               afterPlace={Boolean(market.location)}
               comments={market.comments}
               onEdit={onEditComment}

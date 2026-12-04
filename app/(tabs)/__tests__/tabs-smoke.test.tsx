@@ -959,8 +959,19 @@ describe("v1 tab smoke screens", () => {
         "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
       ),
     ).toBeTruthy();
-    expect(screen.getByText("댓글 3개")).toBeTruthy();
+    expect(screen.getByText("댓글 3")).toBeTruthy();
     expect(screen.getByPlaceholderText("댓글을 입력해주세요")).toBeTruthy();
+    // 당근형: 글쓴이 한 줄(아래 선) → 제목 → 회색 정보 한 줄. 상태 배지 줄은 없다
+    expect(
+      StyleSheet.flatten(screen.getByTestId("market-author-row").props.style),
+    ).toMatchObject({
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.border,
+    });
+    expect(screen.getByTestId("market-meta")).toHaveTextContent(
+      /상태 좋음 · 10분 전$/,
+    );
+    expect(screen.queryByText("나눔중")).toBeNull();
   });
 
   it("centers the market detail error state in the available screen", async () => {
@@ -1026,8 +1037,19 @@ describe("v1 tab smoke screens", () => {
     });
     expect(backStyle.borderWidth).toBeUndefined();
     // 밝은 사진에서도 흰 글자가 보이게 사진 위에서는 반투명 어두운 알약을 깐다
-    expect(backStyle.backgroundColor).toBe(theme.colors.photoBadge);
+    const pill = screen.getAllByTestId("market-header-chip-pill")[0];
+    expect(StyleSheet.flatten(pill.props.style)).toMatchObject({
+      backgroundColor: theme.colors.photoBadge,
+      borderRadius: theme.radius.full,
+      opacity: 1,
+    });
     expect(backStyle.borderRadius).toBe(theme.radius.full);
+    // 사진 위에서는 상단바 배경이 보이지 않는다
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("market-detail-header-bar").props.style,
+      ),
+    ).toMatchObject({ opacity: 0 });
     // 알약 여백만큼 바깥으로 당겨 아이콘·글자는 다른 화면 뒤로 버튼과 같은 자리
     expect(backStyle.marginLeft).toBe(-backStyle.paddingHorizontal);
     expect(backStyle.shadowOpacity).toBeUndefined();
@@ -1065,7 +1087,7 @@ describe("v1 tab smoke screens", () => {
     });
     expect(screen.getByText("3 / 3")).toBeTruthy();
 
-    // 본문과 댓글 사이 얇은 선, 댓글은 연회색 말풍선
+    // 본문과 댓글 사이 얇은 선, 댓글은 말풍선 없이 평평한 줄
     const comments = StyleSheet.flatten(
       screen.getByTestId("market-comments").props.style,
     );
@@ -1073,11 +1095,14 @@ describe("v1 tab smoke screens", () => {
       borderTopWidth: 1,
       borderTopColor: theme.colors.border,
     });
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId("market-comment-comment-1-body").props.style,
-      ),
-    ).toMatchObject({ backgroundColor: theme.colors.surfaceSubtle });
+    const row = StyleSheet.flatten(
+      screen.getByTestId("market-comment-comment-1").props.style,
+    );
+    expect(row.flexDirection).toBe("row");
+    expect(row.backgroundColor).toBeUndefined();
+    // 내 글에 내가 단 댓글에만 '작성자' 표시
+    expect(screen.getByTestId("market-comment-author-comment-4")).toBeTruthy();
+    expect(screen.queryByTestId("market-comment-author-comment-1")).toBeNull();
   });
 
   it("hides the photo counter when the share has no photos", async () => {
@@ -1088,7 +1113,7 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByTestId("market-photo-counter")).toBeNull();
   });
 
-  it("keeps only the floating back pill, with no header bar, when scrolling the market detail", async () => {
+  it("fades in the header bar behind the fixed back pill when scrolling past the market photo", async () => {
     renderWithClient(<MarketDetailScreen />);
     await screen.findByText(
       "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
@@ -1102,18 +1127,20 @@ describe("v1 tab smoke screens", () => {
       nativeEvent: { contentOffset: { y: 800 } },
     });
 
-    // 내려와도 상단바 배경·아래 선·"나눔" 제목 없이 뒤로 알약만 남는다
-    const scrolled = StyleSheet.flatten(header.props.style);
-    expect(scrolled.backgroundColor).toBeUndefined();
-    expect(scrolled.borderBottomWidth).toBeUndefined();
-    expect(screen.queryByText("나눔")).toBeNull();
+    // 사진을 지나면 깔릴 상단바 배경(화면 배경색). 투명도는 스크롤에 맞춰 바뀐다(headerFadeProgress)
     expect(
-      StyleSheet.flatten(screen.getByText("뒤로").props.style),
-    ).toMatchObject({ color: theme.colors.onPrimary });
+      StyleSheet.flatten(
+        screen.getByTestId("market-detail-header-bar").props.style,
+      ),
+    ).toMatchObject({ backgroundColor: theme.colors.bg });
+    // 본문색 글자 한 벌은 읽기 도구에 숨겨 "뒤로"가 한 번만 읽힌다
+    expect(screen.getAllByText("뒤로")).toHaveLength(1);
+    // 제목("나눔")은 넣지 않는다
+    expect(screen.queryByText("나눔")).toBeNull();
+    // 버튼 자리·크기는 그대로
     expect(
       StyleSheet.flatten(screen.getByLabelText("뒤로").props.style),
     ).toMatchObject({
-      backgroundColor: theme.colors.photoBadge,
       paddingHorizontal: theme.spacing[3],
       marginLeft: -theme.spacing[3],
     });
@@ -1132,7 +1159,7 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(screen.getByLabelText("댓글 등록"));
 
     expect(await screen.findByText("새로 등록한 댓글")).toBeTruthy();
-    expect(screen.getByText("댓글 4개")).toBeTruthy();
+    expect(screen.getByText("댓글 4")).toBeTruthy();
     await waitFor(() =>
       expect(
         screen.getByPlaceholderText("댓글을 입력해주세요").props.value,

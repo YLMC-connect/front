@@ -103,7 +103,11 @@ export function LifeStudyListScreen() {
           onRetry={() => void overview.refetch()}
         />
       ) : (
-        <CourseList data={overview.data} segment={segment} />
+        <CourseList
+          data={overview.data}
+          segment={segment}
+          onOpenMine={() => setSegment("mine")}
+        />
       )}
     </StickyHeaderScreen>
   );
@@ -112,16 +116,20 @@ export function LifeStudyListScreen() {
 function CourseList({
   data,
   segment,
+  onOpenMine,
 }: {
   data: LifeStudyOverview;
   segment: Exclude<LifeStudySegment, "mine">;
+  onOpenMine: () => void;
 }) {
   const courses = segment === "open" ? data.openCourses : data.courses;
   const sections = groupCoursesByKind(courses);
 
   return (
     <View style={styles.fill}>
-      {data.path.totalRequired > 0 ? <PathCard path={data.path} /> : null}
+      {data.path.totalRequired > 0 ? (
+        <PathCard path={data.path} onOpenHistory={onOpenMine} />
+      ) : null}
       {courses.length === 0 ? (
         <Empty
           icon="book-open-page-variant-outline"
@@ -177,7 +185,14 @@ function CourseList({
  * 진행 강조 카드(화면당 하나): 필수 과정 수료 수와 막대, 다음 추천.
  * 0% 면 빈 막대 대신 "아직 수료한 과정이 없어요" 한 줄을 보인다.
  */
-function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
+function PathCard({
+  path,
+  onOpenHistory,
+}: {
+  path: LifeStudyOverview["path"];
+  /** 같은 화면의 '내 수강' 탭으로 바꾼다. 마이페이지로 나가면 탭 밖이라 뒤로가기가 꼬인다. */
+  onOpenHistory: () => void;
+}) {
   const percent = Math.round(
     (path.completedRequired / path.totalRequired) * 100,
   );
@@ -193,8 +208,9 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
         </AppText>
         <MotionPressable
           accessibilityRole="link"
-          onPress={() => router.push("/mypage/life-study-history")}
+          onPress={onOpenHistory}
           style={styles.historyLink}
+          testID="life-study-path-history"
         >
           <AppText variant="label" weight="semibold" tone="brand">
             수강 내역

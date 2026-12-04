@@ -2805,6 +2805,11 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByTestId("life-study-section-optional")).toBeNull();
     expect(screen.queryByText("수강 기준")).toBeNull();
     expect(screen.queryByText("중보기도")).toBeNull();
+
+    // '수강 내역' 은 마이페이지로 나가지 않고 같은 화면의 '내 수강' 탭으로 바꾼다
+    fireEvent.press(screen.getByTestId("life-study-path-history"));
+    expect(await screen.findByTestId("life-study-mine-list")).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalledWith("/mypage/life-study-history");
   });
 
   it("switches life study segments to all courses and my courses", async () => {

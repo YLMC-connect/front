@@ -53,7 +53,7 @@ describe("market and group service validation", () => {
     const createdComment = {
       id: "comment-new",
       authorName: "김은혜",
-      createdLabel: "방금 전",
+      createdAt: "2026-12-01T10:00:00",
       content: "새 댓글",
       isMine: true,
       isEdited: false,
@@ -94,7 +94,7 @@ describe("market and group service validation", () => {
       conditionLabel: "사용감 있음" as const,
       status: "sharing" as const,
       authorName: "김은혜",
-      createdLabel: "방금 전",
+      createdAt: "2026-12-01T10:00:00",
       isMine: true,
       comments: [],
     };

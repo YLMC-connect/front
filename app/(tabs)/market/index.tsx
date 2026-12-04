@@ -33,6 +33,7 @@ import type {
 import { useMotionRouteParam } from "../../../src/hooks/useMotionRouteParam";
 import { useTabReselect } from "../../../src/hooks/useTabReselect";
 import { useScaleHeightForFont } from "../../../src/lib/fontScale";
+import { formatRelativeTime } from "../../../src/lib/relativeTime";
 
 /** 세그먼트는 누가 올렸는지 하나로만 나눈다. 끝난 나눔은 '전체' 목록 맨 아래에 모인다. */
 type MarketSegment = "all" | "mine";
@@ -129,7 +130,7 @@ export default function MarketScreen() {
       title={post.title}
       state={shareStateOf(post.status)}
       category={categoryNameOf(categories.data, post.category)}
-      meta={`${post.authorName} · ${post.createdLabel}`}
+      meta={`${post.authorName} · ${formatRelativeTime(post.createdAt)}`}
       photo={post.thumbnailUrl}
       thumbSeed={post.thumbSeed}
       onPress={() => router.push(`/market/${post.id}`)}

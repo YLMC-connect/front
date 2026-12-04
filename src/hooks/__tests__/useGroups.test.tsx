@@ -51,7 +51,7 @@ function notice(
     title: `공지 ${id}`,
     content: "내용",
     preview: "내용",
-    createdLabel: "방금",
+    createdAt: "2026-12-01T10:00:00",
     isEdited: false,
     ...overrides,
   };

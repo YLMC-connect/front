@@ -72,6 +72,7 @@ import {
 import { NoScrollEdge } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
+import { formatRelativeTime } from "../../../src/lib/relativeTime";
 
 const STATUS_OPTIONS: readonly {
   value: MarketStatus;
@@ -544,7 +545,11 @@ export default function MarketDetailScreen() {
                   style={styles.meta}
                   testID="market-meta"
                 >
-                  {[categoryName, market.conditionLabel, market.createdLabel]
+                  {[
+                    categoryName,
+                    market.conditionLabel,
+                    formatRelativeTime(market.createdAt),
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </AppText>

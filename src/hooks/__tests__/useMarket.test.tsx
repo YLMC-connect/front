@@ -39,7 +39,7 @@ function comment(
   return {
     id,
     authorName: "작성자",
-    createdLabel: "방금",
+    createdAt: "2026-12-01T10:00:00",
     content: `댓글 ${id}`,
     isMine: true,
     isEdited: false,
@@ -58,7 +58,7 @@ function detail(overrides: Partial<MarketDetail> = {}): MarketDetail {
     conditionLabel: "좋음",
     status: "sharing",
     authorName: "작성자",
-    createdLabel: "방금",
+    createdAt: "2026-12-01T10:00:00",
     isMine: true,
     comments: [comment("c1"), comment("c2")],
     ...overrides,

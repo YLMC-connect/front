@@ -14,6 +14,7 @@ import type {
   GroupStatus,
 } from "../types/group";
 import type { CommunionManagerCandidateDto } from "../types/groupApi";
+import { formatRelativeTime } from "../lib/relativeTime";
 const COMMUNION_STATUS_TO_DOMAIN = {
   RECRUITING: "open",
   CLOSED: "closed",
@@ -114,21 +115,8 @@ function readCount(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-export function formatCommunionCreatedLabel(
-  createdAt: string,
-  now: Date = new Date(),
-) {
-  const date = new Date(createdAt);
-  if (Number.isNaN(date.getTime())) return createdAt;
-  const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
-  if (minutes < 1) return "방금 전";
-  if (minutes < 60) return `${minutes}분 전`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}시간 전`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}일 전`;
-  return `${date.getFullYear()}.${date.getMonth() + 1}.${date.getDate()}`;
-}
+/** 상대 시각 문구. 화면에서 그릴 때 쓰는 {@link formatRelativeTime} 과 같다. */
+export const formatCommunionCreatedLabel = formatRelativeTime;
 
 export function toCommunionStatus(status: GroupRecruitStatus): string {
   return status === "open" ? "RECRUITING" : "COMPLETED";
@@ -295,7 +283,7 @@ export function mapCommunionNotice(
     title,
     content,
     preview: toNoticePreview(content),
-    createdLabel: formatCommunionCreatedLabel(createdAt, now),
+    createdAt,
     isEdited: Boolean(updatedAt && updatedAt !== createdAt),
   };
 }

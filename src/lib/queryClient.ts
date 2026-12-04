@@ -39,12 +39,20 @@ export const queryClient = new QueryClient({
       retry: shouldRetryQuery,
       staleTime: 1000 * 60 * 5,
     },
+    mutations: {
+      // 오프라인이어도 멈춰 기다리지 않고 바로 보내서 실패 안내를 보인다. 기본값("online")은
+      // 연결될 때까지 저장 버튼이 계속 돌다가 나중에 갑자기 올라가 중복 글이 생긴다.
+      networkMode: "always",
+    },
   },
 });
 
 onlineManager.setEventListener((setOnline) =>
   NetInfo.addEventListener((state) => {
-    setOnline(Boolean(state.isConnected));
+    // 와이파이에 붙었지만 인터넷이 안 되는 경우도 오프라인으로 본다. 아직 모르면(null) 연결로 본다.
+    setOnline(
+      Boolean(state.isConnected) && state.isInternetReachable !== false,
+    );
   }),
 );
 
@@ -64,8 +72,10 @@ export const NON_PERSISTED_QUERY_KEY_PREFIXES: readonly (readonly string[])[] =
     ["member"], // 내 정보: 이름·전화번호·이메일·포인트
     ["market", "mine"], // 내 나눔 목록
     ["group", "detail"], // 소모임 상세·회원 목록: 회원 실명, 내 가입 여부
-    ["prayer", "overview"], // 내 기도방·내 기도 신청 내용
+    ["prayer"], // 중보기도 전체: 내 기도방·신청 내역·기도 제목·응답 간증(건강·가정 등 민감한 내용)
+    ["mypage"], // 내 활동 내역(글·댓글·소모임)·내 수강 내역
     ["lifeStudy", "overview"], // 내 수료 현황
+    ["lifeStudy", "myCompletions"], // 내 수료 기록
     ["lifeStudy", "cohort"], // 기수 상세: 내 신청 여부·출석 관리 권한
     ["lifeStudy", "managedCohorts"], // 내가 담당하는 기수
     ["lifeStudy", "classes"], // 수업일 목록(담당자만 조회)
@@ -95,7 +105,7 @@ export async function clearQueryCache() {
 persistQueryClient({
   queryClient,
   persister,
-  buster: "private-excluded-v3",
+  buster: "private-excluded-v4",
   maxAge: 1000 * 60 * 60 * 24,
   dehydrateOptions: {
     shouldDehydrateQuery: shouldPersistQuery,

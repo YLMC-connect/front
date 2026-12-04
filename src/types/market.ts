@@ -44,7 +44,8 @@ export interface MarketOverviewItem {
   thumbnailUrl?: string;
   title: string;
   authorName: string;
-  createdLabel: string;
+  /** 서버 작성 시각 원본. 화면에서 formatRelativeTime 으로 그린다. */
+  createdAt: string;
   status: MarketStatus;
   category: MarketCategoryCode;
   isMine: boolean;
@@ -57,7 +58,8 @@ export interface MarketOverview {
 export interface MarketDetailComment {
   id: string;
   authorName: string;
-  createdLabel: string;
+  /** 서버 작성 시각 원본. 화면에서 formatRelativeTime 으로 그린다. */
+  createdAt: string;
   content?: string;
   isMine: boolean;
   isEdited: boolean;
@@ -100,7 +102,8 @@ export interface MarketDetail {
   imageItems?: MarketImage[];
   status: MarketStatus;
   authorName: string;
-  createdLabel: string;
+  /** 서버 작성 시각 원본. 화면에서 formatRelativeTime 으로 그린다. */
+  createdAt: string;
   isMine: boolean;
   comments: MarketDetailComment[];
 }

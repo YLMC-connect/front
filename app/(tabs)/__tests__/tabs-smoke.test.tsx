@@ -1108,7 +1108,8 @@ describe("v1 tab smoke screens", () => {
       backgroundColor: theme.colors.bg,
       borderBottomColor: theme.colors.border,
     });
-    expect(screen.getByText("나눔")).toBeTruthy();
+    // 내려와도 상단바에 "나눔" 제목은 두지 않는다
+    expect(screen.queryByText("나눔")).toBeNull();
     // 헤더가 바뀌어도 뒤로 버튼은 같은 알약 그대로(모양이 바뀌며 움직이지 않게)
     expect(
       StyleSheet.flatten(screen.getByText("뒤로").props.style),

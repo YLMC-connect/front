@@ -347,19 +347,6 @@ export default function MarketDetailScreen() {
               </AppText>
             </MotionPressable>
           ) : null}
-          {isPastHero ? (
-            <View
-              pointerEvents="none"
-              style={[
-                styles.headerTitleWrap,
-                insets.top > 0 ? { top: insets.top } : null,
-              ]}
-            >
-              <AppText numberOfLines={1} variant="heading" weight="semibold">
-                나눔
-              </AppText>
-            </View>
-          ) : null}
         </View>
 
         <PageScrollView

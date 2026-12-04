@@ -23,7 +23,8 @@ installNavigationGuard();
 // 시스템 스플래시는 AnimatedSplash 가 그려진 뒤 그쪽에서 내린다.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-export { ErrorBoundary } from "expo-router";
+// 화면 오류는 한국어 화면으로 보이고 Sentry 에 남긴다(기본 화면은 영어이고 Sentry 로 가지 않는다).
+export { AppErrorBoundary as ErrorBoundary } from "../src/components/layout/AppErrorBoundary";
 
 function RootLayout() {
   const [fontsLoaded] = useFonts(appFontAssets);

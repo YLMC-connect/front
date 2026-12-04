@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import * as Sentry from "@sentry/react-native";
+import Constants from "expo-constants";
 import { ApiError } from "./apiClient";
 
 let sentryEnabled = false;
@@ -13,9 +14,24 @@ export function initSentry(
   const trimmed = dsn?.trim();
   if (__DEV__ || !trimmed) return false;
 
-  Sentry.init({ dsn: trimmed });
+  Sentry.init({ dsn: trimmed, environment: readEnvironment() });
   sentryEnabled = true;
   return true;
+}
+
+/** 빌드 종류(production·preview). 미리보기 빌드 오류가 배포 빌드 오류와 섞이지 않게 environment 로 나눈다. */
+function readEnvironment(): string {
+  const variant = Constants.expoConfig?.extra?.variant;
+  return typeof variant === "string" && variant ? variant : "production";
+}
+
+/**
+ * 화면을 그리다 난 오류(오류 경계가 잡은 오류)를 Sentry 에 남긴다. 오류 경계가 잡으면
+ * 전역 처리기로 가지 않으므로 직접 보내야 한다. Sentry 를 켜지 않았으면 아무것도 안 한다.
+ */
+export function captureRenderError(error: unknown): void {
+  if (!sentryEnabled) return;
+  Sentry.captureException(error, { tags: { source: "error-boundary" } });
 }
 
 /** Sentry 를 켰을 때만 감싼다. 켜지 않은 개발 빌드에서 "wrap was called before init" 경고를 막는다. */

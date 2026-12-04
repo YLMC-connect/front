@@ -31,7 +31,9 @@
 - **서버 역할은 원본 값으로 보존** — 프런트는 지금 역할로 메뉴·route 를 가르지 않는다. 실제 API 인가는 서버가 한다.
 - **개인정보 쿼리는 기기에 저장하지 않는다** — `queryClient.ts` 의 `NON_PERSISTED_QUERY_KEY_PREFIXES`(`member`, `market/mine`, `group/detail`, `prayer` 전체, `mypage` 전체, 내 삶공부 기록·기수·출석)는 메모리에만 둔다. AsyncStorage 는 암호화가 없기 때문이다. 개인정보 쿼리를 새로 만들면 이 목록에 넣는다.
 - **응답 해석은 화면이 쓰는 필드만 엄격** — mapper 는 화면이 쓰는 필드(id, 제목, 상태, 날짜 등)만 형식을 확인하고 나머지는 `null` 로 읽는다. 목록은 형식이 틀린 항목만 빼고, `reportResponseIssue({ source, reason })` 로 경로·필드 이름만 알린다(값·개인정보 금지). 응답 자체가 배열·객체가 아니면 `INVALID_RESPONSE`. 필드 읽기 함수(`isRecord`·`requireInteger`·`optionalString` 등)는 `src/lib/parse.ts` 하나에 두고 mapper 가 가져다 쓴다.
-- **Sentry 는 배포 빌드에서만** — `__DEV__` 이거나 `EXPO_PUBLIC_SENTRY_DSN` 이 비면 켜지 않는다. 보고에는 쿼리 키 앞 두 조각·HTTP status·code 만 싣고 응답 본문·메시지·개인정보, 네트워크 오류·4xx 는 보내지 않는다. 소스맵 업로드는 아직 끔(`SENTRY_DISABLE_AUTO_UPLOAD=true`, #212).
+- **Sentry 는 배포 빌드에서만** — `__DEV__` 이거나 `EXPO_PUBLIC_SENTRY_DSN` 이 비면 켜지 않는다. 보고에는 쿼리 키 앞 두 조각·HTTP status·code 만 싣고 응답 본문·메시지·개인정보, 네트워크 오류·4xx 는 보내지 않는다. 화면 오류는 루트 `ErrorBoundary`(`AppErrorBoundary`)가 한국어 화면을 보이고 Sentry 에 남긴다(오류 경계가 잡은 오류는 전역 처리기로 가지 않기 때문). environment 는 빌드 변형. 기호 파일 업로드는 production 에서 실패하면 빌드를 멈춘다(#212).
+- **앱 권한은 쓰는 것만** — iOS 는 사진 보관함(한국어 문구)·캘린더 쓰기만 둔다. 카메라·마이크·Face ID 는 쓰지 않아 플러그인에서 끈다. 새 권한을 쓰면 `app.config.ts` 에 한국어 목적 문구를 함께 넣는다.
+- **앱 내부 업데이트는 expo-updates (ADR 0008)** — runtimeVersion 은 `appVersion` 정책이라 네이티브 모듈을 바꾸면 `version` 을 올린다. channel 은 development·preview·production.
 - **기본 검증은 `npm run validate`** — Maestro smoke(`maestro test .maestro/smoke.yml`)는 로컬에서 필요할 때만 돌리고 CI 에는 없다.
 - **도메인 목록은 `.task-flow.conf`** — GitHub 라벨·`docs/features/` 파일 이름과 같은 이름을 쓴다.
 - **탭 IA 는 홈/나눔/동행/기도/삶공부** — MY 는 홈에서 진입. 보고 있는 탭을 다시 누르면 이동하지 않고 맨 위로 스크롤하고, 나눔·동행은 세그먼트·카테고리 필터도 기본값(나눔중·전체 / 소모임·전체)으로 되돌린다(`useTabReselect`). 상세 화면에서 누르면 먼저 목록으로 돌아가고, 한 번 더 누르면 초기화된다. 다른 탭은 떠날 때 상태 그대로 연다 (#136).

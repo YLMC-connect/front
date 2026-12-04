@@ -59,6 +59,11 @@ export default function PrayerNewModal() {
     visibility: "named",
   });
   const [error, setError] = useState<string>();
+  /** 제목·내용 글자 수 오류. 그 입력칸 바로 아래에 보인다. */
+  const [fieldError, setFieldError] = useState<{
+    field: "title" | "content";
+    message: string;
+  }>();
 
   const isSubmitting = createTopicApi.isPending;
 
@@ -71,30 +76,47 @@ export default function PrayerNewModal() {
   const form = useStepForm({
     total: STEP_HEADINGS.length,
     isDirty,
-    onStepChange: () => setError(undefined),
+    onStepChange: () => {
+      setError(undefined);
+      setFieldError(undefined);
+    },
   });
 
-  /** 그 단계 입력만 확인한다. 문제가 있으면 문구를, 없으면 undefined. */
-  const validateStep = (step: number) => {
+  /** 그 단계 입력만 확인한다. 문제가 있으면 문구(입력칸 오류면 `field`)를, 없으면 undefined. */
+  const validateStep = (
+    step: number,
+  ): { field?: "title" | "content"; message: string } | undefined => {
     if (step === 0 && selectedCategoryId == null) {
       void categoriesQuery.refetch();
-      return "카테고리를 불러오지 못했어요. 잠시 후 다시 시도해주세요.";
+      return {
+        message: "카테고리를 불러오지 못했어요. 잠시 후 다시 시도해주세요.",
+      };
     }
     if (step === 1) {
       if (values.title.trim().length < 2) {
-        return "기도제목 제목을 2자 이상 입력해주세요.";
+        return {
+          field: "title",
+          message: "기도제목 제목을 2자 이상 입력해주세요.",
+        };
       }
       if (values.content.trim().length < 5) {
-        return "기도 내용을 5자 이상 입력해주세요.";
+        return {
+          field: "content",
+          message: "기도 내용을 5자 이상 입력해주세요.",
+        };
       }
     }
     return undefined;
   };
 
   const onNext = () => {
-    const message = validateStep(form.step);
-    if (message) {
-      setError(message);
+    const invalid = validateStep(form.step);
+    if (invalid?.field) {
+      setFieldError({ field: invalid.field, message: invalid.message });
+      return;
+    }
+    if (invalid) {
+      setError(invalid.message);
       return;
     }
     form.next();
@@ -103,9 +125,10 @@ export default function PrayerNewModal() {
   const onSubmit = () => {
     setError(undefined);
     // 앞 단계에서 확인했지만, 그사이 목록을 다시 받아 비었을 수도 있어 한 번 더 본다.
-    const message = validateStep(0) ?? validateStep(1);
-    if (message || selectedCategoryId == null) {
-      setError(message);
+    // 이때는 앞 단계 입력칸이 화면에 없으니 버튼 위 문구로 알린다.
+    const invalid = validateStep(0) ?? validateStep(1);
+    if (invalid || selectedCategoryId == null) {
+      setError(invalid?.message);
       return;
     }
     const categoryId = selectedCategoryId;
@@ -238,10 +261,14 @@ export default function PrayerNewModal() {
               value={values.title}
               onChangeText={(title) => {
                 setError(undefined);
+                if (fieldError?.field === "title") setFieldError(undefined);
                 setValues((current) => ({ ...current, title }));
               }}
               maxLength={30}
-              placeholder="기도제목 제목을 입력해주세요 (최대 30자)"
+              placeholder="기도제목 제목을 입력해주세요 (2~30자)"
+              error={
+                fieldError?.field === "title" ? fieldError.message : undefined
+              }
             />
           </Section>
 
@@ -258,10 +285,14 @@ export default function PrayerNewModal() {
               value={values.content}
               onChangeText={(content) => {
                 setError(undefined);
+                if (fieldError?.field === "content") setFieldError(undefined);
                 setValues((current) => ({ ...current, content }));
               }}
               maxLength={500}
-              placeholder="함께 기도받고 싶은 내용을 자세히 적어주세요"
+              placeholder="함께 기도받고 싶은 내용을 자세히 적어주세요 (5자 이상)"
+              error={
+                fieldError?.field === "content" ? fieldError.message : undefined
+              }
               textAlignVertical="top"
             />
           </Section>

@@ -11,6 +11,7 @@ import {
 import { theme } from "../../constants/theme";
 import type { StepForm } from "../../hooks/useStepForm";
 import { AppText } from "./app-text";
+import { Button } from "./buttons";
 import { ConfirmDialog } from "./dialog";
 import {
   FLOATING_BOTTOM_BAR_INSET,
@@ -81,7 +82,11 @@ export function StepFormLayout({
   onNext: () => void;
   onSubmit: () => void;
   loading?: boolean;
-  /** 입력 아래에 보일 오류 문구. */
+  /**
+   * 입력칸에 딸리지 않은 오류(사진·카테고리 미선택, 등록 실패 등). 아래 고정 버튼 바로 위에 보인다.
+   * 폼 맨 아래에 두면 버튼·키보드에 가려 [다음]이 아무 반응 없는 것처럼 보인다.
+   * 글자 수처럼 입력칸 오류는 그 칸의 `error` 로 칸 바로 아래에 보인다.
+   */
   error?: string;
   children: ReactNode;
   testID?: string;
@@ -121,16 +126,6 @@ export function StepFormLayout({
                 {heading}
               </AppText>
               {children}
-              {error ? (
-                <AppText
-                  accessibilityRole="alert"
-                  variant="label"
-                  tone="danger"
-                  style={styles.errorText}
-                >
-                  {error}
-                </AppText>
-              ) : null}
             </View>
           </TouchableWithoutFeedback>
         </PageScrollView>
@@ -163,10 +158,6 @@ export function StepFormLayout({
       </GlassTopBar>
 
       <FloatingBottomBar
-        disabled={loading}
-        label={isLast ? submitLabel : "다음"}
-        loading={isLast && loading}
-        onPress={isLast ? onSubmit : onNext}
         testID={
           submitTestID
             ? isLast
@@ -174,7 +165,34 @@ export function StepFormLayout({
               : `${submitTestID}-next`
             : undefined
         }
-      />
+      >
+        {error ? (
+          <AppText
+            accessibilityRole="alert"
+            variant="label"
+            tone="danger"
+            style={styles.errorText}
+            testID={testID ? `${testID}-error` : undefined}
+          >
+            {error}
+          </AppText>
+        ) : null}
+        <Button
+          disabled={loading}
+          loading={isLast && loading}
+          onPress={isLast ? onSubmit : onNext}
+          size="lg"
+          testID={
+            submitTestID
+              ? isLast
+                ? submitTestID
+                : `${submitTestID}-next`
+              : undefined
+          }
+        >
+          {isLast ? submitLabel : "다음"}
+        </Button>
+      </FloatingBottomBar>
 
       <ConfirmDialog
         visible={form.closeConfirm.visible}
@@ -215,7 +233,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing["5"],
   },
   errorText: {
-    marginHorizontal: theme.layout.screenX,
-    marginTop: theme.spacing["3"],
+    textAlign: "center",
+    marginBottom: theme.spacing["2"],
   },
 });

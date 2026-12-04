@@ -138,6 +138,8 @@ function MarketForm({
   );
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState<string>();
+  /** 제목 글자 수 오류. 제목 칸 바로 아래에 보인다. */
+  const [titleError, setTitleError] = useState<string>();
   const createPost = useCreateMarketPost();
   const updatePost = useUpdateMarketPost(editId ?? "");
   const isPending = createPost.isPending || updatePost.isPending;
@@ -145,7 +147,10 @@ function MarketForm({
   const form = useStepForm({
     total: STEP_HEADINGS.length,
     isDirty,
-    onStepChange: () => setError(undefined),
+    onStepChange: () => {
+      setError(undefined);
+      setTitleError(undefined);
+    },
   });
 
   const update = <Key extends keyof MarketInput>(
@@ -153,6 +158,7 @@ function MarketForm({
     value: MarketInput[Key],
   ) => {
     setError(undefined);
+    if (key === "title") setTitleError(undefined);
     setValues((current) => ({ ...current, [key]: value }));
   };
 
@@ -192,27 +198,40 @@ function MarketForm({
   };
 
   /**
-   * 그 단계 입력만 확인한다(등록 서비스의 검사와 같은 기준). 문제가 있으면 문구를, 없으면 undefined.
-   * 마지막 단계는 서비스가 다시 확인한다.
+   * 그 단계 입력만 확인한다(등록 서비스의 검사와 같은 기준). 문제가 있으면 문구(제목 칸 오류면 `field`)를,
+   * 없으면 undefined. 마지막 단계는 서비스가 다시 확인한다.
    */
-  const validateStep = (step: number) => {
+  const validateStep = (
+    step: number,
+  ): { field?: "title"; message: string } | undefined => {
     if (step === 0) {
-      if (values.images.length < 1) return "사진을 1장 이상 추가해주세요.";
+      if (values.images.length < 1) {
+        return { message: "사진을 1장 이상 추가해주세요." };
+      }
       const title = values.title.trim();
       if (isEdit ? !title : title.length < 2) {
-        return isEdit
-          ? "제목은 1~50자로 입력해주세요."
-          : "제목은 2~30자로 입력해주세요.";
+        return {
+          field: "title",
+          message: isEdit
+            ? "제목은 1~50자로 입력해주세요."
+            : "제목은 2~30자로 입력해주세요.",
+        };
       }
     }
-    if (step === 1 && !values.category) return "카테고리를 골라주세요.";
+    if (step === 1 && !values.category) {
+      return { message: "카테고리를 골라주세요." };
+    }
     return undefined;
   };
 
   const onNext = () => {
-    const message = validateStep(form.step);
-    if (message) {
-      setError(message);
+    const invalid = validateStep(form.step);
+    if (invalid?.field === "title") {
+      setTitleError(invalid.message);
+      return;
+    }
+    if (invalid) {
+      setError(invalid.message);
       return;
     }
     form.next();
@@ -312,6 +331,7 @@ function MarketForm({
               onChangeText={(title) => update("title", title)}
               maxLength={30}
               placeholder="제목을 입력해주세요 (최대 30자)"
+              error={titleError}
             />
           </Section>
         </>

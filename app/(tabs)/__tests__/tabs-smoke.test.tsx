@@ -1088,29 +1088,25 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByTestId("market-photo-counter")).toBeNull();
   });
 
-  it("switches sticky header background when scrolling past the market hero image", async () => {
+  it("keeps only the floating back pill, with no header bar, when scrolling the market detail", async () => {
     renderWithClient(<MarketDetailScreen />);
     await screen.findByText(
       "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
     );
 
     const header = screen.getByTestId("market-detail-sticky-header");
-    expect(StyleSheet.flatten(header.props.style)).toMatchObject({
-      backgroundColor: "transparent",
-    });
-    expect(screen.queryByText("나눔")).toBeNull();
+    // 빈 자리는 아래 본문이 눌리게 둔다
+    expect(header.props.pointerEvents).toBe("box-none");
 
     fireEvent.scroll(screen.getByTestId("market-detail-scroll"), {
       nativeEvent: { contentOffset: { y: 800 } },
     });
 
-    expect(StyleSheet.flatten(header.props.style)).toMatchObject({
-      backgroundColor: theme.colors.bg,
-      borderBottomColor: theme.colors.border,
-    });
-    // 내려와도 상단바에 "나눔" 제목은 두지 않는다
+    // 내려와도 상단바 배경·아래 선·"나눔" 제목 없이 뒤로 알약만 남는다
+    const scrolled = StyleSheet.flatten(header.props.style);
+    expect(scrolled.backgroundColor).toBeUndefined();
+    expect(scrolled.borderBottomWidth).toBeUndefined();
     expect(screen.queryByText("나눔")).toBeNull();
-    // 헤더가 바뀌어도 뒤로 버튼은 같은 알약 그대로(모양이 바뀌며 움직이지 않게)
     expect(
       StyleSheet.flatten(screen.getByText("뒤로").props.style),
     ).toMatchObject({ color: theme.colors.onPrimary });
@@ -1121,15 +1117,6 @@ describe("v1 tab smoke screens", () => {
       paddingHorizontal: theme.spacing[3],
       marginLeft: -theme.spacing[3],
     });
-
-    fireEvent.scroll(screen.getByTestId("market-detail-scroll"), {
-      nativeEvent: { contentOffset: { y: 0 } },
-    });
-
-    expect(StyleSheet.flatten(header.props.style)).toMatchObject({
-      backgroundColor: "transparent",
-    });
-    expect(screen.queryByText("나눔")).toBeNull();
   });
 
   it("creates a comment from the market detail screen", async () => {

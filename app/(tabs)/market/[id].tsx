@@ -299,7 +299,9 @@ export default function MarketDetailScreen() {
       <View style={styles.root}>
         {/* 사진 위에서는 상태 바도 흰색. 이 화면이 보일 때만 바꾼다(다른 화면은 전역 dark) */}
         {isFocused ? <StatusBar style={isPastHero ? "dark" : "light"} /> : null}
+        {/* 상단바 배경 없이 뒤로·관리 알약만 띄운다. 빈 자리는 아래 본문이 눌리게 둔다 */}
         <View
+          pointerEvents="box-none"
           testID="market-detail-sticky-header"
           style={[
             styles.stickyHeader,
@@ -309,9 +311,6 @@ export default function MarketDetailScreen() {
                   height: insets.top + theme.size.topbarHeight,
                 }
               : null,
-            isPastHero
-              ? styles.stickyHeaderScrolled
-              : styles.stickyHeaderTransparent,
           ]}
         >
           <MotionPressable

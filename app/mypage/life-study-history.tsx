@@ -34,17 +34,20 @@ type CourseRow = {
   href?: CourseHref;
 };
 
-type CourseHref = `/life-study/${string}`;
+type CourseHref = `/mypage/life-study/${string}`;
 
-/** 삶공부 탭 '내 수강' 카드와 같은 주소: 기수가 있으면 그 기수로 연다. */
+/**
+ * 과정 소개는 마이페이지 스택에 쌓는다(src/lib/routeBase.ts). 탭 주소로 가면 마이페이지가 닫혀
+ * 뒤로가기가 홈으로 간다. 기수가 있으면 그 기수로 연다.
+ */
 function courseHref(lifeStudyId: unknown, cohortId: unknown) {
   const courseId = textOf(lifeStudyId);
   if (!courseId) return undefined;
   const cohort = textOf(cohortId);
   return (
     cohort
-      ? `/life-study/${courseId}?cohortId=${cohort}`
-      : `/life-study/${courseId}`
+      ? `/mypage/life-study/${courseId}?cohortId=${cohort}`
+      : `/mypage/life-study/${courseId}`
   ) as CourseHref;
 }
 

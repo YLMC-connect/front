@@ -2,6 +2,7 @@ import { BlurTargetView } from "expo-blur";
 import { AppText } from "@/components/ui/app-text";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouteBase } from "../../../src/lib/routeBase";
 import { useState, useRef } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
@@ -33,6 +34,7 @@ import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 
 export default function LifeStudyApplyScreenRoute() {
   const router = useRouter();
+  const routeBase = useRouteBase();
   const params = useLocalSearchParams<{
     cohortId?: string;
     courseId?: string;
@@ -115,7 +117,7 @@ export default function LifeStudyApplyScreenRoute() {
     }
     // 상세로 돌아가 "수강 신청했어요" 토스트를 보인다
     router.dismissTo({
-      pathname: "/life-study/[id]",
+      pathname: `${routeBase}/life-study/[id]`,
       params: {
         id: openCohort?.id ?? params.courseId ?? "",
         cohortId,

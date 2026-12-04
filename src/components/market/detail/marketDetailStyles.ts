@@ -41,6 +41,13 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  // 사진을 지나면 서서히 깔리는 상단바 배경(상태 바 자리까지 덮는다)
+  stickyHeaderBar: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: theme.colors.bg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.colors.border,
+  },
   // 글쓴이 관리(더보기). 뒤로 버튼과 같은 누름 크기로 오른쪽 끝에 둔다.
   manageButton: {
     minWidth: 68,
@@ -62,10 +69,10 @@ export const styles = StyleSheet.create({
   },
   // 흰 글자가 밝은 사진에 묻히지 않게 버튼 뒤에 반투명 어두운 알약을 깐다. 스크롤해도 그대로 둔다.
   // 알약 여백만큼 바깥으로 당겨, 아이콘·글자는 공통 상단바 버튼과 같은 자리·크기(높이 44)에 둔다.
+  // 알약 바탕은 MarketHeaderChipContent 가 스크롤에 맞춰 그린다
   headerChip: {
     paddingHorizontal: theme.spacing["3"],
     borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.photoBadge,
   },
   backChip: {
     marginLeft: -theme.spacing["3"],

@@ -1026,8 +1026,19 @@ describe("v1 tab smoke screens", () => {
     });
     expect(backStyle.borderWidth).toBeUndefined();
     // 밝은 사진에서도 흰 글자가 보이게 사진 위에서는 반투명 어두운 알약을 깐다
-    expect(backStyle.backgroundColor).toBe(theme.colors.photoBadge);
+    const pill = screen.getAllByTestId("market-header-chip-pill")[0];
+    expect(StyleSheet.flatten(pill.props.style)).toMatchObject({
+      backgroundColor: theme.colors.photoBadge,
+      borderRadius: theme.radius.full,
+      opacity: 1,
+    });
     expect(backStyle.borderRadius).toBe(theme.radius.full);
+    // 사진 위에서는 상단바 배경이 보이지 않는다
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("market-detail-header-bar").props.style,
+      ),
+    ).toMatchObject({ opacity: 0 });
     // 알약 여백만큼 바깥으로 당겨 아이콘·글자는 다른 화면 뒤로 버튼과 같은 자리
     expect(backStyle.marginLeft).toBe(-backStyle.paddingHorizontal);
     expect(backStyle.shadowOpacity).toBeUndefined();
@@ -1088,7 +1099,7 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByTestId("market-photo-counter")).toBeNull();
   });
 
-  it("keeps only the floating back pill, with no header bar, when scrolling the market detail", async () => {
+  it("fades in the header bar behind the fixed back pill when scrolling past the market photo", async () => {
     renderWithClient(<MarketDetailScreen />);
     await screen.findByText(
       "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
@@ -1102,18 +1113,20 @@ describe("v1 tab smoke screens", () => {
       nativeEvent: { contentOffset: { y: 800 } },
     });
 
-    // 내려와도 상단바 배경·아래 선·"나눔" 제목 없이 뒤로 알약만 남는다
-    const scrolled = StyleSheet.flatten(header.props.style);
-    expect(scrolled.backgroundColor).toBeUndefined();
-    expect(scrolled.borderBottomWidth).toBeUndefined();
-    expect(screen.queryByText("나눔")).toBeNull();
+    // 사진을 지나면 깔릴 상단바 배경(화면 배경색). 투명도는 스크롤에 맞춰 바뀐다(headerFadeProgress)
     expect(
-      StyleSheet.flatten(screen.getByText("뒤로").props.style),
-    ).toMatchObject({ color: theme.colors.onPrimary });
+      StyleSheet.flatten(
+        screen.getByTestId("market-detail-header-bar").props.style,
+      ),
+    ).toMatchObject({ backgroundColor: theme.colors.bg });
+    // 본문색 글자 한 벌은 읽기 도구에 숨겨 "뒤로"가 한 번만 읽힌다
+    expect(screen.getAllByText("뒤로")).toHaveLength(1);
+    // 제목("나눔")은 넣지 않는다
+    expect(screen.queryByText("나눔")).toBeNull();
+    // 버튼 자리·크기는 그대로
     expect(
       StyleSheet.flatten(screen.getByLabelText("뒤로").props.style),
     ).toMatchObject({
-      backgroundColor: theme.colors.photoBadge,
       paddingHorizontal: theme.spacing[3],
       marginLeft: -theme.spacing[3],
     });

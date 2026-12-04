@@ -3410,6 +3410,40 @@ describe("v1 tab smoke screens", () => {
     ).toHaveTextContent("0");
   });
 
+  it("shows the original post title above each activity comment, without a box", async () => {
+    jest.spyOn(mypageService, "fetchMyPageActivityComments").mockResolvedValue({
+      items: [
+        {
+          id: "c-1",
+          shareId: "post-1",
+          content: "혹시 아직 나눔 가능할까요?",
+          src: "유아용 카시트 나눔해요",
+          date: "2시간 전",
+        },
+      ],
+      currentPage: 1,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasNext: false,
+      nextPage: null,
+    });
+    renderWithClient(<ActivityScreen />);
+    fireEvent.press(await screen.findByText("댓글"));
+
+    const row = await screen.findByTestId("activity-comment-c-1");
+    const source = within(row).getByTestId("activity-comment-c-1-source");
+    // 원글 제목은 작은 회색 한 줄로 맨 위에
+    expect(source).toHaveTextContent("유아용 카시트 나눔해요");
+    expect(StyleSheet.flatten(source.props.style)).toMatchObject({
+      fontSize: theme.typography.caption.fontSize,
+      color: theme.colors.textMuted,
+    });
+    expect(source.props.numberOfLines).toBe(1);
+    expect(within(row).getByText("혹시 아직 나눔 가능할까요?")).toBeTruthy();
+    expect(within(row).getByText("2시간 전")).toBeTruthy();
+  });
+
   it("opens the original post and group from activity rows", async () => {
     const push = jest.fn();
     jest.mocked(useRouter).mockReturnValue({ push } as never);

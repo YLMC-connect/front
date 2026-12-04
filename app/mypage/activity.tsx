@@ -286,22 +286,27 @@ function CommentRow({
   /** 원글 id 가 없으면 이동할 곳이 없어 누를 수 없는 줄이다. */
   onPress?: () => void;
 }) {
+  // 어느 글에 단 댓글인지 먼저 보이게 원글 제목을 위에 작게, 그 아래 댓글과 시간.
+  // 상자 없이 줄과 구분선만 둔다(네이버 카페 '내가 쓴 댓글'·레딧 프로필 댓글 방식).
   const body = (
     <>
-      <AppText variant="label" weight="regular">
+      <AppText
+        variant="caption"
+        tone="muted"
+        weight="regular"
+        numberOfLines={1}
+        testID={`activity-comment-${comment.id}-source`}
+      >
+        {comment.src}
+      </AppText>
+      <AppText
+        variant="label"
+        weight="regular"
+        numberOfLines={2}
+        style={styles.commentText}
+      >
         {comment.content}
       </AppText>
-      <View style={styles.sourceBox}>
-        <AppIcon name="star" size={14} color={theme.colors.textMuted} />
-        <AppText
-          variant="label"
-          weight="regular"
-          numberOfLines={1}
-          style={styles.sourceText}
-        >
-          {comment.src}
-        </AppText>
-      </View>
       <AppText
         variant="caption"
         tone="muted"
@@ -397,20 +402,10 @@ const styles = StyleSheet.create({
   rowLast: {
     borderBottomWidth: 0,
   },
+  commentText: {
+    marginTop: theme.spacing["1"],
+  },
   date: {
-    marginTop: theme.spacing["2"],
-  },
-  sourceBox: {
-    marginTop: theme.spacing["2"],
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surfaceSubtle,
-    paddingHorizontal: theme.spacing["3"],
-    paddingVertical: theme.spacing["2"],
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing["2"],
-  },
-  sourceText: {
-    flex: 1,
+    marginTop: theme.spacing["1"],
   },
 });

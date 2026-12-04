@@ -1,12 +1,12 @@
 import { AppIcon } from "@/components/ui/app-icon";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
   type SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { AppText, Avatar } from "../../ui";
+import { AppText, CommentBubble } from "../../ui";
 import { theme } from "../../../constants/theme";
 import type { MarketDetailComment } from "../../../types/market";
 import { styles } from "./marketDetailStyles";
@@ -123,105 +123,38 @@ export function CommentsSection({
       <AppText variant="label" weight="bold" style={styles.commentCount}>
         댓글 {activeCount}
       </AppText>
-      {/* 말풍선 없이 아바타 + 이름·시간 + 본문(인스타·당근 동네생활 방식). 서버에 답글·좋아요가 없어 두지 않는다. */}
+      {/* 공통 댓글(말풍선 없음): 아바타 + 이름·작성자·시간 + 본문 + 수정·삭제. 서버에 답글·좋아요가 없어 두지 않는다. */}
       {comments.map((comment) => (
-        <View
+        <CommentBubble
           key={comment.id}
+          name={comment.authorName}
+          time={
+            comment.isEdited
+              ? `${comment.createdLabel} · 수정됨`
+              : comment.createdLabel
+          }
+          author={isPostMine && comment.isMine && !comment.isDeleted}
+          mine={comment.isMine && !comment.isDeleted}
+          actionLabel={comment.content}
+          onEdit={() => onEdit(comment)}
+          onDelete={() => onDelete(comment)}
           style={styles.commentRow}
           testID={`market-comment-${comment.id}`}
         >
-          <Avatar name={comment.authorName} size={32} />
-          <View style={styles.commentBody}>
-            <View style={styles.commentHead}>
-              <AppText variant="caption" weight="bold" tone="primary">
-                {comment.authorName}
-              </AppText>
-              {isPostMine && comment.isMine && !comment.isDeleted ? (
-                <View
-                  style={styles.authorTag}
-                  testID={`market-comment-author-${comment.id}`}
-                >
-                  <AppText variant="caption" weight="bold" tone="brand">
-                    작성자
-                  </AppText>
-                </View>
-              ) : null}
-              <AppText variant="caption" tone="muted" weight="regular">
-                {comment.isEdited
-                  ? `${comment.createdLabel} · 수정됨`
-                  : comment.createdLabel}
-              </AppText>
-            </View>
-            {comment.isDeleted ? (
-              <AppText
-                variant="label"
-                tone="muted"
-                weight="regular"
-                style={[styles.commentText, styles.deletedComment]}
-              >
-                삭제된 댓글이에요
-              </AppText>
-            ) : (
-              <>
-                <AppText
-                  variant="label"
-                  weight="regular"
-                  style={styles.commentText}
-                >
-                  {comment.content}
-                </AppText>
-                {comment.isMine ? (
-                  <View style={styles.commentActions}>
-                    <CommentTextAction
-                      testID={`market-comment-edit-${comment.id}`}
-                      accessibilityLabel={`댓글 수정 ${comment.content}`}
-                      label="수정"
-                      onPress={() => onEdit(comment)}
-                    />
-                    <AppText variant="caption" tone="muted" weight="regular">
-                      ·
-                    </AppText>
-                    <CommentTextAction
-                      testID={`market-comment-delete-${comment.id}`}
-                      accessibilityLabel={`댓글 삭제 ${comment.content}`}
-                      label="삭제"
-                      onPress={() => onDelete(comment)}
-                    />
-                  </View>
-                ) : null}
-              </>
-            )}
-          </View>
-        </View>
+          {comment.isDeleted ? (
+            <AppText
+              variant="label"
+              tone="muted"
+              weight="regular"
+              style={styles.deletedComment}
+            >
+              삭제된 댓글이에요
+            </AppText>
+          ) : (
+            comment.content
+          )}
+        </CommentBubble>
       ))}
     </View>
-  );
-}
-
-/** 댓글 아래 작은 회색 글자 동작(수정·삭제). */
-function CommentTextAction({
-  label,
-  accessibilityLabel,
-  onPress,
-  testID,
-}: {
-  label: string;
-  accessibilityLabel: string;
-  onPress: () => void;
-  testID?: string;
-}) {
-  return (
-    <Pressable
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="button"
-      hitSlop={10}
-      onPress={onPress}
-      style={({ pressed }) => (pressed ? styles.commentActionPressed : null)}
-      testID={testID}
-    >
-      <AppText variant="caption" tone="muted" weight="regular">
-        {label}
-      </AppText>
-    </Pressable>
   );
 }

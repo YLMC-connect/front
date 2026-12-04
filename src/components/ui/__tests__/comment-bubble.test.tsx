@@ -69,6 +69,31 @@ describe("CommentBubble", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it("shows edit before delete on my comment with a 44pt touch target", () => {
+    const onEdit = jest.fn();
+    render(
+      <CommentBubble
+        name="김민수"
+        time="방금"
+        mine
+        actionLabel="본문"
+        onEdit={onEdit}
+        onDelete={jest.fn()}
+        testID="c1"
+      >
+        본문
+      </CommentBubble>,
+    );
+    const edit = screen.getByTestId("c1-edit");
+    expect(edit.props.accessibilityLabel).toBe("댓글 수정 본문");
+    expect(edit.props.hitSlop).toMatchObject({ top: 13, bottom: 13 });
+    expect(screen.getByTestId("c1-delete").props.accessibilityLabel).toBe(
+      "댓글 삭제 본문",
+    );
+    fireEvent.press(edit);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the author badge, reply action, like and menu when provided", () => {
     const onReply = jest.fn();
     const onLike = jest.fn();

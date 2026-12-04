@@ -169,10 +169,8 @@ export const styles = StyleSheet.create({
     paddingTop: theme.spacing[5],
     paddingBottom: theme.spacing[6],
   },
-  // 긴 글도 읽기 편하게 줄 간격을 조금 넓힌다
   body: {
     marginTop: theme.spacing[4],
-    lineHeight: 28,
   },
   comments: {
     marginHorizontal: theme.layout.screenX,
@@ -194,35 +192,12 @@ export const styles = StyleSheet.create({
     paddingBottom: theme.spacing[1],
   },
   commentRow: {
-    flexDirection: "row",
-    gap: theme.spacing[3],
-    paddingTop: theme.spacing[4],
-  },
-  commentBody: { flex: 1 },
-  commentHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: theme.spacing[2],
-  },
-  authorTag: {
-    paddingHorizontal: theme.spacing[2],
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primarySubtle,
-  },
-  commentText: {
-    marginTop: 2,
+    marginTop: theme.spacing[4],
+    marginBottom: 0,
   },
   deletedComment: {
     fontStyle: "italic",
   },
-  commentActions: {
-    marginTop: theme.spacing[1],
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[2],
-  },
-  commentActionPressed: { opacity: theme.opacity.disabled },
   composer: {
     position: "absolute",
     left: 0,

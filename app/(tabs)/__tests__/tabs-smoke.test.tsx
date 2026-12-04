@@ -3410,7 +3410,7 @@ describe("v1 tab smoke screens", () => {
     ).toHaveTextContent("0");
   });
 
-  it("shows the original post title above each activity comment, without a box", async () => {
+  it("shows activity comments in one grouped card, with the original post title above each", async () => {
     jest.spyOn(mypageService, "fetchMyPageActivityComments").mockResolvedValue({
       items: [
         {
@@ -3431,6 +3431,15 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<ActivityScreen />);
     fireEvent.press(await screen.findByText("댓글"));
 
+    // 나눔 글 탭과 같은 흰 묶음 카드에 담는다
+    expect(
+      StyleSheet.flatten(
+        (await screen.findByTestId("activity-comment-list")).props.style,
+      ),
+    ).toMatchObject({
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.md,
+    });
     const row = await screen.findByTestId("activity-comment-c-1");
     const source = within(row).getByTestId("activity-comment-c-1-source");
     // 원글 제목은 작은 회색 한 줄로 맨 위에

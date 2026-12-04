@@ -1,5 +1,6 @@
 import { BlurTargetView } from "expo-blur";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouteBase } from "../../../src/lib/routeBase";
 import { useEffect, useState, useRef } from "react";
 import { RefreshControl, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
@@ -61,6 +62,8 @@ function LiveLifeStudyDetail({
   justApplied: boolean;
 }) {
   const router = useRouter();
+  // 마이페이지 수강 내역에서 열면 신청·출석도 마이페이지 스택에 쌓는다
+  const routeBase = useRouteBase();
   const overview = useLifeStudyOverview();
   // 요청한 기수가 없으면 같은 과정의 열린 기수를 보여 준다. 다른 과정과 번호를 섞어 찾지 않는다.
   const openCohort =
@@ -143,7 +146,7 @@ function LiveLifeStudyDetail({
   const pull = usePullRefresh(refresh);
   const openAttendance = () =>
     router.push({
-      pathname: "/life-study/attendance",
+      pathname: `${routeBase}/life-study/attendance`,
       params: {
         cohortId: activeCohortId,
         title: course
@@ -400,7 +403,7 @@ function LiveLifeStudyDetail({
               onPress={() => {
                 if (isAlreadyApplied) return;
                 router.push({
-                  pathname: "/life-study/apply",
+                  pathname: `${routeBase}/life-study/apply`,
                   params: {
                     cohortId: activeCohortId ?? openCohortKey(openCohort),
                     courseId: openCohort.id,

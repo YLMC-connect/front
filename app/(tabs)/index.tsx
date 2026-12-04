@@ -135,7 +135,7 @@ export default function HomeScreen() {
                 chevron={false}
                 accessibilityHint="유튜브에서 이번 주일 말씀 영상을 열지 묻습니다"
                 accessibilityLabel={`${sundaySermon.timeLabel} ${sundaySermon.title}`}
-                accessibilityRole="link"
+                accessibilityRole="button"
                 onPress={() => {
                   if (sundaySermon.videoUrl) setSermonConfirmOpen(true);
                 }}

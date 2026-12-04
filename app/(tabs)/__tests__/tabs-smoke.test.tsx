@@ -3116,6 +3116,40 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("6자리 남음")).toBeNull();
   });
 
+  it("같은 과정의 다른 기수를 수강 중이어도 모집 중 기수 과정 소개는 신청 버튼을 보인다", async () => {
+    jest
+      .spyOn(mypageService, "fetchMyPageActivityLifeStudies")
+      .mockResolvedValue({
+        completionCount: 0,
+        applications: [],
+        ongoing: [
+          {
+            cohortId: 5,
+            lifeStudyId: "life-overview-open-1",
+            name: "생명의 삶",
+            cohortNumber: 11,
+            period: null,
+            progress: null,
+            week: null,
+            status: null,
+            nextClass: null,
+            attendCount: null,
+            totalClassCount: null,
+          },
+        ],
+        completed: [],
+      } as never);
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-open-1",
+    });
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    expect(await screen.findByText("6자리 남음")).toBeTruthy();
+    expect(screen.getByTestId("life-study-detail-bottom-bar")).toBeTruthy();
+    expect(screen.getByText("신청 가능")).toBeTruthy();
+    expect(screen.queryByTestId("life-study-detail-mine")).toBeNull();
+  });
+
   it("does not apply to another cohort when the requested cohort is not open", async () => {
     jest
       .mocked(useLocalSearchParams)

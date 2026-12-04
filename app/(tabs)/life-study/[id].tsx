@@ -109,8 +109,10 @@ function LiveLifeStudyDetail({
   const mine = (() => {
     const sections = buildMyLifeStudySections(myLifeStudies.data);
     for (const section of sections) {
+      // 보고 있는 기수(요청한 기수 또는 모집 중 기수)가 있으면 그 기수만 맞춘다.
+      // 같은 과정의 다른 기수(11기 수강 중일 때 12기 모집)를 섞어 신청 버튼을 숨기지 않게 한다.
       const row = section.rows.find((item) =>
-        activeCohortId && cohortIdParam
+        activeCohortId
           ? item.cohortId === activeCohortId
           : section.key !== "completed" && item.courseId === id,
       );
@@ -176,6 +178,7 @@ function LiveLifeStudyDetail({
       overview.refetch(),
       activeCohortId ? cohortDetailQuery.refetch() : undefined,
       course?.id ? courseLessonsQuery.refetch() : undefined,
+      myLifeStudies.refetch(),
     ]);
   const pull = usePullRefresh(refresh);
   const openAttendance = () =>

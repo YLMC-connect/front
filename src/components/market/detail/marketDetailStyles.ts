@@ -187,6 +187,13 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
   },
+  // 수령 장소 줄 아래 선은 댓글 구분선이 대신한다
+  placeBeforeComments: {
+    borderBottomWidth: 0,
+  },
+  commentsAfterPlace: {
+    marginTop: 0,
+  },
   commentCount: {
     paddingVertical: theme.spacing[2],
   },

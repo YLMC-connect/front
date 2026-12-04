@@ -537,10 +537,15 @@ export default function MarketDetailScreen() {
             </View>
 
             {market.location ? (
-              <PlaceCard value={market.location} testID="market-place" />
+              <PlaceCard
+                value={market.location}
+                testID="market-place"
+                style={styles.placeBeforeComments}
+              />
             ) : null}
 
             <CommentsSection
+              afterPlace={Boolean(market.location)}
               comments={market.comments}
               onEdit={onEditComment}
               onDelete={onDeleteComment}

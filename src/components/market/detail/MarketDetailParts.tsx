@@ -100,10 +100,13 @@ export function StatusBanner({
 }
 
 export function CommentsSection({
+  afterPlace = false,
   comments,
   onEdit,
   onDelete,
 }: {
+  /** 바로 위에 수령 장소 줄이 있으면 그 줄에 붙여 선이 두 번 겹치지 않게 한다. */
+  afterPlace?: boolean;
   comments: MarketDetailComment[];
   onEdit: (comment: MarketDetailComment) => void;
   onDelete: (comment: MarketDetailComment) => void;
@@ -111,7 +114,10 @@ export function CommentsSection({
   const activeCount = comments.filter((comment) => !comment.isDeleted).length;
 
   return (
-    <View style={styles.comments} testID="market-comments">
+    <View
+      style={[styles.comments, afterPlace ? styles.commentsAfterPlace : null]}
+      testID="market-comments"
+    >
       <AppText
         variant="caption"
         tone="muted"

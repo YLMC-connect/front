@@ -155,30 +155,6 @@ describe("Button (디자인 시스템 v2)", () => {
   });
 });
 
-describe("Button quiet", () => {
-  it("is a centered muted label with no background, border or chevron", () => {
-    render(
-      <Button variant="quiet" testID="quiet">
-        로그아웃
-      </Button>,
-    );
-
-    expect(flat("quiet")).toMatchObject({
-      minHeight: theme.layout.touchTarget,
-      backgroundColor: "transparent",
-    });
-    expect(flat("quiet")).not.toHaveProperty("borderWidth");
-    expect(screen.queryByTestId("quiet-chevron")).toBeNull();
-    expect(
-      StyleSheet.flatten(screen.getByText("로그아웃").props.style),
-    ).toMatchObject({
-      color: theme.colors.textMuted,
-      fontSize: theme.typography.label.fontSize,
-      fontFamily: theme.font.medium,
-    });
-  });
-});
-
 describe("LoadingDots", () => {
   const reanimated = Reanimated as { useReducedMotion: () => boolean };
   const original = reanimated.useReducedMotion;

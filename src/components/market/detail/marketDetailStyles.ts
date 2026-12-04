@@ -49,15 +49,6 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
   },
-  headerTitleWrap: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: theme.layout.screenX + 68,
-    right: theme.layout.screenX + 68,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   // 글쓴이 관리(더보기). 뒤로 버튼과 같은 누름 크기로 오른쪽 끝에 둔다.
   manageButton: {
     minWidth: 68,

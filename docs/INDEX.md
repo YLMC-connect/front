@@ -23,6 +23,7 @@
 - [0005 — 모바일 E2E는 Maestro 우선](adr/0005-mobile-e2e-maestro-first.md) — Dev Client 기준 탭 진입 smoke 를 Maestro 로 관리. (수락)
 - [0006 — Gluestack UI 및 NativeWind 퇴역](adr/0006-retire-nativewind-gluestack.md) — 순수 React Native StyleSheet + theme.ts 체제. (수락)
 - [0007 — 디자인 시스템 v2 반영](adr/0007-design-system-v2.md) — 디자인 시스템 아티팩트를 기준으로 토큰·글자·그림자를 옮긴다. (수락)
+- [0008 — 앱 내부 업데이트는 expo-updates](adr/0008-expo-updates.md) — 심사 없이 화면 수정을 내보내고, runtimeVersion 은 appVersion 정책. (수락)
 
 ## 외부 자료
 

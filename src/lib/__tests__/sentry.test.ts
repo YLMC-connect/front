@@ -2,12 +2,14 @@ jest.mock("@sentry/react-native", () => ({
   init: jest.fn(),
   wrap: jest.fn((component: unknown) => ({ wrapped: component })),
   captureMessage: jest.fn(),
+  captureException: jest.fn(),
 }));
 
 type SentryMock = {
   init: jest.Mock;
   wrap: jest.Mock;
   captureMessage: jest.Mock;
+  captureException: jest.Mock;
 };
 
 function setDev(value: boolean) {
@@ -69,7 +71,39 @@ describe("initSentry", () => {
     setDev(false);
     const { sentry, Sentry } = loadFresh();
     expect(sentry.initSentry(` ${DSN} `)).toBe(true);
-    expect(Sentry.init).toHaveBeenCalledWith({ dsn: DSN });
+    expect(Sentry.init).toHaveBeenCalledWith({
+      dsn: DSN,
+      environment: expect.any(String),
+    });
+  });
+});
+
+describe("captureRenderError", () => {
+  const originalDev = __DEV__;
+
+  afterEach(() => {
+    setDev(originalDev);
+  });
+
+  it("sends errors caught by the error boundary in release builds", () => {
+    setDev(false);
+    const { sentry, Sentry } = loadFresh();
+    sentry.initSentry(DSN);
+    const error = new Error("render failed");
+    sentry.captureRenderError(error);
+
+    expect(Sentry.captureException).toHaveBeenCalledWith(error, {
+      tags: { source: "error-boundary" },
+    });
+  });
+
+  it("does nothing when Sentry is not initialized", () => {
+    setDev(true);
+    const { sentry, Sentry } = loadFresh();
+    sentry.initSentry(DSN);
+    sentry.captureRenderError(new Error("render failed"));
+
+    expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 });
 

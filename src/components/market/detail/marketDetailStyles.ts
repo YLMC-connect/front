@@ -41,14 +41,6 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  stickyHeaderTransparent: {
-    backgroundColor: "transparent",
-  },
-  stickyHeaderScrolled: {
-    backgroundColor: theme.colors.bg,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
   // 글쓴이 관리(더보기). 뒤로 버튼과 같은 누름 크기로 오른쪽 끝에 둔다.
   manageButton: {
     minWidth: 68,

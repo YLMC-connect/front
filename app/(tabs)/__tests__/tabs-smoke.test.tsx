@@ -1101,8 +1101,8 @@ describe("v1 tab smoke screens", () => {
     expect(row.flexDirection).toBe("row");
     expect(row.backgroundColor).toBeUndefined();
     // 내 글에 내가 단 댓글에만 '작성자' 표시
-    expect(screen.getByTestId("market-comment-author-comment-4")).toBeTruthy();
-    expect(screen.queryByTestId("market-comment-author-comment-1")).toBeNull();
+    expect(screen.getByTestId("market-comment-comment-4-author")).toBeTruthy();
+    expect(screen.queryByTestId("market-comment-comment-1-author")).toBeNull();
   });
 
   it("hides the photo counter when the share has no photos", async () => {
@@ -1171,7 +1171,7 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<MarketDetailScreen />);
 
     await screen.findByText("아직 남아있을까요? 늦었지만 가능하면 부탁드려요.");
-    fireEvent.press(screen.getByTestId("market-comment-edit-comment-4"));
+    fireEvent.press(screen.getByTestId("market-comment-comment-4-edit"));
     fireEvent.changeText(
       screen.getByPlaceholderText("댓글을 수정해주세요"),
       "수정된 댓글 내용",
@@ -1189,9 +1189,9 @@ describe("v1 tab smoke screens", () => {
   it("deletes an owned comment after confirmation", async () => {
     renderWithClient(<MarketDetailScreen />);
 
-    await screen.findByTestId("market-comment-delete-comment-4");
+    await screen.findByTestId("market-comment-comment-4-delete");
     const deletedBefore = screen.getAllByText("삭제된 댓글이에요").length;
-    fireEvent.press(screen.getByTestId("market-comment-delete-comment-4"));
+    fireEvent.press(screen.getByTestId("market-comment-comment-4-delete"));
     // 시스템 알림이 아니라 앱 확인 창으로 묻는다
     expect(screen.getByText("댓글을 삭제할까요?")).toBeTruthy();
     fireEvent.press(screen.getAllByText("삭제").at(-1)!);
@@ -1203,7 +1203,7 @@ describe("v1 tab smoke screens", () => {
         ),
       { timeout: 5000 },
     );
-    expect(screen.queryByTestId("market-comment-delete-comment-4")).toBeNull();
+    expect(screen.queryByTestId("market-comment-comment-4-delete")).toBeNull();
   });
 
   it("deletes an owned market post and returns to the market list", async () => {

@@ -14,11 +14,11 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from "react-native";
 import { TextInput } from "@/components/ui/text";
 import Animated, {
+  runOnJS,
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useDerivedValue,
@@ -69,7 +69,7 @@ import {
   MarketHeaderChipContent,
   headerFadeProgress,
 } from "../../../src/components/market/detail/MarketHeaderChipContent";
-import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { NoScrollEdge } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
@@ -138,15 +138,21 @@ export default function MarketDetailScreen() {
     opacity: headerProgress.value,
   }));
   const isFocused = useIsFocused();
-  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const offsetY = event.nativeEvent.contentOffset.y;
-    scrollY.set(offsetY);
-    // 상단바 배경이 반쯤 깔리면 상태 바 글자도 어둡게 바꾼다
-    const past = offsetY >= heroThreshold - theme.size.topbarHeight / 2;
-    if (past !== isPastHero) {
-      setIsPastHero(past);
-    }
-  };
+  // 스크롤은 UI 스레드에서 받아 JS 가 바쁠 때도 상단바가 끊기지 않게 한다
+  const onPageScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.set(event.contentOffset.y);
+    },
+  });
+  // 상단바 배경이 반쯤 깔리면 상태 바 글자도 어둡게 바꾼다
+  const pastHeroAt = heroThreshold - theme.size.topbarHeight / 2;
+  useAnimatedReaction(
+    () => scrollY.value >= pastHeroAt,
+    (past, previous) => {
+      if (past !== previous) runOnJS(setIsPastHero)(past);
+    },
+    [pastHeroAt],
+  );
 
   if (detail.isPending) {
     return (
@@ -377,188 +383,194 @@ export default function MarketDetailScreen() {
           ) : null}
         </View>
 
-        <PageScrollView
-          contentContainerStyle={styles.content}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={pull.refreshing}
-              onRefresh={pull.onRefresh}
-              tintColor={theme.colors.primary}
-              colors={[theme.colors.primary]}
-              progressViewOffset={insets.top + theme.size.topbarHeight}
-            />
-          }
-          onScroll={handleScroll}
-          scrollEventThrottle={16}
-          testID="market-detail-scroll"
-        >
-          <View style={[styles.hero, { height: width }]}>
-            <Animated.ScrollView
-              bounces={false}
-              decelerationRate="fast"
-              directionalLockEnabled
-              disableIntervalMomentum
-              horizontal
-              nestedScrollEnabled
-              onScroll={onHeroScroll}
-              onMomentumScrollEnd={(event) =>
-                setPhotoIndex(
-                  Math.round(
-                    event.nativeEvent.contentOffset.x / Math.max(width, 1),
-                  ),
-                )
-              }
-              pagingEnabled
-              scrollEventThrottle={16}
-              showsHorizontalScrollIndicator={false}
-              snapToAlignment="start"
-              snapToInterval={Math.max(width, 1)}
-              testID="market-hero-carousel"
-            >
-              {market.images && market.images.length > 0
-                ? market.images.map((uri, index, images) => (
-                    <CarouselSlide
-                      key={`${uri}-${index}`}
-                      index={index}
-                      scrollX={scrollX}
-                      width={width}
-                    >
-                      <Pressable
-                        accessibilityHint="사진을 크게 봅니다"
-                        accessibilityLabel={`${market.title} 사진 ${index + 1}/${images.length}`}
-                        accessibilityRole="imagebutton"
-                        onPress={() => setViewerIndex(index)}
-                        testID={`market-hero-photo-${index}`}
+        <NoScrollEdge>
+          <Animated.ScrollView
+            contentContainerStyle={styles.content}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <RefreshControl
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+                progressViewOffset={insets.top + theme.size.topbarHeight}
+              />
+            }
+            onScroll={onPageScroll}
+            scrollEventThrottle={16}
+            testID="market-detail-scroll"
+          >
+            <View style={[styles.hero, { height: width }]}>
+              <Animated.ScrollView
+                bounces={false}
+                decelerationRate="fast"
+                directionalLockEnabled
+                disableIntervalMomentum
+                horizontal
+                nestedScrollEnabled
+                onScroll={onHeroScroll}
+                onMomentumScrollEnd={(event) =>
+                  setPhotoIndex(
+                    Math.round(
+                      event.nativeEvent.contentOffset.x / Math.max(width, 1),
+                    ),
+                  )
+                }
+                pagingEnabled
+                scrollEventThrottle={16}
+                showsHorizontalScrollIndicator={false}
+                snapToAlignment="start"
+                snapToInterval={Math.max(width, 1)}
+                testID="market-hero-carousel"
+              >
+                {market.images && market.images.length > 0
+                  ? market.images.map((uri, index, images) => (
+                      <CarouselSlide
+                        key={`${uri}-${index}`}
+                        index={index}
+                        scrollX={scrollX}
+                        width={width}
                       >
-                        <Image
-                          resizeMode="cover"
-                          source={{ uri }}
-                          style={[styles.heroThumb, { width, height: width }]}
+                        <Pressable
+                          accessibilityHint="사진을 크게 봅니다"
+                          accessibilityLabel={`${market.title} 사진 ${index + 1}/${images.length}`}
+                          accessibilityRole="imagebutton"
+                          onPress={() => setViewerIndex(index)}
+                          testID={`market-hero-photo-${index}`}
+                        >
+                          <Image
+                            resizeMode="cover"
+                            source={{ uri }}
+                            style={[styles.heroThumb, { width, height: width }]}
+                          />
+                        </Pressable>
+                      </CarouselSlide>
+                    ))
+                  : [0, 1, 2].map((offset) => (
+                      <CarouselSlide
+                        key={offset}
+                        index={offset}
+                        scrollX={scrollX}
+                        width={width}
+                      >
+                        <VisualThumb
+                          size={width}
+                          seed={market.thumbSeed + offset}
+                          style={{ width, height: width, borderRadius: 0 }}
                         />
-                      </Pressable>
-                    </CarouselSlide>
-                  ))
-                : [0, 1, 2].map((offset) => (
-                    <CarouselSlide
-                      key={offset}
-                      index={offset}
-                      scrollX={scrollX}
-                      width={width}
-                    >
-                      <VisualThumb
-                        size={width}
-                        seed={market.thumbSeed + offset}
-                        style={{ width, height: width, borderRadius: 0 }}
-                      />
-                    </CarouselSlide>
-                  ))}
-            </Animated.ScrollView>
-            {/* 사진 위 헤더: 60% → 40% → 0% 어두운 그라데이션. 상태 표시줄·뒤로 버튼이 읽히게, 상단바 바로 아래(safe-top + 상단바 + 24)에서 사라진다 */}
-            <LinearGradient
-              colors={theme.scrim.photoHeader.colors}
-              end={{ x: 0.5, y: 1 }}
-              locations={theme.scrim.photoHeader.locations}
-              pointerEvents="none"
-              start={{ x: 0.5, y: 0 }}
-              style={[
-                styles.heroScrim,
-                {
-                  height:
-                    insets.top + theme.size.topbarHeight + theme.spacing[6],
-                },
-              ]}
-              testID="market-hero-scrim"
-            />
-            {isReserved ? <CenterBadge label="예약중" /> : null}
-            {isDone ? (
-              <>
-                <View pointerEvents="none" style={styles.doneOverlay} />
-                <AppText
-                  pointerEvents="none"
-                  variant="display"
-                  tone="inverse"
-                  style={styles.doneHeroText}
-                >
-                  나눔완료
-                </AppText>
-              </>
-            ) : null}
-            {photoCount > 1 ? (
-              <View
+                      </CarouselSlide>
+                    ))}
+              </Animated.ScrollView>
+              {/* 사진 위 헤더: 60% → 40% → 0% 어두운 그라데이션. 상태 표시줄·뒤로 버튼이 읽히게, 상단바 바로 아래(safe-top + 상단바 + 24)에서 사라진다 */}
+              <LinearGradient
+                colors={theme.scrim.photoHeader.colors}
+                end={{ x: 0.5, y: 1 }}
+                locations={theme.scrim.photoHeader.locations}
                 pointerEvents="none"
-                style={styles.photoCounter}
-                testID="market-photo-counter"
-              >
-                <AppText variant="caption" weight="semibold" tone="inverse">
-                  {`${Math.min(photoIndex, photoCount - 1) + 1} / ${photoCount}`}
-                </AppText>
-              </View>
+                start={{ x: 0.5, y: 0 }}
+                style={[
+                  styles.heroScrim,
+                  {
+                    height:
+                      insets.top + theme.size.topbarHeight + theme.spacing[6],
+                  },
+                ]}
+                testID="market-hero-scrim"
+              />
+              {isReserved ? <CenterBadge label="예약중" /> : null}
+              {isDone ? (
+                <>
+                  <View pointerEvents="none" style={styles.doneOverlay} />
+                  <AppText
+                    pointerEvents="none"
+                    variant="display"
+                    tone="inverse"
+                    style={styles.doneHeroText}
+                  >
+                    나눔완료
+                  </AppText>
+                </>
+              ) : null}
+              {photoCount > 1 ? (
+                <View
+                  pointerEvents="none"
+                  style={styles.photoCounter}
+                  testID="market-photo-counter"
+                >
+                  <AppText variant="caption" weight="semibold" tone="inverse">
+                    {`${Math.min(photoIndex, photoCount - 1) + 1} / ${photoCount}`}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+
+            {isReserved ? (
+              <StatusBanner
+                icon="schedule"
+                title="예약중인 나눔이에요"
+                text="다른 분과 수령 약속이 진행 중이에요"
+                warn
+              />
             ) : null}
-          </View>
-
-          {isReserved ? (
-            <StatusBanner
-              icon="schedule"
-              title="예약중인 나눔이에요"
-              text="다른 분과 수령 약속이 진행 중이에요"
-              warn
-            />
-          ) : null}
-          {isDone ? (
-            <StatusBanner
-              icon="check"
-              title="나눔이 끝났어요"
-              text="이 나눔 글은 더 이상 신청할 수 없어요"
-            />
-          ) : null}
-
-          <View style={isDone ? styles.doneContent : null}>
-            {/* 당근형: 글쓴이 한 줄 → 구분선 → 제목 → 회색 정보 한 줄 → 본문.
-                예약중·나눔완료는 사진 위 표시와 안내 띠가 있어 상태 배지는 두지 않는다. */}
-            <View style={styles.authorRow} testID="market-author-row">
-              <Avatar name={authorName} size={36} />
-              <AppText variant="label" weight="bold" style={styles.authorText}>
-                {authorName}
-              </AppText>
-            </View>
-
-            <View style={styles.article}>
-              <AppText variant="heading">{market.title}</AppText>
-              <AppText
-                variant="caption"
-                tone="muted"
-                weight="regular"
-                style={styles.meta}
-                testID="market-meta"
-              >
-                {[categoryName, market.conditionLabel, market.createdLabel]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </AppText>
-              <AppText variant="body" style={styles.body}>
-                {market.content}
-              </AppText>
-            </View>
-
-            {market.location ? (
-              <PlaceCard
-                value={market.location}
-                testID="market-place"
-                style={styles.placeBeforeComments}
+            {isDone ? (
+              <StatusBanner
+                icon="check"
+                title="나눔이 끝났어요"
+                text="이 나눔 글은 더 이상 신청할 수 없어요"
               />
             ) : null}
 
-            <CommentsSection
-              isPostMine={isOwn}
-              afterPlace={Boolean(market.location)}
-              comments={market.comments}
-              onEdit={onEditComment}
-              onDelete={onDeleteComment}
-            />
-          </View>
-        </PageScrollView>
+            <View style={isDone ? styles.doneContent : null}>
+              {/* 당근형: 글쓴이 한 줄 → 구분선 → 제목 → 회색 정보 한 줄 → 본문.
+                예약중·나눔완료는 사진 위 표시와 안내 띠가 있어 상태 배지는 두지 않는다. */}
+              <View style={styles.authorRow} testID="market-author-row">
+                <Avatar name={authorName} size={36} />
+                <AppText
+                  variant="label"
+                  weight="bold"
+                  style={styles.authorText}
+                >
+                  {authorName}
+                </AppText>
+              </View>
+
+              <View style={styles.article}>
+                <AppText variant="heading">{market.title}</AppText>
+                <AppText
+                  variant="caption"
+                  tone="muted"
+                  weight="regular"
+                  style={styles.meta}
+                  testID="market-meta"
+                >
+                  {[categoryName, market.conditionLabel, market.createdLabel]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </AppText>
+                <AppText variant="body" style={styles.body}>
+                  {market.content}
+                </AppText>
+              </View>
+
+              {market.location ? (
+                <PlaceCard
+                  value={market.location}
+                  testID="market-place"
+                  style={styles.placeBeforeComments}
+                />
+              ) : null}
+
+              <CommentsSection
+                isPostMine={isOwn}
+                afterPlace={Boolean(market.location)}
+                comments={market.comments}
+                onEdit={onEditComment}
+                onDelete={onDeleteComment}
+              />
+            </View>
+          </Animated.ScrollView>
+        </NoScrollEdge>
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}

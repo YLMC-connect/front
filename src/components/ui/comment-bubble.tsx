@@ -33,7 +33,9 @@ export function CommentBubble({
   bubble = false,
   liked = false,
   avatarSeed,
+  actionLabel,
   onReply,
+  onEdit,
   onDelete,
   onLike,
   onMore,
@@ -47,7 +49,7 @@ export function CommentBubble({
   children: ReactNode;
   /** 글 쓴 사람의 댓글이면 이름 옆 "작성자" 배지. */
   author?: boolean;
-  /** 내 댓글이면 "삭제" 를 보인다(색 구분은 하지 않는다). */
+  /** 내 댓글이면 "수정"·"삭제" 를 보인다(색 구분은 하지 않는다). */
   mine?: boolean;
   /** 답글이면 48 들여쓰기 + 아바타 28. 한 단계까지만. */
   reply?: boolean;
@@ -55,7 +57,11 @@ export function CommentBubble({
   bubble?: boolean;
   liked?: boolean;
   avatarSeed?: string | number;
+  /** 수정·삭제 버튼을 읽기 도구에 어떤 댓글인지 알릴 때 붙이는 글(보통 본문). */
+  actionLabel?: string;
   onReply?: () => void;
+  /** 내 댓글이면 "삭제" 앞에 "수정" 을 보인다. */
+  onEdit?: () => void;
   onDelete?: () => void;
   onLike?: () => void;
   /** 수정·신고 메뉴(⋯). */
@@ -63,8 +69,11 @@ export function CommentBubble({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const showEdit = mine && onEdit;
   const showDelete = mine && onDelete;
-  const showActions = Boolean(onReply || showDelete);
+  const showActions = Boolean(onReply || showEdit || showDelete);
+  const labelFor = (verb: string) =>
+    actionLabel ? `댓글 ${verb} ${actionLabel}` : `댓글 ${verb}`;
 
   return (
     <View
@@ -119,12 +128,26 @@ export function CommentBubble({
                 </AppText>
               </Pressable>
             ) : null}
+            {showEdit ? (
+              <Pressable
+                accessibilityLabel={labelFor("수정")}
+                accessibilityRole="button"
+                hitSlop={TEXT_BUTTON_HIT}
+                onPress={onEdit}
+                testID={testID ? `${testID}-edit` : undefined}
+              >
+                <AppText variant="caption" weight="semibold" tone="muted">
+                  수정
+                </AppText>
+              </Pressable>
+            ) : null}
             {showDelete ? (
               <Pressable
-                accessibilityLabel="댓글 삭제"
+                accessibilityLabel={labelFor("삭제")}
                 accessibilityRole="button"
                 hitSlop={TEXT_BUTTON_HIT}
                 onPress={onDelete}
+                testID={testID ? `${testID}-delete` : undefined}
               >
                 <AppText variant="caption" weight="semibold" tone="muted">
                   삭제

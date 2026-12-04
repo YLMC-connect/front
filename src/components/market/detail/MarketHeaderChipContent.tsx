@@ -14,8 +14,9 @@ import { theme } from "../../../constants/theme";
 export function headerFadeProgress(
   offsetY: number,
   heroThreshold: number,
-  fadeLength: number = theme.size.topbarHeight,
+  fadeLength: number,
 ) {
+  // UI 스레드에서 돈다. theme 같은 바깥 객체를 읽지 말고 숫자만 받는다.
   "worklet";
   const t = (offsetY - (heroThreshold - fadeLength)) / fadeLength;
   return Math.min(Math.max(t, 0), 1);

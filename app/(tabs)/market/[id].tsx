@@ -130,8 +130,9 @@ export default function MarketDetailScreen() {
   // 사진이 끝나 가는 상단바 높이만큼 스크롤하는 동안 상단바 배경이 서서히 나타나고,
   // 알약 바탕은 빠지며 글자는 흰색 → 본문색으로 바뀐다. 버튼 자리·크기는 그대로다.
   const scrollY = useSharedValue(0);
+  const fadeLength = theme.size.topbarHeight;
   const headerProgress = useDerivedValue(() =>
-    headerFadeProgress(scrollY.value, heroThreshold),
+    headerFadeProgress(scrollY.value, heroThreshold, fadeLength),
   );
   const headerBarStyle = useAnimatedStyle(() => ({
     opacity: headerProgress.value,

@@ -81,7 +81,7 @@ export default function CalendarScreen() {
   const query = useMonthSchedules(month.year, month.month + 1);
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => query.refetch());
-  const glass = useGlassTopBarScroll({ refreshable: true });
+  const glass = useGlassTopBarScroll();
   const monthRange = useMemo(() => {
     const inMonth = cells.filter((cell) => cell.inMonth);
     return { from: inMonth[0].key, to: inMonth[inMonth.length - 1].key };

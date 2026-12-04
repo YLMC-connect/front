@@ -133,32 +133,21 @@ describe("useGlassTopBarScroll", () => {
     expect(result.current.scrollProps).not.toHaveProperty("contentInset");
   });
 
-  it("uses contentInset on iOS when refreshable so the spinner shows below the bar", () => {
-    Platform.OS = "ios";
-    const { result } = renderHook(
-      () => useGlassTopBarScroll({ contentPaddingTop: 8, refreshable: true }),
-      { wrapper },
-    );
+  it.each(["ios", "android"] as const)(
+    "pads content and offsets the spinner below the bar on %s (no contentInset)",
+    (os) => {
+      Platform.OS = os;
+      const { result } = renderHook(
+        () => useGlassTopBarScroll({ contentPaddingTop: 8 }),
+        { wrapper },
+      );
 
-    expect(result.current.contentStyle).toEqual({ paddingTop: 8 });
-    expect(result.current.scrollProps).toMatchObject({
-      contentInset: { top: barInset },
-      contentOffset: { x: 0, y: -barInset },
-    });
-    expect(result.current.progressViewOffset).toBe(barInset);
-  });
-
-  it("keeps plain padding on Android and offsets the spinner instead", () => {
-    Platform.OS = "android";
-    const { result } = renderHook(
-      () => useGlassTopBarScroll({ refreshable: true }),
-      { wrapper },
-    );
-
-    expect(result.current.contentStyle).toEqual({ paddingTop: barInset });
-    expect(result.current.scrollProps).not.toHaveProperty("contentInset");
-    expect(result.current.progressViewOffset).toBe(barInset);
-  });
+      expect(result.current.contentStyle).toEqual({ paddingTop: barInset + 8 });
+      expect(result.current.scrollProps).not.toHaveProperty("contentInset");
+      expect(result.current.scrollProps).not.toHaveProperty("contentOffset");
+      expect(result.current.progressViewOffset).toBe(barInset);
+    },
+  );
 
   it("keeps the scroll area below the bar when floating is off", () => {
     Platform.OS = "ios";
@@ -166,7 +155,6 @@ describe("useGlassTopBarScroll", () => {
       () =>
         useGlassTopBarScroll({
           contentPaddingTop: 8,
-          refreshable: true,
           floating: false,
         }),
       { wrapper },

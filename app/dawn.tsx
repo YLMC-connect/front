@@ -41,7 +41,6 @@ export default function DawnPrayerScreen() {
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing[3],
-    refreshable: true,
   });
   const refresh = () => Promise.all([detail.refetch(), neighbors.refetch()]);
   const pull = usePullRefresh(refresh);

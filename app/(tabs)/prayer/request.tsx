@@ -87,7 +87,6 @@ export default function PrayerRequestScreenRoute() {
   const pull = usePullRefresh(() => topics.refetch());
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing[1],
-    refreshable: true,
   });
 
   const toggleAnswer = (id: string) => {

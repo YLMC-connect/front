@@ -107,7 +107,6 @@ export default function ActivityScreen() {
   );
   const glass = useGlassTopBarScroll({
     contentPaddingTop: theme.spacing["3"],
-    refreshable: true,
   });
 
   return (

@@ -20,7 +20,7 @@ describe("AppErrorBoundary", () => {
     const retry = jest.fn(() => Promise.resolve());
     render(<AppErrorBoundary error={new Error("x")} retry={retry} />);
 
-    fireEvent.press(screen.getByTestId("app-error-boundary-retry"));
+    fireEvent.press(screen.getByTestId("app-error-boundary-state-retry"));
     expect(retry).toHaveBeenCalledTimes(1);
   });
 });

@@ -167,6 +167,7 @@ export function useErrorTitle(error?: unknown) {
 }
 
 export function ErrorState({
+  title: titleProp,
   message = "잠시 후 다시 시도해주세요.",
   onRetry,
   error,
@@ -174,6 +175,8 @@ export function ErrorState({
   style,
   testID,
 }: {
+  /** 제목. 비우면 원인(인터넷 끊김·불러오지 못함)으로 정한다. */
+  title?: string;
   /** 전체용 설명. 섹션용은 원인 제목 한 줄만 보인다. */
   message?: string;
   onRetry?: () => void;
@@ -183,7 +186,8 @@ export function ErrorState({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const title = useErrorTitle(error);
+  const causeTitle = useErrorTitle(error);
+  const title = titleProp ?? causeTitle;
 
   if (size === "section") {
     return (

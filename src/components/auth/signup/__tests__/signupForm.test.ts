@@ -10,6 +10,15 @@ const valid = {
 };
 
 describe("signupForm", () => {
+  it("rejects names longer than 10 characters like the field check", () => {
+    expect(
+      validateSignup({ ...valid, userName: "가나다라마바사아자차카" }).userName,
+    ).toBe("이름은 10자 이하로 입력해주세요.");
+    expect(
+      validateSignup({ ...valid, userName: "가나다라마바사아자차" }).userName,
+    ).toBeUndefined();
+  });
+
   it("accepts an empty phone because it is optional", () => {
     expect(validateSignup(valid).phone).toBeUndefined();
   });

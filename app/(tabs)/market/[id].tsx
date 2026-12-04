@@ -317,7 +317,7 @@ export default function MarketDetailScreen() {
             accessibilityRole="button"
             hitSlop={8}
             onPress={() => router.back()}
-            style={styles.backButton}
+            style={[styles.backButton, isPastHero ? null : styles.headerChip]}
             testID="market-detail-back"
           >
             {/* 사진 위에서는 흰색, 스크롤해 헤더가 bg 로 바뀌면 글자색 */}
@@ -334,7 +334,10 @@ export default function MarketDetailScreen() {
               accessibilityRole="button"
               hitSlop={8}
               onPress={onPressManage}
-              style={styles.manageButton}
+              style={[
+                styles.manageButton,
+                isPastHero ? null : styles.headerChip,
+              ]}
               testID="market-manage-button"
             >
               <AppText variant="label" weight="semibold" tone={headerTone}>

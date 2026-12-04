@@ -136,6 +136,8 @@ export default function SignupScreen() {
 
   const allTermsAgreed = agreedTerms.tos && agreedTerms.privacy;
   const [showTermsError, setShowTermsError] = useState(false);
+  // 동의하면 약관 안내를 끈다(다시 풀어도 가입을 누르기 전까지는 다시 띄우지 않는다).
+  if (allTermsAgreed && showTermsError) setShowTermsError(false);
   const toggleAllTerms = () => {
     const next = !allTermsAgreed;
     setAgreedTerms({ tos: next, privacy: next });

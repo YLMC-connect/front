@@ -1025,7 +1025,9 @@ describe("v1 tab smoke screens", () => {
       fontSize: theme.typography.label.fontSize,
     });
     expect(backStyle.borderWidth).toBeUndefined();
-    expect(backStyle.backgroundColor).toBeUndefined();
+    // 밝은 사진에서도 흰 글자가 보이게 사진 위에서는 반투명 어두운 알약을 깐다
+    expect(backStyle.backgroundColor).toBe(theme.colors.photoBadge);
+    expect(backStyle.borderRadius).toBe(theme.radius.full);
     expect(backStyle.shadowOpacity).toBeUndefined();
     expect(backStyle.elevation).toBeUndefined();
     // 사진 위에서는 뒤로 버튼 글자가 흰색이라 어두운 그라데이션 위에서도 보인다
@@ -1059,6 +1061,11 @@ describe("v1 tab smoke screens", () => {
     expect(
       StyleSheet.flatten(screen.getByText("뒤로").props.style),
     ).toMatchObject({ color: theme.colors.text });
+    // 사진을 지나면 알약 배경을 걷는다
+    expect(
+      StyleSheet.flatten(screen.getByLabelText("뒤로").props.style)
+        .backgroundColor,
+    ).toBeUndefined();
 
     fireEvent.scroll(screen.getByTestId("market-detail-scroll"), {
       nativeEvent: { contentOffset: { y: 0 } },
@@ -3086,11 +3093,11 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("프로필 수정")).toBeTruthy();
     // 상단은 다른 마이페이지 화면처럼 '뒤로'다.
     expect(screen.getByLabelText("뒤로")).toBeTruthy();
-    // 이름·소속은 입력칸이 아니라 '바꿀 수 없는 정보' 카드의 글자다.
+    // 이름은 입력칸이 아니라 '바꿀 수 없는 정보' 카드의 글자다. 소속 교회는 바꿀 일이 없어 두지 않는다.
     expect(screen.getByText("바꿀 수 없는 정보")).toBeTruthy();
-    expect(screen.getByText("소속 교회")).toBeTruthy();
+    expect(screen.queryByText("소속 교회")).toBeNull();
     expect(
-      screen.getByText("바꾸려면 교회 사무실에 말씀해주세요."),
+      screen.getByText("이름을 바꾸려면 교회 사무실에 말씀해주세요."),
     ).toBeTruthy();
     expect(screen.queryByPlaceholderText("현재 비밀번호")).toBeNull();
     expect(screen.getByText("회원 탈퇴")).toBeTruthy();

@@ -122,9 +122,9 @@ export default function MarketDetailScreen() {
     width - (insets.top + theme.size.topbarHeight),
     1,
   );
-  // 사진 위에서는 흰색, 사진을 지나면 표준 상단바(TopBar)와 같은 글자색
-  const headerTint = isPastHero ? theme.colors.text : theme.colors.onPrimary;
-  const headerTone = isPastHero ? "primary" : "inverse";
+  // 뒤로·관리 버튼은 스크롤해도 같은 알약(어두운 바탕 + 흰 글자)으로 둔다. 모양이 바뀌며 움직이지 않게.
+  const headerTint = theme.colors.onPrimary;
+  const headerTone = "inverse";
   const isFocused = useIsFocused();
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetY = event.nativeEvent.contentOffset.y;
@@ -319,10 +319,9 @@ export default function MarketDetailScreen() {
             accessibilityRole="button"
             hitSlop={8}
             onPress={() => router.back()}
-            style={[styles.backButton, isPastHero ? null : styles.headerChip]}
+            style={[styles.backButton, styles.headerChip, styles.backChip]}
             testID="market-detail-back"
           >
-            {/* 사진 위에서는 흰색, 스크롤해 헤더가 bg 로 바뀌면 글자색 */}
             <AppIcon name="chevron-left" size={24} color={headerTint} />
             <AppText variant="label" weight="semibold" tone={headerTone}>
               뒤로
@@ -338,7 +337,8 @@ export default function MarketDetailScreen() {
               onPress={onPressManage}
               style={[
                 styles.manageButton,
-                isPastHero ? null : styles.headerChip,
+                styles.headerChip,
+                styles.manageChip,
               ]}
               testID="market-manage-button"
             >

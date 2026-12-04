@@ -1028,6 +1028,8 @@ describe("v1 tab smoke screens", () => {
     // 밝은 사진에서도 흰 글자가 보이게 사진 위에서는 반투명 어두운 알약을 깐다
     expect(backStyle.backgroundColor).toBe(theme.colors.photoBadge);
     expect(backStyle.borderRadius).toBe(theme.radius.full);
+    // 알약 여백만큼 바깥으로 당겨 아이콘·글자는 다른 화면 뒤로 버튼과 같은 자리
+    expect(backStyle.marginLeft).toBe(-backStyle.paddingHorizontal);
     expect(backStyle.shadowOpacity).toBeUndefined();
     expect(backStyle.elevation).toBeUndefined();
     // 사진 위에서는 뒤로 버튼 글자가 흰색이라 어두운 그라데이션 위에서도 보인다
@@ -1107,15 +1109,17 @@ describe("v1 tab smoke screens", () => {
       borderBottomColor: theme.colors.border,
     });
     expect(screen.getByText("나눔")).toBeTruthy();
-    // 헤더가 bg 로 바뀌면 뒤로 버튼은 표준 상단바와 같은 글자색
+    // 헤더가 바뀌어도 뒤로 버튼은 같은 알약 그대로(모양이 바뀌며 움직이지 않게)
     expect(
       StyleSheet.flatten(screen.getByText("뒤로").props.style),
-    ).toMatchObject({ color: theme.colors.text });
-    // 사진을 지나면 알약 배경을 걷는다
+    ).toMatchObject({ color: theme.colors.onPrimary });
     expect(
-      StyleSheet.flatten(screen.getByLabelText("뒤로").props.style)
-        .backgroundColor,
-    ).toBeUndefined();
+      StyleSheet.flatten(screen.getByLabelText("뒤로").props.style),
+    ).toMatchObject({
+      backgroundColor: theme.colors.photoBadge,
+      paddingHorizontal: theme.spacing[3],
+      marginLeft: -theme.spacing[3],
+    });
 
     fireEvent.scroll(screen.getByTestId("market-detail-scroll"), {
       nativeEvent: { contentOffset: { y: 0 } },

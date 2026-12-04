@@ -555,6 +555,8 @@ describe("modal smoke screens", () => {
     fireEvent.changeText(screen.getByLabelText("기도제목 제목"), "어머니 회복");
     fireEvent.press(screen.getByTestId("prayer-new-next"));
     expect(screen.getByText("기도 내용을 5자 이상 입력해주세요.")).toBeTruthy();
+    // 글자 수 오류는 내용 칸 바로 아래에 보이고, 아래 버튼 위 문구로는 띄우지 않는다
+    expect(screen.queryByTestId("prayer-form-screen-error")).toBeNull();
     fireEvent.changeText(
       screen.getByLabelText("기도 내용"),
       "수술이 잘 끝나기를 기도해 주세요",
@@ -578,6 +580,39 @@ describe("modal smoke screens", () => {
     // 등록이 끝나면 닫힘 막기를 풀고 창을 닫는다
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(mockPreventRemove.enabled).toBe(false);
+  });
+
+  it("shows market errors where they can be seen: photo above the button, title under its field", async () => {
+    renderWithClient(<MarketNewModal />);
+
+    // 사진이 없으면 입력칸이 없으니 아래 버튼 바로 위에 알린다(폼 맨 아래면 버튼·키보드에 가린다)
+    fireEvent.press(screen.getByTestId("market-new-next"));
+    expect(screen.getByTestId("market-form-screen-error")).toHaveTextContent(
+      "사진을 1장 이상 추가해주세요.",
+    );
+
+    // 사진을 넣고 제목이 짧으면 제목 칸 아래에 알리고, 버튼 위 문구는 사라진다
+    jest
+      .mocked(ImagePicker.requestMediaLibraryPermissionsAsync)
+      .mockResolvedValue({ granted: true } as never);
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://market.jpg" }],
+    } as never);
+    fireEvent.press(screen.getByLabelText("사진 추가"));
+    await waitFor(() => expect(screen.getByText("사진 1/5")).toBeTruthy());
+    expect(screen.queryByTestId("market-form-screen-error")).toBeNull();
+    fireEvent.changeText(screen.getByLabelText("나눔 제목"), "짧");
+    fireEvent.press(screen.getByTestId("market-new-next"));
+    expect(screen.getByText("제목은 2~30자로 입력해주세요.")).toBeTruthy();
+    expect(screen.queryByTestId("market-form-screen-error")).toBeNull();
+    expect(screen.getByText("1/3")).toBeTruthy();
+
+    // 제목을 고치면 오류가 사라지고 넘어간다
+    fireEvent.changeText(screen.getByLabelText("나눔 제목"), "새 나눔");
+    expect(screen.queryByText("제목은 2~30자로 입력해주세요.")).toBeNull();
+    fireEvent.press(screen.getByTestId("market-new-next"));
+    expect(screen.getByText("2/3")).toBeTruthy();
   });
 
   it("closes right away with × when nothing was entered", () => {

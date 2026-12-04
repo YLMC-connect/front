@@ -9,7 +9,7 @@
 ## 현재 동작
 
 - 홈 `app/(tabs)/index.tsx`: sticky 헤더 → 프로필 행(아바타 + 이름, 오른쪽 `내 정보 >` 는 `/mypage`) → 다가오는 일정 → 이번 주일 말씀 → 오늘의 기도 → 새벽기도 말씀요약 카드.
-- 이번 주일 말씀은 `GET /api/sermons?page=1&size=1` 첫 항목. 유튜브 썸네일 카드를 누르면 자동 재생 없이 `Linking.openURL` 로 외부 유튜브를 연다.
+- 이번 주일 말씀은 `GET /api/sermons?page=1&size=1` 첫 항목. 유튜브 썸네일 카드를 누르면 확인 창(유튜브로 이동 / 취소)을 먼저 띄우고, 이동을 고르면 자동 재생 없이 `Linking.openURL` 로 외부 유튜브를 연다. 잘못 눌러 유튜브 앱으로 넘어가지 않게 하려는 결정이다.
 - 새벽기도 말씀요약은 `GET /api/daily-qt?page=1&size=1` 첫 항목. 목록에 본문이 없으면 `GET /api/daily-qt/{id}` 로 보충한다. 누르면 `/dawn?id=<id>`.
 - 오늘의 기도는 `GET /api/prayer/weekday-topics?weekday=`(인증 없음, 1=월 … 7=일)로 기기 날짜 요일의 요일별 기도를 받아 노출 순서대로 모두 보인다. 항목마다 제목·요약, 기도 내용(`content`)이 있으면 눌러서 펼친다.
 - 세 API 는 `Promise.allSettled` 로 함께 부르고, 하나가 실패하거나 비면 그 카드만 숨긴다. 설교·큐티가 둘 다 실패해야 오류 화면.

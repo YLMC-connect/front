@@ -19,7 +19,8 @@ const TEXT_BUTTON_HIT = { top: 13, bottom: 13, left: 6, right: 6 };
 const ICON_BUTTON_HIT = 10;
 
 /**
- * 나눔 상세 댓글 한 개. 말풍선 없이 글만 둔다.
+ * 댓글 한 개. 기본은 말풍선 없이 글만 둔다. `bubble` 이면 이름·시각·본문을
+ * 연회색 말풍선에 담아, 위 본문과 댓글이 한눈에 구분되게 한다(나눔 상세).
  * 답글·좋아요·더보기처럼 서버가 아직 주지 않는 기능은 콜백이 없으면 숨긴다.
  */
 export function CommentBubble({
@@ -29,6 +30,7 @@ export function CommentBubble({
   author = false,
   mine = false,
   reply = false,
+  bubble = false,
   liked = false,
   avatarSeed,
   onReply,
@@ -49,6 +51,8 @@ export function CommentBubble({
   mine?: boolean;
   /** 답글이면 48 들여쓰기 + 아바타 28. 한 단계까지만. */
   reply?: boolean;
+  /** 이름·시각·본문을 연회색 말풍선에 담는다. */
+  bubble?: boolean;
   liked?: boolean;
   avatarSeed?: string | number;
   onReply?: () => void;
@@ -68,7 +72,10 @@ export function CommentBubble({
       testID={testID}
     >
       <Avatar name={name} size={reply ? 28 : 36} seed={avatarSeed} />
-      <View style={styles.body}>
+      <View
+        style={[styles.body, bubble ? styles.bubble : null]}
+        testID={testID ? `${testID}-body` : undefined}
+      >
         <View style={styles.head}>
           <AppText
             numberOfLines={1}
@@ -177,6 +184,12 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     minWidth: 0,
+  },
+  bubble: {
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.surfaceSubtle,
   },
   head: {
     flexDirection: "row",

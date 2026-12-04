@@ -22,6 +22,22 @@ describe("CommentBubble", () => {
     expect(row.borderWidth).toBeUndefined();
   });
 
+  it("wraps name, time and body in a light gray bubble when asked", () => {
+    render(
+      <CommentBubble bubble name="김민수" time="3분 전" testID="comment">
+        아직 나눔 가능한가요?
+      </CommentBubble>,
+    );
+
+    const body = StyleSheet.flatten(
+      screen.getByTestId("comment-body").props.style,
+    );
+    expect(body).toMatchObject({
+      backgroundColor: theme.colors.surfaceSubtle,
+      borderRadius: theme.radius.sm,
+    });
+  });
+
   it("hides reply, delete, like and menu when no callbacks are given", () => {
     render(
       <CommentBubble name="김민수" time="방금" mine>

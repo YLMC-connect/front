@@ -92,18 +92,14 @@ export const styles = StyleSheet.create({
     alignSelf: "center",
     top: "45%",
   },
-  dots: {
+  photoCounter: {
     position: "absolute",
-    bottom: 12,
-    alignSelf: "center",
-    flexDirection: "row",
-    gap: 6,
-  },
-  dotOn: {
-    width: 18,
-    height: 6,
+    right: theme.spacing[3],
+    bottom: theme.spacing[3],
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[1],
     borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.photoBadge,
   },
   centerBadge: {
     position: "absolute",
@@ -184,9 +180,12 @@ export const styles = StyleSheet.create({
     marginTop: theme.spacing[4],
   },
   comments: {
-    paddingHorizontal: theme.layout.screenX,
-    paddingTop: 4,
-    paddingBottom: 12,
+    marginHorizontal: theme.layout.screenX,
+    marginTop: theme.spacing[4],
+    paddingTop: theme.spacing[3],
+    paddingBottom: theme.spacing[3],
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
   },
   commentCount: {
     paddingVertical: theme.spacing[2],

@@ -52,38 +52,6 @@ export function CarouselSlide({
   );
 }
 
-export function CarouselDot({
-  index,
-  scrollX,
-  width,
-}: {
-  index: number;
-  scrollX: SharedValue<number>;
-  width: number;
-}) {
-  const safeWidth = Math.max(width, 1);
-  const animatedStyle = useAnimatedStyle(() => {
-    const dotWidth = interpolate(
-      scrollX.value,
-      [(index - 1) * safeWidth, index * safeWidth, (index + 1) * safeWidth],
-      [6, 18, 6],
-      Extrapolation.CLAMP,
-    );
-    const opacity = interpolate(
-      scrollX.value,
-      [(index - 1) * safeWidth, index * safeWidth, (index + 1) * safeWidth],
-      [0.55, 1, 0.55],
-      Extrapolation.CLAMP,
-    );
-    return {
-      width: dotWidth,
-      opacity,
-    };
-  });
-
-  return <Animated.View style={[styles.dotOn, animatedStyle]} />;
-}
-
 export function CenterBadge({ label }: { label: string }) {
   return (
     <View pointerEvents="none" style={styles.centerBadge}>
@@ -143,7 +111,7 @@ export function CommentsSection({
   const activeCount = comments.filter((comment) => !comment.isDeleted).length;
 
   return (
-    <View style={styles.comments}>
+    <View style={styles.comments} testID="market-comments">
       <AppText
         variant="caption"
         tone="muted"
@@ -155,6 +123,7 @@ export function CommentsSection({
       {/* 서버에 답글·좋아요가 없어 CommentBubble 의 답글 달기·하트는 넘기지 않는다(숨김). */}
       {comments.map((comment) => (
         <CommentBubble
+          bubble
           key={comment.id}
           name={comment.authorName}
           time={

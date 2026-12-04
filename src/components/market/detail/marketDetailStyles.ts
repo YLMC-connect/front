@@ -77,11 +77,18 @@ export const styles = StyleSheet.create({
     justifyContent: "flex-start",
     gap: 2,
   },
-  // 사진 위에서는 흰 글자가 밝은 사진에 묻히지 않게 버튼 뒤에 반투명 어두운 알약을 깐다(높이는 누름 영역 44 그대로).
+  // 흰 글자가 밝은 사진에 묻히지 않게 버튼 뒤에 반투명 어두운 알약을 깐다. 스크롤해도 그대로 둔다.
+  // 알약 여백만큼 바깥으로 당겨, 아이콘·글자는 공통 상단바 버튼과 같은 자리·크기(높이 44)에 둔다.
   headerChip: {
     paddingHorizontal: theme.spacing["3"],
     borderRadius: theme.radius.full,
     backgroundColor: theme.colors.photoBadge,
+  },
+  backChip: {
+    marginLeft: -theme.spacing["3"],
+  },
+  manageChip: {
+    marginRight: -theme.spacing["3"],
   },
   doneOverlay: {
     ...StyleSheet.absoluteFill,

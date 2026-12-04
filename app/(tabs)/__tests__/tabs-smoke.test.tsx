@@ -811,15 +811,25 @@ describe("v1 tab smoke screens", () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ status: "all" });
     renderWithClient(<MarketScreen />);
 
-    const list = await screen.findByTestId("market-list");
-    expect(within(list).getByText("예약된 유모차")).toBeTruthy();
-    expect(within(list).getByText("나눔중인 의자")).toBeTruthy();
-    expect(within(list).queryByText("끝난 책 묶음")).toBeNull();
+    await screen.findByTestId("market-row-active-11");
+    // 진행 중 묶음 → '끝난 나눔' 제목 → 끝난 묶음 순서로 줄을 그린다.
+    const rowIds = screen
+      .getAllByTestId(/^market-row-|^market-done-heading$/)
+      .map((node) => node.props.testID);
+    expect(rowIds).toEqual([
+      "market-row-active-11",
+      "market-row-active-12",
+      "market-done-heading",
+      "market-row-done-10",
+    ]);
+    expect(
+      within(screen.getByTestId("market-row-done-10")).getByText(
+        "끝난 책 묶음",
+      ),
+    ).toBeTruthy();
     expect(screen.getByTestId("market-done-heading")).toHaveTextContent(
       "끝난 나눔",
     );
-    const doneList = screen.getByTestId("market-done-list");
-    expect(within(doneList).getByText("끝난 책 묶음")).toBeTruthy();
     // 상태는 사진 위 배지로 보인다
     expect(screen.getByTestId("market-post-10-done")).toBeTruthy();
     expect(screen.getByTestId("market-post-11-reserved")).toBeTruthy();
@@ -847,7 +857,12 @@ describe("v1 tab smoke screens", () => {
 
     // 내릴 때 숨김
     fireEvent.scroll(screen.getByTestId("screen-market-scroll"), {
-      nativeEvent: { contentOffset: { y: 13 } },
+      nativeEvent: {
+        contentOffset: { y: 13 },
+        // 목록(FlatList)은 화면·내용 크기도 함께 받는다.
+        layoutMeasurement: { width: 390, height: 800 },
+        contentSize: { width: 390, height: 2000 },
+      },
     });
     expect(
       screen.getByTestId("screen-market-sticky-controls", {
@@ -857,7 +872,12 @@ describe("v1 tab smoke screens", () => {
 
     // 위로 살짝 올리면 세그먼트·필터 다시 표시
     fireEvent.scroll(screen.getByTestId("screen-market-scroll"), {
-      nativeEvent: { contentOffset: { y: 9 } },
+      nativeEvent: {
+        contentOffset: { y: 9 },
+        // 목록(FlatList)은 화면·내용 크기도 함께 받는다.
+        layoutMeasurement: { width: 390, height: 800 },
+        contentSize: { width: 390, height: 2000 },
+      },
     });
     expect(
       screen.getByTestId("screen-market-sticky-controls").props.pointerEvents,

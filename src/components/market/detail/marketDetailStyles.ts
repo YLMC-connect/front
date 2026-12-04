@@ -80,6 +80,16 @@ export const styles = StyleSheet.create({
   manageChip: {
     marginRight: -theme.spacing["3"],
   },
+  // 남의 글 메뉴(⋯). 아이콘 하나라 둥근 44 원으로 두고, 아이콘이 화면 여백 끝에 오게 바깥으로 뺀다.
+  moreButton: {
+    width: theme.layout.touchTarget,
+    height: theme.layout.touchTarget,
+    marginLeft: "auto",
+    marginRight: -theme.spacing["2"],
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.full,
+  },
   doneOverlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(25,31,40,0.45)",

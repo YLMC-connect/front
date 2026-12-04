@@ -113,6 +113,7 @@ export default function MarketDetailScreen() {
   const [deleteCommentTarget, setDeleteCommentTarget] =
     useState<MarketDetailComment | null>(null);
   const [showManageSheet, setShowManageSheet] = useState(false);
+  const [showOtherSheet, setShowOtherSheet] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [reportedMessage, setReportedMessage] = useState<string>();
   // 로딩·오류 화면은 사진이 없으니 다른 상세와 같은 유리 상단바를 쓴다
@@ -389,25 +390,17 @@ export default function MarketDetailScreen() {
               </MarketHeaderChipContent>
             </MotionPressable>
           ) : (
-            // 남의 글은 신고만 할 수 있다(앱 심사 1.2: 사용자 글 신고).
+            // 남의 글은 ⋯ 메뉴에서 신고한다(앱 심사 1.2). 자주 쓰는 동작이 아니라 글자로 드러내지 않는다.
             <MotionPressable
-              accessibilityLabel="이 나눔 글 신고"
+              accessibilityLabel="나눔 글 메뉴"
               accessibilityRole="button"
               hitSlop={8}
-              onPress={() => setReportTarget({ type: "SHARE", id: market.id })}
-              style={[
-                styles.manageButton,
-                styles.headerChip,
-                styles.manageChip,
-              ]}
-              testID="market-report-button"
+              onPress={() => setShowOtherSheet(true)}
+              style={styles.moreButton}
+              testID="market-more-button"
             >
-              <MarketHeaderChipContent progress={headerProgress} align="end">
-                {(_tint, tone) => (
-                  <AppText variant="label" weight="semibold" tone={tone}>
-                    신고
-                  </AppText>
-                )}
+              <MarketHeaderChipContent progress={headerProgress} align="center">
+                {(tint) => <AppIcon name="more-horiz" size={22} color={tint} />}
               </MarketHeaderChipContent>
             </MotionPressable>
           )}
@@ -720,6 +713,20 @@ export default function MarketDetailScreen() {
           }}
         />
         <Toast message={reportedMessage} />
+        <GroupActionSheet
+          visible={showOtherSheet}
+          title="나눔 글"
+          actions={[
+            {
+              key: "report",
+              label: "신고하기",
+              icon: "outlined-flag",
+              onPress: () => setReportTarget({ type: "SHARE", id: market.id }),
+            },
+          ]}
+          onClose={() => setShowOtherSheet(false)}
+          testID="market-other-sheet"
+        />
         <GroupActionSheet
           visible={showManageSheet}
           title="나눔 글 관리"

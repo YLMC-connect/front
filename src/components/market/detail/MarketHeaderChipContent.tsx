@@ -25,7 +25,7 @@ export function headerFadeProgress(
 type Props = {
   /** 0 = 사진 위(어두운 알약 + 흰 글자), 1 = 사진을 지남(알약 없이 본문색 글자) */
   progress: SharedValue<number>;
-  align: "start" | "end";
+  align: "start" | "center" | "end";
   children: (tint: string, tone: AppTextTone) => ReactNode;
 };
 
@@ -54,12 +54,7 @@ export function MarketHeaderChipContent({ progress, align, children }: Props) {
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
-        style={[
-          styles.row,
-          styles.overlay,
-          align === "end" ? styles.end : styles.start,
-          darkStyle,
-        ]}
+        style={[styles.row, styles.overlay, styles[align], darkStyle]}
       >
         {children(theme.colors.text, "primary")}
       </Animated.View>
@@ -83,5 +78,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing["3"],
   },
   start: { justifyContent: "flex-start" },
+  center: { justifyContent: "center", paddingHorizontal: 0 },
   end: { justifyContent: "flex-end" },
 });

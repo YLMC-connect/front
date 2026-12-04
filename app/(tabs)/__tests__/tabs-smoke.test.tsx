@@ -10,6 +10,7 @@ import {
   useIsFocused,
   useLocalSearchParams,
   useNavigation,
+  usePathname,
   useRouter,
 } from "expo-router";
 import { Alert, Linking, StyleSheet } from "react-native";
@@ -3008,6 +3009,63 @@ describe("v1 tab smoke screens", () => {
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: "/life-study/attendance" }),
     );
+  });
+
+  it("마이페이지 스택에서 연 과정 소개는 출석체크·신청 뒤 이동도 /mypage 아래에 쌓는다", async () => {
+    jest
+      .mocked(usePathname)
+      .mockReturnValue("/mypage/life-study/life-overview-open-1");
+    try {
+      const push = jest.fn();
+      jest.mocked(useRouter).mockReturnValue({
+        back: jest.fn(),
+        push,
+        setParams: jest.fn(),
+      } as never);
+      jest.mocked(useLocalSearchParams).mockReturnValue({
+        id: "life-overview-open-1",
+      });
+      jest
+        .spyOn(lifeStudyService, "fetchLifeStudyCohortDetail")
+        .mockResolvedValue({
+          id: 1,
+          lifeStudyId: 1,
+          lifeStudyName: "생명의 삶",
+          weekCount: 13,
+          applied: false,
+          canManageAttendance: true,
+          lessons: [],
+        });
+      const detail = renderWithClient(<LifeStudyDetailScreen />);
+      fireEvent.press(
+        await screen.findByTestId("life-study-detail-attendance"),
+      );
+      expect(push).toHaveBeenCalledWith(
+        expect.objectContaining({ pathname: "/mypage/life-study/attendance" }),
+      );
+      detail.unmount();
+
+      const dismissTo = jest.fn();
+      jest.mocked(useRouter).mockReturnValue({
+        back: jest.fn(),
+        dismissTo,
+      } as never);
+      jest
+        .mocked(useLocalSearchParams)
+        .mockReturnValue({ cohortId: "life-overview-open-1" });
+      jest.spyOn(lifeStudyService, "applyLifeStudyCohort").mockResolvedValue(1);
+      renderWithClient(<LifeStudyApplyScreenRoute />);
+      expect(await screen.findByText("06.24 ~ 07.05")).toBeTruthy();
+      fireEvent.press(screen.getByText("수강 약속에 동의합니다"));
+      fireEvent.press(screen.getByTestId("life-study-apply"));
+      await waitFor(() =>
+        expect(dismissTo).toHaveBeenCalledWith(
+          expect.objectContaining({ pathname: "/mypage/life-study/[id]" }),
+        ),
+      );
+    } finally {
+      jest.mocked(usePathname).mockReturnValue("/");
+    }
   });
 
   it("does not apply to another cohort when the requested cohort is not open", async () => {

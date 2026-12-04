@@ -162,6 +162,7 @@ function CourseGroup({
   status: "ongoing" | "completed";
   emptyText: string;
 }) {
+  const statusLabel = status === "ongoing" ? "수강중" : "수료";
   return (
     <View style={styles.group} testID={`life-study-history-${status}`}>
       <AppText
@@ -190,7 +191,9 @@ function CourseGroup({
                 key={row.key}
                 accessibilityRole={href ? "link" : undefined}
                 accessibilityLabel={
-                  href ? `${row.name} 과정 소개 보기` : undefined
+                  href
+                    ? `${row.name}, ${statusLabel}, 과정 소개 보기`
+                    : undefined
                 }
                 disabled={!href}
                 onPress={href ? () => router.push(href) : undefined}
@@ -216,7 +219,7 @@ function CourseGroup({
                   {/* Badge 는 위쪽에 붙는 기본값이라 칸에 담아 세로 가운데에 둔다 */}
                   <View style={styles.badgeSlot}>
                     <Badge tone={status === "ongoing" ? "info" : "neutral"}>
-                      {status === "ongoing" ? "수강중" : "수료"}
+                      {statusLabel}
                     </Badge>
                   </View>
                   {href ? (

@@ -58,7 +58,6 @@ import type {
   MarketStatus,
 } from "../../../src/types/market";
 import {
-  CarouselDot,
   CarouselSlide,
   CenterBadge,
   CommentsSection,
@@ -112,6 +111,8 @@ export default function MarketDetailScreen() {
   const [isPastHero, setIsPastHero] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const scrollX = useSharedValue(0);
+  // 사진 장수 표시(1 / 3)용. 넘김이 멈출 때만 바꾼다.
+  const [photoIndex, setPhotoIndex] = useState(0);
   const onHeroScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollX.value = event.contentOffset.x;
@@ -190,6 +191,7 @@ export default function MarketDetailScreen() {
   const status = market.status;
   const isReserved = status === "reserved";
   const isDone = status === "done";
+  const photoCount = market.images?.length ?? 0;
   const authorName = market.authorName;
   const isCommentPending = createComment.isPending || updateComment.isPending;
   const resetCommentComposer = () => {
@@ -386,6 +388,13 @@ export default function MarketDetailScreen() {
               horizontal
               nestedScrollEnabled
               onScroll={onHeroScroll}
+              onMomentumScrollEnd={(event) =>
+                setPhotoIndex(
+                  Math.round(
+                    event.nativeEvent.contentOffset.x / Math.max(width, 1),
+                  ),
+                )
+              }
               pagingEnabled
               scrollEventThrottle={16}
               showsHorizontalScrollIndicator={false}
@@ -461,21 +470,15 @@ export default function MarketDetailScreen() {
                 </AppText>
               </>
             ) : null}
-            {!market.images ||
-            market.images.length === 0 ||
-            market.images.length > 1 ? (
-              <View pointerEvents="none" style={styles.dots}>
-                {(market.images && market.images.length > 1
-                  ? market.images
-                  : [0, 1, 2]
-                ).map((_, index) => (
-                  <CarouselDot
-                    key={index}
-                    index={index}
-                    scrollX={scrollX}
-                    width={width}
-                  />
-                ))}
+            {photoCount > 1 ? (
+              <View
+                pointerEvents="none"
+                style={styles.photoCounter}
+                testID="market-photo-counter"
+              >
+                <AppText variant="caption" weight="semibold" tone="inverse">
+                  {`${Math.min(photoIndex, photoCount - 1) + 1} / ${photoCount}`}
+                </AppText>
               </View>
             ) : null}
           </View>
@@ -534,10 +537,15 @@ export default function MarketDetailScreen() {
             </View>
 
             {market.location ? (
-              <PlaceCard value={market.location} testID="market-place" />
+              <PlaceCard
+                value={market.location}
+                testID="market-place"
+                style={styles.placeBeforeComments}
+              />
             ) : null}
 
             <CommentsSection
+              afterPlace={Boolean(market.location)}
               comments={market.comments}
               onEdit={onEditComment}
               onDelete={onDeleteComment}

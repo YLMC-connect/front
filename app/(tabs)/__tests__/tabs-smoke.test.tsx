@@ -1036,6 +1036,56 @@ describe("v1 tab smoke screens", () => {
     ).toMatchObject({ color: theme.colors.onPrimary });
   });
 
+  it("shows which photo is on screen and separates comments from the body", async () => {
+    const detail = await marketService.fetchMarketDetail("1");
+    jest.mocked(marketService.fetchMarketDetail).mockResolvedValueOnce({
+      ...detail,
+      images: [
+        "https://example.com/a.jpg",
+        "https://example.com/b.jpg",
+        "https://example.com/c.jpg",
+      ],
+    });
+    renderWithClient(<MarketDetailScreen />);
+    await screen.findByText(
+      "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
+    );
+
+    // 사진 아래 점 대신 "1 / 3" 장수 표시. 넘김이 멈추면 바뀐다
+    expect(screen.getByText("1 / 3")).toBeTruthy();
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("market-photo-counter").props.style,
+      ),
+    ).toMatchObject({ backgroundColor: theme.colors.photoBadge });
+    fireEvent(screen.getByTestId("market-hero-carousel"), "momentumScrollEnd", {
+      nativeEvent: { contentOffset: { x: 750 * 2 } },
+    });
+    expect(screen.getByText("3 / 3")).toBeTruthy();
+
+    // 본문과 댓글 사이 얇은 선, 댓글은 연회색 말풍선
+    const comments = StyleSheet.flatten(
+      screen.getByTestId("market-comments").props.style,
+    );
+    expect(comments).toMatchObject({
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.border,
+    });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("market-comment-comment-1-body").props.style,
+      ),
+    ).toMatchObject({ backgroundColor: theme.colors.surfaceSubtle });
+  });
+
+  it("hides the photo counter when the share has no photos", async () => {
+    renderWithClient(<MarketDetailScreen />);
+    await screen.findByText(
+      "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
+    );
+    expect(screen.queryByTestId("market-photo-counter")).toBeNull();
+  });
+
   it("switches sticky header background when scrolling past the market hero image", async () => {
     renderWithClient(<MarketDetailScreen />);
     await screen.findByText(

@@ -52,38 +52,6 @@ export function CarouselSlide({
   );
 }
 
-export function CarouselDot({
-  index,
-  scrollX,
-  width,
-}: {
-  index: number;
-  scrollX: SharedValue<number>;
-  width: number;
-}) {
-  const safeWidth = Math.max(width, 1);
-  const animatedStyle = useAnimatedStyle(() => {
-    const dotWidth = interpolate(
-      scrollX.value,
-      [(index - 1) * safeWidth, index * safeWidth, (index + 1) * safeWidth],
-      [6, 18, 6],
-      Extrapolation.CLAMP,
-    );
-    const opacity = interpolate(
-      scrollX.value,
-      [(index - 1) * safeWidth, index * safeWidth, (index + 1) * safeWidth],
-      [0.55, 1, 0.55],
-      Extrapolation.CLAMP,
-    );
-    return {
-      width: dotWidth,
-      opacity,
-    };
-  });
-
-  return <Animated.View style={[styles.dotOn, animatedStyle]} />;
-}
-
 export function CenterBadge({ label }: { label: string }) {
   return (
     <View pointerEvents="none" style={styles.centerBadge}>
@@ -132,10 +100,13 @@ export function StatusBanner({
 }
 
 export function CommentsSection({
+  afterPlace = false,
   comments,
   onEdit,
   onDelete,
 }: {
+  /** 바로 위에 수령 장소 줄이 있으면 그 줄에 붙여 선이 두 번 겹치지 않게 한다. */
+  afterPlace?: boolean;
   comments: MarketDetailComment[];
   onEdit: (comment: MarketDetailComment) => void;
   onDelete: (comment: MarketDetailComment) => void;
@@ -143,7 +114,10 @@ export function CommentsSection({
   const activeCount = comments.filter((comment) => !comment.isDeleted).length;
 
   return (
-    <View style={styles.comments}>
+    <View
+      style={[styles.comments, afterPlace ? styles.commentsAfterPlace : null]}
+      testID="market-comments"
+    >
       <AppText
         variant="caption"
         tone="muted"
@@ -155,6 +129,7 @@ export function CommentsSection({
       {/* 서버에 답글·좋아요가 없어 CommentBubble 의 답글 달기·하트는 넘기지 않는다(숨김). */}
       {comments.map((comment) => (
         <CommentBubble
+          bubble
           key={comment.id}
           name={comment.authorName}
           time={

@@ -77,6 +77,12 @@ export const styles = StyleSheet.create({
     justifyContent: "flex-start",
     gap: 2,
   },
+  // 사진 위에서는 흰 글자가 밝은 사진에 묻히지 않게 버튼 뒤에 반투명 어두운 알약을 깐다(높이는 누름 영역 44 그대로).
+  headerChip: {
+    paddingHorizontal: theme.spacing["3"],
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.photoBadge,
+  },
   doneOverlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(25,31,40,0.45)",

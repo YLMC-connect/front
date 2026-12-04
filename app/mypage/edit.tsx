@@ -49,9 +49,6 @@ export default function EditProfileScreen() {
 
   const phone = phoneInput ?? member?.phone ?? "";
   const memberName = member?.name || "사용자";
-  const churchLabel = member?.department
-    ? `열린문교회 · ${member.department}`
-    : "열린문교회";
 
   const hasChange =
     phone.trim() !== "" && phone.trim() !== (member?.phone || "");
@@ -131,20 +128,18 @@ export default function EditProfileScreen() {
                 )}
               </Card>
 
-              {/* 이름·소속은 바꾸는 API 가 없어 입력칸이 아니라 글자로만 보여 준다. */}
+              {/* 이름은 바꾸는 API 가 없어 입력칸이 아니라 글자로만 보여 준다. 소속 교회는 바꿀 일이 없어 마이페이지 프로필 카드에만 둔다. */}
               <Card variant="view" testID="profile-edit-readonly">
                 <AppText variant="label" tone="muted">
                   바꿀 수 없는 정보
                 </AppText>
                 <ReadonlyRow label="이름" value={memberName} />
-                <View style={styles.divider} />
-                <ReadonlyRow label="소속 교회" value={churchLabel} />
                 <AppText
                   variant="label"
                   tone="muted"
                   style={styles.readonlyHint}
                 >
-                  바꾸려면 교회 사무실에 말씀해주세요.
+                  이름을 바꾸려면 교회 사무실에 말씀해주세요.
                 </AppText>
               </Card>
 
@@ -239,10 +234,6 @@ const styles = StyleSheet.create({
   readonlyValue: {
     flexShrink: 1,
     textAlign: "right",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: theme.colors.border,
   },
   readonlyHint: {
     marginTop: theme.spacing["1"],

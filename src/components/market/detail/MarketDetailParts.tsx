@@ -105,6 +105,7 @@ export function CommentsSection({
   comments,
   onEdit,
   onDelete,
+  onReport,
 }: {
   /** 바로 위에 수령 장소 줄이 있으면 그 줄에 붙여 선이 두 번 겹치지 않게 한다. */
   afterPlace?: boolean;
@@ -113,6 +114,8 @@ export function CommentsSection({
   comments: MarketDetailComment[];
   onEdit: (comment: MarketDetailComment) => void;
   onDelete: (comment: MarketDetailComment) => void;
+  /** 남의 댓글 ⋯ 메뉴에서 신고한다. */
+  onReport?: (comment: MarketDetailComment) => void;
 }) {
   const activeCount = comments.filter((comment) => !comment.isDeleted).length;
 
@@ -139,6 +142,11 @@ export function CommentsSection({
           actionLabel={comment.content}
           onEdit={() => onEdit(comment)}
           onDelete={() => onDelete(comment)}
+          onMore={
+            onReport && !comment.isMine && !comment.isDeleted
+              ? () => onReport(comment)
+              : undefined
+          }
           style={styles.commentRow}
           testID={`market-comment-${comment.id}`}
         >

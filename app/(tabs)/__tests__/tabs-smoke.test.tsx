@@ -1241,7 +1241,7 @@ describe("v1 tab smoke screens", () => {
     jest.mocked(useRouter).mockReturnValue({ replace } as never);
     renderWithClient(<MarketDetailScreen />);
 
-    // 글쓴이 동작이 여럿이라 상단바 "더보기" → 관리 시트에서 고른다
+    // 상단바 ⋯ → 관리 시트에서 고른다
     fireEvent.press(await screen.findByTestId("market-manage-button"));
     const sheet = await screen.findByTestId("market-manage-sheet");
     expect(

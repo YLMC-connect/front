@@ -36,6 +36,7 @@ import {
   ConfirmDialog,
   RadioSheet,
   ErrorState,
+  Toast,
   GlassTopBar,
   ImageViewer,
   MotionPressable,
@@ -45,6 +46,10 @@ import {
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
+import {
+  ReportSheet,
+  type ReportTarget,
+} from "../../../src/components/report/ReportSheet";
 import {
   useCreateMarketComment,
   useDeleteMarketComment,
@@ -108,6 +113,9 @@ export default function MarketDetailScreen() {
   const [deleteCommentTarget, setDeleteCommentTarget] =
     useState<MarketDetailComment | null>(null);
   const [showManageSheet, setShowManageSheet] = useState(false);
+  const [showOtherSheet, setShowOtherSheet] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [reportedMessage, setReportedMessage] = useState<string>();
   // 로딩·오류 화면은 사진이 없으니 다른 상세와 같은 유리 상단바를 쓴다
   const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll();
@@ -297,13 +305,6 @@ export default function MarketDetailScreen() {
       onPress: onDeletePost,
     },
   ];
-  // 동작이 하나뿐이면 시트 없이 바로 실행한다
-  const singleManageAction =
-    manageActions.length === 1 ? manageActions[0] : undefined;
-  const onPressManage = () => {
-    if (singleManageAction) singleManageAction.onPress();
-    else setShowManageSheet(true);
-  };
   const onConfirmDeletePost = () => {
     deletePost.mutate(undefined, {
       onSuccess: () => {
@@ -358,30 +359,21 @@ export default function MarketDetailScreen() {
               )}
             </MarketHeaderChipContent>
           </MotionPressable>
-          {isOwn ? (
-            <MotionPressable
-              accessibilityLabel={
-                singleManageAction ? singleManageAction.label : "나눔 글 관리"
-              }
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={onPressManage}
-              style={[
-                styles.manageButton,
-                styles.headerChip,
-                styles.manageChip,
-              ]}
-              testID="market-manage-button"
-            >
-              <MarketHeaderChipContent progress={headerProgress} align="end">
-                {(_tint, tone) => (
-                  <AppText variant="label" weight="semibold" tone={tone}>
-                    {singleManageAction ? singleManageAction.label : "더보기"}
-                  </AppText>
-                )}
-              </MarketHeaderChipContent>
-            </MotionPressable>
-          ) : null}
+          {/* 내 글은 관리(수정·상태·삭제), 남의 글은 신고. 둘 다 같은 ⋯ 버튼에서 메뉴로 연다(앱 심사 1.2). */}
+          <MotionPressable
+            accessibilityLabel={isOwn ? "나눔 글 관리" : "나눔 글 메뉴"}
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() =>
+              isOwn ? setShowManageSheet(true) : setShowOtherSheet(true)
+            }
+            style={styles.moreButton}
+            testID={isOwn ? "market-manage-button" : "market-more-button"}
+          >
+            <MarketHeaderChipContent progress={headerProgress} align="center">
+              {(tint) => <AppIcon name="more-horiz" size={22} color={tint} />}
+            </MarketHeaderChipContent>
+          </MotionPressable>
         </View>
 
         <NoScrollEdge>
@@ -572,6 +564,9 @@ export default function MarketDetailScreen() {
                 comments={market.comments}
                 onEdit={onEditComment}
                 onDelete={onDeleteComment}
+                onReport={(target) =>
+                  setReportTarget({ type: "SHARE_COMMENT", id: target.id })
+                }
               />
             </View>
           </Animated.ScrollView>
@@ -677,6 +672,30 @@ export default function MarketDetailScreen() {
           }
           onClose={() => setStatusDraft(null)}
           onConfirm={onConfirmStatus}
+        />
+        <ReportSheet
+          target={reportTarget}
+          onClose={() => setReportTarget(null)}
+          onReported={() => {
+            setReportTarget(null);
+            setReportedMessage("신고가 접수됐어요. 확인 후 조치할게요.");
+            setTimeout(() => setReportedMessage(undefined), 2500);
+          }}
+        />
+        <Toast message={reportedMessage} />
+        <GroupActionSheet
+          visible={showOtherSheet}
+          title="나눔 글"
+          actions={[
+            {
+              key: "report",
+              label: "신고하기",
+              icon: "outlined-flag",
+              onPress: () => setReportTarget({ type: "SHARE", id: market.id }),
+            },
+          ]}
+          onClose={() => setShowOtherSheet(false)}
+          testID="market-other-sheet"
         />
         <GroupActionSheet
           visible={showManageSheet}

@@ -48,15 +48,6 @@ export const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.colors.border,
   },
-  // 글쓴이 관리(더보기). 뒤로 버튼과 같은 누름 크기로 오른쪽 끝에 둔다.
-  manageButton: {
-    minWidth: 68,
-    minHeight: theme.layout.touchTarget,
-    marginLeft: "auto",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-  },
   // 공통 상단바(TopBar)의 뒤로 버튼과 같은 크기·위치.
   backButton: {
     minWidth: 68,
@@ -77,8 +68,15 @@ export const styles = StyleSheet.create({
   backChip: {
     marginLeft: -theme.spacing["3"],
   },
-  manageChip: {
-    marginRight: -theme.spacing["3"],
+  // 글 메뉴(⋯, 내 글은 관리·남의 글은 신고). 아이콘 하나라 둥근 44 원으로 두고, 아이콘이 화면 여백 끝에 오게 바깥으로 뺀다.
+  moreButton: {
+    width: theme.layout.touchTarget,
+    height: theme.layout.touchTarget,
+    marginLeft: "auto",
+    marginRight: -theme.spacing["2"],
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.full,
   },
   doneOverlay: {
     ...StyleSheet.absoluteFill,

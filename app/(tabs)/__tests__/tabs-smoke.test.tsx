@@ -47,6 +47,7 @@ import * as marketService from "../../../src/services/marketService";
 import * as mypageService from "../../../src/services/mypageService";
 import * as memberHooks from "../../../src/hooks/useMember";
 import * as prayerService from "../../../src/services/prayerService";
+import { reportService } from "../../../src/services/reportService";
 import * as siteContentService from "../../../src/services/siteContentService";
 import type { GroupDetail, GroupOverview } from "../../../src/types/group";
 import type {
@@ -1236,6 +1237,38 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByTestId("market-comment-comment-4-delete")).toBeNull();
   });
 
+  it("reports someone else's market post from the ⋯ menu", async () => {
+    const submitReport = jest
+      .spyOn(reportService, "submitReport")
+      .mockResolvedValue(undefined);
+    const detail = await marketService.fetchMarketDetail("1");
+    jest
+      .mocked(marketService.fetchMarketDetail)
+      .mockResolvedValueOnce({ ...detail, isMine: false });
+    renderWithClient(<MarketDetailScreen />);
+
+    fireEvent.press(await screen.findByTestId("market-more-button"));
+    expect(screen.queryByTestId("market-manage-button")).toBeNull();
+    fireEvent.press(await screen.findByTestId("market-other-sheet-report"));
+    fireEvent.press(await screen.findByText("광고·도배"));
+    fireEvent.press(screen.getByTestId("radio-sheet-confirm"));
+
+    await waitFor(() =>
+      expect(submitReport).toHaveBeenCalledWith(
+        expect.objectContaining({
+          targetType: "SHARE",
+          targetId: "1",
+          reason: "SPAM",
+        }),
+      ),
+    );
+    expect(
+      await screen.findByText("신고가 접수됐어요. 확인 후 조치할게요."),
+    ).toBeTruthy();
+    // 댓글 ⋯ 신고는 남의 댓글에만(지운 댓글·내 댓글 제외)
+    expect(screen.getAllByLabelText("댓글 메뉴")).toHaveLength(2);
+  });
+
   it("deletes an owned market post and returns to the market list", async () => {
     const replace = jest.fn();
     jest.mocked(useRouter).mockReturnValue({ replace } as never);
@@ -1880,6 +1913,9 @@ describe("v1 tab smoke screens", () => {
     ).toBeTruthy();
     expect(screen.getByText("1일 전 · 수정됨")).toBeTruthy();
     expect(screen.queryByTestId("group-notice-write")).toBeNull();
+    // 멤버는 공지를 신고할 수 있다(앱 심사 1.2)
+    fireEvent.press(screen.getByTestId("group-notice-report-n1"));
+    expect(await screen.findByTestId("radio-sheet-confirm")).toBeTruthy();
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 

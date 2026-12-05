@@ -195,6 +195,9 @@ export function ShareCard({
   );
 }
 
+/** 묶음 카드 한 줄의 위아래 안쪽 여백. 같은 카드 안에 다른 줄(활동 내역 댓글 등)을 그릴 때 함께 쓴다. */
+export const SHARE_ROW_PADDING_Y = 14;
+
 const styles = StyleSheet.create({
   list: {
     backgroundColor: theme.colors.surface,
@@ -208,7 +211,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     gap: 14,
-    paddingVertical: 14,
+    paddingVertical: SHARE_ROW_PADDING_Y,
     paddingHorizontal: theme.spacing[4],
     backgroundColor: theme.colors.surface,
   },

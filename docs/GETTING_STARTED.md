@@ -67,10 +67,6 @@ EXPO_PUBLIC_API_URL=https://example.test npm run start:dev-client
 
 라이브 서버에 가입한 계정으로 로그인하세요.
 
-### API 로 보내지 않는 것
-
-나눔 신고는 서버의 신고 사유 코드가 확정되지 않아 보내지 않습니다.
-
 ## 4. 검증
 
 ```bash

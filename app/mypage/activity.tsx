@@ -170,19 +170,21 @@ export default function ActivityScreen() {
                   description="나눔 글에 따뜻한 댓글을 남겨보세요."
                 />
               ) : (
-                <FadeInList>
-                  {comments.map((comment, index) => (
-                    <CommentRow
-                      key={comment.id}
-                      comment={comment}
-                      last={index === comments.length - 1}
-                      onPress={
-                        comment.shareId
-                          ? () => openPost(comment.shareId as string)
-                          : undefined
-                      }
-                    />
-                  ))}
+                <FadeInList style={styles.cardSection}>
+                  {/* 나눔 글 탭과 같은 흰 묶음 카드, 줄 사이는 얇은 선 */}
+                  <ShareList testID="activity-comment-list">
+                    {comments.map((comment) => (
+                      <CommentRow
+                        key={comment.id}
+                        comment={comment}
+                        onPress={
+                          comment.shareId
+                            ? () => openPost(comment.shareId as string)
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </ShareList>
                 </FadeInList>
               )
             ) : groups.length === 0 ? (
@@ -278,30 +280,33 @@ function PostRow({
 
 function CommentRow({
   comment,
-  last,
   onPress,
 }: {
   comment: MyPageActivityComment;
-  last: boolean;
   /** 원글 id 가 없으면 이동할 곳이 없어 누를 수 없는 줄이다. */
   onPress?: () => void;
 }) {
+  // 어느 글에 단 댓글인지 먼저 보이게 원글 제목을 위에 작게, 그 아래 댓글과 시간.
+  // 상자 없이 줄과 구분선만 둔다(네이버 카페 '내가 쓴 댓글'·레딧 프로필 댓글 방식).
   const body = (
     <>
-      <AppText variant="label" weight="regular">
+      <AppText
+        variant="caption"
+        tone="muted"
+        weight="regular"
+        numberOfLines={1}
+        testID={`activity-comment-${comment.id}-source`}
+      >
+        {comment.src}
+      </AppText>
+      <AppText
+        variant="label"
+        weight="regular"
+        numberOfLines={2}
+        style={styles.commentText}
+      >
         {comment.content}
       </AppText>
-      <View style={styles.sourceBox}>
-        <AppIcon name="star" size={14} color={theme.colors.textMuted} />
-        <AppText
-          variant="label"
-          weight="regular"
-          numberOfLines={1}
-          style={styles.sourceText}
-        >
-          {comment.src}
-        </AppText>
-      </View>
       <AppText
         variant="caption"
         tone="muted"
@@ -315,7 +320,6 @@ function CommentRow({
   const rowStyle = [
     styles.commentRow,
     onPress ? styles.commentRowPressable : null,
-    last ? styles.rowLast : null,
   ];
 
   if (!onPress) {
@@ -369,7 +373,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     bottom: 0,
-    right: theme.layout.screenX,
+    right: theme.spacing[4],
     justifyContent: "center",
   },
   cardSection: {
@@ -385,32 +389,18 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: theme.spacing["4"],
   },
+  // 나눔 글 탭 묶음 카드의 줄과 같은 안쪽 여백
   commentRow: {
-    paddingHorizontal: theme.layout.screenX,
-    paddingVertical: theme.spacing["4"],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: 14,
   },
   commentRowPressable: {
-    paddingRight: theme.layout.screenX + 20 + theme.spacing["2"],
+    paddingRight: theme.spacing[4] + 20 + theme.spacing["2"],
   },
-  rowLast: {
-    borderBottomWidth: 0,
+  commentText: {
+    marginTop: theme.spacing["1"],
   },
   date: {
-    marginTop: theme.spacing["2"],
-  },
-  sourceBox: {
-    marginTop: theme.spacing["2"],
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surfaceSubtle,
-    paddingHorizontal: theme.spacing["3"],
-    paddingVertical: theme.spacing["2"],
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing["2"],
-  },
-  sourceText: {
-    flex: 1,
+    marginTop: theme.spacing["1"],
   },
 });

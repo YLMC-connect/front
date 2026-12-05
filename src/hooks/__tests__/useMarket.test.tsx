@@ -42,6 +42,7 @@ function comment(
     createdAt: "2026-12-01T10:00:00",
     content: `댓글 ${id}`,
     isMine: true,
+    isPostAuthor: false,
     isEdited: false,
     isDeleted: false,
     ...overrides,
@@ -225,124 +226,90 @@ describe("useDeleteMarketPost", () => {
   });
 });
 
-describe("useCreateMarketComment", () => {
-  it("응답 댓글을 상세 캐시 끝에 붙인다", async () => {
-    const created = comment("c3", { content: "새 댓글" });
-    service.createMarketComment.mockResolvedValue(created);
+describe("댓글 바꾼 뒤 상세 다시 받기", () => {
+  it("답글을 등록하면 parentId 를 넘기고 상세를 다시 받는다", async () => {
+    service.createMarketComment.mockResolvedValue(undefined);
     const { result, queryClient } = renderHookWithClient(() =>
       useCreateMarketComment("10"),
     );
     queryClient.setQueryData(queryKeys.market.detail("10"), detail());
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
 
-    await act(() => result.current.mutateAsync("새 댓글"));
+    await act(() =>
+      result.current.mutateAsync({ content: "답글", parentId: "c1" }),
+    );
+
+    expect(service.createMarketComment).toHaveBeenCalledWith({
+      marketId: "10",
+      content: "답글",
+      parentId: "c1",
+    });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.market.detail("10"),
+    });
+  });
+
+  it("새 댓글에는 parentId 를 보내지 않는다", async () => {
+    service.createMarketComment.mockResolvedValue(undefined);
+    const { result } = renderHookWithClient(() => useCreateMarketComment("10"));
+
+    await act(() => result.current.mutateAsync({ content: "새 댓글" }));
 
     expect(service.createMarketComment).toHaveBeenCalledWith({
       marketId: "10",
       content: "새 댓글",
     });
-    expect(
-      queryClient
-        .getQueryData<MarketDetail>(queryKeys.market.detail("10"))
-        ?.comments.map(({ id }) => id),
-    ).toEqual(["c1", "c2", "c3"]);
   });
 
-  it("상세 캐시가 없으면 새로 만들지 않는다", async () => {
-    service.createMarketComment.mockResolvedValue(comment("c3"));
-    const { result, queryClient } = renderHookWithClient(() =>
-      useCreateMarketComment("10"),
-    );
-
-    await act(() => result.current.mutateAsync("새 댓글"));
-
-    expect(
-      queryClient.getQueryData(queryKeys.market.detail("10")),
-    ).toBeUndefined();
-  });
-
-  it("실패하면 댓글 목록을 바꾸지 않는다", async () => {
+  it("실패하면 상세를 다시 받지 않는다", async () => {
     service.createMarketComment.mockRejectedValue(new Error("400"));
     const { result, queryClient } = renderHookWithClient(() =>
       useCreateMarketComment("10"),
     );
-    queryClient.setQueryData(queryKeys.market.detail("10"), detail());
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
 
     await act(async () => {
-      await expect(result.current.mutateAsync("x")).rejects.toThrow("400");
+      await expect(
+        result.current.mutateAsync({ content: "x" }),
+      ).rejects.toThrow("400");
     });
 
-    expect(
-      queryClient.getQueryData<MarketDetail>(queryKeys.market.detail("10"))
-        ?.comments,
-    ).toHaveLength(2);
+    expect(invalidate).not.toHaveBeenCalled();
   });
-});
 
-describe("useUpdateMarketComment", () => {
-  it("같은 id 의 댓글만 응답으로 교체한다", async () => {
-    const updated = comment("c2", { content: "수정", isEdited: true });
-    service.updateMarketComment.mockResolvedValue(updated);
-    const { result, queryClient } = renderHookWithClient(() =>
-      useUpdateMarketComment("10"),
+  it("수정·삭제 뒤에도 상세를 다시 받는다", async () => {
+    service.updateMarketComment.mockResolvedValue(undefined);
+    service.deleteMarketComment.mockResolvedValue(undefined);
+    const update = renderHookWithClient(() => useUpdateMarketComment("10"));
+    const remove = renderHookWithClient(() => useDeleteMarketComment("10"));
+    const updateInvalidate = jest.spyOn(
+      update.queryClient,
+      "invalidateQueries",
     );
-    queryClient.setQueryData(queryKeys.market.detail("10"), detail());
+    const removeInvalidate = jest.spyOn(
+      remove.queryClient,
+      "invalidateQueries",
+    );
 
     await act(() =>
-      result.current.mutateAsync({ commentId: "c2", content: "수정" }),
+      update.result.current.mutateAsync({ commentId: "c2", content: "수정" }),
     );
+    await act(() => remove.result.current.mutateAsync("c1"));
 
     expect(service.updateMarketComment).toHaveBeenCalledWith({
       marketId: "10",
       commentId: "c2",
       content: "수정",
     });
-    const comments = queryClient.getQueryData<MarketDetail>(
-      queryKeys.market.detail("10"),
-    )?.comments;
-    expect(comments?.[0]).toEqual(comment("c1"));
-    expect(comments?.[1]).toEqual(updated);
-  });
-});
-
-describe("useDeleteMarketComment", () => {
-  it("삭제한 댓글을 내용 없는 삭제 상태로 바꾼다", async () => {
-    service.deleteMarketComment.mockResolvedValue(undefined);
-    const { result, queryClient } = renderHookWithClient(() =>
-      useDeleteMarketComment("10"),
-    );
-    queryClient.setQueryData(queryKeys.market.detail("10"), detail());
-
-    await act(() => result.current.mutateAsync("c1"));
-
     expect(service.deleteMarketComment).toHaveBeenCalledWith({
       marketId: "10",
       commentId: "c1",
     });
-    const comments = queryClient.getQueryData<MarketDetail>(
-      queryKeys.market.detail("10"),
-    )?.comments;
-    expect(comments?.[0]).toMatchObject({
-      id: "c1",
-      content: undefined,
-      isDeleted: true,
+    expect(updateInvalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.market.detail("10"),
     });
-    expect(comments?.[1]).toEqual(comment("c2"));
-  });
-
-  it("실패하면 댓글을 그대로 둔다", async () => {
-    service.deleteMarketComment.mockRejectedValue(new Error("404"));
-    const { result, queryClient } = renderHookWithClient(() =>
-      useDeleteMarketComment("10"),
-    );
-    queryClient.setQueryData(queryKeys.market.detail("10"), detail());
-
-    await act(async () => {
-      await expect(result.current.mutateAsync("c1")).rejects.toThrow("404");
+    expect(removeInvalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.market.detail("10"),
     });
-
-    expect(
-      queryClient.getQueryData<MarketDetail>(queryKeys.market.detail("10"))
-        ?.comments[0],
-    ).toEqual(comment("c1"));
   });
 });

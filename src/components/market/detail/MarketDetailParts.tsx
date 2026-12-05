@@ -99,25 +99,85 @@ export function StatusBanner({
   );
 }
 
+/** 남은(지우지 않은) 댓글·답글 수. */
+export function countActiveComments(comments: MarketDetailComment[]) {
+  return comments.reduce(
+    (total, comment) =>
+      total +
+      (comment.isDeleted ? 0 : 1) +
+      (comment.replies ?? []).filter((reply) => !reply.isDeleted).length,
+    0,
+  );
+}
+
+/**
+ * 나눔 댓글. 최상위 댓글 하나가 '글쓴이 ↔ 댓글 쓴 사람' 대화이고, 대화는 그 아래 답글로 잇는다(한 단계).
+ * 서버가 볼 수 있는 댓글만 준다: 글쓴이는 모든 댓글, 다른 사람은 자기 댓글과 그 답글만.
+ */
 export function CommentsSection({
   afterPlace = false,
   isPostMine = false,
   comments,
+  onReply,
   onEdit,
   onDelete,
   onReport,
 }: {
   /** 바로 위에 수령 장소 줄이 있으면 그 줄에 붙여 선이 두 번 겹치지 않게 한다. */
   afterPlace?: boolean;
-  /** 내 나눔 글이면 내 댓글에 '작성자' 표시를 붙인다. 서버가 댓글 쓴 사람 id 를 주지 않아 이 경우만 알 수 있다. */
+  /** 내 나눔 글이면 안내 문구를 글쓴이 쪽으로 바꾼다. */
   isPostMine?: boolean;
+  /** 최상위 댓글과 그 답글(`replies`). */
   comments: MarketDetailComment[];
+  /** 최상위 댓글의 '답글 달기'. 지운 댓글에는 두지 않는다. */
+  onReply: (comment: MarketDetailComment) => void;
   onEdit: (comment: MarketDetailComment) => void;
   onDelete: (comment: MarketDetailComment) => void;
   /** 남의 댓글 ⋯ 메뉴에서 신고한다. */
   onReport?: (comment: MarketDetailComment) => void;
 }) {
-  const activeCount = comments.filter((comment) => !comment.isDeleted).length;
+  const activeCount = countActiveComments(comments);
+
+  const renderComment = (comment: MarketDetailComment, reply: boolean) => (
+    <CommentBubble
+      key={comment.id}
+      name={comment.authorName}
+      time={
+        comment.isEdited
+          ? `${formatRelativeTime(comment.createdAt)} · 수정됨`
+          : formatRelativeTime(comment.createdAt)
+      }
+      reply={reply}
+      author={comment.isPostAuthor && !comment.isDeleted}
+      mine={comment.isMine && !comment.isDeleted}
+      actionLabel={comment.content}
+      onReply={
+        !reply && !comment.isDeleted ? () => onReply(comment) : undefined
+      }
+      onEdit={() => onEdit(comment)}
+      onDelete={() => onDelete(comment)}
+      onMore={
+        onReport && !comment.isMine && !comment.isDeleted
+          ? () => onReport(comment)
+          : undefined
+      }
+      style={reply ? styles.replyRow : styles.commentRow}
+      testID={`market-comment-${comment.id}`}
+    >
+      {comment.isDeleted ? (
+        <AppText
+          variant="label"
+          tone="muted"
+          weight="regular"
+          style={styles.deletedComment}
+        >
+          삭제된 댓글이에요
+        </AppText>
+      ) : (
+        comment.content
+      )}
+    </CommentBubble>
+  );
 
   return (
     <View
@@ -127,42 +187,34 @@ export function CommentsSection({
       <AppText variant="label" weight="bold" style={styles.commentCount}>
         댓글 {activeCount}
       </AppText>
-      {/* 공통 댓글(말풍선 없음): 아바타 + 이름·작성자·시간 + 본문 + 수정·삭제. 서버에 답글·좋아요가 없어 두지 않는다. */}
-      {comments.map((comment) => (
-        <CommentBubble
-          key={comment.id}
-          name={comment.authorName}
-          time={
-            comment.isEdited
-              ? `${formatRelativeTime(comment.createdAt)} · 수정됨`
-              : formatRelativeTime(comment.createdAt)
-          }
-          author={isPostMine && comment.isMine && !comment.isDeleted}
-          mine={comment.isMine && !comment.isDeleted}
-          actionLabel={comment.content}
-          onEdit={() => onEdit(comment)}
-          onDelete={() => onDelete(comment)}
-          onMore={
-            onReport && !comment.isMine && !comment.isDeleted
-              ? () => onReport(comment)
-              : undefined
-          }
-          style={styles.commentRow}
-          testID={`market-comment-${comment.id}`}
+      {/* 댓글은 글쓴이와 댓글 쓴 사람만 본다. 다른 사람에게 보이지 않는다는 걸 먼저 알린다 */}
+      <View style={styles.commentPrivacy} testID="market-comments-privacy">
+        <AppIcon name="lock" size={14} color={theme.colors.textMuted} />
+        <AppText variant="caption" tone="muted" weight="regular">
+          {isPostMine
+            ? "댓글은 나와 댓글 쓴 분만 볼 수 있어요"
+            : "댓글은 글쓴이와 나만 볼 수 있어요"}
+        </AppText>
+      </View>
+      {comments.length === 0 ? (
+        <AppText
+          variant="label"
+          tone="muted"
+          weight="regular"
+          style={styles.commentEmpty}
+          testID="market-comments-empty"
         >
-          {comment.isDeleted ? (
-            <AppText
-              variant="label"
-              tone="muted"
-              weight="regular"
-              style={styles.deletedComment}
-            >
-              삭제된 댓글이에요
-            </AppText>
-          ) : (
-            comment.content
-          )}
-        </CommentBubble>
+          {isPostMine
+            ? "아직 받은 댓글이 없어요"
+            : "궁금한 점이나 나눔 신청을 댓글로 남겨 보세요"}
+        </AppText>
+      ) : null}
+      {/* 공통 댓글(말풍선 없음): 아바타 + 이름·작성자·시간 + 본문 + 답글 달기·수정·삭제. 답글은 들여 쓴다. */}
+      {comments.map((comment) => (
+        <View key={comment.id} testID={`market-thread-${comment.id}`}>
+          {renderComment(comment, false)}
+          {(comment.replies ?? []).map((reply) => renderComment(reply, true))}
+        </View>
       ))}
     </View>
   );

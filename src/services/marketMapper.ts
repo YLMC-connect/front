@@ -182,40 +182,54 @@ export function mapShareDetail(
   };
 }
 
+/**
+ * 댓글 한 개. 최상위 댓글이면 `replies` 의 대댓글도 함께 옮긴다.
+ * 지운 최상위 댓글(`deleted`)은 대댓글이 남아 있을 때만 오며, 내용은 비운다.
+ */
 export function mapShareComment(
   data: unknown,
   currentUserId: string | null,
-  now?: Date,
+  postAuthorId?: string | null,
 ): MarketDetailComment | null {
   if (!isRecord(data)) return null;
   const id = readId(data.id);
+  const isDeleted = data.deleted === true;
   const content = readString(data.content);
   const authorId = readString(data.authorId);
   const authorName = readString(data.authorName) ?? authorId;
   const createdAt = readString(data.createdAt);
-  if (!id || !content || !authorId || !authorName || !createdAt) return null;
+  if (!id || (!content && !isDeleted) || !authorId || !authorName || !createdAt)
+    return null;
 
   const dto = data as unknown as ShareCommentDto;
   const updatedAt = readString(dto.updatedAt);
+  const parentId = readId(data.parentId);
+  const replies = Array.isArray(data.replies)
+    ? mapShareCommentList(data.replies, currentUserId, postAuthorId)
+    : undefined;
   return {
     id,
+    ...(parentId ? { parentId } : {}),
     authorName,
     createdAt,
-    content,
+    ...(!isDeleted && content ? { content } : {}),
     isMine: Boolean(currentUserId && authorId === currentUserId),
-    isEdited: Boolean(updatedAt && updatedAt !== createdAt),
-    isDeleted: false,
+    isPostAuthor: Boolean(postAuthorId && authorId === postAuthorId),
+    // 지울 때도 updatedAt 이 바뀌므로, 지운 댓글은 '수정됨'으로 치지 않는다
+    isEdited: !isDeleted && Boolean(updatedAt && updatedAt !== createdAt),
+    isDeleted,
+    ...(parentId ? {} : { replies: replies ?? [] }),
   };
 }
 
 export function mapShareCommentList(
   data: unknown,
   currentUserId: string | null,
-  now?: Date,
-) {
+  postAuthorId?: string | null,
+): MarketDetailComment[] {
   if (!Array.isArray(data)) invalid(data);
   return data.flatMap((item) => {
-    const comment = mapShareComment(item, currentUserId, now);
+    const comment = mapShareComment(item, currentUserId, postAuthorId);
     return comment ? [comment] : [];
   });
 }

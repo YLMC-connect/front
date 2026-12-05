@@ -189,8 +189,22 @@ export const styles = StyleSheet.create({
     paddingTop: theme.spacing[2],
     paddingBottom: theme.spacing[1],
   },
+  commentPrivacy: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[1],
+  },
+  commentEmpty: {
+    paddingTop: theme.spacing[5],
+    paddingBottom: theme.spacing[2],
+  },
   commentRow: {
     marginTop: theme.spacing[4],
+    marginBottom: 0,
+  },
+  // 답글은 원 댓글 바로 아래 붙인다(들여쓰기는 CommentBubble reply)
+  replyRow: {
+    marginTop: theme.spacing[3],
     marginBottom: 0,
   },
   deletedComment: {

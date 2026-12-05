@@ -141,8 +141,20 @@ export function useUpdateMarketStatus(marketId: string) {
   });
 }
 
-export function useUpdateMarketComment(marketId: string) {
+/**
+ * 댓글을 바꾼 뒤 상세를 다시 받는다. 대댓글이 붙는 자리, 지운 최상위 댓글을
+ * 남길지(대댓글이 있으면 '삭제된 댓글')는 서버가 정해 캐시를 손으로 고치지 않는다.
+ */
+function useRefetchMarketComments(marketId: string) {
   const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.market.detail(marketId),
+    });
+}
+
+export function useUpdateMarketComment(marketId: string) {
+  const refetch = useRefetchMarketComments(marketId);
 
   return useMutation({
     mutationFn: ({
@@ -152,45 +164,17 @@ export function useUpdateMarketComment(marketId: string) {
       commentId: string;
       content: string;
     }) => updateMarketComment({ marketId, commentId, content }),
-    onSuccess: (updated) => {
-      queryClient.setQueryData<MarketDetail>(
-        queryKeys.market.detail(marketId),
-        (detail) =>
-          detail
-            ? {
-                ...detail,
-                comments: detail.comments.map((comment) =>
-                  comment.id === updated.id ? updated : comment,
-                ),
-              }
-            : detail,
-      );
-    },
+    onSuccess: refetch,
   });
 }
 
 export function useDeleteMarketComment(marketId: string) {
-  const queryClient = useQueryClient();
+  const refetch = useRefetchMarketComments(marketId);
 
   return useMutation({
     mutationFn: (commentId: string) =>
       deleteMarketComment({ marketId, commentId }),
-    onSuccess: (_, commentId) => {
-      queryClient.setQueryData<MarketDetail>(
-        queryKeys.market.detail(marketId),
-        (detail) =>
-          detail
-            ? {
-                ...detail,
-                comments: detail.comments.map((comment) =>
-                  comment.id === commentId
-                    ? { ...comment, content: undefined, isDeleted: true }
-                    : comment,
-                ),
-              }
-            : detail,
-      );
-    },
+    onSuccess: refetch,
   });
 }
 
@@ -230,18 +214,21 @@ export function useDeleteMarketPost(marketId: string) {
 }
 
 export function useCreateMarketComment(marketId: string) {
-  const queryClient = useQueryClient();
+  const refetch = useRefetchMarketComments(marketId);
 
   return useMutation({
-    mutationFn: (content: string) => createMarketComment({ marketId, content }),
-    onSuccess: (comment) => {
-      queryClient.setQueryData<MarketDetail>(
-        queryKeys.market.detail(marketId),
-        (detail) =>
-          detail
-            ? { ...detail, comments: [...detail.comments, comment] }
-            : detail,
-      );
-    },
+    mutationFn: ({
+      content,
+      parentId,
+    }: {
+      content: string;
+      parentId?: string;
+    }) =>
+      createMarketComment({
+        marketId,
+        content,
+        ...(parentId ? { parentId } : {}),
+      }),
+    onSuccess: refetch,
   });
 }

@@ -50,27 +50,31 @@ function groupDataSource(
 
 describe("market and group service validation", () => {
   it("trims and creates a market comment through the data source", async () => {
-    const createdComment = {
-      id: "comment-new",
-      authorName: "김은혜",
-      createdAt: "2026-12-01T10:00:00",
-      content: "새 댓글",
-      isMine: true,
-      isEdited: false,
-      isDeleted: false,
-    };
     const dataSource = marketDataSource({
-      createComment: jest.fn().mockResolvedValue(createdComment),
+      createComment: jest.fn().mockResolvedValue(undefined),
     });
     const service = createMarketService(dataSource);
 
-    await expect(
-      service.createComment({ marketId: "1", content: "  새 댓글  " }),
-    ).resolves.toEqual(createdComment);
+    await service.createComment({
+      marketId: "1",
+      content: "  새 답글  ",
+      parentId: "12",
+    });
     expect(dataSource.createComment).toHaveBeenCalledWith({
       marketId: "1",
-      content: "새 댓글",
+      content: "새 답글",
+      parentId: "12",
     });
+  });
+
+  it("rejects a market comment over 300 characters", () => {
+    const dataSource = marketDataSource({ createComment: jest.fn() });
+    const service = createMarketService(dataSource);
+
+    expect(() =>
+      service.createComment({ marketId: "1", content: "가".repeat(301) }),
+    ).toThrow("댓글은 300자 이내로 입력해 주세요.");
+    expect(dataSource.createComment).not.toHaveBeenCalled();
   });
 
   it("rejects an empty market comment before calling the data source", () => {

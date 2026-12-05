@@ -1,6 +1,7 @@
 import {
   formatShareCreatedLabel,
   mapShareComment,
+  mapShareCommentList,
   mapShareCategories,
   mapShareDetail,
   mapShareOverviewItem,
@@ -153,6 +154,57 @@ describe("marketMapper", () => {
       isEdited: true,
       isDeleted: false,
     });
+  });
+
+  it("nests replies under a root comment and keeps a deleted root with replies", () => {
+    const [root] = mapShareCommentList(
+      [
+        {
+          id: 12,
+          parentId: null,
+          content: "삭제된 댓글입니다.",
+          deleted: true,
+          authorId: "guest",
+          authorName: "손님",
+          createdAt: "2026-12-05T10:00:00",
+          // 지울 때 서버가 updatedAt 을 바꾼다
+          updatedAt: "2026-12-05T10:05:00",
+          replyCount: 1,
+          replies: [
+            {
+              id: 13,
+              parentId: 12,
+              content: "네 드릴게요",
+              deleted: false,
+              authorId: "owner",
+              authorName: "글쓴이",
+              createdAt: "2026-12-05T10:01:00",
+            },
+          ],
+        },
+      ],
+      "owner",
+      "owner",
+    );
+
+    expect(root).toMatchObject({
+      id: "12",
+      isDeleted: true,
+      isEdited: false,
+      isPostAuthor: false,
+      isMine: false,
+    });
+    expect(root).not.toHaveProperty("content");
+    expect(root?.replies).toEqual([
+      expect.objectContaining({
+        id: "13",
+        parentId: "12",
+        content: "네 드릴게요",
+        isMine: true,
+        isPostAuthor: true,
+      }),
+    ]);
+    expect(root?.replies?.[0]).not.toHaveProperty("replies");
   });
 
   it("formats recent createdAt labels", () => {

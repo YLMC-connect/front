@@ -354,6 +354,10 @@ export function StickyHeaderScreen<T = never>({
                     {children}
                   </>
                 }
+                // 머리 안에 그리는 빈 화면·오류 화면이 남는 높이를 채워 세로 가운데에 오게 한다.
+                ListHeaderComponentStyle={
+                  list.data.length === 0 ? styles.listHeaderFill : undefined
+                }
                 ListFooterComponent={list.footer}
                 // 화면 밖 줄은 그리지 않는다. 한 번에 그리는 양을 작게 둬 사진 카드 메모리를 줄인다.
                 initialNumToRender={8}
@@ -576,6 +580,7 @@ function StickyControlsLayer({
 }
 
 const styles = StyleSheet.create({
+  listHeaderFill: { flexGrow: 1 },
   root: {
     flex: 1,
   },

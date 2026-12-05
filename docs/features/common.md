@@ -25,6 +25,7 @@
 
 ## 결정 사항 (지금 유효한 것만)
 
+- **시간 초과는 한 번만 다시 시도한다** — 다른 네트워크·5xx 오류는 2회 재시도하지만, `TIMEOUT` 은 한 번에 15초를 기다리므로 1회만 다시 시도한다(최대 30초).
 - **API origin 은 로컬 env 에만** — 실제 호스트를 코드·문서·`.env.example` 에 두지 않는다.
 - **검증 기준은 Expo Dev Client** — Expo Go 아님. 웹(`npm run web`)은 브라우저 CORS 때문에 라이브 API 검증 대상이 아니다.
 - **API client `format: "json"` 은 opt-in** — 기본은 envelope 의 `data` 만 반환. login 도 같은 envelope 다. envelope 가 없는 성공 응답만 `format: "json"`(예: `/api/auth/refresh`).

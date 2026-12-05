@@ -215,7 +215,8 @@ export function mapShareComment(
     ...(!isDeleted && content ? { content } : {}),
     isMine: Boolean(currentUserId && authorId === currentUserId),
     isPostAuthor: Boolean(postAuthorId && authorId === postAuthorId),
-    isEdited: Boolean(updatedAt && updatedAt !== createdAt),
+    // 지울 때도 updatedAt 이 바뀌므로, 지운 댓글은 '수정됨'으로 치지 않는다
+    isEdited: !isDeleted && Boolean(updatedAt && updatedAt !== createdAt),
     isDeleted,
     ...(parentId ? {} : { replies: replies ?? [] }),
   };

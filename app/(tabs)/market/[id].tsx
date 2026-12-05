@@ -241,14 +241,17 @@ export default function MarketDetailScreen() {
   const authorName = market.authorName;
   const isCommentPending = createComment.isPending || updateComment.isPending;
   // 글쓴이는 받은 댓글에 답글로만 대화한다(서버도 글쓴이의 새 댓글을 막는다)
-  const canWriteComment = !isOwn || replyTarget !== null || editingCommentId;
+  const canWriteComment =
+    !isOwn || replyTarget !== null || editingCommentId !== null;
   const resetCommentComposer = () => {
     setComment("");
     setEditingCommentId(null);
     setReplyTarget(null);
+    // 글쓴이는 답글을 마치면 쓸 곳이 없으므로 입력칸에 남은 포커스도 거둔다
+    if (isOwn) commentInputRef.current?.blur();
   };
   const onSubmitComment = () => {
-    if (!comment.trim()) return;
+    if (!comment.trim() || !canWriteComment) return;
     if (editingCommentId) {
       updateComment.mutate(
         { commentId: editingCommentId, content: comment },
@@ -640,9 +643,10 @@ export default function MarketDetailScreen() {
               <TextInput
                 ref={commentInputRef}
                 testID="market-comment-input"
-                value={comment}
-                onChangeText={setComment}
-                editable={!isCommentPending && Boolean(canWriteComment)}
+                // 글쓴이가 답글 대상을 고르지 않았으면 들어온 글자도 받지 않는다
+                value={canWriteComment ? comment : ""}
+                onChangeText={canWriteComment ? setComment : undefined}
+                editable={!isCommentPending && canWriteComment}
                 maxLength={MARKET_COMMENT_MAX_LENGTH}
                 placeholder={
                   editingCommentId
@@ -667,7 +671,9 @@ export default function MarketDetailScreen() {
                       : "댓글 등록"
                 }
                 onPress={onSubmitComment}
-                disabled={!comment.trim() || isCommentPending}
+                disabled={
+                  !comment.trim() || isCommentPending || !canWriteComment
+                }
                 hitSlop={4}
                 style={styles.sendButton}
               >
@@ -681,7 +687,7 @@ export default function MarketDetailScreen() {
                   <AppText
                     variant="label"
                     weight="semibold"
-                    tone={comment.trim() ? "brand" : "muted"}
+                    tone={comment.trim() && canWriteComment ? "brand" : "muted"}
                   >
                     {editingCommentId ? "수정" : "등록"}
                   </AppText>

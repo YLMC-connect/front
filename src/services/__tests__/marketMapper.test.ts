@@ -167,6 +167,8 @@ describe("marketMapper", () => {
           authorId: "guest",
           authorName: "손님",
           createdAt: "2026-12-05T10:00:00",
+          // 지울 때 서버가 updatedAt 을 바꾼다
+          updatedAt: "2026-12-05T10:05:00",
           replyCount: 1,
           replies: [
             {
@@ -188,6 +190,7 @@ describe("marketMapper", () => {
     expect(root).toMatchObject({
       id: "12",
       isDeleted: true,
+      isEdited: false,
       isPostAuthor: false,
       isMine: false,
     });

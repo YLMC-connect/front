@@ -119,9 +119,11 @@ export function CommentBubble({
           <View style={styles.actions}>
             {onReply ? (
               <Pressable
+                accessibilityLabel={labelFor("답글 달기")}
                 accessibilityRole="button"
                 hitSlop={TEXT_BUTTON_HIT}
                 onPress={onReply}
+                testID={testID ? `${testID}-reply` : undefined}
               >
                 <AppText variant="caption" weight="semibold" tone="muted">
                   답글 달기

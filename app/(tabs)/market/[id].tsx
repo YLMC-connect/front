@@ -2,7 +2,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -59,9 +59,10 @@ import {
   useUpdateMarketStatus,
   useUpdateMarketComment,
 } from "../../../src/hooks/useMarket";
-import type {
-  MarketDetailComment,
-  MarketStatus,
+import {
+  MARKET_COMMENT_MAX_LENGTH,
+  type MarketDetailComment,
+  type MarketStatus,
 } from "../../../src/types/market";
 import {
   CarouselSlide,
@@ -113,6 +114,11 @@ export default function MarketDetailScreen() {
   const [statusDraft, setStatusDraft] = useState<MarketStatus | null>(null);
   const [comment, setComment] = useState("");
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  // 답글을 다는 최상위 댓글. null 이면 새 댓글(글쓴이는 새 댓글을 못 쓴다).
+  const [replyTarget, setReplyTarget] = useState<MarketDetailComment | null>(
+    null,
+  );
+  const commentInputRef = useRef<TextInput>(null);
   const [showDelete, setShowDelete] = useState(false);
   // 지울 댓글. null 이면 확인 창이 닫혀 있다.
   const [deleteCommentTarget, setDeleteCommentTarget] =
@@ -234,9 +240,12 @@ export default function MarketDetailScreen() {
   const photoCount = market.images?.length ?? 0;
   const authorName = market.authorName;
   const isCommentPending = createComment.isPending || updateComment.isPending;
+  // 글쓴이는 받은 댓글에 답글로만 대화한다(서버도 글쓴이의 새 댓글을 막는다)
+  const canWriteComment = !isOwn || replyTarget !== null || editingCommentId;
   const resetCommentComposer = () => {
     setComment("");
     setEditingCommentId(null);
+    setReplyTarget(null);
   };
   const onSubmitComment = () => {
     if (!comment.trim()) return;
@@ -247,11 +256,22 @@ export default function MarketDetailScreen() {
       );
       return;
     }
-    createComment.mutate(comment, { onSuccess: resetCommentComposer });
+    createComment.mutate(
+      { content: comment, parentId: replyTarget?.id },
+      { onSuccess: resetCommentComposer },
+    );
+  };
+  const onReplyComment = (target: MarketDetailComment) => {
+    setEditingCommentId(null);
+    setReplyTarget(target);
+    setComment("");
+    commentInputRef.current?.focus();
   };
   const onEditComment = (target: MarketDetailComment) => {
+    setReplyTarget(null);
     setEditingCommentId(target.id);
     setComment(target.content ?? "");
+    commentInputRef.current?.focus();
   };
   const onDeleteComment = (target: MarketDetailComment) => {
     setDeleteCommentTarget(target);
@@ -262,7 +282,9 @@ export default function MarketDetailScreen() {
     if (!target) return;
     deleteComment.mutate(target.id, {
       onSuccess: () => {
-        if (editingCommentId === target.id) resetCommentComposer();
+        if (editingCommentId === target.id || replyTarget?.id === target.id) {
+          resetCommentComposer();
+        }
       },
     });
   };
@@ -573,6 +595,7 @@ export default function MarketDetailScreen() {
                 isPostMine={isOwn}
                 afterPlace={Boolean(market.location)}
                 comments={market.comments}
+                onReply={onReplyComment}
                 onEdit={onEditComment}
                 onDelete={onDeleteComment}
                 onReport={(target) =>
@@ -601,27 +624,34 @@ export default function MarketDetailScreen() {
               testID="market-detail-composer-gradient"
             />
             <View style={styles.composerField}>
-              {editingCommentId ? (
+              {editingCommentId || replyTarget ? (
                 <Pressable
                   accessibilityRole="button"
                   onPress={resetCommentComposer}
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                   style={styles.cancelEdit}
+                  testID="market-comment-cancel"
                 >
                   <AppText variant="caption" weight="semibold">
-                    수정 취소
+                    {editingCommentId ? "수정 취소" : "답글 취소"}
                   </AppText>
                 </Pressable>
               ) : null}
               <TextInput
+                ref={commentInputRef}
                 testID="market-comment-input"
                 value={comment}
                 onChangeText={setComment}
-                editable={!isCommentPending}
+                editable={!isCommentPending && Boolean(canWriteComment)}
+                maxLength={MARKET_COMMENT_MAX_LENGTH}
                 placeholder={
                   editingCommentId
                     ? "댓글을 수정해주세요"
-                    : "댓글을 입력해주세요"
+                    : replyTarget
+                      ? `${replyTarget.authorName}님에게 답글 달기`
+                      : isOwn
+                        ? "받은 댓글에 '답글 달기'로 대화해요"
+                        : "댓글을 입력해주세요"
                 }
                 placeholderTextColor={theme.colors.textMuted}
                 style={styles.commentInput}
@@ -630,7 +660,11 @@ export default function MarketDetailScreen() {
                 testID="market-comment-submit"
                 accessibilityRole="button"
                 accessibilityLabel={
-                  editingCommentId ? "댓글 수정" : "댓글 등록"
+                  editingCommentId
+                    ? "댓글 수정"
+                    : replyTarget
+                      ? "답글 등록"
+                      : "댓글 등록"
                 }
                 onPress={onSubmitComment}
                 disabled={!comment.trim() || isCommentPending}
@@ -718,7 +752,11 @@ export default function MarketDetailScreen() {
         <ConfirmDialog
           visible={deleteCommentTarget !== null}
           title="댓글을 삭제할까요?"
-          message="삭제한 댓글은 되돌릴 수 없어요."
+          message={
+            deleteCommentTarget?.replies?.length
+              ? "삭제한 댓글은 되돌릴 수 없어요. 달린 답글은 그대로 남아요."
+              : "삭제한 댓글은 되돌릴 수 없어요."
+          }
           confirmText="삭제"
           danger
           onCancel={() => setDeleteCommentTarget(null)}

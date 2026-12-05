@@ -8,7 +8,6 @@ import { resizeImageForUpload } from "../lib/resizeImage";
 import { useAuthStore } from "../store/authStore";
 import type { MarketDataSource } from "./marketService";
 import {
-  mapShareComment,
   mapShareCommentList,
   mapShareDetail,
   mapShareCategories,
@@ -19,6 +18,7 @@ import {
 import type { MarketCategoryCode } from "../types/market";
 import type {
   ShareCommentDto,
+  ShareCommentRequestDto,
   ShareDetailDto,
   ShareListResponseDto,
 } from "../types/marketApi";
@@ -58,9 +58,10 @@ export function createHttpMarketDataSource({
       client.request<ShareDetailDto>(`/api/share/${id}`),
       client.request<ShareCommentDto[]>(`/api/share/${id}/comments`),
     ]);
+    // 글쓴이 id 로 댓글마다 '작성자' 표시를 정한다
     return mapShareDetail(
       detail,
-      mapShareCommentList(comments ?? [], currentUserId()),
+      mapShareCommentList(comments ?? [], currentUserId(), detail?.authorId),
       currentUserId(),
     );
   };
@@ -222,38 +223,18 @@ export function createHttpMarketDataSource({
       });
     },
 
+    // 등록·수정 뒤에는 화면이 댓글 목록을 다시 받는다.
+    // 대댓글이 어느 최상위 댓글에 붙는지는 서버가 정하기 때문이다.
     async createComment(input) {
+      const body: ShareCommentRequestDto = { content: input.content };
+      if (input.parentId) body.parentId = Number(input.parentId);
       const createdId = await client.request<number>(
         `/api/share/${input.marketId}/comments`,
-        {
-          method: "POST",
-          body: JSON.stringify({ content: input.content }),
-        },
+        { method: "POST", body: JSON.stringify(body) },
       );
       if (createdId == null) {
         throw new Error("댓글 등록 결과를 확인할 수 없습니다.");
       }
-      const user = getCurrentUser();
-      return (
-        mapShareComment(
-          {
-            id: createdId,
-            content: input.content,
-            authorId: user.id ?? "",
-            authorName: user.name ?? user.id ?? "",
-            createdAt: new Date().toISOString(),
-          },
-          user.id,
-        ) ?? {
-          id: String(createdId),
-          authorName: user.name ?? user.id ?? "",
-          createdAt: new Date().toISOString(),
-          content: input.content,
-          isMine: true,
-          isEdited: false,
-          isDeleted: false,
-        }
-      );
     },
 
     async updateComment(input) {
@@ -261,19 +242,6 @@ export function createHttpMarketDataSource({
         method: "PUT",
         body: JSON.stringify({ content: input.content }),
       });
-      const comments = mapShareCommentList(
-        (await client.request<ShareCommentDto[]>(
-          `/api/share/${input.marketId}/comments`,
-        )) ?? [],
-        currentUserId(),
-      );
-      const updated = comments.find(
-        (comment) => comment.id === input.commentId,
-      );
-      if (!updated) {
-        throw new Error("수정한 댓글을 확인할 수 없습니다.");
-      }
-      return updated;
     },
 
     async deleteComment(input) {

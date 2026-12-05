@@ -78,11 +78,16 @@ export function check({
   ]);
   requireProperties("ShareCommentResponseDto", [
     "id",
+    "parentId",
     "content",
+    "deleted",
     "authorId",
     "authorName",
     "createdAt",
+    "replies",
   ]);
+  // 대댓글: parentId 를 보내면 그 댓글의 최상위 댓글에 붙는다
+  requireProperties("ShareCommentRequestDto", ["content", "parentId"]);
 
   for (const schemaName of ["ShareDto", "ShareDetailDto"]) {
     for (const property of ["status", "categoryCode", "itemStatus"]) {

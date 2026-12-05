@@ -162,7 +162,13 @@ describe("httpMarketDataSource", () => {
       id: "1",
       authorName: "찬양팀",
       conditionLabel: "사용감 있음",
-      comments: [expect.objectContaining({ id: "1", isEdited: false })],
+      comments: [
+        expect.objectContaining({
+          id: "1",
+          isEdited: false,
+          isPostAuthor: true,
+        }),
+      ],
     });
   });
 
@@ -304,24 +310,28 @@ describe("httpMarketDataSource", () => {
     expect(sent?.getAll("images")).toHaveLength(1);
   });
 
-  it("creates a comment from the returned id", async () => {
+  it("creates a comment, and a reply with parentId", async () => {
     const { request, dataSource } = setup();
     request.mockResolvedValue(2);
 
-    await expect(
-      dataSource.createComment({
-        marketId: "1",
-        content: "프론트 계약 확인 댓글",
-      }),
-    ).resolves.toMatchObject({
-      id: "2",
+    await dataSource.createComment({
+      marketId: "1",
       content: "프론트 계약 확인 댓글",
-      isMine: true,
     });
-    expect(request).toHaveBeenCalledWith(
-      "/api/share/1/comments",
-      expect.objectContaining({ method: "POST" }),
-    );
+    await dataSource.createComment({
+      marketId: "1",
+      content: "답글",
+      parentId: "12",
+    });
+
+    expect(request).toHaveBeenNthCalledWith(1, "/api/share/1/comments", {
+      method: "POST",
+      body: JSON.stringify({ content: "프론트 계약 확인 댓글" }),
+    });
+    expect(request).toHaveBeenNthCalledWith(2, "/api/share/1/comments", {
+      method: "POST",
+      body: JSON.stringify({ content: "답글", parentId: 12 }),
+    });
   });
 
   it("sends the author status change with the server status value", async () => {

@@ -6,13 +6,13 @@ import type {
   MarketCommentTarget,
   MarketCommentUpdateInput,
   MarketDetail,
-  MarketDetailComment,
   MarketOverview,
   MarketInput,
   MarketPostTarget,
   MarketStatusUpdateInput,
   MarketUpdateInput,
 } from "../types/market";
+import { MARKET_COMMENT_MAX_LENGTH } from "../types/market";
 
 export interface MarketOverviewPage {
   items: MarketOverview["items"];
@@ -37,9 +37,20 @@ export interface MarketDataSource {
   updatePost(input: MarketUpdateInput): Promise<MarketDetail>;
   deletePost(input: MarketPostTarget): Promise<void>;
   updateStatus(input: MarketStatusUpdateInput): Promise<void>;
-  createComment(input: MarketCommentInput): Promise<MarketDetailComment>;
-  updateComment(input: MarketCommentUpdateInput): Promise<MarketDetailComment>;
+  createComment(input: MarketCommentInput): Promise<void>;
+  updateComment(input: MarketCommentUpdateInput): Promise<void>;
   deleteComment(input: MarketCommentTarget): Promise<void>;
+}
+
+function normalizeCommentContent(value: string) {
+  const content = value.trim();
+  if (!content) throw new Error("댓글 내용을 입력해주세요.");
+  if (content.length > MARKET_COMMENT_MAX_LENGTH) {
+    throw new Error(
+      `댓글은 ${MARKET_COMMENT_MAX_LENGTH}자 이내로 입력해 주세요.`,
+    );
+  }
+  return content;
 }
 
 export function createMarketService(dataSource: MarketDataSource) {
@@ -105,16 +116,16 @@ export function createMarketService(dataSource: MarketDataSource) {
     deletePost: (input: MarketPostTarget) => dataSource.deletePost(input),
     updateStatus: (input: MarketStatusUpdateInput) =>
       dataSource.updateStatus(input),
-    createComment: (input: MarketCommentInput) => {
-      const content = input.content.trim();
-      if (!content) throw new Error("댓글 내용을 입력해주세요.");
-      return dataSource.createComment({ ...input, content });
-    },
-    updateComment: (input: MarketCommentUpdateInput) => {
-      const content = input.content.trim();
-      if (!content) throw new Error("댓글 내용을 입력해주세요.");
-      return dataSource.updateComment({ ...input, content });
-    },
+    createComment: (input: MarketCommentInput) =>
+      dataSource.createComment({
+        ...input,
+        content: normalizeCommentContent(input.content),
+      }),
+    updateComment: (input: MarketCommentUpdateInput) =>
+      dataSource.updateComment({
+        ...input,
+        content: normalizeCommentContent(input.content),
+      }),
     deleteComment: (input: MarketCommentTarget) =>
       dataSource.deleteComment(input),
   };

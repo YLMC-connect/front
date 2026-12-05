@@ -55,20 +55,31 @@ export interface MarketOverview {
   items: MarketOverviewItem[];
 }
 
+/** 나눔 댓글·대댓글 최대 글자 수(서버 VARCHAR(300)). */
+export const MARKET_COMMENT_MAX_LENGTH = 300;
+
 export interface MarketDetailComment {
   id: string;
+  /** 대댓글이면 최상위 댓글 id. 최상위 댓글이면 없다. */
+  parentId?: string;
   authorName: string;
   /** 서버 작성 시각 원본. 화면에서 formatRelativeTime 으로 그린다. */
   createdAt: string;
   content?: string;
   isMine: boolean;
+  /** 나눔 글쓴이가 쓴 댓글이면 true. 이름 옆 '작성자' 표시에 쓴다. */
+  isPostAuthor: boolean;
   isEdited: boolean;
   isDeleted: boolean;
+  /** 최상위 댓글의 대댓글(등록순). 대댓글에는 없다. */
+  replies?: MarketDetailComment[];
 }
 
 export interface MarketCommentInput {
   marketId: string;
   content: string;
+  /** 답글을 달 댓글 id. 없으면 최상위 댓글. */
+  parentId?: string;
 }
 
 export interface MarketCommentTarget {

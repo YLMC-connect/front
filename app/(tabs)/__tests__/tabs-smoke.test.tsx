@@ -52,6 +52,7 @@ import * as siteContentService from "../../../src/services/siteContentService";
 import type { GroupDetail, GroupOverview } from "../../../src/types/group";
 import type {
   MarketDetail,
+  MarketDetailComment,
   MarketOverviewItem,
 } from "../../../src/types/market";
 
@@ -159,8 +160,10 @@ describe("v1 tab smoke screens", () => {
           createdAt: "2026-12-01T10:00:00",
           content: "나눔 감사합니다!",
           isMine: false,
+          isPostAuthor: false,
           isEdited: false,
           isDeleted: false,
+          replies: [],
         },
         {
           id: "comment-2",
@@ -168,25 +171,44 @@ describe("v1 tab smoke screens", () => {
           createdAt: "2026-12-01T10:00:00",
           content: "혹시 주일 예배 후 수령 가능할까요?",
           isMine: false,
+          isPostAuthor: false,
           isEdited: false,
           isDeleted: false,
+          replies: [
+            {
+              id: "comment-4",
+              parentId: "comment-2",
+              authorName: "김은혜",
+              createdAt: "2026-12-01T10:00:00",
+              content: "아직 남아있을까요? 늦었지만 가능하면 부탁드려요.",
+              isMine: true,
+              isPostAuthor: true,
+              isEdited: false,
+              isDeleted: false,
+            },
+          ],
         },
         {
           id: "comment-3",
           authorName: "최성도",
           createdAt: "2026-12-01T10:00:00",
           isMine: false,
+          isPostAuthor: false,
           isEdited: false,
           isDeleted: true,
-        },
-        {
-          id: "comment-4",
-          authorName: "김은혜",
-          createdAt: "2026-12-01T10:00:00",
-          content: "아직 남아있을까요? 늦었지만 가능하면 부탁드려요.",
-          isMine: true,
-          isEdited: false,
-          isDeleted: false,
+          replies: [
+            {
+              id: "comment-5",
+              parentId: "comment-3",
+              authorName: "김은혜",
+              createdAt: "2026-12-01T10:00:00",
+              content: "네 연락드릴게요",
+              isMine: true,
+              isPostAuthor: true,
+              isEdited: false,
+              isDeleted: false,
+            },
+          ],
         },
       ],
     };
@@ -210,64 +232,72 @@ describe("v1 tab smoke screens", () => {
         hasNext: false,
         nextCursor: null,
       }));
+    // 댓글을 바꾸면 화면이 상세를 다시 받는다. 최상위 댓글과 답글을 함께 고친다
+    const mapMarketComments = (
+      update: (comment: MarketDetailComment) => MarketDetailComment,
+    ) => {
+      marketDetailState = {
+        ...marketDetailState,
+        comments: marketDetailState.comments.map((root) => ({
+          ...update(root),
+          replies: root.replies?.map(update),
+        })),
+      };
+    };
     jest
       .spyOn(marketService, "fetchMarketDetail")
       .mockImplementation(async (id) => {
         if (id === "missing") throw new Error("존재하지 않는 나눔입니다.");
         return {
           ...marketDetailState,
-          comments: marketDetailState.comments.map((c) => ({ ...c })),
+          comments: marketDetailState.comments.map((c) => ({
+            ...c,
+            replies: c.replies?.map((r) => ({ ...r })),
+          })),
         };
       });
     jest
       .spyOn(marketService, "createMarketComment")
       .mockImplementation(async (input) => {
-        const created = {
+        const created: MarketDetailComment = {
           id: `comment-${Date.now()}`,
+          ...(input.parentId ? { parentId: input.parentId } : {}),
           authorName: "김은혜",
           createdAt: "2026-12-01T10:00:00",
           content: input.content,
           isMine: true,
+          isPostAuthor: marketDetailState.isMine,
           isEdited: false,
           isDeleted: false,
         };
         marketDetailState = {
           ...marketDetailState,
-          comments: [...marketDetailState.comments, created],
+          comments: input.parentId
+            ? marketDetailState.comments.map((c) =>
+                c.id === input.parentId
+                  ? { ...c, replies: [...(c.replies ?? []), created] }
+                  : c,
+              )
+            : [...marketDetailState.comments, { ...created, replies: [] }],
         };
-        return created;
       });
     jest
       .spyOn(marketService, "updateMarketComment")
       .mockImplementation(async (input) => {
-        const updated = {
-          id: input.commentId,
-          authorName: "김은혜",
-          createdAt: "2026-12-01T10:00:00",
-          content: input.content,
-          isMine: true,
-          isEdited: true,
-          isDeleted: false,
-        };
-        marketDetailState = {
-          ...marketDetailState,
-          comments: marketDetailState.comments.map((c) =>
-            c.id === input.commentId ? updated : c,
-          ),
-        };
-        return updated;
+        mapMarketComments((c) =>
+          c.id === input.commentId
+            ? { ...c, content: input.content, isEdited: true }
+            : c,
+        );
       });
     jest
       .spyOn(marketService, "deleteMarketComment")
       .mockImplementation(async (input) => {
-        marketDetailState = {
-          ...marketDetailState,
-          comments: marketDetailState.comments.map((c) =>
-            c.id === input.commentId
-              ? { ...c, content: undefined, isDeleted: true }
-              : c,
-          ),
-        };
+        mapMarketComments((c) =>
+          c.id === input.commentId
+            ? { ...c, content: undefined, isDeleted: true }
+            : c,
+        );
       });
     jest.spyOn(marketService, "deleteMarketPost").mockResolvedValue(undefined);
 
@@ -990,8 +1020,11 @@ describe("v1 tab smoke screens", () => {
         "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
       ),
     ).toBeTruthy();
-    expect(screen.getByText("댓글 3")).toBeTruthy();
-    expect(screen.getByPlaceholderText("댓글을 입력해주세요")).toBeTruthy();
+    // 지운 댓글은 빼고 답글까지 센다
+    expect(screen.getByText("댓글 4")).toBeTruthy();
+    expect(
+      screen.getByPlaceholderText("받은 댓글에 '답글 달기'로 대화해요"),
+    ).toBeTruthy();
     // 당근형: 글쓴이 한 줄(아래 선) → 제목 → 회색 정보 한 줄. 상태 배지 줄은 없다
     expect(
       StyleSheet.flatten(screen.getByTestId("market-author-row").props.style),
@@ -1131,9 +1164,22 @@ describe("v1 tab smoke screens", () => {
     );
     expect(row.flexDirection).toBe("row");
     expect(row.backgroundColor).toBeUndefined();
-    // 내 글에 내가 단 댓글에만 '작성자' 표시
+    // 글쓴이가 단 답글에만 '작성자' 표시
     expect(screen.getByTestId("market-comment-comment-4-author")).toBeTruthy();
     expect(screen.queryByTestId("market-comment-comment-1-author")).toBeNull();
+    // 답글은 원 댓글 아래 들여 쓴다
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("market-comment-comment-4").props.style,
+      ).paddingLeft,
+    ).toBeGreaterThan(0);
+    // 글쓴이에게는 댓글이 누구에게 보이는지 알린다
+    expect(
+      screen.getByText("댓글은 나와 댓글 쓴 분만 볼 수 있어요"),
+    ).toBeTruthy();
+    // 지운 최상위 댓글도 답글이 남아 있으면 대화가 이어진다
+    expect(screen.getByText("네 연락드릴게요")).toBeTruthy();
+    expect(screen.queryByTestId("market-comment-comment-3-reply")).toBeNull();
   });
 
   it("hides the photo counter when the share has no photos", async () => {
@@ -1177,25 +1223,67 @@ describe("v1 tab smoke screens", () => {
     });
   });
 
-  it("creates a comment from the market detail screen", async () => {
+  it("creates a comment on someone else's market post", async () => {
+    const detail = await marketService.fetchMarketDetail("1");
+    jest.mocked(marketService.fetchMarketDetail).mockResolvedValue({
+      ...detail,
+      isMine: false,
+      comments: [],
+    });
     renderWithClient(<MarketDetailScreen />);
 
     await screen.findByText(
       "아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)",
     );
+    // 다른 사람에게는 내 댓글이 보이지 않는다고 알린다
+    expect(screen.getByText("댓글은 글쓴이와 나만 볼 수 있어요")).toBeTruthy();
     fireEvent.changeText(
       screen.getByPlaceholderText("댓글을 입력해주세요"),
       "새로 등록한 댓글",
     );
     fireEvent.press(screen.getByLabelText("댓글 등록"));
 
-    expect(await screen.findByText("새로 등록한 댓글")).toBeTruthy();
-    expect(screen.getByText("댓글 4")).toBeTruthy();
+    await waitFor(() =>
+      expect(marketService.createMarketComment).toHaveBeenCalledWith({
+        marketId: "1",
+        content: "새로 등록한 댓글",
+      }),
+    );
     await waitFor(() =>
       expect(
         screen.getByPlaceholderText("댓글을 입력해주세요").props.value,
       ).toBe(""),
     );
+  });
+
+  it("lets the post author reply only through a comment's reply button", async () => {
+    renderWithClient(<MarketDetailScreen />);
+
+    await screen.findByText("혹시 주일 예배 후 수령 가능할까요?");
+    // 글쓴이는 새 댓글을 쓰지 않고 받은 댓글에 답글로 대화한다
+    expect(
+      screen.getByPlaceholderText("받은 댓글에 '답글 달기'로 대화해요").props
+        .editable,
+    ).toBe(false);
+
+    fireEvent.press(screen.getByTestId("market-comment-comment-2-reply"));
+    fireEvent.changeText(
+      screen.getByPlaceholderText("박한나님에게 답글 달기"),
+      "주일 예배 후 로비에서 드릴게요",
+    );
+    fireEvent.press(screen.getByLabelText("답글 등록"));
+
+    expect(
+      await screen.findByText("주일 예배 후 로비에서 드릴게요"),
+    ).toBeTruthy();
+    expect(marketService.createMarketComment).toHaveBeenCalledWith({
+      marketId: "1",
+      content: "주일 예배 후 로비에서 드릴게요",
+      parentId: "comment-2",
+    });
+    expect(
+      await screen.findByPlaceholderText("받은 댓글에 '답글 달기'로 대화해요"),
+    ).toBeTruthy();
   });
 
   it("edits an owned comment from the market detail screen", async () => {
@@ -1212,7 +1300,8 @@ describe("v1 tab smoke screens", () => {
     expect(await screen.findByText("수정된 댓글 내용")).toBeTruthy();
     await waitFor(() =>
       expect(
-        screen.getByPlaceholderText("댓글을 입력해주세요").props.value,
+        screen.getByPlaceholderText("받은 댓글에 '답글 달기'로 대화해요").props
+          .value,
       ).toBe(""),
     );
   });

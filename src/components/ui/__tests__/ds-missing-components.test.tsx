@@ -1,3 +1,4 @@
+import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
@@ -119,6 +120,66 @@ describe("OfflineBanner", () => {
 
     act(() => onlineManager.setOnline(true));
     expect(screen.queryByTestId("offline-banner")).toBeNull();
+  });
+
+  it("shows it is checking on retry, then says it is still offline", async () => {
+    jest.useFakeTimers();
+    jest
+      .mocked(NetInfo.refresh)
+      .mockResolvedValueOnce({ isConnected: false } as NetInfoState);
+    render(<OfflineBanner />);
+    act(() => onlineManager.setOnline(false));
+
+    fireEvent.press(screen.getByTestId("offline-banner-retry"));
+    // 누르면 바로 확인 중 표시, 다시 누를 수 없다
+    expect(screen.getByTestId("offline-banner-checking")).toBeTruthy();
+    expect(screen.getByLabelText("연결 확인 중")).toBeDisabled();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(600);
+    });
+    expect(screen.queryByTestId("offline-banner-checking")).toBeNull();
+    expect(screen.getByText("아직 연결되지 않았어요")).toBeTruthy();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(2500);
+    });
+    expect(screen.getByText("인터넷 연결이 끊겼어요")).toBeTruthy();
+    jest.useRealTimers();
+  });
+
+  it("hides the banner right away when retry finds the connection back", async () => {
+    jest.useFakeTimers();
+    jest
+      .mocked(NetInfo.refresh)
+      .mockResolvedValueOnce({ isConnected: true } as NetInfoState);
+    render(<OfflineBanner />);
+    act(() => onlineManager.setOnline(false));
+
+    fireEvent.press(screen.getByTestId("offline-banner-retry"));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(600);
+    });
+    expect(screen.queryByTestId("offline-banner")).toBeNull();
+    expect(onlineManager.isOnline()).toBe(true);
+    jest.useRealTimers();
+  });
+  it("keeps the banner when wifi is connected but the internet is not reachable", async () => {
+    jest.useFakeTimers();
+    jest.mocked(NetInfo.refresh).mockResolvedValueOnce({
+      isConnected: true,
+      isInternetReachable: false,
+    } as NetInfoState);
+    render(<OfflineBanner />);
+    act(() => onlineManager.setOnline(false));
+
+    fireEvent.press(screen.getByTestId("offline-banner-retry"));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(600);
+    });
+    expect(screen.getByText("아직 연결되지 않았어요")).toBeTruthy();
+    expect(onlineManager.isOnline()).toBe(false);
+    jest.useRealTimers();
   });
 });
 

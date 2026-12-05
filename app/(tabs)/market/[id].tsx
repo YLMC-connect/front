@@ -70,7 +70,10 @@ import {
   CommentsSection,
   StatusBanner,
 } from "../../../src/components/market/detail/MarketDetailParts";
-import { styles } from "../../../src/components/market/detail/marketDetailStyles";
+import {
+  MARKET_HEADER_HEIGHT,
+  styles,
+} from "../../../src/components/market/detail/marketDetailStyles";
 import {
   MarketHeaderChipContent,
   headerFadeProgress,
@@ -150,13 +153,13 @@ export default function MarketDetailScreen() {
     },
   });
   const heroThreshold = Math.max(
-    width - (insets.top + theme.size.topbarHeight),
+    width - (insets.top + MARKET_HEADER_HEIGHT),
     1,
   );
   // 사진이 끝나 가는 상단바 높이만큼 스크롤하는 동안 상단바 배경이 서서히 나타나고,
   // 알약 바탕은 빠지며 글자는 흰색 → 본문색으로 바뀐다. 버튼 자리·크기는 그대로다.
   const scrollY = useSharedValue(0);
-  const fadeLength = theme.size.topbarHeight;
+  const fadeLength = MARKET_HEADER_HEIGHT;
   const headerProgress = useDerivedValue(() =>
     headerFadeProgress(scrollY.value, heroThreshold, fadeLength),
   );
@@ -171,7 +174,7 @@ export default function MarketDetailScreen() {
     },
   });
   // 상단바 배경이 반쯤 깔리면 상태 바 글자도 어둡게 바꾼다
-  const pastHeroAt = heroThreshold - theme.size.topbarHeight / 2;
+  const pastHeroAt = heroThreshold - MARKET_HEADER_HEIGHT / 2;
   useAnimatedReaction(
     () => scrollY.value >= pastHeroAt,
     (past, previous) => {
@@ -366,7 +369,7 @@ export default function MarketDetailScreen() {
             insets.top > 0
               ? {
                   paddingTop: insets.top,
-                  height: insets.top + theme.size.topbarHeight,
+                  height: insets.top + MARKET_HEADER_HEIGHT,
                 }
               : null,
           ]}
@@ -423,7 +426,7 @@ export default function MarketDetailScreen() {
                 onRefresh={pull.onRefresh}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
-                progressViewOffset={insets.top + theme.size.topbarHeight}
+                progressViewOffset={insets.top + MARKET_HEADER_HEIGHT}
               />
             }
             onScroll={onPageScroll}

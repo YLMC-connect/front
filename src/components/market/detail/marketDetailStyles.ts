@@ -1,6 +1,11 @@
 import { StyleSheet } from "react-native";
 import { theme } from "../../../constants/theme";
 
+// 하얀 상단바가 깔리면 뒤로·⋯ 버튼(높이 44) 바로 밑에서 바가 끝나 꽉 끼어 보여, 버튼 아래로 바탕을 조금 더 내린다
+export const HEADER_BOTTOM_GAP = theme.spacing["2"];
+// 나눔 상세 상단바 높이(상태 바 제외): 버튼 줄 + 아래 여백
+export const MARKET_HEADER_HEIGHT = theme.size.topbarHeight + HEADER_BOTTOM_GAP;
+
 export const styles = StyleSheet.create({
   root: { flex: 1 },
   loading: {
@@ -35,7 +40,8 @@ export const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: theme.size.topbarHeight,
+    height: MARKET_HEADER_HEIGHT,
+    paddingBottom: HEADER_BOTTOM_GAP,
     zIndex: 10,
     paddingHorizontal: theme.layout.screenX,
     flexDirection: "row",

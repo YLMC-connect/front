@@ -14,6 +14,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -363,7 +364,8 @@ export function StickyHeaderScreen<T = never>({
                 initialNumToRender={8}
                 maxToRenderPerBatch={8}
                 windowSize={7}
-                removeClippedSubviews
+                // iOS 는 빈 줄이 보이는 알려진 문제가 있어 Android 에서만 화면 밖 줄을 떼어 낸다.
+                removeClippedSubviews={Platform.OS === "android"}
                 {...scrollProps}
                 testID={`${testID}-scroll`}
               />

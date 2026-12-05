@@ -14,7 +14,7 @@ import type {
   LifeStudyOverviewCourse,
 } from "../../types/lifeStudy";
 import { StickyHeaderScreen } from "../layout/StickyHeaderScreen";
-import { AppIcon, type AppIconName } from "../ui/app-icon";
+import { AppIcon } from "../ui/app-icon";
 import {
   AppText,
   Badge,
@@ -24,7 +24,6 @@ import {
   FadeInList,
   ListSkeleton,
   MotionPressable,
-  ProgressBar,
   SegmentedTabs,
 } from "../ui";
 import {
@@ -33,10 +32,10 @@ import {
   courseScheduleLabel,
   groupCoursesByKind,
   joinParts,
-  type MyLifeStudyDetailKind,
   type MyLifeStudyRow,
   type MyLifeStudySection,
 } from "./lifeStudyFormat";
+import { DetailLine, MyCourseCard } from "./MyCourseCard";
 
 export type LifeStudySegment = "open" | "all" | "mine";
 
@@ -103,7 +102,11 @@ export function LifeStudyListScreen() {
           onRetry={() => void overview.refetch()}
         />
       ) : (
-        <CourseList data={overview.data} segment={segment} />
+        <CourseList
+          data={overview.data}
+          segment={segment}
+          onOpenMine={() => setSegment("mine")}
+        />
       )}
     </StickyHeaderScreen>
   );
@@ -112,16 +115,20 @@ export function LifeStudyListScreen() {
 function CourseList({
   data,
   segment,
+  onOpenMine,
 }: {
   data: LifeStudyOverview;
   segment: Exclude<LifeStudySegment, "mine">;
+  onOpenMine: () => void;
 }) {
   const courses = segment === "open" ? data.openCourses : data.courses;
   const sections = groupCoursesByKind(courses);
 
   return (
     <View style={styles.fill}>
-      {data.path.totalRequired > 0 ? <PathCard path={data.path} /> : null}
+      {data.path.totalRequired > 0 ? (
+        <PathCard path={data.path} onOpenHistory={onOpenMine} />
+      ) : null}
       {courses.length === 0 ? (
         <Empty
           icon="book-open-page-variant-outline"
@@ -177,7 +184,14 @@ function CourseList({
  * 진행 강조 카드(화면당 하나): 필수 과정 수료 수와 막대, 다음 추천.
  * 0% 면 빈 막대 대신 "아직 수료한 과정이 없어요" 한 줄을 보인다.
  */
-function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
+function PathCard({
+  path,
+  onOpenHistory,
+}: {
+  path: LifeStudyOverview["path"];
+  /** 같은 화면의 '내 수강' 탭으로 바꾼다. 마이페이지로 나가면 탭 밖이라 뒤로가기가 꼬인다. */
+  onOpenHistory: () => void;
+}) {
   const percent = Math.round(
     (path.completedRequired / path.totalRequired) * 100,
   );
@@ -193,8 +207,9 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
         </AppText>
         <MotionPressable
           accessibilityRole="link"
-          onPress={() => router.push("/mypage/life-study-history")}
+          onPress={onOpenHistory}
           style={styles.historyLink}
+          testID="life-study-path-history"
         >
           <AppText variant="label" weight="semibold" tone="brand">
             수강 내역
@@ -296,44 +311,6 @@ function CourseCard({
   );
 }
 
-const detailIcons: Record<MyLifeStudyDetailKind, AppIconName> = {
-  start: "calendar",
-  next: "calendar",
-  week: "menu-book",
-  attendance: "check",
-  done: "check-circle",
-};
-
-/** 카드 아래 아이콘 + 글자 한 줄. 수료 줄만 초록. */
-function DetailLine({
-  icon,
-  text,
-  success,
-}: {
-  icon: AppIconName;
-  text: string;
-  success?: boolean;
-}) {
-  return (
-    <View style={styles.detailLine}>
-      <AppIcon
-        name={icon}
-        size={16}
-        color={success ? theme.colors.successIcon : theme.colors.textMuted}
-      />
-      <AppText
-        variant="label"
-        tone={success ? "success" : "muted"}
-        weight={success ? "semibold" : undefined}
-        numberOfLines={1}
-        style={styles.detailText}
-      >
-        {text}
-      </AppText>
-    </View>
-  );
-}
-
 /**
  * 내 수강 요약(화면당 하나인 강조 카드): 수강 중 · 신청 중 · 수료 수.
  * 숫자는 아래 묶음의 카드 수와 같다.
@@ -376,65 +353,27 @@ function MySummaryCard({ sections }: { sections: MyLifeStudySection[] }) {
   );
 }
 
-/** 내 수강 카드: 이름 → 기수·기간 → (수강 중) 진도 막대 → 아이콘 줄 → (신청 중) 안내 문구. */
-function MyCourseCard({
+/** 내 수강 카드. 누르면 그 기수의 과정 소개로 간다. */
+function MyCourseLink({
   row,
   section,
 }: {
   row: MyLifeStudyRow;
   section: MyLifeStudySection["key"];
 }) {
-  const completed = section === "completed";
   const href = row.courseId
     ? row.cohortId
       ? (`/life-study/${row.courseId}?cohortId=${row.cohortId}` as const)
       : (`/life-study/${row.courseId}` as const)
     : undefined;
   return (
-    <Card
+    <MyCourseCard
+      row={row}
+      section={section}
       onPress={href ? () => router.push(href) : undefined}
-      style={styles.courseCard}
+      style={styles.mineCard}
       testID={`life-study-mine-${row.key}`}
-    >
-      <AppText
-        variant="body"
-        weight="semibold"
-        tone={completed ? "muted" : "primary"}
-        numberOfLines={2}
-      >
-        {row.name}
-      </AppText>
-      {row.meta ? (
-        <AppText variant="label" tone="muted" numberOfLines={1}>
-          {row.meta}
-        </AppText>
-      ) : null}
-      {row.progress != null ? (
-        <ProgressBar
-          value={row.progress}
-          label={row.progressLabel}
-          style={styles.cardProgress}
-          testID={`life-study-mine-progress-${row.key}`}
-        />
-      ) : null}
-      {row.details.length > 0 ? (
-        <View style={styles.details}>
-          {row.details.map((detail) => (
-            <DetailLine
-              key={detail.kind}
-              icon={detailIcons[detail.kind]}
-              text={detail.text}
-              success={detail.kind === "done"}
-            />
-          ))}
-        </View>
-      ) : null}
-      {row.note ? (
-        <AppText variant="caption" tone="muted" style={styles.cardNote}>
-          {row.note}
-        </AppText>
-      ) : null}
-    </Card>
+    />
   );
 }
 
@@ -555,7 +494,7 @@ function MyCourses({
             {section.title}
           </AppText>
           {section.rows.map((row) => (
-            <MyCourseCard key={row.key} row={row} section={section.key} />
+            <MyCourseLink key={row.key} row={row} section={section.key} />
           ))}
         </View>
       ))}
@@ -635,23 +574,12 @@ const styles = StyleSheet.create({
     gap: theme.spacing[1],
     marginBottom: theme.spacing[2],
   },
-  cardProgress: {
-    marginTop: theme.spacing[3],
-  },
   details: {
     gap: theme.spacing[1],
     marginTop: theme.spacing[3],
   },
-  detailLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[1],
-  },
-  detailText: {
-    flexShrink: 1,
-  },
-  cardNote: {
-    marginTop: theme.spacing[2],
+  mineCard: {
+    marginHorizontal: theme.layout.screenX,
   },
   summaryCard: {
     flexDirection: "row",

@@ -10,6 +10,7 @@ import {
   useIsFocused,
   useLocalSearchParams,
   useNavigation,
+  usePathname,
   useRouter,
 } from "expo-router";
 import { Alert, Linking, StyleSheet } from "react-native";
@@ -734,7 +735,14 @@ describe("v1 tab smoke screens", () => {
     await screen.findByTestId("home-daily-prayer");
     fireEvent.press(screen.getByTestId("home-dawn-prayer"));
     expect(push).toHaveBeenCalledWith("/dawn?id=1");
+    // 잘못 누름 대비: 먼저 묻고, 취소하면 열지 않는다
     fireEvent.press(screen.getByTestId("home-sunday-sermon"));
+    expect(openURLSpy).not.toHaveBeenCalled();
+    expect(screen.getByText("유튜브에서 말씀을 볼까요?")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("confirm-dialog-cancel"));
+    expect(openURLSpy).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("home-sunday-sermon"));
+    fireEvent.press(screen.getByTestId("confirm-dialog-confirm"));
     expect(openURLSpy).toHaveBeenCalledWith(
       "https://www.youtube.com/watch?v=1t5SPGmJxsg",
     );
@@ -2827,6 +2835,11 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByTestId("life-study-section-optional")).toBeNull();
     expect(screen.queryByText("수강 기준")).toBeNull();
     expect(screen.queryByText("중보기도")).toBeNull();
+
+    // '수강 내역' 은 마이페이지로 나가지 않고 같은 화면의 '내 수강' 탭으로 바꾼다
+    fireEvent.press(screen.getByTestId("life-study-path-history"));
+    expect(await screen.findByTestId("life-study-mine-list")).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalledWith("/mypage/life-study-history");
   });
 
   it("switches life study segments to all courses and my courses", async () => {
@@ -3025,6 +3038,136 @@ describe("v1 tab smoke screens", () => {
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: "/life-study/attendance" }),
     );
+  });
+
+  it("마이페이지 스택에서 연 과정 소개는 출석체크·신청 뒤 이동도 /mypage 아래에 쌓는다", async () => {
+    jest
+      .mocked(usePathname)
+      .mockReturnValue("/mypage/life-study/life-overview-open-1");
+    try {
+      const push = jest.fn();
+      jest.mocked(useRouter).mockReturnValue({
+        back: jest.fn(),
+        push,
+        setParams: jest.fn(),
+      } as never);
+      jest.mocked(useLocalSearchParams).mockReturnValue({
+        id: "life-overview-open-1",
+      });
+      jest
+        .spyOn(lifeStudyService, "fetchLifeStudyCohortDetail")
+        .mockResolvedValue({
+          id: 1,
+          lifeStudyId: 1,
+          lifeStudyName: "생명의 삶",
+          weekCount: 13,
+          applied: false,
+          canManageAttendance: true,
+          lessons: [],
+        });
+      const detail = renderWithClient(<LifeStudyDetailScreen />);
+      fireEvent.press(
+        await screen.findByTestId("life-study-detail-attendance"),
+      );
+      expect(push).toHaveBeenCalledWith(
+        expect.objectContaining({ pathname: "/mypage/life-study/attendance" }),
+      );
+      detail.unmount();
+
+      const dismissTo = jest.fn();
+      jest.mocked(useRouter).mockReturnValue({
+        back: jest.fn(),
+        dismissTo,
+      } as never);
+      jest
+        .mocked(useLocalSearchParams)
+        .mockReturnValue({ cohortId: "life-overview-open-1" });
+      jest.spyOn(lifeStudyService, "applyLifeStudyCohort").mockResolvedValue(1);
+      renderWithClient(<LifeStudyApplyScreenRoute />);
+      expect(await screen.findByText("06.24 ~ 07.05")).toBeTruthy();
+      fireEvent.press(screen.getByText("수강 약속에 동의합니다"));
+      fireEvent.press(screen.getByTestId("life-study-apply"));
+      await waitFor(() =>
+        expect(dismissTo).toHaveBeenCalledWith(
+          expect.objectContaining({ pathname: "/mypage/life-study/[id]" }),
+        ),
+      );
+    } finally {
+      jest.mocked(usePathname).mockReturnValue("/");
+    }
+  });
+
+  it("내 수강의 수강 중 기수로 열면 신청 버튼 대신 내 수강 정보를 보인다", async () => {
+    jest
+      .spyOn(mypageService, "fetchMyPageActivityLifeStudies")
+      .mockResolvedValue({
+        completionCount: 0,
+        applications: [],
+        ongoing: [
+          {
+            cohortId: 7,
+            lifeStudyId: 1,
+            name: "생명의 삶",
+            cohortNumber: 12,
+            period: "2026.07.08 ~ 2026.09.30",
+            progress: 40,
+            week: "5주차",
+            status: null,
+            nextClass: "2026-08-05",
+            attendCount: 4,
+            totalClassCount: 13,
+          },
+        ],
+        completed: [],
+      });
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-open-1",
+      cohortId: "7",
+    });
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    expect(await screen.findByText("수강 중이에요")).toBeTruthy();
+    expect(screen.getByTestId("life-study-detail-mine")).toBeTruthy();
+    expect(screen.getByText("12기 · 2026.07.08 ~ 2026.09.30")).toBeTruthy();
+    expect(screen.getByText("출석 4 / 13회")).toBeTruthy();
+    expect(screen.getByText("수강 중")).toBeTruthy();
+    expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull();
+    expect(screen.queryByText("이미 수강 신청한 과정이에요")).toBeNull();
+    expect(screen.queryByText("6자리 남음")).toBeNull();
+  });
+
+  it("같은 과정의 다른 기수를 수강 중이어도 모집 중 기수 과정 소개는 신청 버튼을 보인다", async () => {
+    jest
+      .spyOn(mypageService, "fetchMyPageActivityLifeStudies")
+      .mockResolvedValue({
+        completionCount: 0,
+        applications: [],
+        ongoing: [
+          {
+            cohortId: 5,
+            lifeStudyId: "life-overview-open-1",
+            name: "생명의 삶",
+            cohortNumber: 11,
+            period: null,
+            progress: null,
+            week: null,
+            status: null,
+            nextClass: null,
+            attendCount: null,
+            totalClassCount: null,
+          },
+        ],
+        completed: [],
+      } as never);
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-open-1",
+    });
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    expect(await screen.findByText("6자리 남음")).toBeTruthy();
+    expect(screen.getByTestId("life-study-detail-bottom-bar")).toBeTruthy();
+    expect(screen.getByText("신청 가능")).toBeTruthy();
+    expect(screen.queryByTestId("life-study-detail-mine")).toBeNull();
   });
 
   it("does not apply to another cohort when the requested cohort is not open", async () => {

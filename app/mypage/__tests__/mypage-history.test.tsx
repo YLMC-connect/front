@@ -133,6 +133,15 @@ describe("mypage history screens", () => {
     expect(screen.getByText("8기 · 2026.02.15 수료")).toBeTruthy();
     expect(screen.getByText("수강 중 · 1")).toBeTruthy();
     expect(screen.getByText("수료 · 1")).toBeTruthy();
+
+    // 과정 줄을 누르면 그 기수의 과정 소개로 간다(삶공부 탭 '내 수강' 카드와 같은 주소)
+    jest.mocked(router.push).mockClear();
+    fireEvent.press(
+      screen.getByLabelText("새가족의 삶, 수강중, 과정 소개 보기"),
+    );
+    expect(router.push).toHaveBeenCalledWith("/mypage/life-study/1?cohortId=3");
+    fireEvent.press(screen.getByTestId("life-study-history-row-completed-1"));
+    expect(router.push).toHaveBeenCalledWith("/mypage/life-study/2?cohortId=1");
   });
 
   it("shrinks an empty group to a one-line box with a browse action", async () => {

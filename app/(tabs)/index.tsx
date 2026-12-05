@@ -12,6 +12,7 @@ import {
   Avatar,
   Badge,
   Card,
+  ConfirmDialog,
   ErrorState,
   FadeInList,
   ListSkeleton,
@@ -36,6 +37,8 @@ export default function HomeScreen() {
   const currentUser = useAuthStore((state) => state.currentUser);
   const overview = useHomeOverview();
   const [sermonThumbFallback, setSermonThumbFallback] = useState(false);
+  // 잘못 눌러 유튜브 앱으로 넘어가지 않게, 열기 전에 한 번 묻는다
+  const [sermonConfirmOpen, setSermonConfirmOpen] = useState(false);
   const fullName = currentUser?.name?.trim() || "성도";
   const sundaySermon = overview.data?.sundaySermon ?? null;
   const dawnPrayer = overview.data?.dawnPrayer ?? null;
@@ -130,13 +133,11 @@ export default function HomeScreen() {
               <Card
                 variant="press"
                 chevron={false}
-                accessibilityHint="유튜브에서 이번 주일 말씀 영상을 엽니다"
+                accessibilityHint="유튜브에서 이번 주일 말씀 영상을 열지 묻습니다"
                 accessibilityLabel={`${sundaySermon.timeLabel} ${sundaySermon.title}`}
-                accessibilityRole="link"
+                accessibilityRole="button"
                 onPress={() => {
-                  if (sundaySermon.videoUrl) {
-                    void Linking.openURL(sundaySermon.videoUrl);
-                  }
+                  if (sundaySermon.videoUrl) setSermonConfirmOpen(true);
                 }}
                 style={styles.sermonCard}
                 testID="home-sunday-sermon"
@@ -308,6 +309,20 @@ export default function HomeScreen() {
           </FadeInList>
         )}
       </View>
+      <ConfirmDialog
+        visible={sermonConfirmOpen}
+        title="유튜브에서 말씀을 볼까요?"
+        message="유튜브 앱으로 이동해요."
+        confirmText="유튜브로 이동"
+        cancelText="취소"
+        onCancel={() => setSermonConfirmOpen(false)}
+        onConfirm={() => {
+          setSermonConfirmOpen(false);
+          if (sundaySermon?.videoUrl) {
+            void Linking.openURL(sundaySermon.videoUrl);
+          }
+        }}
+      />
     </StickyHeaderScreen>
   );
 }

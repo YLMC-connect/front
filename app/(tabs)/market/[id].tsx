@@ -2,7 +2,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -79,6 +79,11 @@ import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 import { formatRelativeTime } from "../../../src/lib/relativeTime";
 
+/** 알림이 떠 있는 시간. 다른 화면(`group/[id]`)과 맞춘다. */
+const TOAST_MS = 2400;
+/** 아래 댓글 입력창 높이(위 24 + 칸 52 + 아래 24). */
+const COMPOSER_HEIGHT = 100;
+
 const STATUS_OPTIONS: readonly {
   value: MarketStatus;
   label: string;
@@ -116,6 +121,12 @@ export default function MarketDetailScreen() {
   const [showOtherSheet, setShowOtherSheet] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [reportedMessage, setReportedMessage] = useState<string>();
+  // 알림은 잠깐 보이고 사라진다. 다시 신고하면 앞 타이머를 지우고 새로 센다.
+  useEffect(() => {
+    if (!reportedMessage) return;
+    const timer = setTimeout(() => setReportedMessage(undefined), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [reportedMessage]);
   // 로딩·오류 화면은 사진이 없으니 다른 상세와 같은 유리 상단바를 쓴다
   const pull = usePullRefresh(() => detail.refetch());
   const glass = useGlassTopBarScroll();
@@ -679,10 +690,10 @@ export default function MarketDetailScreen() {
           onReported={() => {
             setReportTarget(null);
             setReportedMessage("신고가 접수됐어요. 확인 후 조치할게요.");
-            setTimeout(() => setReportedMessage(undefined), 2500);
           }}
         />
-        <Toast message={reportedMessage} />
+        {/* 아래 댓글 입력창(위아래 24 + 칸 52)을 덮지 않게 그 위에 띄운다. */}
+        <Toast message={reportedMessage} offset={COMPOSER_HEIGHT + 12} />
         <GroupActionSheet
           visible={showOtherSheet}
           title="나눔 글"

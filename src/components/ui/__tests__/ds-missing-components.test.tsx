@@ -164,6 +164,23 @@ describe("OfflineBanner", () => {
     expect(onlineManager.isOnline()).toBe(true);
     jest.useRealTimers();
   });
+  it("keeps the banner when wifi is connected but the internet is not reachable", async () => {
+    jest.useFakeTimers();
+    jest.mocked(NetInfo.refresh).mockResolvedValueOnce({
+      isConnected: true,
+      isInternetReachable: false,
+    } as NetInfoState);
+    render(<OfflineBanner />);
+    act(() => onlineManager.setOnline(false));
+
+    fireEvent.press(screen.getByTestId("offline-banner-retry"));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(600);
+    });
+    expect(screen.getByText("아직 연결되지 않았어요")).toBeTruthy();
+    expect(onlineManager.isOnline()).toBe(false);
+    jest.useRealTimers();
+  });
 });
 
 describe("ImageViewer", () => {

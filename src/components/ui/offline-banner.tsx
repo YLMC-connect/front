@@ -65,7 +65,9 @@ export function OfflineBanner({
       new Promise((resolve) => setTimeout(resolve, MIN_CHECK_MS)),
     ]);
     if (!mounted.current) return;
-    const connected = Boolean(state?.isConnected);
+    // 판정은 queryClient 의 NetInfo 리스너와 같게: 와이파이에 붙었어도 인터넷이 안 되면 끊김
+    const connected =
+      Boolean(state?.isConnected) && state?.isInternetReachable !== false;
     // 다시 확인한 결과를 바로 반영한다. 연결됐으면 띠가 사라지고 화면이 다시 불러온다
     onlineManager.setOnline(connected);
     setChecking(false);

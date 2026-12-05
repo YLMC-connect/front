@@ -4,14 +4,17 @@ import {
   useEffect,
   useRef,
   useState,
+  type ReactElement,
   type ReactNode,
   type RefObject,
 } from "react";
 import {
+  FlatList,
   Keyboard,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -39,7 +42,7 @@ import { OfflineBanner } from "../ui/offline-banner";
 import { RefreshIndicator } from "../ui/spinner";
 import { theme } from "../../constants/theme";
 import { Screen } from "./Screen";
-import { PageScrollView } from "../ui/no-scroll-edge";
+import { NoScrollEdge, PageScrollView } from "../ui/no-scroll-edge";
 
 const HIDE_SCROLL_DISTANCE = 12;
 const SHOW_SCROLL_DISTANCE = 4;
@@ -57,7 +60,19 @@ const PULL_TO_REFRESH_DISTANCE = 64;
 /** 새로고침 표시를 보여 주는 최소 시간. 응답이 빨라도 스피너가 한 바퀴(0.8초)는 돌게. */
 const PULL_REFRESH_MIN_MS = 800;
 
-export function StickyHeaderScreen({
+/**
+ * 길게 늘어나는 목록을 화면에 보이는 줄만 그리게 넘긴다(FlatList).
+ * 주면 children 은 목록 위 머리 부분으로, footer 는 목록 아래에 그린다.
+ * 받은 글을 모두 ScrollView 에 그리면 내릴수록 사진 카드가 쌓여 오래된 폰에서 메모리가 모자란다.
+ */
+export type StickyHeaderList<T> = {
+  data: readonly T[];
+  renderItem: (item: T, index: number) => ReactElement | null;
+  keyExtractor: (item: T, index: number) => string;
+  footer?: ReactElement | null;
+};
+
+export function StickyHeaderScreen<T = never>({
   title,
   titleContent,
   subtitle,
@@ -84,6 +99,7 @@ export function StickyHeaderScreen({
   onRefresh,
   onEndReached,
   onEndReachedThreshold,
+  list,
 }: {
   title: string;
   /** 머리줄에서 제목 글자 대신 보여 줄 것. ScreenHeader 참고. */
@@ -112,12 +128,15 @@ export function StickyHeaderScreen({
   onRefresh?: () => void | Promise<void>;
   onEndReached?: () => void;
   onEndReachedThreshold?: number;
+  /** 주면 FlatList 로 그린다. scrollRef 는 쓰지 않는다(맨 위로·포커스 시 초기화는 그대로 된다). */
+  list?: StickyHeaderList<T>;
 }) {
   const navigation = useNavigation();
   const localScrollRef = useRef<ScrollView | null>(null);
   const effectiveScrollRef = scrollRef ?? localScrollRef;
+  const listRef = useRef<FlatList<T> | null>(null);
   // 이미 보고 있는 탭을 다시 누르면 맨 위로 올린다.
-  useScrollToTop(effectiveScrollRef);
+  useScrollToTop(list ? listRef : effectiveScrollRef);
   const localBlurTarget = useRef<View | null>(null);
   const sharedBlurTarget = useTabBlurTarget();
   const blurTarget = sharedBlurTarget ?? localBlurTarget;
@@ -160,6 +179,7 @@ export function StickyHeaderScreen({
     if (!resetScrollOnFocus) return;
     const unsubscribe = navigation?.addListener?.("focus", () => {
       effectiveScrollRef.current?.scrollTo({ y: 0, animated: false });
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
       lastScrollY.current = 0;
       downwardDistance.current = 0;
       upwardDistance.current = 0;
@@ -283,58 +303,89 @@ export function StickyHeaderScreen({
   const totalTopPadding =
     headerHeight + topInset + (hasStickyControls ? stickyControlsInset : 0);
 
+  // ScrollView·FlatList 에 똑같이 넘기는 스크롤 설정.
+  const scrollProps = {
+    keyboardShouldPersistTaps: "handled" as const,
+    keyboardDismissMode: "on-drag" as const,
+    refreshControl: onRefresh ? (
+      <RefreshControl
+        refreshing={isPullRefreshVisible}
+        onRefresh={handlePullRefresh}
+        // 기본 스피너는 숨기고 디자인 시스템 RefreshIndicator 를 위에 띄운다.
+        tintColor="transparent"
+        colors={["transparent"]}
+        progressBackgroundColor="transparent"
+        progressViewOffset={totalTopPadding + 10}
+      />
+    ) : undefined,
+    contentContainerStyle: [
+      styles.content,
+      contentContainerStyle,
+      { paddingTop: totalTopPadding },
+    ],
+    onScroll: handleScroll,
+    // iOS 기본 새로고침은 훨씬 길게 당겨야 시작돼서, 64px 이상 당겼다 놓으면 직접 시작한다.
+    onScrollBeginDrag: () => setIsDragging(true),
+    onScrollEndDrag: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      setIsDragging(false);
+      if (
+        onRefresh &&
+        -event.nativeEvent.contentOffset.y >= PULL_TO_REFRESH_DISTANCE
+      ) {
+        handlePullRefresh();
+      }
+    },
+    scrollEventThrottle: 16,
+  };
+
   return (
     <Screen applyTopInset={false} scroll={false} padded={false} testID={testID}>
       <View style={styles.root}>
         <BlurTargetView ref={blurTarget} style={styles.target}>
-          <PageScrollView
-            ref={effectiveScrollRef}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            refreshControl={
-              onRefresh ? (
-                <RefreshControl
-                  refreshing={isPullRefreshVisible}
-                  onRefresh={handlePullRefresh}
-                  // 기본 스피너는 숨기고 디자인 시스템 RefreshIndicator 를 위에 띄운다.
-                  tintColor="transparent"
-                  colors={["transparent"]}
-                  progressBackgroundColor="transparent"
-                  progressViewOffset={totalTopPadding + 10}
-                />
-              ) : undefined
-            }
-            contentContainerStyle={[
-              styles.content,
-              contentContainerStyle,
-              {
-                paddingTop: totalTopPadding,
-              },
-            ]}
-            onScroll={handleScroll}
-            // iOS 기본 새로고침은 훨씬 길게 당겨야 시작돼서, 64px 이상 당겼다 놓으면 직접 시작한다.
-            onScrollBeginDrag={() => setIsDragging(true)}
-            onScrollEndDrag={(event) => {
-              setIsDragging(false);
-              if (
-                onRefresh &&
-                -event.nativeEvent.contentOffset.y >= PULL_TO_REFRESH_DISTANCE
-              ) {
-                handlePullRefresh();
-              }
-            }}
-            scrollEventThrottle={16}
-            testID={`${testID}-scroll`}
-          >
-            <Pressable
-              accessible={false}
-              onPress={Keyboard.dismiss}
-              style={styles.scrollInner}
+          {list ? (
+            <NoScrollEdge>
+              <FlatList
+                ref={listRef}
+                data={list.data}
+                renderItem={({ item, index }) => list.renderItem(item, index)}
+                keyExtractor={list.keyExtractor}
+                ListHeaderComponent={
+                  <>
+                    <OfflineBanner testID={`${testID}-offline-banner`} />
+                    {children}
+                  </>
+                }
+                // 머리 안에 그리는 빈 화면·오류 화면이 남는 높이를 채워 세로 가운데에 오게 한다.
+                ListHeaderComponentStyle={
+                  list.data.length === 0 ? styles.listHeaderFill : undefined
+                }
+                ListFooterComponent={list.footer}
+                // 화면 밖 줄은 그리지 않는다. 한 번에 그리는 양을 작게 둬 사진 카드 메모리를 줄인다.
+                initialNumToRender={8}
+                maxToRenderPerBatch={8}
+                windowSize={7}
+                // iOS 는 빈 줄이 보이는 알려진 문제가 있어 Android 에서만 화면 밖 줄을 떼어 낸다.
+                removeClippedSubviews={Platform.OS === "android"}
+                {...scrollProps}
+                testID={`${testID}-scroll`}
+              />
+            </NoScrollEdge>
+          ) : (
+            <PageScrollView
+              ref={effectiveScrollRef}
+              {...scrollProps}
+              testID={`${testID}-scroll`}
             >
-              <OfflineBanner testID={`${testID}-offline-banner`} />
-              {children}
-            </Pressable>
-          </PageScrollView>
+              <Pressable
+                accessible={false}
+                onPress={Keyboard.dismiss}
+                style={styles.scrollInner}
+              >
+                <OfflineBanner testID={`${testID}-offline-banner`} />
+                {children}
+              </Pressable>
+            </PageScrollView>
+          )}
         </BlurTargetView>
         {onRefresh ? (
           <PullRefreshLayer
@@ -531,6 +582,7 @@ function StickyControlsLayer({
 }
 
 const styles = StyleSheet.create({
+  listHeaderFill: { flexGrow: 1 },
   root: {
     flex: 1,
   },

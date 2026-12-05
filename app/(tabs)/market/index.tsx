@@ -7,7 +7,6 @@ import {
   Empty,
   ErrorState,
   FAB_BOTTOM,
-  FadeInList,
   FilterChips,
   FloatingActionButton,
   ListSkeleton,
@@ -16,7 +15,6 @@ import {
 } from "../../../src/components/ui";
 import {
   ShareCard,
-  ShareList,
   type ShareCardState,
 } from "../../../src/components/ui/share-card";
 import { theme } from "../../../src/constants/theme";
@@ -124,9 +122,17 @@ export default function MarketScreen() {
   const donePosts = groupDone
     ? visiblePosts.filter((post) => post.status === "done")
     : [];
+  const showList = !isLoading && !isError && visiblePosts.length > 0;
+  // 보이는 줄만 그리는 목록에 넘길 줄. 진행 중 묶음 → '끝난 나눔' 제목 → 끝난 묶음 순서.
+  const rows: MarketRow[] = showList
+    ? [
+        ...toPostRows(activePosts, "active"),
+        ...(donePosts.length > 0 ? [{ kind: "doneHeading" as const }] : []),
+        ...toPostRows(donePosts, "done"),
+      ]
+    : [];
   const renderPost = (post: MarketOverviewItem) => (
     <ShareCard
-      key={post.id}
       title={post.title}
       state={shareStateOf(post.status)}
       category={categoryNameOf(categories.data, post.category)}
@@ -147,6 +153,53 @@ export default function MarketScreen() {
       subtitle="필요한 물건을 나누고 받아요"
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
+      list={{
+        data: rows,
+        keyExtractor: (row) =>
+          row.kind === "post" ? `${row.group}-${row.post.id}` : "done-heading",
+        renderItem: (row) =>
+          row.kind === "doneHeading" ? (
+            <AppText
+              variant="label"
+              weight="semibold"
+              tone="muted"
+              style={styles.doneHeading}
+              testID="market-done-heading"
+            >
+              끝난 나눔
+            </AppText>
+          ) : (
+            // ShareList 묶음 모양(흰 바탕·둥근 모서리·줄 사이 구분선)을 줄마다 나눠 그린다.
+            <View
+              style={[
+                styles.row,
+                row.first && styles.rowFirst,
+                row.last && styles.rowLast,
+              ]}
+              testID={`market-row-${row.group}-${row.post.id}`}
+            >
+              {row.first ? null : <View style={styles.rowDivider} />}
+              {renderPost(row.post)}
+            </View>
+          ),
+        footer: showList ? (
+          <View style={styles.listFooter}>
+            <LoadMoreFooter
+              state={
+                list.isFetchingNextPage
+                  ? "loading"
+                  : list.isFetchNextPageError
+                    ? "error"
+                    : list.hasNextPage
+                      ? "idle"
+                      : "end"
+              }
+              onRetry={() => void list.fetchNextPage()}
+              testID="market-load-more"
+            />
+          </View>
+        ) : null,
+      }}
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) {
           void list.fetchNextPage();
@@ -182,67 +235,55 @@ export default function MarketScreen() {
         />
       }
     >
-      <View
-        style={[
-          styles.list,
-          !isLoading && (isError || visiblePosts.length === 0)
-            ? styles.listEmpty
-            : null,
-        ]}
-      >
-        {isLoading ? (
-          <View style={styles.loading}>
-            <ListSkeleton rows={4} />
-          </View>
-        ) : isError ? (
-          <ErrorState
-            message="나눔 글을 불러오지 못했어요. 다시 시도해주세요."
-            error={list.error}
-            onRetry={() => list.refetch()}
-          />
-        ) : visiblePosts.length === 0 ? (
-          <MarketEmptyState status={activeStatus} isSearching={false} />
-        ) : (
-          <FadeInList>
-            <ShareList style={styles.shareList} testID="market-list">
-              {activePosts.map(renderPost)}
-            </ShareList>
-            {donePosts.length > 0 ? (
-              <>
-                <AppText
-                  variant="label"
-                  weight="semibold"
-                  tone="muted"
-                  style={styles.doneHeading}
-                  testID="market-done-heading"
-                >
-                  끝난 나눔
-                </AppText>
-                <ShareList style={styles.shareList} testID="market-done-list">
-                  {donePosts.map(renderPost)}
-                </ShareList>
-              </>
-            ) : null}
-          </FadeInList>
-        )}
-        {!isLoading && !isError && visiblePosts.length > 0 ? (
-          <LoadMoreFooter
-            state={
-              list.isFetchingNextPage
-                ? "loading"
-                : list.isFetchNextPageError
-                  ? "error"
-                  : list.hasNextPage
-                    ? "idle"
-                    : "end"
-            }
-            onRetry={() => void list.fetchNextPage()}
-            testID="market-load-more"
-          />
-        ) : null}
-      </View>
+      {showList ? null : (
+        <View
+          style={[
+            styles.list,
+            !isLoading && (isError || visiblePosts.length === 0)
+              ? styles.listEmpty
+              : null,
+          ]}
+        >
+          {isLoading ? (
+            <View style={styles.loading}>
+              <ListSkeleton rows={4} />
+            </View>
+          ) : isError ? (
+            <ErrorState
+              message="나눔 글을 불러오지 못했어요. 다시 시도해주세요."
+              error={list.error}
+              onRetry={() => list.refetch()}
+            />
+          ) : (
+            <MarketEmptyState status={activeStatus} isSearching={false} />
+          )}
+        </View>
+      )}
     </StickyHeaderScreen>
   );
+}
+
+type MarketRow =
+  | {
+      kind: "post";
+      post: MarketOverviewItem;
+      group: "active" | "done";
+      first: boolean;
+      last: boolean;
+    }
+  | { kind: "doneHeading" };
+
+function toPostRows(
+  posts: MarketOverviewItem[],
+  group: "active" | "done",
+): MarketRow[] {
+  return posts.map((post, index) => ({
+    kind: "post",
+    post,
+    group,
+    first: index === 0,
+    last: index === posts.length - 1,
+  }));
 }
 
 function shareStateOf(status: MarketOverviewItem["status"]): ShareCardState {
@@ -318,8 +359,26 @@ const styles = StyleSheet.create({
   loading: {
     paddingTop: theme.spacing[2],
   },
-  shareList: {
+  row: {
     marginHorizontal: theme.layout.screenX,
+    backgroundColor: theme.colors.surface,
+    overflow: "hidden",
+  },
+  rowFirst: {
+    borderTopLeftRadius: theme.radius.md,
+    borderTopRightRadius: theme.radius.md,
+  },
+  rowLast: {
+    borderBottomLeftRadius: theme.radius.md,
+    borderBottomRightRadius: theme.radius.md,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: theme.colors.surfaceSubtle,
+  },
+  // 맨 아래까지 내렸을 때 끝 문구가 떠 있는 버튼에 가리지 않게 비운다(styles.list 와 같은 값).
+  listFooter: {
+    paddingBottom: FAB_BOTTOM + theme.size.fabHeight + theme.spacing[6],
   },
   doneHeading: {
     marginHorizontal: theme.layout.screenX,

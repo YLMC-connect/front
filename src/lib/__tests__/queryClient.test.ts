@@ -59,6 +59,16 @@ describe("shouldRetryQuery", () => {
     expect(shouldRetryQuery(2, networkError)).toBe(false);
   });
 
+  it("retries a timeout only once", () => {
+    const timeout = new ApiError({
+      code: "TIMEOUT",
+      message: "연결이 느려요.",
+      status: 0,
+    });
+    expect(shouldRetryQuery(0, timeout)).toBe(true);
+    expect(shouldRetryQuery(1, timeout)).toBe(false);
+  });
+
   it("retries on generic unknown errors up to 2 times", () => {
     const genericError = new Error("Generic error");
 

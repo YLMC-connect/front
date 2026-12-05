@@ -105,7 +105,11 @@ describe("RefreshIndicator · LoadMoreFooter", () => {
 });
 
 describe("OfflineBanner", () => {
-  afterEach(() => act(() => onlineManager.setOnline(true)));
+  afterEach(() => {
+    // 중간 assert 가 실패해도 가짜 타이머가 다음 테스트로 넘어가지 않게 여기서 되돌린다
+    jest.useRealTimers();
+    act(() => onlineManager.setOnline(true));
+  });
 
   it("appears only while offline", () => {
     render(<OfflineBanner />);
@@ -145,7 +149,6 @@ describe("OfflineBanner", () => {
       await jest.advanceTimersByTimeAsync(2500);
     });
     expect(screen.getByText("인터넷 연결이 끊겼어요")).toBeTruthy();
-    jest.useRealTimers();
   });
 
   it("hides the banner right away when retry finds the connection back", async () => {
@@ -162,7 +165,6 @@ describe("OfflineBanner", () => {
     });
     expect(screen.queryByTestId("offline-banner")).toBeNull();
     expect(onlineManager.isOnline()).toBe(true);
-    jest.useRealTimers();
   });
   it("keeps the banner when wifi is connected but the internet is not reachable", async () => {
     jest.useFakeTimers();
@@ -179,7 +181,6 @@ describe("OfflineBanner", () => {
     });
     expect(screen.getByText("아직 연결되지 않았어요")).toBeTruthy();
     expect(onlineManager.isOnline()).toBe(false);
-    jest.useRealTimers();
   });
 });
 

@@ -13,6 +13,7 @@ import {
   ListSkeleton,
   ShareCard,
   ShareList,
+  SHARE_ROW_PADDING_Y,
   GlassTopBar,
   useGlassTopBarScroll,
   UnderlineTabs,
@@ -287,7 +288,7 @@ function CommentRow({
   onPress?: () => void;
 }) {
   // 어느 글에 단 댓글인지 먼저 보이게 원글 제목을 위에 작게, 그 아래 댓글과 시간.
-  // 상자 없이 줄과 구분선만 둔다(네이버 카페 '내가 쓴 댓글'·레딧 프로필 댓글 방식).
+  // 나눔 글 탭과 같은 ShareList 흰 카드 안의 한 줄이다(줄 사이 구분선은 ShareList 가 그린다).
   const body = (
     <>
       <AppText
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
   // 나눔 글 탭 묶음 카드의 줄과 같은 안쪽 여백
   commentRow: {
     paddingHorizontal: theme.spacing[4],
-    paddingVertical: 14,
+    paddingVertical: SHARE_ROW_PADDING_Y,
   },
   commentRowPressable: {
     paddingRight: theme.spacing[4] + 20 + theme.spacing["2"],

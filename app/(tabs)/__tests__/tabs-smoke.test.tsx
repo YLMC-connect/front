@@ -3344,13 +3344,37 @@ describe("v1 tab smoke screens", () => {
     });
     renderWithClient(<LifeStudyDetailScreen />);
 
-    await waitFor(() =>
-      expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull(),
-    );
     expect(await screen.findAllByText(/생명의 삶/)).toBeTruthy();
     await waitFor(() =>
-      expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull(),
+      expect(lifeStudyService.fetchManagedLifeStudyCohorts).toHaveBeenCalled(),
     );
+    // 담당 목록 응답이 화면에 반영된 뒤에 본다
+    await act(async () => {});
+    expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull();
+  });
+
+  it("담당 목록을 받는 동안은 신청 버튼을 숨기고, 담당이 아니면 받은 뒤 보인다", async () => {
+    let resolveManaged: (value: never[]) => void = () => {};
+    jest
+      .spyOn(lifeStudyService, "fetchManagedLifeStudyCohorts")
+      .mockReturnValue(
+        new Promise((resolve) => {
+          resolveManaged = resolve;
+        }),
+      );
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-open-1",
+      cohortId: "7",
+    });
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    expect(await screen.findAllByText(/생명의 삶/)).toBeTruthy();
+    expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull();
+
+    await act(async () => resolveManaged([]));
+    expect(
+      await screen.findByTestId("life-study-detail-bottom-bar"),
+    ).toBeTruthy();
   });
 
   it("같은 과정의 다른 기수를 수강 중이어도 모집 중 기수 과정 소개는 신청 버튼을 보인다", async () => {

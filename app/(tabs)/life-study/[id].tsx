@@ -130,9 +130,11 @@ function LiveLifeStudyDetail({
     activeCohortId &&
     managedCohorts.data?.some((item) => item.cohortId === activeCohortId),
   );
-  // 수강 중·수료한 기수, 내가 맡은 기수에는 신청 버튼을 두지 않는다
+  // 수강 중·수료한 기수, 내가 맡은 기수에는 신청 버튼을 두지 않는다.
+  // 담당 목록을 받는 중에는 숨겨 담당 팀장에게 신청 버튼이 잠깐 보이지 않게 한다(실패하면 보인다).
   const showApplyBar =
     Boolean(openCohort) &&
+    !managedCohorts.isPending &&
     !isManagedCohort &&
     mine?.section !== "ongoing" &&
     mine?.section !== "completed";

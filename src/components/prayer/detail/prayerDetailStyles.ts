@@ -1,6 +1,9 @@
 import { StyleSheet } from "react-native";
 import { theme } from "../../../constants/theme";
 
+/** 기도 완료한 성도 줄의 위아래 여백. 마지막 줄 아래도 이만큼만 남는다. */
+const PERSON_ROW_PADDING_Y = 14;
+
 export const styles = StyleSheet.create({
   root: { flex: 1 },
   heroSection: {
@@ -133,6 +136,9 @@ export const styles = StyleSheet.create({
   statActive: {
     backgroundColor: theme.colors.primarySubtle,
   },
+  peopleCard: {
+    paddingBottom: 0,
+  },
   statusListHead: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -144,8 +150,9 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
+  // 줄마다 위아래 여백을 같게 둔다. 마지막 줄 아래는 카드 아래 여백을 빼서(peopleCard) 위와 같게 보인다.
   personRow: {
-    minHeight: 46,
+    paddingVertical: PERSON_ROW_PADDING_Y,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,

@@ -20,6 +20,7 @@ import {
 } from "../../src/components/layout/TabBlurTargetContext";
 import { GlassBackdrop } from "../../src/components/ui/glass-backdrop";
 import { theme } from "../../src/constants/theme";
+import { useAndroidBottomInset } from "../../src/hooks/useAndroidBottomInset";
 
 type IconName = AppIconName;
 
@@ -164,6 +165,7 @@ function VisibleTabBar({
   visible: boolean;
 }) {
   const blurTarget = useTabBlurTarget();
+  const androidBottomInset = useAndroidBottomInset();
   const reduceMotion = useReducedMotion();
   const [itemWidth, setItemWidth] = useState(0);
   const [tabLayouts, setTabLayouts] = useState<
@@ -236,7 +238,11 @@ function VisibleTabBar({
     <>
       <Animated.View
         pointerEvents="none"
-        style={[styles.tabBottomBlurArea, shellVisibilityStyle]}
+        style={[
+          styles.tabBottomBlurArea,
+          { height: TAB_BOTTOM_BLUR_HEIGHT + androidBottomInset },
+          shellVisibilityStyle,
+        ]}
         testID="tab-bar-bottom-blur-area"
       >
         <GlassBackdrop
@@ -258,7 +264,11 @@ function VisibleTabBar({
       </Animated.View>
       <Animated.View
         pointerEvents={visible ? "auto" : "none"}
-        style={[styles.tabShell, shellVisibilityStyle]}
+        style={[
+          styles.tabShell,
+          { bottom: TAB_BAR_BOTTOM + androidBottomInset },
+          shellVisibilityStyle,
+        ]}
         testID="tab-bar-shell"
       >
         <View
@@ -410,20 +420,24 @@ function AppTabButton({
   );
 }
 
+// 탭바는 바닥에서 14 떠 있다. 안드로이드는 하단 시스템 바 높이를 더한다(useAndroidBottomInset)
+const TAB_BAR_BOTTOM = 14;
+const TAB_BOTTOM_BLUR_HEIGHT = 28;
+
 const styles = StyleSheet.create({
   tabBottomBlurArea: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    height: 28,
+    height: TAB_BOTTOM_BLUR_HEIGHT,
     overflow: "hidden",
   },
   tabShell: {
     position: "absolute",
     left: 14,
     right: 14,
-    bottom: 14,
+    bottom: TAB_BAR_BOTTOM,
     borderRadius: theme.size.tabbarHeight / 2,
     ...theme.shadow.md,
   },

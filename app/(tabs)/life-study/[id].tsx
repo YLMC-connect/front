@@ -49,6 +49,10 @@ import {
 } from "../../../src/hooks/useLifeStudyCourses";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { theme } from "../../../src/constants/theme";
+import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../../src/hooks/useAndroidBottomInset";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 const TOAST_MS = 2400;
@@ -173,6 +177,7 @@ function LiveLifeStudyDetail({
   const seats = openCohort ? seatsLeft(openCohort) : undefined;
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll();
+  const androidBottomInset = useAndroidBottomInset();
   const refresh = () =>
     Promise.all([
       overview.refetch(),
@@ -204,8 +209,10 @@ function LiveLifeStudyDetail({
           <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[
-              styles.body,
-              !showApplyBar ? styles.bodyNoBottomBar : null,
+              withBottomInset(
+                [styles.body, !showApplyBar ? styles.bodyNoBottomBar : null],
+                androidBottomInset,
+              ),
               glass.contentStyle,
             ]}
             refreshControl={

@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { theme } from "../../constants/theme";
+import { useAndroidBottomInset } from "../../hooks/useAndroidBottomInset";
 import type { PrayerPeriod, PrayerWeekday } from "../../types/prayer";
 import {
   AppText,
+  FAB_BOTTOM,
   FloatingActionButton,
   ListSkeleton,
   MotionEnter,
@@ -44,6 +46,7 @@ export function PrayerDayBadge({
  */
 export function PrayerFloatingMenu() {
   const [open, setOpen] = useState(false);
+  const androidBottomInset = useAndroidBottomInset();
   // 다른 탭·화면으로 나가면 펼친 메뉴를 닫는다. 돌아왔을 때 닫힌 상태로 보인다.
   const isFocused = useIsFocused();
   if (!isFocused && open) {
@@ -61,7 +64,15 @@ export function PrayerFloatingMenu() {
           testID="prayer-fab-backdrop"
         />
       ) : null}
-      <View pointerEvents="box-none" style={styles.fabContainer}>
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.fabContainer,
+          androidBottomInset
+            ? { bottom: FAB_BOTTOM + androidBottomInset }
+            : null,
+        ]}
+      >
         {open ? (
           <View style={styles.fabMenu}>
             <MotionEnter delay={40} mode="fadeUp">

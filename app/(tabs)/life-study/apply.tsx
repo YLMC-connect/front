@@ -21,6 +21,10 @@ import {
 import { lifeStudyApiErrorMessages } from "../../../src/constants/apiErrorMessages";
 import { theme } from "../../../src/constants/theme";
 import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../../src/hooks/useAndroidBottomInset";
+import {
   useApplyLifeStudyCohort,
   useLifeStudyOverview,
 } from "../../../src/hooks/useLifeStudyCourses";
@@ -87,6 +91,7 @@ export default function LifeStudyApplyScreenRoute() {
   const applyMutation = useApplyLifeStudyCohort();
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[1] });
+  const androidBottomInset = useAndroidBottomInset();
 
   const handleSubmit = async () => {
     setFormError(null);
@@ -146,7 +151,10 @@ export default function LifeStudyApplyScreenRoute() {
             <BlurTargetView ref={blurTarget} style={styles.root}>
               <PageScrollView
                 {...glass.scrollProps}
-                contentContainerStyle={[styles.body, glass.contentStyle]}
+                contentContainerStyle={[
+                  withBottomInset(styles.body, androidBottomInset),
+                  glass.contentStyle,
+                ]}
               >
                 <Card
                   variant="view"

@@ -19,6 +19,10 @@ import {
 } from "../../../src/components/ui/share-card";
 import { theme } from "../../../src/constants/theme";
 import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../../src/hooks/useAndroidBottomInset";
+import {
   useMarketCategories,
   useMarketOverview,
   useMyMarketOverview,
@@ -44,6 +48,7 @@ const statusTabs: readonly { key: MarketSegment; label: string }[] = [
 const MARKET_STICKY_CONTROLS_HEIGHT = 116;
 
 export default function MarketScreen() {
+  const androidBottomInset = useAndroidBottomInset();
   // 글자 크기 설정이 크면 상단 고정 영역 높이도 함께 키운다 (Issue 258)
   const scaleForFont = useScaleHeightForFont();
   const router = useRouter();
@@ -183,7 +188,7 @@ export default function MarketScreen() {
             </View>
           ),
         footer: showList ? (
-          <View style={styles.listFooter}>
+          <View style={withBottomInset(styles.listFooter, androidBottomInset)}>
             <LoadMoreFooter
               state={
                 list.isFetchingNextPage
@@ -237,12 +242,15 @@ export default function MarketScreen() {
     >
       {showList ? null : (
         <View
-          style={[
-            styles.list,
-            !isLoading && (isError || visiblePosts.length === 0)
-              ? styles.listEmpty
-              : null,
-          ]}
+          style={withBottomInset(
+            [
+              styles.list,
+              !isLoading && (isError || visiblePosts.length === 0)
+                ? styles.listEmpty
+                : null,
+            ],
+            androidBottomInset,
+          )}
         >
           {isLoading ? (
             <View style={styles.loading}>

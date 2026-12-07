@@ -16,6 +16,10 @@ import {
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
+import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../../src/hooks/useAndroidBottomInset";
 import { useMemberMe } from "../../../src/hooks/useMember";
 import { useCreatePrayerApplication } from "../../../src/hooks/usePrayers";
 import type { PrayerPeriod, PrayerWeekday } from "../../../src/types/prayer";
@@ -85,6 +89,7 @@ export default function PrayerApplyScreenRoute() {
   const createApplication = useCreatePrayerApplication();
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({ contentPaddingTop: theme.spacing[1] });
+  const androidBottomInset = useAndroidBottomInset();
   const selectedLabel = `${dayNames[selectedDay]} ${selectedTime} 기도방`;
   const memberName = member?.name ?? "";
   const memberPhone = member?.phone ?? "";
@@ -134,7 +139,10 @@ export default function PrayerApplyScreenRoute() {
         <BlurTargetView ref={blurTarget} style={styles.root}>
           <PageScrollView
             {...glass.scrollProps}
-            contentContainerStyle={[styles.body, glass.contentStyle]}
+            contentContainerStyle={[
+              withBottomInset(styles.body, androidBottomInset),
+              glass.contentStyle,
+            ]}
           >
             <AppText variant="heading" style={styles.heading}>
               요일과 시간을 골라주세요

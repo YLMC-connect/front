@@ -5,6 +5,8 @@ import { theme } from "../../../constants/theme";
 export const HEADER_BOTTOM_GAP = theme.spacing["2"];
 // 나눔 상세 상단바 높이(상태 바 제외): 버튼 줄 + 아래 여백
 export const MARKET_HEADER_HEIGHT = theme.size.topbarHeight + HEADER_BOTTOM_GAP;
+// 댓글 오류 문구는 입력창 바로 위(바닥에서 82). 안드로이드는 하단 시스템 바 높이를 더한다
+export const COMMENT_ERROR_BOTTOM = 82;
 
 export const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -249,7 +251,7 @@ export const styles = StyleSheet.create({
   commentError: {
     position: "absolute",
     right: 18,
-    bottom: 82,
+    bottom: COMMENT_ERROR_BOTTOM,
   },
   commentInput: {
     flex: 1,

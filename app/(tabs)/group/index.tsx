@@ -19,6 +19,10 @@ import {
   SegmentedTabs,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
+import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../../src/hooks/useAndroidBottomInset";
 import { GroupSummaryCard } from "../../../src/components/group/GroupSummaryCard";
 import {
   FALLBACK_GROUP_CATEGORIES,
@@ -54,6 +58,7 @@ type GroupStackParamList = {
 };
 
 export default function GroupScreen() {
+  const androidBottomInset = useAndroidBottomInset();
   // 글자 크기 설정이 크면 상단 고정 영역 높이도 함께 키운다 (Issue 258)
   const scaleForFont = useScaleHeightForFont();
   const router = useRouter();
@@ -260,12 +265,15 @@ export default function GroupScreen() {
       }
     >
       <View
-        style={[
-          styles.list,
-          !isLoading && (isError || isCurrentSectionEmpty)
-            ? styles.listEmpty
-            : null,
-        ]}
+        style={withBottomInset(
+          [
+            styles.list,
+            !isLoading && (isError || isCurrentSectionEmpty)
+              ? styles.listEmpty
+              : null,
+          ],
+          androidBottomInset,
+        )}
         testID="group-scroll-content"
       >
         {isLoading ? (

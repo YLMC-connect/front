@@ -47,6 +47,10 @@ import {
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../../src/hooks/useAndroidBottomInset";
+import {
   ReportSheet,
   type ReportTarget,
 } from "../../../src/components/report/ReportSheet";
@@ -71,6 +75,7 @@ import {
   StatusBanner,
 } from "../../../src/components/market/detail/MarketDetailParts";
 import {
+  COMMENT_ERROR_BOTTOM,
   MARKET_HEADER_HEIGHT,
   styles,
 } from "../../../src/components/market/detail/marketDetailStyles";
@@ -141,6 +146,7 @@ export default function MarketDetailScreen() {
   const glass = useGlassTopBarScroll();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const androidBottomInset = useAndroidBottomInset();
   const { width } = useWindowDimensions();
   const [isPastHero, setIsPastHero] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -417,7 +423,10 @@ export default function MarketDetailScreen() {
 
         <NoScrollEdge>
           <Animated.ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={withBottomInset(
+              styles.content,
+              androidBottomInset,
+            )}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             refreshControl={
@@ -617,7 +626,10 @@ export default function MarketDetailScreen() {
           pointerEvents="box-none"
           style={styles.composer}
         >
-          <View pointerEvents="box-none" style={styles.composerInner}>
+          <View
+            pointerEvents="box-none"
+            style={withBottomInset(styles.composerInner, androidBottomInset)}
+          >
             <LinearGradient
               colors={[
                 "rgba(246,247,249,0)",
@@ -706,7 +718,12 @@ export default function MarketDetailScreen() {
             variant="caption"
             tone="danger"
             weight="regular"
-            style={styles.commentError}
+            style={[
+              styles.commentError,
+              androidBottomInset
+                ? { bottom: COMMENT_ERROR_BOTTOM + androidBottomInset }
+                : null,
+            ]}
           >
             댓글을 처리하지 못했어요.
           </AppText>
@@ -736,7 +753,10 @@ export default function MarketDetailScreen() {
           }}
         />
         {/* 아래 댓글 입력창(위아래 24 + 칸 52)을 덮지 않게 그 위에 띄운다. */}
-        <Toast message={reportedMessage} offset={COMPOSER_HEIGHT + 12} />
+        <Toast
+          message={reportedMessage}
+          offset={COMPOSER_HEIGHT + androidBottomInset + 12}
+        />
         <GroupActionSheet
           visible={showOtherSheet}
           title="나눔 글"

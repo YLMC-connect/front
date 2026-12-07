@@ -32,6 +32,26 @@ export function courseScheduleLabel(course: LifeStudyOverviewCourse) {
   ]);
 }
 
+/**
+ * 삶공부 카드·상세 공통 회색 줄: `12기 · 7주 · 강사 ○○ · 팀장 ○○`.
+ * 기수는 기수 카드에서만(withCohort) 앞에 붙인다. 빈 값은 건너뛴다.
+ */
+export function courseMetaLine(
+  course: LifeStudyOverviewCourse,
+  { withCohort = true, withPeople = true } = {},
+) {
+  return joinParts([
+    withCohort ? cohortLabel(course.cohortNumber) : undefined,
+    course.weekCount > 0 ? `${course.weekCount}주` : undefined,
+    withPeople && course.instructorName
+      ? `강사 ${course.instructorName}`
+      : undefined,
+    withPeople && course.teamLeaderName
+      ? `팀장 ${course.teamLeaderName}`
+      : undefined,
+  ]);
+}
+
 /** 정원에서 신청 인원을 뺀 남은 자리. 정원을 모르면 undefined. */
 export function seatsLeft(course: LifeStudyOverviewCourse) {
   if (course.capacity == null) return undefined;

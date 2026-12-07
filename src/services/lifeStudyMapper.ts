@@ -239,7 +239,8 @@ export function overviewCourseFromCohort(
     title: cohort.lifeStudyName,
     kind: cohort.required ? "required" : "optional",
     weekCount: cohort.weekCount ?? 0,
-    instructorName: cohort.instructor ?? cohort.teamLeaderName ?? "",
+    // 강사와 팀장은 따로 보인다. 강사가 없다고 팀장 이름을 강사 자리에 넣지 않는다.
+    instructorName: cohort.instructor ?? "",
     teamLeaderName: cohort.teamLeaderName ?? undefined,
     bookName: cohort.bookName ?? undefined,
     summary: cohort.studyContent ?? "",
@@ -419,7 +420,8 @@ export function buildLifeStudyOverview(
         title: study.name,
         kind: study.required ? "required" : "optional",
         weekCount: study.weekCount ?? 0,
-        instructorName: study.teamLeader ?? "",
+        // 과정 단위 응답에는 강사가 없고 팀장만 있다
+        instructorName: "",
         teamLeaderName: study.teamLeader ?? undefined,
         bookName: study.bookName ?? undefined,
         eligibility: study.eligibility ?? undefined,

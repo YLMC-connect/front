@@ -6,6 +6,10 @@ import {
   useManagedLifeStudyCohorts,
   useMyLifeStudies,
 } from "../../hooks/useLifeStudyCourses";
+import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../hooks/useAndroidBottomInset";
 import { useMotionRouteParam } from "../../hooks/useMotionRouteParam";
 import { useTabReselect } from "../../hooks/useTabReselect";
 import { useScaleHeightForFont } from "../../lib/fontScale";
@@ -29,9 +33,9 @@ import {
 import {
   buildMyLifeStudySections,
   courseDeadlineLine,
+  courseMetaLine,
   courseScheduleLabel,
   groupCoursesByKind,
-  joinParts,
   type MyLifeStudyRow,
   type MyLifeStudySection,
 } from "./lifeStudyFormat";
@@ -67,6 +71,7 @@ export function LifeStudyListScreen() {
   useTabReselect(() => setSegment("open"));
 
   const current = segment === "mine" ? mine : overview;
+  const androidBottomInset = useAndroidBottomInset();
 
   return (
     <StickyHeaderScreen
@@ -89,7 +94,7 @@ export function LifeStudyListScreen() {
       }
       stickyControlsHeight={scaleForFont(SEGMENT_STICKY_HEIGHT)}
       stickyControlsHideMode="direction"
-      contentContainerStyle={styles.body}
+      contentContainerStyle={withBottomInset(styles.body, androidBottomInset)}
     >
       {segment === "mine" ? (
         <MyCourses query={mine} managed={managed.data ?? []} />
@@ -265,12 +270,12 @@ function CourseCard({
       ? (`/life-study/${course.id}?cohortId=${course.cohortId}` as const)
       : (`/life-study/${course.id}` as const);
   const completed = !open && course.status === "completed";
-  const meta = joinParts([
-    course.weekCount > 0 ? `${course.weekCount}주` : undefined,
-    course.instructorName,
-  ]);
+  // 카드 공통: 제목은 과정명만, 회색 줄은 기수(있으면) · 주 수 · 강사 · 팀장 순
+  const meta = courseMetaLine(course, { withCohort: open });
+  const schedule = open ? courseScheduleLabel(course) : "";
+  const deadline = open ? courseDeadlineLine(course) : "";
   const footer = open
-    ? courseDeadlineLine(course)
+    ? undefined
     : completed
       ? "수료했어요"
       : course.cohortId
@@ -297,10 +302,15 @@ function CourseCard({
           {meta}
         </AppText>
       ) : null}
+      {schedule || deadline ? (
+        <View style={styles.details}>
+          {schedule ? <DetailLine icon="calendar" text={schedule} /> : null}
+          {deadline ? <DetailLine icon="schedule" text={deadline} /> : null}
+        </View>
+      ) : null}
       {footer ? (
         <AppText
           variant="label"
-          weight={open ? "semibold" : undefined}
           tone={completed ? "success" : "primary"}
           style={styles.courseFooter}
         >
@@ -400,6 +410,8 @@ function ManagedCohorts({
       </AppText>
       {cohorts.map((course) => {
         const schedule = courseScheduleLabel(course);
+        // 담당 카드는 내가 팀장이라 사람 이름은 빼고 기수 · 주 수만
+        const meta = courseMetaLine(course, { withPeople: false });
         return (
           <Card
             key={course.cohortId ?? course.id}
@@ -415,13 +427,13 @@ function ManagedCohorts({
               <Badge solid>담당</Badge>
             </View>
             <AppText variant="body" weight="semibold" numberOfLines={2}>
-              {joinParts([
-                course.title,
-                course.cohortNumber != null
-                  ? `${course.cohortNumber}기`
-                  : undefined,
-              ])}
+              {course.title}
             </AppText>
+            {meta ? (
+              <AppText variant="label" tone="muted" numberOfLines={1}>
+                {meta}
+              </AppText>
+            ) : null}
             {schedule || course.enrolledCount != null ? (
               <View style={styles.details}>
                 {schedule ? (
@@ -503,9 +515,10 @@ function MyCourses({
 }
 
 const styles = StyleSheet.create({
+  // 떠 있는 탭바에 마지막 카드가 가리지 않게 홈 탭과 같은 아래 여백을 둔다
   body: {
     flexGrow: 1,
-    paddingBottom: theme.spacing[8],
+    paddingBottom: 112,
   },
   fill: {
     flexGrow: 1,

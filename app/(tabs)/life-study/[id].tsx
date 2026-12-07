@@ -164,21 +164,19 @@ function LiveLifeStudyDetail({
     return () => clearTimeout(timer);
   }, [justApplied, router]);
 
-  const instructor = course
-    ? joinParts([
-        course.instructorName,
-        course.teamLeaderName && course.teamLeaderName !== course.instructorName
-          ? `팀장 ${course.teamLeaderName}`
-          : undefined,
-      ])
-    : "";
-  const schedule = course
-    ? joinParts([
-        courseScheduleLabel(course),
-        course.weekCount > 0 ? `${course.weekCount}주` : undefined,
-      ])
-    : "";
+  // 강사·팀장은 칸을 나눠 보인다. 같은 사람이어도 역할이 달라 둘 다 적는다.
+  const instructor = course?.instructorName ?? "";
+  const teamLeader = course?.teamLeaderName ?? "";
+  // 보고 있는 기수 번호(기수 상세 → 열린 기수 → 과정 순). 과정만 보면 없다.
+  const cohortNumber =
+    cohortDetail?.cohortNumber ?? course?.cohortNumber ?? undefined;
+  // 주 수는 제목 아래 회색 줄에 있어 일정 칸에는 개강일·요일만
+  const schedule = course ? courseScheduleLabel(course) : "";
   const period = formatPeriod(openCohort?.applicationPeriod);
+  const headerMeta = joinParts([
+    cohortNumber != null ? `${cohortNumber}기` : undefined,
+    course && course.weekCount > 0 ? `${course.weekCount}주` : undefined,
+  ]);
   // 신청 기간·마감은 요약 카드의 "마감" 칸에 둔다. 안내 상자는 대상·조건만.
   const notice = course
     ? joinParts([
@@ -207,9 +205,7 @@ function LiveLifeStudyDetail({
         title: course
           ? joinParts([
               course.title,
-              cohortDetail?.cohortNumber != null
-                ? `${cohortDetail.cohortNumber}기`
-                : undefined,
+              cohortNumber != null ? `${cohortNumber}기` : undefined,
             ])
           : undefined,
       },
@@ -280,6 +276,16 @@ function LiveLifeStudyDetail({
                   <Badge tone="neutral">{courseKindLabel(course.kind)}</Badge>
                 </View>
                 <AppText variant="title">{course.title || "이름 없음"}</AppText>
+                {/* 카드와 같은 규칙: 제목은 과정명, 회색 줄에 기수 · 주 수 */}
+                {headerMeta ? (
+                  <AppText
+                    variant="label"
+                    tone="muted"
+                    testID="life-study-detail-meta"
+                  >
+                    {headerMeta}
+                  </AppText>
+                ) : null}
                 {course.summary ? (
                   <AppText variant="body" style={styles.desc}>
                     {course.summary}
@@ -300,6 +306,9 @@ function LiveLifeStudyDetail({
                   <View style={styles.infoGrid} testID="life-study-detail-info">
                     {instructor ? (
                       <InfoCell label="강사" value={instructor} />
+                    ) : null}
+                    {teamLeader ? (
+                      <InfoCell label="팀장" value={teamLeader} />
                     ) : null}
                     {schedule ? (
                       <InfoCell label="일정" value={schedule} />

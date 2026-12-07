@@ -2990,6 +2990,64 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("지금 모집 중인 기수가 없어요")).toBeNull();
   });
 
+  it("삶공부 카드·상세는 기수 · 주 수 · 강사 · 팀장을 같은 규칙으로 보인다", async () => {
+    const openCourse = {
+      id: "life-overview-open-1",
+      cohortId: "12",
+      cohortNumber: 12,
+      title: "생명의 삶",
+      kind: "required" as const,
+      weekCount: 13,
+      instructorName: "박귀원",
+      teamLeaderName: "김팀장",
+      summary: "",
+      applicationPeriod: "2026-06-24 ~ 2026-07-05",
+      applicationEndDate: "2026-07-05",
+      lifeStudyDate: "2026-07-08",
+      yoil: 3,
+      capacity: 24,
+      enrolledCount: 18,
+    };
+    jest.spyOn(lifeStudyService, "fetchLifeStudyOverview").mockResolvedValue({
+      path: { completedRequired: 0, totalRequired: 0 },
+      openCourses: [openCourse],
+      courses: [
+        {
+          id: "life-overview-open-1",
+          title: "생명의 삶",
+          kind: "required",
+          weekCount: 13,
+          instructorName: "",
+          teamLeaderName: "김팀장",
+          summary: "",
+        },
+      ],
+    } as never);
+    const list = renderWithClient(<LifeStudyScreen />);
+
+    // 신청 가능 카드: 제목은 과정명만, 회색 줄에 기수부터, 아이콘 줄에 일정·마감
+    expect(
+      await screen.findByText("12기 · 13주 · 강사 박귀원 · 팀장 김팀장"),
+    ).toBeTruthy();
+    expect(screen.getByText("생명의 삶")).toBeTruthy();
+    expect(screen.getByText("07.08 개강 · 수요일")).toBeTruthy();
+    expect(screen.getByText("07.05까지 신청 · 6자리 남음")).toBeTruthy();
+    list.unmount();
+
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-open-1",
+      cohortId: "12",
+    });
+    renderWithClient(<LifeStudyDetailScreen />);
+    // 상세: 제목 아래 기수 · 주 수, 강사와 팀장은 칸을 나눈다
+    expect(
+      await screen.findByTestId("life-study-detail-meta"),
+    ).toHaveTextContent("12기 · 13주");
+    expect(screen.getByText("팀장")).toBeTruthy();
+    expect(screen.getByText("김팀장")).toBeTruthy();
+    expect(screen.getByText("박귀원")).toBeTruthy();
+  });
+
   it("shows an error instead of an empty curriculum when the cohort detail fails", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({
       id: "life-overview-open-1",
@@ -3174,7 +3232,11 @@ describe("v1 tab smoke screens", () => {
     });
     renderWithClient(<LifeStudyDetailScreen />);
 
-    expect(await screen.findByText("07.08 개강 · 수요일 · 13주")).toBeTruthy();
+    expect(await screen.findByText("07.08 개강 · 수요일")).toBeTruthy();
+    // 주 수는 제목 아래 회색 줄(기수 · 주 수)로 옮겼다
+    expect(screen.getByTestId("life-study-detail-meta")).toHaveTextContent(
+      /13주/,
+    );
     expect(screen.getByTestId("life-study-detail-deadline")).toBeTruthy();
     expect(screen.getByText("07.05까지")).toBeTruthy();
     expect(screen.getByText("6자리 남음")).toBeTruthy();

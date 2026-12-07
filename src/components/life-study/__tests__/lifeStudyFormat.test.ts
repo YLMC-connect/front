@@ -1,4 +1,8 @@
 import {
+  daysUntil,
+  deadlineLabel,
+  nextClassInfo,
+  weekProgress,
   buildMyLifeStudySections,
   courseLastClassDate,
   coursePeopleLine,
@@ -104,10 +108,12 @@ describe("lifeStudyFormat", () => {
             cohortId: "3",
             name: "새가족의 삶",
             cohort: "5기",
-            // 진도·다음 수업을 모르면 두 칸 중 기간 칸만
-            meta: "",
-            stats: [{ key: "progress", value: "06.01 ~ 08.31" }],
-            details: [],
+            // 진도·다음 수업을 모르면 기간만
+            progress: undefined,
+            week: undefined,
+            period: "06.01 ~ 08.31",
+            nextClass: undefined,
+            attendance: undefined,
           },
         ],
       },
@@ -137,18 +143,11 @@ describe("lifeStudyFormat", () => {
     });
     expect(ongoing?.rows[0]).toMatchObject({
       cohort: "5기",
-      meta: "",
-      // 두 칸: 주차 / 기간, 다음 수업 / 출석
-      stats: [
-        { key: "progress", value: "4/13주차", sub: "2026.07" },
-        { key: "next", value: "다음 수업 06.24", sub: "출석 4 / 13회" },
-      ],
       progress: 31,
-      progressLabel: "4/13주차",
-      details: [
-        { kind: "next", text: "다음 수업 06.24" },
-        { kind: "attendance", text: "출석 4 / 13회" },
-      ],
+      week: "4/13주차",
+      period: "2026.07",
+      nextClass: "다음 수업 2026-06-24",
+      attendance: "출석 4 / 13회",
     });
   });
 
@@ -200,20 +199,41 @@ describe("lifeStudyFormat", () => {
       "applications",
       "completed",
     ]);
-    // 진도율이 없으면 막대 대신 주차를 아이콘 줄로, 정규 수업 수가 0 이면 출석 줄은 뺀다
+    // 진도율이 없으면 주차("4/13주차")로 구하고, 정규 수업 수가 0 이면 출석은 뺀다
     expect(sections[0]?.rows[0]).toMatchObject({
-      progress: undefined,
-      details: [{ kind: "week", text: "4/13주차" }],
+      progress: (4 / 13) * 100,
+      week: "4/13주차",
+      attendance: undefined,
     });
     expect(sections[1]?.rows[0]).toMatchObject({
       cohort: "3기",
-      meta: "",
-      details: [{ kind: "start", text: "07.08 개강" }],
+      start: "07.08 개강",
       note: "관리자 확인 후 수강 여부가 확정됩니다",
     });
-    expect(sections[2]?.rows[0]?.details).toEqual([
-      { kind: "done", text: "2026.02.15 수료" },
-      { kind: "attendance", text: "출석 12 / 13회" },
-    ]);
+    expect(sections[2]?.rows[0]).toMatchObject({
+      completedAt: "2026.02.15",
+      attendance: "출석 12 / 13회",
+    });
+  });
+
+  it("counts days to a deadline and labels it as D-day", () => {
+    const today = new Date(2026, 11, 8);
+    expect(daysUntil("2026-12-13", today)).toBe(5);
+    expect(deadlineLabel("2026-12-13", today)).toBe("D-5 마감");
+    expect(deadlineLabel("2026-12-08", today)).toBe("오늘 마감");
+    expect(deadlineLabel("2026-07-05", today)).toBe("07.05 마감");
+    expect(deadlineLabel(undefined, today)).toBeUndefined();
+  });
+
+  it("reads the next class date and the current week", () => {
+    const today = new Date(2026, 11, 8);
+    expect(nextClassInfo("2026-12-12", today)).toEqual({
+      label: "다음 수업 12.12 (토)",
+      dday: "D-4",
+    });
+    expect(nextClassInfo("2026-12-08", today)?.dday).toBe("오늘");
+    expect(nextClassInfo("휴강", today)).toEqual({ label: "휴강" });
+    expect(weekProgress("4/12주차")).toEqual({ current: 4, total: 12 });
+    expect(weekProgress("5주차")).toBeUndefined();
   });
 });

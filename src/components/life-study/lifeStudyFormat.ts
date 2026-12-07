@@ -38,7 +38,7 @@ export function courseScheduleLabel(course: LifeStudyOverviewCourse) {
  */
 export function courseMetaLine(
   course: LifeStudyOverviewCourse,
-  { withCohort = true, withPeople = true } = {},
+  { withCohort = true, withPeople = true, withLeader = true } = {},
 ) {
   return joinParts([
     withCohort ? cohortLabel(course.cohortNumber) : undefined,
@@ -46,10 +46,16 @@ export function courseMetaLine(
     withPeople && course.instructorName
       ? `강사 ${course.instructorName}`
       : undefined,
-    withPeople && course.teamLeaderName
+    withPeople && withLeader && course.teamLeaderName
       ? `팀장 ${course.teamLeaderName}`
       : undefined,
   ]);
+}
+
+/** "매주 토". 요일을 모르면 undefined. */
+export function courseDayLabel(course: LifeStudyOverviewCourse) {
+  const day = course.yoil != null ? YOIL[course.yoil] : undefined;
+  return day ? `매주 ${day}` : undefined;
 }
 
 /** "매주 토 · 12주". 요일·주 수 중 있는 값만. */
@@ -104,6 +110,82 @@ export function seatsLeft(course: LifeStudyOverviewCourse) {
   return Math.max(0, course.capacity - (course.enrolledCount ?? 0));
 }
 
+/** 남은 자리가 정원의 20% 이하(최소 3자리)면 곧 마감으로 본다. */
+export function seatsRunningLow(course: LifeStudyOverviewCourse) {
+  const seats = seatsLeft(course);
+  if (seats == null || course.capacity == null) return false;
+  return seats <= Math.max(3, Math.floor(course.capacity * 0.2));
+}
+
+/** 신청 인원 비율(0~100). 정원을 모르면 undefined. */
+export function enrolledPercent(course: LifeStudyOverviewCourse) {
+  if (course.capacity == null || course.capacity <= 0) return undefined;
+  return Math.max(
+    0,
+    Math.min(100, ((course.enrolledCount ?? 0) / course.capacity) * 100),
+  );
+}
+
+/** 카드 일정 줄: "매주 토 · 12주 · 12.19 개강". 있는 값만. */
+export function courseStartLine(course: LifeStudyOverviewCourse) {
+  const start = formatMonthDay(course.lifeStudyDate);
+  return joinParts([
+    courseWeeklyLabel(course),
+    start ? `${start} 개강` : undefined,
+  ]);
+}
+
+/** 오늘(기기 날짜)부터 `YYYY-MM-DD` 까지 남은 날 수. 형식이 다르면 undefined. */
+export function daysUntil(date?: string | null, today: Date = new Date()) {
+  const match = date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(date) : null;
+  if (!match) return undefined;
+  const target = Date.UTC(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+  );
+  const base = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((target - base) / 86_400_000);
+}
+
+/** 신청 마감 배지: "D-5 마감" · "오늘 마감". 지났으면 "07.05 마감", 모르면 undefined. */
+export function deadlineLabel(date?: string | null, today?: Date) {
+  const days = daysUntil(date, today);
+  if (days == null) return undefined;
+  if (days === 0) return "오늘 마감";
+  if (days > 0) return `D-${days} 마감`;
+  return `${formatMonthDay(date)} 마감`;
+}
+
+/**
+ * 다음 수업 배지. 글 안에 날짜가 있으면 "다음 수업 12.12 (토)" 와 "D-4"(지났거나 오늘이면 없음/"오늘"),
+ * 날짜가 없으면 받은 글 그대로.
+ */
+export function nextClassInfo(text?: string, today?: Date) {
+  if (!text) return undefined;
+  const match = /(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (!match) return { label: text };
+  const date = match[0];
+  const day = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  ).getUTCDay();
+  const days = daysUntil(date, today);
+  return {
+    label: `다음 수업 ${match[2]}.${match[3]} (${YOIL[day]})`,
+    dday:
+      days == null || days < 0 ? undefined : days === 0 ? "오늘" : `D-${days}`,
+  };
+}
+
+/** "4/12주차" → { current: 4, total: 12 }. 형식이 다르면 undefined. */
+export function weekProgress(week?: string) {
+  const match = week ? /(\d+)\s*\/\s*(\d+)/.exec(week) : null;
+  if (!match) return undefined;
+  const current = Number(match[1]);
+  const total = Number(match[2]);
+  return total > 0 ? { current, total } : undefined;
+}
+
 export function joinParts(parts: (string | undefined | null | false)[]) {
   return parts.filter(Boolean).join(" · ");
 }
@@ -111,14 +193,6 @@ export function joinParts(parts: (string | undefined | null | false)[]) {
 export function courseKindLabel(kind: LifeStudyOverviewCourse["kind"]) {
   return kind === "required" ? "필수 과정" : "선택 과정";
 }
-
-/** 카드 아래 아이콘 줄의 종류. 화면이 종류마다 아이콘을 고른다. */
-export type MyLifeStudyDetailKind =
-  | "start"
-  | "next"
-  | "week"
-  | "attendance"
-  | "done";
 
 export type MyLifeStudyRow = {
   key: string;
@@ -128,15 +202,20 @@ export type MyLifeStudyRow = {
   name: string;
   /** 제목 앞 기수("3기") */
   cohort?: string;
-  /** 이름 바로 아래 회색 한 줄(없으면 빈 글자) */
-  meta: string;
-  /** 수강 중 카드의 두 칸(진도·기간 / 다음 수업·출석). 있으면 진도 막대·아이콘 줄 대신 그린다. */
-  stats?: { key: string; value: string; sub?: string }[];
-  /** 수강 중 진도율(0~100). 서버 `progress` 가 숫자일 때만 */
+  /** 진도율(0~100). 서버 `progress` 가 숫자면 그것, 아니면 `week`("4/12주차")로 구한다 */
   progress?: number;
-  /** 진도 막대 왼쪽 글자. 서버 `week`("4/13주차"), 없으면 "진도" */
-  progressLabel?: string;
-  details: { kind: MyLifeStudyDetailKind; text: string }[];
+  /** 서버 `week`("4/12주차") */
+  week?: string;
+  /** 수강 기간 "06.01 ~ 08.31" */
+  period?: string;
+  /** 서버 `nextClass` 원문("2026-06-24" 또는 글) */
+  nextClass?: string;
+  /** "출석 4 / 13회" */
+  attendance?: string;
+  /** 신청 중: "07.08 개강" */
+  start?: string;
+  /** 수료: "2026.05.31" */
+  completedAt?: string;
   /** 신청 중 안내 문구(서버 `description`) */
   note?: string;
 };
@@ -187,12 +266,6 @@ export function attendanceLabel(
   return `출석 ${attended} / ${total}회`;
 }
 
-function details(
-  items: [MyLifeStudyDetailKind, string | undefined][],
-): MyLifeStudyRow["details"] {
-  return items.flatMap(([kind, text]) => (text ? [{ kind, text }] : []));
-}
-
 /** 마이페이지 수강 내역(`/api/mypage/activities/life-studies`)을 수강 중·신청 중·수료 세 묶음으로. */
 export function buildMyLifeStudySections(
   data: MyPageLifeStudyHistoryDto | undefined,
@@ -203,58 +276,27 @@ export function buildMyLifeStudySections(
       key: "ongoing",
       title: "수강 중",
       rows: data.ongoing.map((item, index) => {
-        const progress = numberOf(item.progress);
+        const numeric = numberOf(item.progress);
         const week = textOf(item.week);
-        const period = formatPeriod(textOf(item.period));
-        const next = shortenDatesIn(textOf(item.nextClass));
-        const attendance = attendanceLabel(
-          item.attendCount,
-          item.totalClassCount,
-        );
-        const progressText =
-          week ??
-          (progress == null
-            ? undefined
-            : `진도 ${Math.round(Math.max(0, Math.min(100, progress)))}%`);
-        const stats = [
-          progressText || period
-            ? {
-                key: "progress",
-                value: progressText ?? period ?? "",
-                sub: progressText ? period : undefined,
-              }
-            : undefined,
-          next || attendance
-            ? {
-                key: "next",
-                value: next
-                  ? /^\d/.test(next)
-                    ? `다음 수업 ${next}`
-                    : next
-                  : (attendance ?? ""),
-                sub: next ? attendance : undefined,
-              }
-            : undefined,
-        ].filter((stat) => stat !== undefined);
+        const weeks = weekProgress(week);
+        const progress =
+          numeric != null
+            ? numeric
+            : weeks
+              ? (weeks.current / weeks.total) * 100
+              : undefined;
         return {
           key: `ongoing-${textOf(item.cohortId) ?? index}`,
           courseId: textOf(item.lifeStudyId),
           cohortId: textOf(item.cohortId),
           name: textOf(item.name) ?? "이름 없는 과정",
           cohort: cohortLabel(item.cohortNumber),
-          meta: stats.length > 0 ? "" : (period ?? ""),
-          stats: stats.length > 0 ? stats : undefined,
           progress:
             progress == null ? undefined : Math.max(0, Math.min(100, progress)),
-          progressLabel: progress == null ? undefined : (week ?? "진도"),
-          details: details([
-            ["week", progress == null ? week : undefined],
-            ["next", shortenDatesIn(textOf(item.nextClass))],
-            [
-              "attendance",
-              attendanceLabel(item.attendCount, item.totalClassCount),
-            ],
-          ]),
+          week,
+          period: formatPeriod(textOf(item.period)),
+          nextClass: textOf(item.nextClass),
+          attendance: attendanceLabel(item.attendCount, item.totalClassCount),
         };
       }),
     },
@@ -269,8 +311,7 @@ export function buildMyLifeStudySections(
           cohortId: textOf(item.cohortId),
           name: textOf(item.name) ?? "이름 없는 과정",
           cohort: cohortLabel(item.cohortNumber),
-          meta: "",
-          details: details([["start", start ? `${start} 개강` : undefined]]),
+          start: start ? `${start} 개강` : undefined,
           note: textOf(item.description),
         };
       }),
@@ -278,24 +319,15 @@ export function buildMyLifeStudySections(
     {
       key: "completed",
       title: "수료",
-      rows: data.completed.map((item, index) => {
-        const completedAt = formatFullDate(textOf(item.completedAt));
-        return {
-          key: `completed-${textOf(item.cohortId) ?? index}`,
-          courseId: textOf(item.lifeStudyId),
-          cohortId: textOf(item.cohortId),
-          name: textOf(item.name) ?? "이름 없는 과정",
-          cohort: cohortLabel(item.cohortNumber),
-          meta: "",
-          details: details([
-            ["done", completedAt ? `${completedAt} 수료` : undefined],
-            [
-              "attendance",
-              attendanceLabel(item.attendCount, item.totalClassCount),
-            ],
-          ]),
-        };
-      }),
+      rows: data.completed.map((item, index) => ({
+        key: `completed-${textOf(item.cohortId) ?? index}`,
+        courseId: textOf(item.lifeStudyId),
+        cohortId: textOf(item.cohortId),
+        name: textOf(item.name) ?? "이름 없는 과정",
+        cohort: cohortLabel(item.cohortNumber),
+        completedAt: formatFullDate(textOf(item.completedAt)),
+        attendance: attendanceLabel(item.attendCount, item.totalClassCount),
+      })),
     },
   ];
   return sections.filter((section) => section.rows.length > 0);

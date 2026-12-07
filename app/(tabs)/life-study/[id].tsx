@@ -1,10 +1,19 @@
 import { BlurTargetView } from "expo-blur";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRouteBase } from "../../../src/lib/routeBase";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { RefreshControl, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
-import { InfoCell } from "../../../src/components/life-study/detail/LifeStudyDetailParts";
+import {
+  ApplyBarInfo,
+  DetailCurriculum,
+  DetailFacts,
+  DetailHero,
+  DetailNotes,
+  DetailPeople,
+  NextClassCard,
+  type DetailBadge,
+} from "../../../src/components/life-study/detail/LifeStudyDetailSections";
 import {
   findOpenCohort,
   openCohortKey,
@@ -14,24 +23,23 @@ import {
   routeId,
 } from "../../../src/components/life-study/detail/lifeStudyDetailData";
 import { styles } from "../../../src/components/life-study/detail/lifeStudyDetailStyles";
-import { MyCourseCard } from "../../../src/components/life-study/MyCourseCard";
 import {
   buildMyLifeStudySections,
+  courseDayLabel,
   courseKindLabel,
-  courseScheduleLabel,
+  coursePeriodLabel,
+  deadlineLabel,
   formatMonthDay,
   formatPeriod,
   joinParts,
-  lessonTitle,
   seatsLeft,
+  weekProgress,
 } from "../../../src/components/life-study/lifeStudyFormat";
 import { InfoBox } from "@/components/ui/info-box";
 import { overviewCourseFromCohort } from "../../../src/services/lifeStudyMapper";
 import {
   AppText,
-  Badge,
   Button,
-  Card,
   Empty,
   ErrorState,
   FloatingBottomBar,
@@ -56,13 +64,10 @@ import {
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 
 const TOAST_MS = 2400;
-/** 커리큘럼은 처음에 3주까지만 보이고 나머지는 "전체 보기" 로 편다. */
-const LESSON_PREVIEW_COUNT = 3;
-/** 내 수강 카드 맨 위 글. 과정 이름은 화면 제목에 이미 있다. */
-const MINE_TITLE = {
-  ongoing: "수강 중이에요",
-  applications: "수강 신청했어요",
-  completed: "수료했어요",
+const MINE_TONE = {
+  ongoing: "info",
+  applications: "neutral",
+  completed: "success",
 } as const;
 const MINE_BADGE = {
   ongoing: "수강 중",
@@ -148,12 +153,6 @@ function LiveLifeStudyDetail({
   // 커리큘럼은 과정 단위 API 로 받는다. 모집 중인 기수가 없어도 보인다.
   const courseLessonsQuery = useLifeStudyCourseLessons(course?.id);
   const lessons = courseLessonsQuery.data ?? cohortDetail?.lessons ?? [];
-  const [showAllLessons, setShowAllLessons] = useState(false);
-  const visibleLessons = showAllLessons
-    ? lessons
-    : lessons.slice(0, LESSON_PREVIEW_COUNT);
-  const hiddenLessonCount = lessons.length - visibleLessons.length;
-
   // 신청을 마치고 돌아오면 토스트를 잠깐 보이고 표시를 지운다
   useEffect(() => {
     if (!justApplied) return;
@@ -170,22 +169,60 @@ function LiveLifeStudyDetail({
   // 보고 있는 기수 번호(기수 상세 → 열린 기수 → 과정 순). 과정만 보면 없다.
   const cohortNumber =
     cohortDetail?.cohortNumber ?? course?.cohortNumber ?? undefined;
-  // 주 수는 제목 아래 회색 줄에 있어 일정 칸에는 개강일·요일만
-  const schedule = course ? courseScheduleLabel(course) : "";
   const period = formatPeriod(openCohort?.applicationPeriod);
+  // 화면에는 색 띠 배지로 보이고, 읽기 도구·테스트용으로 기수 · 주 수를 남긴다
   const headerMeta = joinParts([
     cohortNumber != null ? `${cohortNumber}기` : undefined,
     course && course.weekCount > 0 ? `${course.weekCount}주` : undefined,
   ]);
-  // 신청 기간·마감은 요약 카드의 "마감" 칸에 둔다. 안내 상자는 대상·조건만.
-  const notice = course
-    ? joinParts([
-        course.target ? `대상 ${course.target}` : undefined,
-        course.eligibility ? `조건 ${course.eligibility}` : undefined,
-      ])
-    : "";
-  const deadline = formatMonthDay(openCohort?.applicationEndDate);
+  // 배지의 기수: 보고 있는 기수 번호, 없으면 내 수강 내역의 기수
+  const cohort = cohortNumber != null ? `${cohortNumber}기` : mine?.row.cohort;
+  const deadline = openCohort?.applicationEndDate;
   const seats = openCohort ? seatsLeft(openCohort) : undefined;
+  // 남은 자리는 아직 신청하지 않은 사람에게만
+  const showSeats = Boolean(openCohort) && !isAlreadyApplied && !mine;
+  const heroBadges: DetailBadge[] = course
+    ? [
+        mine
+          ? {
+              tone: MINE_TONE[mine.section],
+              label: joinParts([cohort, MINE_BADGE[mine.section]]).replace(
+                " · ",
+                " ",
+              ),
+            }
+          : openCohort
+            ? {
+                tone: "success",
+                label: cohort ? `${cohort} 모집 중` : "신청 가능",
+              }
+            : {
+                tone: "neutral",
+                label: lifeStudyStatusLabel[course.status ?? "pending"],
+              },
+        ...(openCohort && !mine && deadlineLabel(deadline)
+          ? [{ tone: "warning" as const, label: deadlineLabel(deadline) ?? "" }]
+          : []),
+        { tone: "neutral" as const, label: courseKindLabel(course.kind) },
+      ]
+    : [];
+  const dayLabel = course ? courseDayLabel(course) : undefined;
+  const startLabel = formatMonthDay(course?.lifeStudyDate);
+  const currentWeek =
+    mine?.section === "ongoing"
+      ? weekProgress(mine.row.week)?.current
+      : undefined;
+  const mineLine =
+    mine?.section === "applications"
+      ? joinParts(["수강 신청했어요", mine.row.start, mine.row.note])
+      : mine?.section === "completed"
+        ? joinParts([
+            mine.row.completedAt
+              ? `${mine.row.completedAt} 수료`
+              : "수료했어요",
+            mine.row.attendance,
+          ])
+        : undefined;
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll();
   const androidBottomInset = useAndroidBottomInset();
@@ -257,202 +294,115 @@ function LiveLifeStudyDetail({
             ) : null}
             {course ? (
               <View style={styles.content}>
-                <View style={styles.badgeRow}>
-                  <Badge
-                    tone={
-                      mine?.section === "ongoing"
-                        ? "info"
-                        : openCohort && !mine
-                          ? "success"
-                          : "neutral"
-                    }
-                  >
-                    {mine
-                      ? MINE_BADGE[mine.section]
-                      : openCohort
-                        ? "신청 가능"
-                        : lifeStudyStatusLabel[course.status ?? "pending"]}
-                  </Badge>
-                  <Badge tone="neutral">{courseKindLabel(course.kind)}</Badge>
-                </View>
-                <AppText variant="title">{course.title || "이름 없음"}</AppText>
-                {/* 카드와 같은 규칙: 제목은 과정명, 회색 줄에 기수 · 주 수 */}
+                <DetailHero
+                  badges={heroBadges}
+                  title={course.title || "이름 없음"}
+                  summary={course.summary}
+                  mine={mine}
+                />
                 {headerMeta ? (
                   <AppText
-                    variant="label"
+                    variant="caption"
                     tone="muted"
+                    style={styles.metaHidden}
                     testID="life-study-detail-meta"
                   >
                     {headerMeta}
                   </AppText>
                 ) : null}
-                {course.summary ? (
-                  <AppText variant="body" style={styles.desc}>
-                    {course.summary}
-                  </AppText>
+                {mine?.section === "ongoing" ? (
+                  <NextClassCard row={mine.row} place={course.studyPlace} />
                 ) : null}
-
-                {mine ? (
-                  <MyCourseCard
-                    row={mine.row}
-                    section={mine.section}
-                    title={MINE_TITLE[mine.section]}
-                    style={styles.infoCard}
+                {mine && mine.section !== "ongoing" && mineLine ? (
+                  <InfoBox
+                    description={mineLine}
+                    style={styles.mineNote}
                     testID="life-study-detail-mine"
                   />
                 ) : null}
-
-                <Card variant="view" style={styles.infoCard}>
-                  <View style={styles.infoGrid} testID="life-study-detail-info">
-                    {instructor ? (
-                      <InfoCell label="강사" value={instructor} />
-                    ) : null}
-                    {teamLeader ? (
-                      <InfoCell label="팀장" value={teamLeader} />
-                    ) : null}
-                    {schedule ? (
-                      <InfoCell label="일정" value={schedule} />
-                    ) : null}
-                    {course.capacity != null ? (
-                      <InfoCell
-                        label="정원"
-                        value={
-                          <View>
-                            <AppText variant="body" weight="semibold">
-                              <AppText
-                                variant="body"
-                                weight="semibold"
-                                tone="brand"
-                              >
-                                {course.enrolledCount ?? 0}
-                              </AppText>{" "}
-                              / {course.capacity}명
-                            </AppText>
-                            {seats != null && !isAlreadyApplied && !mine ? (
-                              <AppText variant="label" tone="muted">
-                                {seats}자리 남음
-                              </AppText>
-                            ) : null}
-                          </View>
+                <DetailFacts
+                  facts={[
+                    dayLabel
+                      ? {
+                          key: "day",
+                          value: dayLabel,
+                          sub: startLabel ? `${startLabel} 개강` : undefined,
                         }
-                      />
-                    ) : null}
-                    {deadline ? (
-                      <InfoCell
-                        label="마감"
-                        testID="life-study-detail-deadline"
-                        value={
-                          <View>
-                            <AppText variant="body" weight="semibold">
-                              {deadline}까지
-                            </AppText>
-                            {period ? (
-                              <AppText variant="label" tone="muted">
-                                {period}
-                              </AppText>
-                            ) : null}
-                          </View>
+                      : undefined,
+                    course.weekCount > 0
+                      ? {
+                          key: "weeks",
+                          value: `${course.weekCount}주`,
+                          sub: coursePeriodLabel(course),
                         }
-                      />
-                    ) : null}
-                    {course.studyPlace ? (
-                      <InfoCell label="장소" value={course.studyPlace} />
-                    ) : null}
-                    {course.bookName ? (
-                      <InfoCell label="교재" value={course.bookName} />
-                    ) : null}
-                  </View>
-                </Card>
-
+                      : undefined,
+                    course.capacity != null
+                      ? showSeats && seats != null
+                        ? {
+                            key: "seats",
+                            value: `${seats}자리`,
+                            sub: `정원 ${course.capacity}명`,
+                          }
+                        : {
+                            key: "seats",
+                            value: `${course.enrolledCount ?? 0} / ${course.capacity}명`,
+                            sub: "신청 인원",
+                          }
+                      : undefined,
+                  ]}
+                />
+                <DetailPeople instructor={instructor} teamLeader={teamLeader} />
                 {/* 진행 중 기수(담당 기수 등)로 들어왔으면 "모집 중인 기수가 없어요" 대신 안내만 */}
-                {openCohort || cohortCourse ? (
-                  notice ? (
-                    <InfoBox description={notice} style={styles.notice} />
-                  ) : null
-                ) : (
+                {openCohort || cohortCourse ? null : (
                   <InfoBox
                     title="지금 모집 중인 기수가 없어요"
-                    description={
-                      notice ||
-                      "다음 기수 개강 일정과 모집 기간이 정해지면 알려 드릴게요."
-                    }
+                    description="다음 기수 개강 일정과 모집 기간이 정해지면 알려 드릴게요."
                     style={styles.notice}
                   />
                 )}
-
-                <View
-                  style={[
-                    styles.curriculumHead,
-                    lessons.length === 0 ? styles.sectionFill : null,
+                <DetailNotes
+                  notes={[
+                    course.studyPlace
+                      ? { key: "place", icon: "place", text: course.studyPlace }
+                      : undefined,
+                    course.bookName
+                      ? {
+                          key: "book",
+                          icon: "menu-book",
+                          text: course.bookName,
+                        }
+                      : undefined,
+                    course.target
+                      ? {
+                          key: "target",
+                          icon: "groups",
+                          text: `대상 ${course.target}`,
+                        }
+                      : undefined,
+                    course.eligibility
+                      ? {
+                          key: "eligibility",
+                          icon: "verified-user",
+                          text: `조건 ${course.eligibility}`,
+                        }
+                      : undefined,
+                    period
+                      ? {
+                          key: "period",
+                          icon: "schedule",
+                          text: `신청 기간 ${period}`,
+                        }
+                      : undefined,
                   ]}
-                >
-                  <View style={styles.curriculumTitleRow}>
-                    <AppText variant="body" weight="bold">
-                      커리큘럼
-                    </AppText>
-                    {lessons.length > 0 ? (
-                      <AppText
-                        variant="caption"
-                        tone="muted"
-                        style={styles.push}
-                      >
-                        {lessons.length}주
-                      </AppText>
-                    ) : null}
-                  </View>
-                  {lessons.length > 0 ? (
-                    <View testID="life-study-curriculum">
-                      {visibleLessons.map((lesson, index) => (
-                        <View
-                          key={lesson.id}
-                          style={[
-                            styles.lessonRow,
-                            index < visibleLessons.length - 1
-                              ? styles.rowBorder
-                              : null,
-                          ]}
-                        >
-                          <AppText
-                            variant="label"
-                            weight="semibold"
-                            tone="brand"
-                            style={styles.lessonWeek}
-                          >
-                            {lesson.orderNum}주차
-                          </AppText>
-                          <AppText variant="body" style={styles.lessonName}>
-                            {lessonTitle(lesson.lessonName)}
-                          </AppText>
-                        </View>
-                      ))}
-                      {lessons.length > LESSON_PREVIEW_COUNT ? (
-                        <View style={styles.lessonToggle}>
-                          <Button
-                            variant="text"
-                            onPress={() => setShowAllLessons((value) => !value)}
-                            testID="life-study-curriculum-toggle"
-                          >
-                            {showAllLessons
-                              ? "접기"
-                              : `전체 보기 (${hiddenLessonCount}주 더)`}
-                          </Button>
-                        </View>
-                      ) : null}
-                    </View>
-                  ) : courseLessonsQuery.isError ? (
-                    <ErrorState
-                      size="section"
-                      error={courseLessonsQuery.error}
-                      onRetry={() => void courseLessonsQuery.refetch()}
-                      testID="life-study-curriculum-error"
-                    />
-                  ) : (
-                    <Empty
-                      size="section"
-                      title="등록된 커리큘럼이 없어요"
-                      testID="life-study-curriculum-empty"
-                    />
-                  )}
+                />
+                <View style={lessons.length === 0 ? styles.sectionFill : null}>
+                  <DetailCurriculum
+                    lessons={lessons}
+                    currentWeek={currentWeek}
+                    isError={courseLessonsQuery.isError}
+                    error={courseLessonsQuery.error}
+                    onRetry={() => void courseLessonsQuery.refetch()}
+                  />
                 </View>
               </View>
             ) : null}
@@ -479,26 +429,33 @@ function LiveLifeStudyDetail({
           </FloatingBottomBar>
         ) : openCohort && showApplyBar ? (
           <FloatingBottomBar>
-            <Button
-              size="lg"
-              disabled={isAlreadyApplied}
-              testID="life-study-detail-bottom-bar"
-              onPress={() => {
-                if (isAlreadyApplied) return;
-                router.push({
-                  pathname: `${routeBase}/life-study/apply`,
-                  params: {
-                    cohortId: activeCohortId ?? openCohortKey(openCohort),
-                    courseId: openCohort.id,
-                    courseTitle: openCohort.title,
-                  },
-                });
-              }}
-            >
-              {isAlreadyApplied
-                ? "이미 수강 신청한 과정이에요"
-                : "수강 신청하기"}
-            </Button>
+            <View style={styles.applyBar}>
+              {!isAlreadyApplied ? (
+                <ApplyBarInfo deadline={deadline} seats={seats} />
+              ) : null}
+              <View style={styles.applyButton}>
+                <Button
+                  size="lg"
+                  disabled={isAlreadyApplied}
+                  testID="life-study-detail-bottom-bar"
+                  onPress={() => {
+                    if (isAlreadyApplied) return;
+                    router.push({
+                      pathname: `${routeBase}/life-study/apply`,
+                      params: {
+                        cohortId: activeCohortId ?? openCohortKey(openCohort),
+                        courseId: openCohort.id,
+                        courseTitle: openCohort.title,
+                      },
+                    });
+                  }}
+                >
+                  {isAlreadyApplied
+                    ? "이미 수강 신청한 과정이에요"
+                    : "수강 신청하기"}
+                </Button>
+              </View>
+            </View>
           </FloatingBottomBar>
         ) : null}
         <Toast

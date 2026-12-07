@@ -81,6 +81,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[3],
     paddingVertical: theme.spacing[2],
     borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surface,
+    // 바탕을 채우지 않고 테두리로 나눈다. 카드와 같은 흰 바탕이면 평소엔 칸이 안 보이고,
+    // 카드를 누를 때만 칸이 흰색으로 드러나 거꾸로 보인다.
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: theme.colors.border,
   },
 });

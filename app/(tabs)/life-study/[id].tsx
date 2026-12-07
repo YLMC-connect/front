@@ -7,12 +7,11 @@ import { Screen } from "../../../src/components/layout/Screen";
 import {
   ApplyBarInfo,
   DetailCurriculum,
-  DetailFacts,
   DetailHero,
   DetailNotes,
   DetailPeople,
-  NextClassCard,
   type DetailBadge,
+  type DetailRow,
 } from "../../../src/components/life-study/detail/LifeStudyDetailSections";
 import {
   findOpenCohort,
@@ -28,10 +27,11 @@ import {
   courseDayLabel,
   courseKindLabel,
   coursePeriodLabel,
-  deadlineLabel,
+  daysUntil,
   formatMonthDay,
   formatPeriod,
   joinParts,
+  nextClassInfo,
   seatsLeft,
   weekProgress,
 } from "../../../src/components/life-study/lifeStudyFormat";
@@ -181,33 +181,88 @@ function LiveLifeStudyDetail({
   const seats = openCohort ? seatsLeft(openCohort) : undefined;
   // 남은 자리는 아직 신청하지 않은 사람에게만
   const showSeats = Boolean(openCohort) && !isAlreadyApplied && !mine;
-  const heroBadges: DetailBadge[] = course
-    ? [
-        mine
-          ? {
-              tone: MINE_TONE[mine.section],
-              label: joinParts([cohort, MINE_BADGE[mine.section]]).replace(
-                " · ",
-                " ",
-              ),
-            }
-          : openCohort
+  // 상태 배지 하나. 기수는 제목 앞에, 마감은 정보 줄에 있어 배지에 다시 쓰지 않는다.
+  const heroBadge: DetailBadge = mine
+    ? { tone: MINE_TONE[mine.section], label: MINE_BADGE[mine.section] }
+    : openCohort
+      ? { tone: "success", label: "모집 중" }
+      : {
+          tone: "neutral",
+          label: lifeStudyStatusLabel[course?.status ?? "pending"],
+        };
+  const heroRows: (DetailRow | undefined)[] = (() => {
+    if (!course) return [];
+    const next =
+      mine?.section === "ongoing"
+        ? nextClassInfo(mine.row.nextClass)
+        : undefined;
+    const weeks =
+      mine?.section === "ongoing" ? weekProgress(mine.row.week) : undefined;
+    const scheduleText = joinParts([
+      courseDayLabel(course),
+      course.weekCount > 0 ? `${course.weekCount}주` : undefined,
+    ]);
+    const enrolled = course.enrolledCount ?? 0;
+    const deadlineDays = daysUntil(deadline);
+    return [
+      next
+        ? {
+            key: "next",
+            icon: "calendar",
+            text: next.label,
+            sub:
+              weeks && weeks.current < weeks.total
+                ? `${weeks.current + 1}주차`
+                : undefined,
+            right: next.dday,
+            rightTone: "brand",
+            highlight: true,
+          }
+        : undefined,
+      scheduleText || coursePeriodLabel(course)
+        ? {
+            key: "schedule",
+            icon: "schedule",
+            text: scheduleText || (coursePeriodLabel(course) ?? ""),
+            right: scheduleText ? coursePeriodLabel(course) : undefined,
+            rightTone: "muted",
+          }
+        : undefined,
+      // 자리: 수강생에게는 보이지 않는다. 같은 숫자가 두 번 나오지 않게 신청자가 없으면 정원만.
+      course.capacity != null && !mine
+        ? showSeats && seats != null
+          ? enrolled > 0
             ? {
-                tone: "success",
-                label: cohort ? `${cohort} 모집 중` : "신청 가능",
+                key: "seats",
+                icon: "account-multiple",
+                text: `${seats}자리 남음`,
+                right: `정원 ${course.capacity}명`,
+                rightTone: "muted",
               }
             : {
-                tone: "neutral",
-                label: lifeStudyStatusLabel[course.status ?? "pending"],
-              },
-        ...(openCohort && !mine && deadlineLabel(deadline)
-          ? [{ tone: "warning" as const, label: deadlineLabel(deadline) ?? "" }]
-          : []),
-        { tone: "neutral" as const, label: courseKindLabel(course.kind) },
-      ]
-    : [];
-  const dayLabel = course ? courseDayLabel(course) : undefined;
-  const startLabel = formatMonthDay(course?.lifeStudyDate);
+                key: "seats",
+                icon: "account-multiple",
+                text: `정원 ${course.capacity}명`,
+                right: "아직 신청 전",
+                rightTone: "muted",
+              }
+          : {
+              key: "seats",
+              icon: "account-multiple",
+              text: `${enrolled} / ${course.capacity}명 신청`,
+            }
+        : undefined,
+      openCohort && !mine && deadlineDays != null && deadlineDays >= 0
+        ? {
+            key: "deadline",
+            icon: "notifications",
+            text: `${formatMonthDay(deadline)} 신청 마감`,
+            right: deadlineDays === 0 ? "오늘" : `D-${deadlineDays}`,
+            rightTone: "warning",
+          }
+        : undefined,
+    ];
+  })();
   const currentWeek =
     mine?.section === "ongoing"
       ? weekProgress(mine.row.week)?.current
@@ -295,10 +350,15 @@ function LiveLifeStudyDetail({
             {course ? (
               <View style={styles.content}>
                 <DetailHero
-                  badges={heroBadges}
+                  badge={heroBadge}
+                  cohort={cohort}
                   title={course.title || "이름 없음"}
-                  summary={course.summary}
+                  sub={joinParts([
+                    course.summary,
+                    courseKindLabel(course.kind),
+                  ])}
                   mine={mine}
+                  rows={heroRows}
                 />
                 {headerMeta ? (
                   <AppText
@@ -310,9 +370,6 @@ function LiveLifeStudyDetail({
                     {headerMeta}
                   </AppText>
                 ) : null}
-                {mine?.section === "ongoing" ? (
-                  <NextClassCard row={mine.row} place={course.studyPlace} />
-                ) : null}
                 {mine && mine.section !== "ongoing" && mineLine ? (
                   <InfoBox
                     description={mineLine}
@@ -320,37 +377,6 @@ function LiveLifeStudyDetail({
                     testID="life-study-detail-mine"
                   />
                 ) : null}
-                <DetailFacts
-                  facts={[
-                    dayLabel
-                      ? {
-                          key: "day",
-                          value: dayLabel,
-                          sub: startLabel ? `${startLabel} 개강` : undefined,
-                        }
-                      : undefined,
-                    course.weekCount > 0
-                      ? {
-                          key: "weeks",
-                          value: `${course.weekCount}주`,
-                          sub: coursePeriodLabel(course),
-                        }
-                      : undefined,
-                    course.capacity != null
-                      ? showSeats && seats != null
-                        ? {
-                            key: "seats",
-                            value: `${seats}자리`,
-                            sub: `정원 ${course.capacity}명`,
-                          }
-                        : {
-                            key: "seats",
-                            value: `${course.enrolledCount ?? 0} / ${course.capacity}명`,
-                            sub: "신청 인원",
-                          }
-                      : undefined,
-                  ]}
-                />
                 <DetailPeople instructor={instructor} teamLeader={teamLeader} />
                 {/* 진행 중 기수(담당 기수 등)로 들어왔으면 "모집 중인 기수가 없어요" 대신 안내만 */}
                 {openCohort || cohortCourse ? null : (

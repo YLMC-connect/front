@@ -16,8 +16,6 @@ import { BarFooter, ThinBar } from "../LifeStudyCardParts";
 import {
   formatMonthDay,
   lessonTitle,
-  nextClassInfo,
-  weekProgress,
   type MyLifeStudyRow,
   type MyLifeStudySection,
 } from "../lifeStudyFormat";
@@ -27,38 +25,58 @@ const LESSON_PREVIEW_COUNT = 3;
 
 export type DetailBadge = { tone: BadgeTone; label: string };
 
+export type DetailRow = {
+  key: string;
+  icon: AppIconName;
+  text: string;
+  /** 글 아래 작은 줄 */
+  sub?: string;
+  /** 오른쪽 글 */
+  right?: string;
+  rightTone?: "muted" | "brand" | "warning";
+  /** 연한 파란 바탕으로 강조(다음 수업) */
+  highlight?: boolean;
+};
+
 /**
- * 상세 맨 위 색 띠: 상태 배지들 → 과정명 → 소개 한 줄.
- * 수강 중이면 아래에 "4 / 12주차 · 출석 3 / 4회" 와 진도 막대를 더한다.
+ * 상세 맨 위 흰 카드 한 장: 상태 배지 → "N기 과정명" → 소개 · 필수/선택 →
+ * (수강 중) 진도 막대·주차·출석 → 정보 줄(다음 수업 · 일정 · 자리 · 마감).
+ * 같은 값이 두 번 나오지 않게 줄은 화면이 골라 넘긴다.
  */
 export function DetailHero({
-  badges,
+  badge,
+  cohort,
   title,
-  summary,
+  sub,
   mine,
+  rows,
 }: {
-  badges: DetailBadge[];
+  badge: DetailBadge;
+  cohort?: string;
   title: string;
-  summary?: string;
+  sub?: string;
   mine?: { row: MyLifeStudyRow; section: MyLifeStudySection["key"] };
+  rows: (DetailRow | undefined)[];
 }) {
   const ongoing = mine?.section === "ongoing" ? mine.row : undefined;
   const week = ongoing?.week?.replace(/(\d+)\s*\/\s*(\d+)/, "$1 / $2");
+  const items = rows.filter((row): row is DetailRow => Boolean(row));
   return (
-    <View style={styles.hero} testID="life-study-detail-hero">
+    <Card variant="view" testID="life-study-detail-hero">
       <View style={styles.badgeRow}>
-        {badges.map((badge) => (
-          <Badge key={badge.label} tone={badge.tone}>
-            {badge.label}
-          </Badge>
-        ))}
+        <Badge tone={badge.tone}>{badge.label}</Badge>
       </View>
-      <AppText variant="title" style={styles.heroTitle}>
+      <AppText variant="title">
+        {cohort ? (
+          <AppText variant="title" tone="brand">
+            {`${cohort} `}
+          </AppText>
+        ) : null}
         {title}
       </AppText>
-      {summary ? (
-        <AppText variant="label" tone="muted" numberOfLines={3}>
-          {summary}
+      {sub ? (
+        <AppText variant="label" tone="muted" style={styles.heroSub}>
+          {sub}
         </AppText>
       ) : null}
       {ongoing ? (
@@ -77,81 +95,59 @@ export function DetailHero({
           />
         </View>
       ) : null}
-    </View>
-  );
-}
-
-/** 수강 중: 다음 수업 카드(날짜·D-day·주차·장소). 다음 수업을 모르면 그리지 않는다. */
-export function NextClassCard({
-  row,
-  place,
-}: {
-  row: MyLifeStudyRow;
-  place?: string;
-}) {
-  const next = nextClassInfo(row.nextClass);
-  if (!next) return null;
-  const weeks = weekProgress(row.week);
-  const sub = [
-    weeks && weeks.current < weeks.total ? `${weeks.current + 1}주차` : "",
-    place ?? "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <Card
-      variant="view"
-      style={[styles.card, styles.nextCard]}
-      testID="life-study-detail-next"
-    >
-      <View style={styles.nextIcon}>
-        <AppIcon name="calendar" size={20} color={theme.colors.primaryStrong} />
-      </View>
-      <View style={styles.flex}>
-        <AppText variant="caption" tone="muted">
-          {next.dday ? `다음 수업 · ${next.dday}` : "다음 수업"}
-        </AppText>
-        <AppText variant="body" weight="semibold">
-          {next.label.replace(/^다음 수업 /, "")}
-        </AppText>
-        {sub ? (
-          <AppText variant="caption" tone="muted">
-            {sub}
-          </AppText>
-        ) : null}
-      </View>
-    </Card>
-  );
-}
-
-export type DetailFact = { key: string; value: string; sub?: string };
-
-/** 세 칸 요약: 수업 요일 / 주 수·기간 / 남은 자리. 빈 칸은 뺀다. */
-export function DetailFacts({ facts }: { facts: (DetailFact | undefined)[] }) {
-  const items = facts.filter((fact): fact is DetailFact => Boolean(fact));
-  if (items.length === 0) return null;
-  return (
-    <Card
-      variant="view"
-      style={[styles.card, styles.facts]}
-      testID="life-study-detail-info"
-    >
-      {items.map((fact, index) => (
-        <View
-          key={fact.key}
-          style={[styles.fact, index > 0 ? styles.factDivider : null]}
-          testID={`life-study-detail-fact-${fact.key}`}
-        >
-          <AppText variant="body" weight="semibold" numberOfLines={1}>
-            {fact.value}
-          </AppText>
-          {fact.sub ? (
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {fact.sub}
-            </AppText>
-          ) : null}
+      {items.length > 0 ? (
+        <View style={styles.rows} testID="life-study-detail-info">
+          {items.map((row, index) => (
+            <View
+              key={row.key}
+              style={[
+                styles.infoRow,
+                row.highlight
+                  ? styles.infoRowHighlight
+                  : index > 0 && !items[index - 1]?.highlight
+                    ? styles.infoRowBorder
+                    : null,
+              ]}
+              testID={`life-study-detail-row-${row.key}`}
+            >
+              <AppIcon
+                name={row.icon}
+                size={16}
+                color={
+                  row.highlight
+                    ? theme.colors.primary
+                    : theme.colors.textDisabled
+                }
+              />
+              <View style={styles.flex}>
+                <AppText
+                  variant="label"
+                  weight={row.highlight ? "semibold" : undefined}
+                >
+                  {row.text}
+                </AppText>
+                {row.sub ? (
+                  <AppText variant="caption" tone="muted">
+                    {row.sub}
+                  </AppText>
+                ) : null}
+              </View>
+              {row.right ? (
+                <AppText
+                  variant="label"
+                  weight={row.rightTone === "muted" ? undefined : "semibold"}
+                  tone={row.rightTone === "brand" ? "brand" : "muted"}
+                  style={
+                    row.rightTone === "warning" ? styles.warningText : null
+                  }
+                >
+                  {row.right}
+                </AppText>
+              ) : null}
+            </View>
+          ))}
         </View>
-      ))}
+      ) : null}
     </Card>
   );
 }
@@ -390,20 +386,14 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  hero: {
-    backgroundColor: theme.colors.primarySubtle,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing[4],
-    gap: 2,
-  },
   badgeRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: theme.spacing[2],
     marginBottom: theme.spacing[2],
   },
-  heroTitle: {
-    color: theme.colors.primary900,
+  heroSub: {
+    marginTop: 2,
   },
   heroProgress: {
     marginTop: theme.spacing[3],
@@ -411,32 +401,26 @@ const styles = StyleSheet.create({
   card: {
     marginTop: theme.spacing[3],
   },
-  nextCard: {
+  rows: {
+    marginTop: theme.spacing[3],
+  },
+  infoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[3],
+    gap: theme.spacing[2],
+    paddingVertical: theme.spacing[3],
   },
-  nextIcon: {
-    width: 40,
-    height: 40,
+  infoRowBorder: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.surfaceSubtle,
+  },
+  infoRowHighlight: {
+    backgroundColor: theme.colors.infoSubtle,
     borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.primarySubtle,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: theme.spacing[3],
   },
-  facts: {
-    flexDirection: "row",
-    paddingHorizontal: 0,
-  },
-  fact: {
-    flex: 1,
-    alignItems: "center",
-    gap: 2,
-    paddingHorizontal: theme.spacing[2],
-  },
-  factDivider: {
-    borderLeftWidth: 1,
-    borderLeftColor: theme.colors.surfaceSubtle,
+  warningText: {
+    color: theme.colors.warningText,
   },
   sectionHead: {
     flexDirection: "row",

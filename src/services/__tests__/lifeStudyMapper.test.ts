@@ -65,6 +65,32 @@ describe("lifeStudyMapper", () => {
     ]);
   });
 
+  it("전체 과정에 모집 중인 기수 번호와 팀장을 붙인다", () => {
+    const overview = buildLifeStudyOverview({
+      lifeStudies: [
+        { id: 1, name: "생명의 삶", weekCount: 12, teamLeader: "김팀장" },
+      ],
+      cohorts: [
+        {
+          id: 7,
+          lifeStudyId: 1,
+          lifeStudyName: "생명의 삶",
+          cohortNumber: 3,
+          weekCount: 12,
+          startDate: "2026-12-01",
+          endDate: "2026-12-14",
+        },
+      ],
+      completions: [],
+    } as never);
+    expect(overview.courses[0]).toMatchObject({
+      id: "1",
+      cohortId: "7",
+      cohortNumber: 3,
+      teamLeaderName: "김팀장",
+    });
+  });
+
   it("rejects shapes that are not the Notion data payload", () => {
     expect(() =>
       readMyCompletions({

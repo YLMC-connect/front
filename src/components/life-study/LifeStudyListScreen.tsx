@@ -310,10 +310,8 @@ function CourseRows({
     <Card variant="view" style={styles.rowsCard}>
       {courses.map((course, index) => {
         const badge = courseStatusBadge(course);
-        const meta = courseMetaLine(course, {
-          withCohort: false,
-          withLeader: false,
-        });
+        // 과정 단위 응답에는 강사가 없어 팀장이 있으면 함께 적는다
+        const meta = courseMetaLine(course, { withCohort: false });
         return (
           <MotionPressable
             key={course.id}

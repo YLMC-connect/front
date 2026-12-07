@@ -38,7 +38,7 @@ export function courseScheduleLabel(course: LifeStudyOverviewCourse) {
  */
 export function courseMetaLine(
   course: LifeStudyOverviewCourse,
-  { withCohort = true, withPeople = true, withLeader = true } = {},
+  { withCohort = true, withPeople = true } = {},
 ) {
   return joinParts([
     withCohort ? cohortLabel(course.cohortNumber) : undefined,
@@ -46,7 +46,7 @@ export function courseMetaLine(
     withPeople && course.instructorName
       ? `강사 ${course.instructorName}`
       : undefined,
-    withPeople && withLeader && course.teamLeaderName
+    withPeople && course.teamLeaderName
       ? `팀장 ${course.teamLeaderName}`
       : undefined,
   ]);

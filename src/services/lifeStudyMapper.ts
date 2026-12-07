@@ -417,6 +417,8 @@ export function buildLifeStudyOverview(
       return {
         id: String(study.id),
         cohortId: matchingOpen?.cohortId,
+        // 모집 중인 기수가 있으면 그 기수 번호로 "N기 모집 중" 을 보인다
+        cohortNumber: matchingOpen?.cohortNumber,
         title: study.name,
         kind: study.required ? "required" : "optional",
         weekCount: study.weekCount ?? 0,

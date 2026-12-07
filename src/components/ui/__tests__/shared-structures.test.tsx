@@ -363,7 +363,7 @@ describe("shared maintenance UI", () => {
       StyleSheet.flatten(screen.getByTestId("screen-header-tint").props.style),
     ).toMatchObject({
       backgroundColor: theme.colors.bg,
-      opacity: 0.86,
+      opacity: 0.72,
     });
   });
 
@@ -415,7 +415,7 @@ describe("shared maintenance UI", () => {
       ),
     ).toMatchObject({
       backgroundColor: theme.colors.bg,
-      opacity: 0.86,
+      opacity: 0.72,
     });
 
     fireEvent.scroll(screen.getByTestId("sticky-controls-screen-scroll"), {

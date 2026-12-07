@@ -3261,6 +3261,31 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("6자리 남음")).toBeNull();
   });
 
+  it("내가 맡은(담당) 기수로 열면 모집 중이어도 신청 버튼을 두지 않는다", async () => {
+    jest
+      .spyOn(lifeStudyService, "fetchManagedLifeStudyCohorts")
+      .mockResolvedValue([
+        {
+          id: "life-overview-open-1",
+          cohortId: "7",
+          title: "생명의 삶",
+        } as never,
+      ]);
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      id: "life-overview-open-1",
+      cohortId: "7",
+    });
+    renderWithClient(<LifeStudyDetailScreen />);
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull(),
+    );
+    expect(await screen.findAllByText(/생명의 삶/)).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull(),
+    );
+  });
+
   it("같은 과정의 다른 기수를 수강 중이어도 모집 중 기수 과정 소개는 신청 버튼을 보인다", async () => {
     jest
       .spyOn(mypageService, "fetchMyPageActivityLifeStudies")

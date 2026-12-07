@@ -45,6 +45,7 @@ import {
   useLifeStudyCohortDetail,
   useLifeStudyCourseLessons,
   useLifeStudyOverview,
+  useManagedLifeStudyCohorts,
   useMyLifeStudies,
 } from "../../../src/hooks/useLifeStudyCourses";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
@@ -124,9 +125,16 @@ function LiveLifeStudyDetail({
     }
     return undefined;
   })();
-  // 수강 중·수료한 기수에는 신청 버튼을 두지 않는다
+  // 내가 맡은(담당) 기수인지. 담당 기수 목록에 보고 있는 기수가 있으면 맞다.
+  const managedCohorts = useManagedLifeStudyCohorts();
+  const isManagedCohort = Boolean(
+    activeCohortId &&
+    managedCohorts.data?.some((item) => item.cohortId === activeCohortId),
+  );
+  // 수강 중·수료한 기수, 내가 맡은 기수에는 신청 버튼을 두지 않는다
   const showApplyBar =
     Boolean(openCohort) &&
+    !isManagedCohort &&
     mine?.section !== "ongoing" &&
     mine?.section !== "completed";
   const canManageAttendance = Boolean(

@@ -22,60 +22,24 @@ export const styles = StyleSheet.create({
     paddingHorizontal: theme.layout.screenX,
     paddingTop: theme.spacing[2],
   },
-  badgeRow: {
-    flexDirection: "row",
-    gap: theme.spacing[2],
-    marginBottom: theme.spacing[3],
+  metaHidden: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    opacity: 0,
   },
-  desc: {
-    marginTop: theme.spacing[2],
-  },
-  infoCard: {
-    marginTop: theme.spacing[4],
-  },
-  /** 2칸 격자: 칸마다 폭 반, 줄 사이 16. */
-  infoGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    rowGap: theme.spacing[4],
-  },
-  infoCell: {
-    width: "50%",
-    paddingRight: theme.spacing[2],
-    gap: 2,
+  mineNote: {
+    marginTop: theme.spacing[3],
   },
   notice: {
-    marginTop: theme.spacing[5],
+    marginTop: theme.spacing[3],
   },
-  curriculumHead: {
-    paddingTop: theme.spacing[6],
-  },
-  curriculumTitleRow: {
+  applyBar: {
     flexDirection: "row",
     alignItems: "center",
-    paddingBottom: theme.spacing[2],
+    gap: theme.spacing[4],
   },
-  push: {
-    marginLeft: "auto",
-  },
-  lessonRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[3],
-    paddingVertical: theme.spacing[3],
-  },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surfaceSubtle,
-  },
-  lessonWeek: {
-    width: 52,
-    flexShrink: 0,
-  },
-  lessonToggle: {
-    alignItems: "flex-start",
-  },
-  lessonName: {
+  applyButton: {
     flex: 1,
   },
   sectionFill: {

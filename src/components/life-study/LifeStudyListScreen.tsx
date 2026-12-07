@@ -334,7 +334,10 @@ function CourseRows({
                 </AppText>
               ) : null}
             </View>
-            <Badge tone={badge.tone}>{badge.label}</Badge>
+            {/* Badge 는 alignSelf: flex-start 라 줄 가운데에 맞추려면 감싼다 */}
+            <View testID={`life-study-row-${course.id}-badge`}>
+              <Badge tone={badge.tone}>{badge.label}</Badge>
+            </View>
           </MotionPressable>
         );
       })}

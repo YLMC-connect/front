@@ -2,15 +2,7 @@ import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../../constants/theme";
 import { AppIcon, type AppIconName } from "../../ui/app-icon";
-import {
-  AppText,
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  Empty,
-  ErrorState,
-} from "../../ui";
+import { AppText, Avatar, Badge, Button, Card, ErrorState } from "../../ui";
 import type { BadgeTone } from "../../ui/display";
 import { BarFooter, ThinBar } from "../LifeStudyCardParts";
 import {
@@ -346,11 +338,13 @@ export function DetailCurriculum({
           testID="life-study-curriculum-error"
         />
       ) : (
-        <Empty
-          size="section"
-          title="등록된 커리큘럼이 없어요"
+        <AppText
+          variant="label"
+          tone="muted"
           testID="life-study-curriculum-empty"
-        />
+        >
+          등록된 커리큘럼이 없어요
+        </AppText>
       )}
     </DetailSection>
   );

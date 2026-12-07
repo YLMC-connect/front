@@ -35,7 +35,6 @@ import {
   Empty,
   ErrorState,
   FloatingBottomBar,
-  MotionPressable,
   Skeleton,
   Toast,
   GlassTopBar,
@@ -45,6 +44,7 @@ import {
   useLifeStudyCohortDetail,
   useLifeStudyCourseLessons,
   useLifeStudyOverview,
+  useManagedLifeStudyCohorts,
   useMyLifeStudies,
 } from "../../../src/hooks/useLifeStudyCourses";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
@@ -124,14 +124,25 @@ function LiveLifeStudyDetail({
     }
     return undefined;
   })();
-  // 수강 중·수료한 기수에는 신청 버튼을 두지 않는다
+  // 내가 맡은(담당) 기수인지. 담당 기수 목록에 보고 있는 기수가 있으면 맞다.
+  const managedCohorts = useManagedLifeStudyCohorts();
+  const isManagedCohort = Boolean(
+    activeCohortId &&
+    managedCohorts.data?.some((item) => item.cohortId === activeCohortId),
+  );
+  // 수강 중·수료한 기수, 내가 맡은 기수에는 신청 버튼을 두지 않는다
   const showApplyBar =
     Boolean(openCohort) &&
+    !isManagedCohort &&
     mine?.section !== "ongoing" &&
     mine?.section !== "completed";
   const canManageAttendance = Boolean(
     activeCohortId && cohortDetail?.canManageAttendance,
   );
+  // 출석을 맡은 기수면 아래 버튼 자리에 신청 대신 출석체크를 둔다
+  const showAttendanceBar = Boolean(course) && canManageAttendance;
+  const hasBottomBar =
+    showAttendanceBar || (Boolean(openCohort) && showApplyBar);
   // 커리큘럼은 과정 단위 API 로 받는다. 모집 중인 기수가 없어도 보인다.
   const courseLessonsQuery = useLifeStudyCourseLessons(course?.id);
   const lessons = courseLessonsQuery.data ?? cohortDetail?.lessons ?? [];
@@ -210,7 +221,7 @@ function LiveLifeStudyDetail({
             {...glass.scrollProps}
             contentContainerStyle={[
               withBottomInset(
-                [styles.body, !showApplyBar ? styles.bodyNoBottomBar : null],
+                [styles.body, !hasBottomBar ? styles.bodyNoBottomBar : null],
                 androidBottomInset,
               ),
               glass.contentStyle,
@@ -440,25 +451,22 @@ function LiveLifeStudyDetail({
           title="삶공부"
           back
           onBack={() => router.back()}
-          right={
-            course && canManageAttendance ? (
-              <MotionPressable
-                accessibilityRole="button"
-                accessibilityLabel="출석체크"
-                onPress={openAttendance}
-                style={styles.attendanceButton}
-                testID="life-study-detail-attendance"
-              >
-                <AppText variant="label" weight="semibold" tone="brand">
-                  출석체크
-                </AppText>
-              </MotionPressable>
-            ) : null
-          }
           blurTarget={blurTarget}
         />
 
-        {openCohort && showApplyBar ? (
+        {/* 출석을 맡은 사람(담당 팀장)은 신청 대신 아래 버튼으로 출석체크만 한다 */}
+        {showAttendanceBar ? (
+          <FloatingBottomBar>
+            <Button
+              size="lg"
+              icon="check"
+              onPress={openAttendance}
+              testID="life-study-detail-attendance"
+            >
+              출석체크
+            </Button>
+          </FloatingBottomBar>
+        ) : openCohort && showApplyBar ? (
           <FloatingBottomBar>
             <Button
               size="lg"
@@ -484,7 +492,7 @@ function LiveLifeStudyDetail({
         ) : null}
         <Toast
           message={justApplied ? "수강 신청했어요" : undefined}
-          offset={showApplyBar ? 140 : 28}
+          offset={hasBottomBar ? 140 : 28}
         />
       </View>
     </Screen>

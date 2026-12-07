@@ -1,9 +1,5 @@
 import type { LifeStudyOverviewCourse } from "../../../types/lifeStudy";
-import {
-  courseDeadlineLine,
-  groupCoursesByKind,
-  lessonTitle,
-} from "../lifeStudyFormat";
+import { groupCoursesByKind, lessonTitle } from "../lifeStudyFormat";
 
 function course(
   id: string,
@@ -47,22 +43,6 @@ describe("groupCoursesByKind", () => {
       "none-1",
       "none-2",
     ]);
-  });
-});
-
-describe("courseDeadlineLine", () => {
-  it("마감일과 남은 자리를 잇는다", () => {
-    expect(
-      courseDeadlineLine({
-        ...course("a", "required", "2027-01-01"),
-        capacity: 30,
-        enrolledCount: 2,
-      }),
-    ).toBe("01.01까지 신청 · 28자리 남음");
-  });
-
-  it("값이 없으면 있는 것만 보인다", () => {
-    expect(courseDeadlineLine(course("a", "required"))).toBe("신청 가능");
   });
 });
 

@@ -1,6 +1,10 @@
 import {
   buildMyLifeStudySections,
+  courseLastClassDate,
+  coursePeopleLine,
+  coursePeriodLabel,
   courseScheduleLabel,
+  courseWeeklyLabel,
   formatMonthDay,
   formatPeriod,
   seatsLeft,
@@ -31,6 +35,35 @@ describe("lifeStudyFormat", () => {
       courseScheduleLabel({ ...course, lifeStudyDate: "2026-06-17", yoil: 3 }),
     ).toBe("06.17 개강 · 수요일");
     expect(courseScheduleLabel(course)).toBe("");
+  });
+
+  it("builds weekly label, period with computed last class and people line", () => {
+    const cohort = {
+      ...course,
+      weekCount: 12,
+      yoil: 6,
+      lifeStudyDate: "2026-11-14",
+    };
+    expect(courseWeeklyLabel(cohort)).toBe("매주 토 · 12주");
+    // 마지막 수업일 = 개강일 + 11주(연도를 넘어도)
+    expect(courseLastClassDate(cohort)).toBe("2027-01-30");
+    expect(coursePeriodLabel(cohort)).toBe("11.14 ~ 01.30");
+    expect(coursePeriodLabel({ ...cohort, weekCount: 0 })).toBe("11.14 개강");
+    expect(coursePeriodLabel(course)).toBeUndefined();
+    expect(
+      coursePeopleLine({
+        ...course,
+        instructorName: "장인욱",
+        teamLeaderName: "장인욱",
+      }),
+    ).toBe("강사·팀장 장인욱");
+    expect(
+      coursePeopleLine({
+        ...course,
+        instructorName: "김강사",
+        teamLeaderName: "이팀장",
+      }),
+    ).toBe("강사 김강사 · 팀장 이팀장");
   });
 
   it("counts seats left and never goes below zero", () => {
@@ -70,7 +103,10 @@ describe("lifeStudyFormat", () => {
             courseId: "2",
             cohortId: "3",
             name: "새가족의 삶",
-            meta: "5기 · 06.01 ~ 08.31",
+            cohort: "5기",
+            // 진도·다음 수업을 모르면 두 칸 중 기간 칸만
+            meta: "",
+            stats: [{ key: "progress", value: "06.01 ~ 08.31" }],
             details: [],
           },
         ],
@@ -100,7 +136,13 @@ describe("lifeStudyFormat", () => {
       completed: [],
     });
     expect(ongoing?.rows[0]).toMatchObject({
-      meta: "5기 · 2026.07",
+      cohort: "5기",
+      meta: "",
+      // 두 칸: 주차 / 기간, 다음 수업 / 출석
+      stats: [
+        { key: "progress", value: "4/13주차", sub: "2026.07" },
+        { key: "next", value: "다음 수업 06.24", sub: "출석 4 / 13회" },
+      ],
       progress: 31,
       progressLabel: "4/13주차",
       details: [
@@ -164,7 +206,8 @@ describe("lifeStudyFormat", () => {
       details: [{ kind: "week", text: "4/13주차" }],
     });
     expect(sections[1]?.rows[0]).toMatchObject({
-      meta: "3기",
+      cohort: "3기",
+      meta: "",
       details: [{ kind: "start", text: "07.08 개강" }],
       note: "관리자 확인 후 수강 여부가 확정됩니다",
     });

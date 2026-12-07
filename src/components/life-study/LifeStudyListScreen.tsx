@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { useRouteBase } from "../../lib/routeBase";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import {
@@ -21,7 +22,7 @@ import { StickyHeaderScreen } from "../layout/StickyHeaderScreen";
 import { AppIcon } from "../ui/app-icon";
 import {
   AppText,
-  Badge,
+  Button,
   Card,
   Empty,
   ErrorState,
@@ -32,14 +33,19 @@ import {
 } from "../ui";
 import {
   buildMyLifeStudySections,
-  courseDeadlineLine,
+  cohortLabel,
   courseMetaLine,
-  courseScheduleLabel,
+  coursePeopleLine,
+  coursePeriodLabel,
+  courseWeeklyLabel,
+  formatMonthDay,
   groupCoursesByKind,
+  seatsLeft,
   type MyLifeStudyRow,
   type MyLifeStudySection,
 } from "./lifeStudyFormat";
-import { DetailLine, MyCourseCard } from "./MyCourseCard";
+import { CohortTitle, StatBoxes } from "./LifeStudyCardParts";
+import { MyCourseCard } from "./MyCourseCard";
 
 export type LifeStudySegment = "open" | "all" | "mine";
 
@@ -257,7 +263,11 @@ function PathCard({
   );
 }
 
-/** 과정 누르기 카드(썸네일 없음): 이름 → 주 수·강사 → 마감·남은 자리(신청 가능) 또는 수료 여부. */
+/**
+ * 과정 누르기 카드(썸네일 없음).
+ * 신청 가능: "1기 과정명" → 강사·팀장 → 두 칸(수업 요일·기간 / 마감·남은 자리).
+ * 전체 과정: 과정명 → 주 수·강사·팀장 → 수료 여부.
+ */
 function CourseCard({
   course,
   open,
@@ -270,10 +280,9 @@ function CourseCard({
       ? (`/life-study/${course.id}?cohortId=${course.cohortId}` as const)
       : (`/life-study/${course.id}` as const);
   const completed = !open && course.status === "completed";
-  // 카드 공통: 제목은 과정명만, 회색 줄은 기수(있으면) · 주 수 · 강사 · 팀장 순
-  const meta = courseMetaLine(course, { withCohort: open });
-  const schedule = open ? courseScheduleLabel(course) : "";
-  const deadline = open ? courseDeadlineLine(course) : "";
+  const meta = open
+    ? coursePeopleLine(course)
+    : courseMetaLine(course, { withCohort: false });
   const footer = open
     ? undefined
     : completed
@@ -281,32 +290,39 @@ function CourseCard({
       : course.cohortId
         ? "지금 신청할 수 있어요"
         : undefined;
+  const testID = `life-study-row-${open ? (course.cohortId ?? course.id) : course.id}`;
+  const deadline = formatMonthDay(course.applicationEndDate);
+  const seats = seatsLeft(course);
 
   return (
     <Card
       variant="press"
       onPress={() => router.push(href)}
       style={styles.courseCard}
-      testID={`life-study-row-${open ? (course.cohortId ?? course.id) : course.id}`}
+      testID={testID}
     >
-      <AppText
-        variant="body"
-        weight="semibold"
-        tone={completed ? "muted" : "primary"}
-        numberOfLines={2}
-      >
-        {course.title}
-      </AppText>
+      <CohortTitle
+        cohort={open ? cohortLabel(course.cohortNumber) : undefined}
+        title={course.title}
+        muted={completed}
+      />
       {meta ? (
         <AppText variant="label" tone="muted" numberOfLines={1}>
           {meta}
         </AppText>
       ) : null}
-      {schedule || deadline ? (
-        <View style={styles.details}>
-          {schedule ? <DetailLine icon="calendar" text={schedule} /> : null}
-          {deadline ? <DetailLine icon="schedule" text={deadline} /> : null}
-        </View>
+      {open ? (
+        <StatBoxes
+          testID={`${testID}-stats`}
+          items={[
+            scheduleBox(course),
+            {
+              key: "deadline",
+              value: deadline ? `${deadline} 마감` : "신청 가능",
+              sub: seats != null ? `${seats}자리 남음` : undefined,
+            },
+          ]}
+        />
       ) : null}
       {footer ? (
         <AppText
@@ -319,6 +335,16 @@ function CourseCard({
       ) : null}
     </Card>
   );
+}
+
+/** 두 칸 중 수업 칸: "매주 토 · 12주" / "11.14 ~ 01.30". 둘 다 모르면 없음. */
+function scheduleBox(course: LifeStudyOverviewCourse) {
+  const weekly = courseWeeklyLabel(course);
+  const period = coursePeriodLabel(course);
+  if (!weekly && !period) return undefined;
+  return weekly
+    ? { key: "schedule", value: weekly, sub: period }
+    : { key: "schedule", value: period ?? "" };
 }
 
 /**
@@ -389,13 +415,14 @@ function MyCourseLink({
 
 /**
  * 담당 기수(내가 팀장인 진행 중 기수). 없으면 아무것도 그리지 않는다.
- * 카드를 누르면 기수 상세로 가고, 상세의 상단 바 오른쪽에서 출석체크로 들어간다.
+ * 묶음 제목으로 담당임을 알리고, 카드 아래 출석체크 버튼으로 바로 들어간다.
  */
 function ManagedCohorts({
   cohorts,
 }: {
   cohorts: readonly LifeStudyOverviewCourse[];
 }) {
+  const routeBase = useRouteBase();
   if (cohorts.length === 0) return null;
   return (
     <View style={styles.kindSection} testID="life-study-managed-list">
@@ -406,45 +433,58 @@ function ManagedCohorts({
         accessibilityRole="header"
         style={styles.kindTitle}
       >
-        담당 기수
+        내가 담당하는 기수
       </AppText>
       {cohorts.map((course) => {
-        const schedule = courseScheduleLabel(course);
-        // 담당 카드는 내가 팀장이라 사람 이름은 빼고 기수 · 주 수만
-        const meta = courseMetaLine(course, { withPeople: false });
+        const key = course.cohortId ?? course.id;
+        const cohort = cohortLabel(course.cohortNumber);
         return (
           <Card
-            key={course.cohortId ?? course.id}
+            key={key}
             onPress={() =>
               router.push(
                 `/life-study/${course.id}?cohortId=${course.cohortId ?? ""}`,
               )
             }
             style={styles.courseCard}
-            testID={`life-study-managed-${course.cohortId ?? course.id}`}
+            testID={`life-study-managed-${key}`}
           >
-            <View style={styles.cardBadges}>
-              <Badge solid>담당</Badge>
-            </View>
-            <AppText variant="body" weight="semibold" numberOfLines={2}>
-              {course.title}
-            </AppText>
-            {meta ? (
-              <AppText variant="label" tone="muted" numberOfLines={1}>
-                {meta}
-              </AppText>
-            ) : null}
-            {schedule || course.enrolledCount != null ? (
-              <View style={styles.details}>
-                {schedule ? (
-                  <DetailLine icon="calendar" text={schedule} />
-                ) : null}
-                {course.enrolledCount != null ? (
-                  <DetailLine
-                    icon="account-multiple-outline"
-                    text={`수강생 ${course.enrolledCount}명`}
-                  />
-                ) : null}
+            <CohortTitle cohort={cohort} title={course.title} />
+            <StatBoxes
+              testID={`life-study-managed-${key}-stats`}
+              items={[
+                scheduleBox(course),
+                course.enrolledCount != null
+                  ? {
+                      key: "people",
+                      value: `${course.enrolledCount}명 신청`,
+                      sub:
+                        course.capacity != null
+                          ? `정원 ${course.capacity}명`
+                          : undefined,
+                    }
+                  : undefined,
+              ]}
+            />
+            {course.cohortId ? (
+              <View style={styles.cardAction}>
+                <Button
+                  variant="secondary"
+                  testID={`life-study-managed-${key}-attendance`}
+                  onPress={() =>
+                    router.push({
+                      pathname: `${routeBase}/life-study/attendance`,
+                      params: {
+                        cohortId: course.cohortId,
+                        title: [course.title, cohort]
+                          .filter(Boolean)
+                          .join(" · "),
+                      },
+                    })
+                  }
+                >
+                  출석체크
+                </Button>
               </View>
             ) : null}
           </Card>
@@ -582,13 +622,7 @@ const styles = StyleSheet.create({
   courseFooter: {
     marginTop: theme.spacing[1],
   },
-  cardBadges: {
-    flexDirection: "row",
-    gap: theme.spacing[1],
-    marginBottom: theme.spacing[2],
-  },
-  details: {
-    gap: theme.spacing[1],
+  cardAction: {
     marginTop: theme.spacing[3],
   },
   mineCard: {

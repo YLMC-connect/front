@@ -3025,13 +3025,15 @@ describe("v1 tab smoke screens", () => {
     } as never);
     const list = renderWithClient(<LifeStudyScreen />);
 
-    // 신청 가능 카드: 제목은 과정명만, 회색 줄에 기수부터, 아이콘 줄에 일정·마감
-    expect(
-      await screen.findByText("12기 · 13주 · 강사 박귀원 · 팀장 김팀장"),
-    ).toBeTruthy();
-    expect(screen.getByText("생명의 삶")).toBeTruthy();
-    expect(screen.getByText("07.08 개강 · 수요일")).toBeTruthy();
-    expect(screen.getByText("07.05까지 신청 · 6자리 남음")).toBeTruthy();
+    // 신청 가능 카드: "12기 과정명" → 강사·팀장 → 두 칸(수업 요일·기간 / 마감·남은 자리)
+    expect(await screen.findByText("강사 박귀원 · 팀장 김팀장")).toBeTruthy();
+    expect(screen.getByText("12기 생명의 삶")).toBeTruthy();
+    // 마지막 수업일은 개강일 + 12주로 계산한다
+    const stats = screen.getByTestId("life-study-row-12-stats");
+    expect(stats).toHaveTextContent("매주 수 · 13주", { exact: false });
+    expect(stats).toHaveTextContent("07.08 ~ 09.30", { exact: false });
+    expect(stats).toHaveTextContent("07.05 마감", { exact: false });
+    expect(stats).toHaveTextContent("6자리 남음", { exact: false });
     list.unmount();
 
     jest.mocked(useLocalSearchParams).mockReturnValue({
@@ -3074,7 +3076,8 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("전체 과정")).toBeTruthy();
     expect(screen.getByText("내 수강")).toBeTruthy();
     expect(screen.getByTestId("life-study-path")).toBeTruthy();
-    expect(screen.getByText("07.05까지 신청 · 6자리 남음")).toBeTruthy();
+    expect(screen.getByText("07.05 마감")).toBeTruthy();
+    expect(screen.getByText("6자리 남음")).toBeTruthy();
     expect(screen.getByTestId("life-study-section-required")).toBeTruthy();
     expect(screen.queryByTestId("life-study-section-optional")).toBeNull();
     expect(screen.queryByText("수강 기준")).toBeNull();
@@ -3096,7 +3099,7 @@ describe("v1 tab smoke screens", () => {
 
     fireEvent.press(screen.getByTestId("life-study-segment-mine"));
     expect(await screen.findByTestId("life-study-mine-list")).toBeTruthy();
-    expect(screen.getByText("새가족의 삶")).toBeTruthy();
+    expect(screen.getByText(/새가족의 삶$/)).toBeTruthy();
     expect(screen.getByTestId("life-study-mine-summary")).toBeTruthy();
     expect(screen.getByText("07.08 개강")).toBeTruthy();
     expect(screen.getByText("2026.02.15 수료")).toBeTruthy();
@@ -3104,8 +3107,51 @@ describe("v1 tab smoke screens", () => {
 
     // 신청이 끝난 기수도 강사·장소·정원을 보이도록 기수 ID 를 함께 넘긴다
     jest.mocked(router.push).mockClear();
-    fireEvent.press(screen.getByText("새가족의 삶"));
+    fireEvent.press(screen.getByText(/새가족의 삶$/));
     expect(router.push).toHaveBeenCalledWith("/life-study/4?cohortId=9");
+  });
+
+  it("담당 기수 카드는 배지 없이 두 칸과 출석체크 버튼을 보인다", async () => {
+    jest
+      .spyOn(lifeStudyService, "fetchManagedLifeStudyCohorts")
+      .mockResolvedValue([
+        {
+          id: "4",
+          cohortId: "9",
+          cohortNumber: 3,
+          title: "새가족의 삶",
+          kind: "required",
+          weekCount: 8,
+          yoil: 6,
+          lifeStudyDate: "2026-11-07",
+          instructorName: "",
+          summary: "",
+          capacity: 30,
+          enrolledCount: 23,
+        },
+      ]);
+    jest.mocked(router.push).mockClear();
+    renderWithClient(<LifeStudyScreen />);
+    await screen.findByTestId("life-study-open-list");
+    fireEvent.press(screen.getByTestId("life-study-segment-mine"));
+
+    expect(await screen.findByText("내가 담당하는 기수")).toBeTruthy();
+    expect(screen.getByTestId("life-study-managed-9")).toHaveTextContent(
+      "3기 새가족의 삶",
+      { exact: false },
+    );
+    expect(screen.queryByText("담당")).toBeNull();
+    const stats = screen.getByTestId("life-study-managed-9-stats");
+    expect(stats).toHaveTextContent("매주 토 · 8주", { exact: false });
+    expect(stats).toHaveTextContent("11.07 ~ 12.26", { exact: false });
+    expect(stats).toHaveTextContent("23명 신청", { exact: false });
+    expect(stats).toHaveTextContent("정원 30명", { exact: false });
+
+    fireEvent.press(screen.getByTestId("life-study-managed-9-attendance"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/life-study/attendance",
+      params: { cohortId: "9", title: "새가족의 삶 · 3기" },
+    });
   });
 
   it("shows two open cohorts of the same course without a duplicate key warning", async () => {
@@ -3140,7 +3186,8 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<LifeStudyScreen />);
     await screen.findByTestId("life-study-open-list");
 
-    expect(screen.getAllByText("생명의 삶").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("1기 생명의 삶")).toBeTruthy();
+    expect(screen.getByText("2기 생명의 삶")).toBeTruthy();
     expect(
       consoleError.mock.calls.some((args) =>
         String(args[0]).includes("same key"),
@@ -3382,8 +3429,14 @@ describe("v1 tab smoke screens", () => {
 
     expect(await screen.findByText("수강 중이에요")).toBeTruthy();
     expect(screen.getByTestId("life-study-detail-mine")).toBeTruthy();
-    expect(screen.getByText("12기 · 2026.07.08 ~ 2026.09.30")).toBeTruthy();
-    expect(screen.getByText("출석 4 / 13회")).toBeTruthy();
+    // 두 칸: 주차 / 기간, 다음 수업 / 출석
+    const mineStats = screen.getByTestId("life-study-detail-mine-stats");
+    expect(mineStats).toHaveTextContent("5주차", { exact: false });
+    expect(mineStats).toHaveTextContent("2026.07.08 ~ 2026.09.30", {
+      exact: false,
+    });
+    expect(mineStats).toHaveTextContent("다음 수업 08.05", { exact: false });
+    expect(mineStats).toHaveTextContent("출석 4 / 13회", { exact: false });
     expect(screen.getByText("수강 중")).toBeTruthy();
     expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull();
     expect(screen.queryByText("이미 수강 신청한 과정이에요")).toBeNull();

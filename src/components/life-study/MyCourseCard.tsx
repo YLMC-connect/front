@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 import { AppIcon, type AppIconName } from "../ui/app-icon";
 import { AppText, Card, ProgressBar } from "../ui";
+import { CohortTitle, StatBoxes } from "./LifeStudyCardParts";
 import type {
   MyLifeStudyDetailKind,
   MyLifeStudyRow,
@@ -48,7 +49,8 @@ export function DetailLine({
 }
 
 /**
- * 내 수강 카드: 이름 → 기수·기간 → (수강 중) 진도 막대 → 아이콘 줄 → (신청 중) 안내 문구.
+ * 내 수강 카드: "N기 이름" → (수강 중) 두 칸(진도·기간 / 다음 수업·출석) → 아이콘 줄 → (신청 중) 안내 문구.
+ * 두 칸 값이 없는 옛 응답이면 진도 막대와 아이콘 줄로 보인다.
  * 삶공부 탭 '내 수강' 목록과 과정 소개 화면(내가 듣는 기수일 때)이 같이 쓴다.
  */
 export function MyCourseCard({
@@ -70,20 +72,25 @@ export function MyCourseCard({
   const completed = section === "completed";
   return (
     <Card onPress={onPress} style={[styles.card, style]} testID={testID}>
-      <AppText
-        variant="body"
-        weight="semibold"
-        tone={completed ? "muted" : "primary"}
-        numberOfLines={2}
-      >
-        {title ?? row.name}
-      </AppText>
+      {title ? (
+        <AppText variant="body" weight="semibold" numberOfLines={2}>
+          {title}
+        </AppText>
+      ) : (
+        <CohortTitle cohort={row.cohort} title={row.name} muted={completed} />
+      )}
       {row.meta ? (
         <AppText variant="label" tone="muted" numberOfLines={1}>
           {row.meta}
         </AppText>
       ) : null}
-      {row.progress != null ? (
+      {row.stats ? (
+        <StatBoxes
+          items={row.stats}
+          testID={testID ? `${testID}-stats` : undefined}
+        />
+      ) : null}
+      {!row.stats && row.progress != null ? (
         <ProgressBar
           value={row.progress}
           label={row.progressLabel}
@@ -91,7 +98,7 @@ export function MyCourseCard({
           testID={testID ? `${testID}-progress` : undefined}
         />
       ) : null}
-      {row.details.length > 0 ? (
+      {!row.stats && row.details.length > 0 ? (
         <View style={styles.details}>
           {row.details.map((detail) => (
             <DetailLine

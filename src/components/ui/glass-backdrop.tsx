@@ -4,14 +4,14 @@ import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
 
 /**
- * 머리글·상단바 뒤 반투명 유리. 뒤로 지나가는 카드 테두리가 선처럼 비치지 않을 만큼 흐리고 덮는다.
+ * 머리글·상단바 뒤 반투명 유리. 배경색을 72% 깔아 뒤로 지나가는 내용이 흐리게 비친다(86% 는 비침이 거의 보이지 않았다).
  */
 export function GlassBackdrop({
   blurTarget,
   intensity = 48,
   testID,
   tintColor = theme.colors.bg,
-  tintOpacity = 0.86,
+  tintOpacity = 0.72,
 }: {
   blurTarget?: RefObject<View | null>;
   intensity?: number;

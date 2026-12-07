@@ -20,7 +20,6 @@ import type {
   LifeStudyOverviewCourse,
 } from "../../types/lifeStudy";
 import { StickyHeaderScreen } from "../layout/StickyHeaderScreen";
-import { AppIcon } from "../ui/app-icon";
 import {
   AppText,
   Badge,
@@ -116,11 +115,7 @@ export function LifeStudyListScreen() {
           onRetry={() => void overview.refetch()}
         />
       ) : (
-        <CourseList
-          data={overview.data}
-          segment={segment}
-          onOpenMine={() => setSegment("mine")}
-        />
+        <CourseList data={overview.data} segment={segment} />
       )}
     </StickyHeaderScreen>
   );
@@ -129,19 +124,18 @@ export function LifeStudyListScreen() {
 function CourseList({
   data,
   segment,
-  onOpenMine,
 }: {
   data: LifeStudyOverview;
   segment: Exclude<LifeStudySegment, "mine">;
-  onOpenMine: () => void;
 }) {
   const courses = segment === "open" ? data.openCourses : data.courses;
   const sections = groupCoursesByKind(courses);
 
   return (
     <View style={styles.fill}>
-      {data.path.totalRequired > 0 ? (
-        <PathCard path={data.path} onOpenHistory={onOpenMine} />
+      {/* 필수 과정 진행은 과정 목록(수료 배지)과 함께 볼 때 뜻이 맞아 전체 과정에만 둔다 */}
+      {segment === "all" && data.path.totalRequired > 0 ? (
+        <PathCard path={data.path} />
       ) : null}
       {courses.length === 0 ? (
         <Empty
@@ -197,14 +191,7 @@ function CourseList({
  * 진행 강조 카드(화면당 하나): 필수 과정 수료 수와 막대, 다음 추천.
  * 0% 면 빈 막대 대신 "아직 수료한 과정이 없어요" 한 줄을 보인다.
  */
-function PathCard({
-  path,
-  onOpenHistory,
-}: {
-  path: LifeStudyOverview["path"];
-  /** 같은 화면의 '내 수강' 탭으로 바꾼다. 마이페이지로 나가면 탭 밖이라 뒤로가기가 꼬인다. */
-  onOpenHistory: () => void;
-}) {
+function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
   const percent = Math.round(
     (path.completedRequired / path.totalRequired) * 100,
   );
@@ -218,21 +205,6 @@ function PathCard({
           </AppText>{" "}
           / {path.totalRequired} 수료
         </AppText>
-        <MotionPressable
-          accessibilityRole="link"
-          onPress={onOpenHistory}
-          style={styles.historyLink}
-          testID="life-study-path-history"
-        >
-          <AppText variant="label" weight="semibold" tone="brand">
-            수강 내역
-          </AppText>
-          <AppIcon
-            name="chevron-right"
-            size={18}
-            color={theme.colors.primaryStrong}
-          />
-        </MotionPressable>
       </View>
       {percent > 0 ? (
         <View
@@ -372,6 +344,13 @@ function CourseRows({
   );
 }
 
+/** 고른 칸에 카드가 없을 때 짧은 안내 한 줄. */
+const MINE_EMPTY = {
+  applications: "신청 중인 과정이 없어요",
+  ongoing: "수강 중인 과정이 없어요",
+  completed: "아직 수료한 과정이 없어요",
+} as const;
+
 const MINE_FILTERS = [
   { key: "applications", label: "신청 중" },
   { key: "ongoing", label: "수강 중" },
@@ -392,7 +371,7 @@ function defaultMineFilter(
 
 /**
  * 내 수강 요약이자 고르기: 신청 중 · 수강 중 · 수료 수. 누르면 아래 목록이 그 상태만 보인다.
- * 0개인 칸은 흐리게 두고 누를 수 없다(빈 목록을 보이지 않게).
+ * 0개인 칸은 흐리게 두지만 누를 수 있고, 누르면 그 상태의 빈 화면 안내가 보인다.
  */
 function MySummaryFilter({
   sections,
@@ -418,8 +397,7 @@ function MySummaryFilter({
           <MotionPressable
             key={filter.key}
             accessibilityRole="tab"
-            accessibilityState={{ selected, disabled: value === 0 }}
-            disabled={value === 0}
+            accessibilityState={{ selected }}
             accessibilityLabel={`${filter.label} ${value}개`}
             onPress={() => onChange(filter.key)}
             style={[
@@ -561,11 +539,7 @@ function MyCourses({
 }) {
   const sections = buildMyLifeStudySections(query.data);
   const [picked, setPicked] = useState<MyLifeStudySection["key"]>();
-  // 고른 칸이 새로고침 뒤 비면 카드가 있는 칸으로 돌아간다
-  const active =
-    picked && sections.some((section) => section.key === picked)
-      ? picked
-      : defaultMineFilter(sections);
+  const active = picked ?? defaultMineFilter(sections);
   if (query.isPending) {
     return (
       <ListSkeleton rows={3} thumbnail={false} testID="life-study-skeleton" />
@@ -601,14 +575,25 @@ function MyCourses({
             active={active}
             onChange={setPicked}
           />
-          <View
-            style={styles.mineRows}
-            testID={`life-study-mine-section-${active}`}
-          >
-            {rows.map((row) => (
-              <MyCourseLink key={row.key} row={row} section={active} />
-            ))}
-          </View>
+          {rows.length > 0 ? (
+            <View
+              style={styles.mineRows}
+              testID={`life-study-mine-section-${active}`}
+            >
+              {rows.map((row) => (
+                <MyCourseLink key={row.key} row={row} section={active} />
+              ))}
+            </View>
+          ) : (
+            <AppText
+              variant="label"
+              tone="muted"
+              style={styles.mineEmpty}
+              testID={`life-study-mine-section-${active}-empty`}
+            >
+              {MINE_EMPTY[active]}
+            </AppText>
+          )}
         </View>
       ) : null}
     </FadeInList>
@@ -644,13 +629,6 @@ const styles = StyleSheet.create({
   },
   pathTitle: {
     flexShrink: 1,
-  },
-  historyLink: {
-    minHeight: theme.layout.touchTarget,
-    marginVertical: -theme.spacing[2],
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
   },
   track: {
     height: theme.spacing[2],
@@ -705,6 +683,10 @@ const styles = StyleSheet.create({
   courseRowText: {
     flex: 1,
     gap: 2,
+  },
+  mineEmpty: {
+    textAlign: "center",
+    paddingVertical: theme.spacing[6],
   },
   mineRows: {
     gap: theme.layout.listGap,

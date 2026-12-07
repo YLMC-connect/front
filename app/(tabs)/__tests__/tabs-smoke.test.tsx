@@ -3085,7 +3085,8 @@ describe("v1 tab smoke screens", () => {
     expect(screen.getByText("신청 가능")).toBeTruthy();
     expect(screen.getByText("전체 과정")).toBeTruthy();
     expect(screen.getByText("내 수강")).toBeTruthy();
-    expect(screen.getByTestId("life-study-path")).toBeTruthy();
+    // 필수 과정 진행 카드는 전체 과정에만 둔다
+    expect(screen.queryByTestId("life-study-path")).toBeNull();
     expect(screen.getByText("07.05 마감")).toBeTruthy();
     expect(screen.getByText("6자리 남음")).toBeTruthy();
     expect(screen.getByTestId("life-study-section-required")).toBeTruthy();
@@ -3093,10 +3094,9 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("수강 기준")).toBeNull();
     expect(screen.queryByText("중보기도")).toBeNull();
 
-    // '수강 내역' 은 마이페이지로 나가지 않고 같은 화면의 '내 수강' 탭으로 바꾼다
-    fireEvent.press(screen.getByTestId("life-study-path-history"));
-    expect(await screen.findByTestId("life-study-mine-list")).toBeTruthy();
-    expect(router.push).not.toHaveBeenCalledWith("/mypage/life-study-history");
+    fireEvent.press(screen.getByTestId("life-study-segment-all"));
+    expect(await screen.findByTestId("life-study-path")).toBeTruthy();
+    expect(screen.queryByText("수강 내역")).toBeNull();
   });
 
   it("switches life study segments to all courses and my courses", async () => {
@@ -3124,6 +3124,9 @@ describe("v1 tab smoke screens", () => {
 
     fireEvent.press(screen.getByTestId("life-study-mine-summary-completed"));
     expect(screen.getByText("2026.02.15 수료 · 출석 12 / 13회")).toBeTruthy();
+    // 0개인 칸도 누를 수 있고, 짧은 안내 한 줄만 보인다
+    fireEvent.press(screen.getByTestId("life-study-mine-summary-ongoing"));
+    expect(screen.getByText("수강 중인 과정이 없어요")).toBeTruthy();
     fireEvent.press(screen.getByTestId("life-study-mine-summary-applications"));
 
     // 신청이 끝난 기수도 강사·장소·정원을 보이도록 기수 ID 를 함께 넘긴다

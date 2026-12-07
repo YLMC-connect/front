@@ -3159,7 +3159,13 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(screen.getByTestId("life-study-curriculum-toggle"));
     expect(screen.getByText("수업5")).toBeTruthy();
 
-    fireEvent.press(await screen.findByTestId("life-study-detail-attendance"));
+    // 출석을 맡은 사람은 아래 버튼 자리에 신청 대신 출석체크만 있다
+    expect(
+      await screen.findByTestId("life-study-detail-attendance"),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("life-study-detail-bottom-bar")).toBeNull();
+    expect(screen.queryByText("수강 신청하기")).toBeNull();
+    fireEvent.press(screen.getByTestId("life-study-detail-attendance"));
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: "/life-study/attendance" }),
     );

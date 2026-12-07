@@ -44,12 +44,6 @@ export const styles = StyleSheet.create({
     paddingRight: theme.spacing[2],
     gap: 2,
   },
-  /** 상단 바 오른쪽 "출석체크" 글자 버튼(누름 영역 44). */
-  attendanceButton: {
-    minHeight: theme.layout.touchTarget,
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing[2],
-  },
   notice: {
     marginTop: theme.spacing[5],
   },

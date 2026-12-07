@@ -3,6 +3,10 @@ import {
   usePrayerOpenCohorts,
   usePrayerOverview,
 } from "../../hooks/usePrayers";
+import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../hooks/useAndroidBottomInset";
 import { useTabReselect } from "../../hooks/useTabReselect";
 import { useScaleHeightForFont } from "../../lib/fontScale";
 import { StickyHeaderScreen } from "../layout/StickyHeaderScreen";
@@ -19,6 +23,7 @@ const SEGMENT_STICKY_HEIGHT = 60;
 
 /** 기도 탭 화면. 삶공부 탭은 `LifeStudyListScreen` 을 쓴다. */
 export function FaithSectionsScreen() {
+  const androidBottomInset = useAndroidBottomInset();
   const scaleForFont = useScaleHeightForFont();
   const [segment, setSegment] = useState<PrayerSegment>("mine");
   const prayerQuery = usePrayerOverview();
@@ -29,7 +34,7 @@ export function FaithSectionsScreen() {
 
   return (
     <StickyHeaderScreen
-      contentContainerStyle={styles.body}
+      contentContainerStyle={withBottomInset(styles.body, androidBottomInset)}
       testID="screen-faith"
       title="기도"
       subtitle="함께 기도하고 응답을 나눠요"

@@ -13,6 +13,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { theme } from "../../constants/theme";
+import { useAndroidBottomInset } from "../../hooks/useAndroidBottomInset";
 import { MotionPressable, motionEasing } from "./motion";
 
 type IconName = ComponentProps<typeof AppIcon>["name"];
@@ -302,8 +303,10 @@ export function FloatingActionButton({
   icon?: IconName;
   compact?: boolean;
 }) {
+  const androidBottomInset = useAndroidBottomInset();
   const fabStyle = StyleSheet.flatten([
     styles.fab,
+    androidBottomInset ? { bottom: FAB_BOTTOM + androidBottomInset } : null,
     compact ? styles.fabCompact : null,
     typeof style === "function" ? undefined : style,
   ]);

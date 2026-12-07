@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { Platform, StyleSheet } from "react-native";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { usePathname } from "expo-router";
 import { AppTabBar } from "../_layout";
@@ -109,5 +110,24 @@ describe("root tab bar", () => {
     view.rerender(<AppTabBar {...props} />);
     expect(screen.getByTestId("tab-bar-shell")).toBeTruthy();
     view.unmount();
+  });
+
+  it("lifts the tab bar above the Android system bar but keeps iOS as is", () => {
+    // renderWithClient 의 안전 영역 아래 값은 24
+    const first = renderTabBar(1, "/market");
+    expect(
+      StyleSheet.flatten(screen.getByTestId("tab-bar-shell").props.style)
+        .bottom,
+    ).toBe(14);
+    first.unmount();
+
+    jest.replaceProperty(Platform, "OS", "android");
+    const second = renderTabBar(1, "/market");
+    expect(
+      StyleSheet.flatten(screen.getByTestId("tab-bar-shell").props.style)
+        .bottom,
+    ).toBe(14 + 24);
+    second.unmount();
+    jest.restoreAllMocks();
   });
 });

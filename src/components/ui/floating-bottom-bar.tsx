@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../constants/theme";
+import { useAndroidBottomInset } from "../../hooks/useAndroidBottomInset";
 import { Button } from "./buttons";
 
 export const FLOATING_BOTTOM_BAR_INSET = 130;
@@ -52,7 +53,14 @@ export function FloatingBottomBar({
   testID,
 }: FloatingBottomBarProps) {
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, theme.spacing["8"]);
+  const androidBottomInset = useAndroidBottomInset();
+  // iOS 는 홈 막대 자리(34)를 그대로 아래 여백으로 쓴다. 안드로이드는 시스템 바 위로 16 을 더 띄운다
+  const bottomInset = Math.max(
+    androidBottomInset
+      ? androidBottomInset + theme.spacing["4"]
+      : insets.bottom,
+    theme.spacing["8"],
+  );
 
   const primary = label ? (
     <Button

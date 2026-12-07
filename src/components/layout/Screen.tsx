@@ -13,6 +13,7 @@ import {
 import { Text } from "@/components/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../constants/theme";
+import { useAndroidBottomInset } from "../../hooks/useAndroidBottomInset";
 import { SCREEN_HEADER_VERTICAL_PADDING } from "../ui/screen-header";
 import { PageScrollView } from "../ui/no-scroll-edge";
 
@@ -51,6 +52,7 @@ export function Screen({
   const navigation = useNavigation();
   const scrollRef = useRef<ScrollView | null>(null);
   const insets = useSafeAreaInsets();
+  const androidBottomInset = useAndroidBottomInset();
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const [prevRefreshing, setPrevRefreshing] = useState(refreshing);
   if (refreshing !== prevRefreshing) {
@@ -106,6 +108,13 @@ export function Screen({
           contentContainerStyle={[
             styles.scrollContent,
             contentStyle,
+            androidBottomInset
+              ? {
+                  paddingBottom:
+                    StyleSheet.flatten(contentStyle).paddingBottom +
+                    androidBottomInset,
+                }
+              : null,
             padded ? styles.padded : null,
           ]}
         >

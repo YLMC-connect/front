@@ -19,6 +19,10 @@ import {
   MotionPressable,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
+import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../src/hooks/useAndroidBottomInset";
 import { useHomeOverview } from "../../src/hooks/useHome";
 import { useAuthStore } from "../../src/store/authStore";
 
@@ -33,6 +37,7 @@ function resolveCategoryAndDate(
 }
 
 export default function HomeScreen() {
+  const androidBottomInset = useAndroidBottomInset();
   const router = useRouter();
   const currentUser = useAuthStore((state) => state.currentUser);
   const overview = useHomeOverview();
@@ -65,7 +70,10 @@ export default function HomeScreen() {
 
   return (
     <StickyHeaderScreen
-      contentContainerStyle={styles.content}
+      contentContainerStyle={withBottomInset(
+        styles.content,
+        androidBottomInset,
+      )}
       testID="screen-home"
       title="열린문커넥트"
       // 소제목·고정 컨트롤이 없어 좁은 머리글. 제목 자리는 다른 탭과 같다(위 여백 20).

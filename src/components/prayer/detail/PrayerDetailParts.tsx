@@ -196,7 +196,7 @@ export function StatusPanel({
         />
       </Card>
 
-      <Card style={styles.statusCard}>
+      <Card style={[styles.statusCard, empty ? null : styles.peopleCard]}>
         <View style={styles.statusListHead}>
           <AppText variant="label" weight="bold">
             기도 완료한 성도

@@ -1,15 +1,7 @@
 import type { AppIconName } from "@/components/ui/app-icon";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import {
-  AppText,
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  Empty,
-  FadeInList,
-} from "../../ui";
+import { AppText, Avatar, Badge, Card, Empty, FadeInList } from "../../ui";
 import { ProgressBar } from "../../ui/progress-bar";
 import { formatPrayerDate } from "../../../services/prayerMapper";
 import type { PrayerTopicDto } from "../../../types/prayerApi";
@@ -117,12 +109,12 @@ export function toAnswerItem(topic: PrayerTopicDto): PrayerItemData {
 export function AnswersPanel({
   empty,
   items,
-  onShowAll,
+  footer,
 }: {
   empty: boolean;
   items: readonly PrayerItemData[];
-  /** 있으면 목록 아래 "응답 전체 보기" 버튼을 둔다. */
-  onShowAll?: () => void;
+  /** 목록 아래(더 불러오는 중·끝 표시 등). */
+  footer?: ReactNode;
 }) {
   if (empty || items.length === 0) {
     return (
@@ -139,15 +131,7 @@ export function AnswersPanel({
       {items.map((item, index) => (
         <AnswerItem key={`${item.title}-${index}`} item={item} />
       ))}
-      {onShowAll ? (
-        <Button
-          variant="text"
-          onPress={onShowAll}
-          testID="prayer-answers-show-all"
-        >
-          응답 전체 보기
-        </Button>
-      ) : null}
+      {footer}
     </FadeInList>
   );
 }
@@ -349,12 +333,15 @@ export function PersonRow({
       <AppText variant="label" weight="semibold" style={styles.personName}>
         {name}
       </AppText>
-      <Badge
-        tone={done ? "info" : "neutral"}
-        icon={done ? "check" : "schedule"}
-      >
-        {done ? "완료" : "대기"}
-      </Badge>
+      {/* 공통 배지는 위로 붙는 게 기본이라(alignSelf flex-start) 이 줄에서는 이름·사진과 세로 가운데에 둔다 */}
+      <View style={styles.personBadge}>
+        <Badge
+          tone={done ? "info" : "neutral"}
+          icon={done ? "check" : "schedule"}
+        >
+          {done ? "완료" : "대기"}
+        </Badge>
+      </View>
     </View>
   );
 }

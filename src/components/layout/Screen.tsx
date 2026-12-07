@@ -13,7 +13,10 @@ import {
 import { Text } from "@/components/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../constants/theme";
-import { useAndroidBottomInset } from "../../hooks/useAndroidBottomInset";
+import {
+  useAndroidBottomInset,
+  withBottomInset,
+} from "../../hooks/useAndroidBottomInset";
 import { SCREEN_HEADER_VERTICAL_PADDING } from "../ui/screen-header";
 import { PageScrollView } from "../ui/no-scroll-edge";
 
@@ -107,14 +110,7 @@ export function Screen({
           }
           contentContainerStyle={[
             styles.scrollContent,
-            contentStyle,
-            androidBottomInset
-              ? {
-                  paddingBottom:
-                    StyleSheet.flatten(contentStyle).paddingBottom +
-                    androidBottomInset,
-                }
-              : null,
+            withBottomInset(contentStyle, androidBottomInset),
             padded ? styles.padded : null,
           ]}
         >

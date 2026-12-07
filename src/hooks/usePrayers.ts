@@ -25,9 +25,12 @@ import type {
   PrayerTopicWriteRequest,
 } from "../types/prayerApi";
 
-/** 응답완료 기도제목 전체(최신순). 서버 커서(lastId)로 이어 받는다. */
-export function usePrayerAnswers() {
+/** 응답완료 기도제목 전체(최신순). 서버 커서(lastId)로 이어 받는다. `enabled` 가 false 면 받지 않는다(응답 탭을 열 때만). */
+export function usePrayerAnswers({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
   const query = useInfiniteQuery({
+    enabled,
     queryKey: queryKeys.prayer.answers(),
     queryFn: ({ pageParam }) => fetchPrayerAnswerPage({ lastId: pageParam }),
     initialPageParam: undefined as number | undefined,

@@ -411,6 +411,7 @@ export function StickyHeaderScreen<T = never>({
           </StickyControlsLayer>
         ) : null}
         <ScreenHeader
+          backdrop={!hasStickyControls}
           blurTarget={blurTarget}
           compact={compact}
           right={right}
@@ -566,18 +567,36 @@ function StickyControlsLayer({
       : height,
     transform: [{ translateY: translateY.value }],
   }));
+  // 머리글과 컨트롤을 덮는 유리 한 장. 따로 그리면 흐림이 이음매에서 끊겨 두 판으로 보인다.
+  // 컨트롤과 함께 올라가 숨으므로 숨었을 때도 머리글 영역(0 ~ top)은 그대로 덮는다.
+  const backdropStyle = useAnimatedStyle(() => ({
+    height:
+      top +
+      (heightProgress
+        ? collapsedHeight + (height - collapsedHeight) * heightProgress.value
+        : height),
+    transform: [{ translateY: translateY.value }],
+  }));
 
   return (
-    <Animated.View
-      accessibilityElementsHidden={hidden}
-      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
-      pointerEvents={hidden ? "none" : "auto"}
-      style={[styles.stickyControls, { height, top }, animatedStyle]}
-      testID={testID}
-    >
-      <GlassBackdrop blurTarget={blurTarget} testID={`${testID}-glass`} />
-      {children}
-    </Animated.View>
+    <>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.stickyBackdrop, { height: top + height }, backdropStyle]}
+        testID={`${testID}-backdrop`}
+      >
+        <GlassBackdrop blurTarget={blurTarget} testID={`${testID}-glass`} />
+      </Animated.View>
+      <Animated.View
+        accessibilityElementsHidden={hidden}
+        importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+        pointerEvents={hidden ? "none" : "auto"}
+        style={[styles.stickyControls, { height, top }, animatedStyle]}
+        testID={testID}
+      >
+        {children}
+      </Animated.View>
+    </>
   );
 }
 
@@ -595,6 +614,14 @@ const styles = StyleSheet.create({
   },
   scrollInner: {
     flexGrow: 1,
+  },
+  stickyBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 18,
+    overflow: "hidden",
   },
   stickyControls: {
     position: "absolute",

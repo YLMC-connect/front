@@ -400,6 +400,14 @@ describe("shared maintenance UI", () => {
     expect(
       screen.queryByTestId("sticky-controls-screen-sticky-controls-fade"),
     ).toBeNull();
+    // 머리글과 컨트롤은 유리 한 장(머리글 75 + 컨트롤 60)으로 덮는다. 머리글은 따로 그리지 않는다.
+    expect(screen.queryByTestId("screen-header-blur")).toBeNull();
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("sticky-controls-screen-sticky-controls-backdrop")
+          .props.style,
+      ),
+    ).toMatchObject({ top: 0, height: 135 });
     const stickyBlurProps = screen.getByTestId(
       "sticky-controls-screen-sticky-controls-glass-blur",
     ).props;

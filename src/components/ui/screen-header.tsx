@@ -41,6 +41,7 @@ export function ScreenHeader({
   blurTarget,
   topInset = 0,
   compact = false,
+  backdrop = true,
   testID = "screen-header",
 }: {
   title: string;
@@ -51,6 +52,11 @@ export function ScreenHeader({
   blurTarget?: RefObject<View | null>;
   topInset?: number;
   compact?: boolean;
+  /**
+   * 유리 바탕을 머리글이 직접 그린다. 아래에 고정 컨트롤이 붙는 화면은 둘을 한 장으로 덮어야
+   * 이음매가 보이지 않아, 그 화면(StickyHeaderScreen)이 끄고 대신 그린다.
+   */
+  backdrop?: boolean;
   testID?: string;
 }) {
   const headerHeight = useScreenHeaderHeight(compact);
@@ -73,7 +79,9 @@ export function ScreenHeader({
         },
       ]}
     >
-      <GlassBackdrop blurTarget={blurTarget} testID={testID} />
+      {backdrop ? (
+        <GlassBackdrop blurTarget={blurTarget} testID={testID} />
+      ) : null}
       <View style={[styles.text, right ? styles.textWithAction : null]}>
         {titleContent ? (
           <View

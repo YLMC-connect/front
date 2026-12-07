@@ -155,4 +155,7 @@ export const styles = StyleSheet.create({
   personName: {
     flex: 1,
   },
+  personBadge: {
+    alignSelf: "center",
+  },
 });

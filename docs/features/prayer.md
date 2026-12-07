@@ -17,7 +17,7 @@
 - 신청 화면은 요일·시간만 고르고 `다음` → 확인 창(`한 번 신청하면 다시 신청할 수 없어요`)의 `신청하기` 로 `POST /api/prayer/applications`(`yoil`·`timeSlot`·회원 이름·연락처). 신청자 정보·메모 입력은 두지 않는다.
 - 기도방 상세(`/prayer/[id]`)는 `GET /api/prayer/cohorts/{id}/status` 와 `GET /api/prayer/topics/board` 로 기도·응답·현황 탭을 그린다. 완료 버튼은 `POST`/`DELETE /api/prayer/cohorts/{id}/completion` 이고, 상세의 `기도` 탭에서 현황을 받았으면 기도제목이 없어도 보인다. 당겨서 새로고침으로 둘 다 다시 받는다. 위 요약 카드(`기도제목 N개` + 내 상태 `완료 전`/`완료` + 이번 주 완료 진행 바)는 스크롤과 함께 올라가고 탭 줄만 상단에 고정된다.
 - 기도 탭은 기도할 제목(긴급·진행 중)만 보인다. 기도제목 카드는 보기 카드이고 작성자·날짜는 회색 한 줄이다.
-- 응답 탭은 게시판의 최근 응답(`recentAnswers`)을 보이고, 아래 `응답 전체 보기` 로 기도 응답 화면(`/prayer/answers`)을 연다. 이 화면은 `GET /api/prayer/topics/answers`(`lastId`·`size=20`, 응답 `content`·`nextCursor`·`hasNext`)를 최신순 무한 스크롤로 받는다. 응답 카드는 맨 위에 응답 글(본문 크기), 아래 회색 두 줄로 원래 기도제목(`분류 · 제목`)·내용을 줄인다.
+- 응답 탭은 응답완료 기도제목 전체를 `GET /api/prayer/topics/answers`(`lastId`·`size=20`, 응답 `content`·`nextCursor`·`hasNext`)로 최신순 무한 스크롤해 탭 안에서 바로 보인다(탭을 열 때 처음 받는다). 게시판의 `recentAnswers` 는 최근 2주 응답만 와서 쓰지 않고, 따로 있던 기도 응답 화면(`/prayer/answers`)·`응답 전체 보기` 는 없앴다. 응답 카드는 맨 위에 응답 글(본문 크기), 아래 회색 두 줄로 원래 기도제목(`분류 · 제목`)·내용을 줄인다.
 - 기도 탭의 진행 중 기도제목은 카테고리 이름순으로 묶어 카테고리마다 소제목(이름·건수)과 구분선을 둔다. 같은 카테고리 안은 서버 순서.
 - 기도제목 등록은 `GET /api/prayer/categories` 로 카테고리를 받고 `POST /api/prayer/topics`(`categoryId`·`title`·`content`·`anonymous`).
 - 내 기도제목(`/prayer/request`)은 `GET /api/prayer/topics/my` 를 상태 배지 보기 카드로 보이고, 상태마다 할 수 있는 일을 한 줄로 적는다(검토중·응답 요청·반려 사유·응답 글). 공개중 카드에만 `응답받았어요` 보조 버튼이 있고, 누르면 그 카드 안에 응답 입력칸과 `보내기` 가 열려 `POST /api/prayer/topics/{id}/answer-request` 에 `answerContent`(필수)를 보낸다. 비어 있으면 전체용 빈 화면에서 `기도제목 작성` 으로 간다.

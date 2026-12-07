@@ -1,6 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { AppText } from "../../ui";
+import {
+  markSplashDone,
+  resetSplashDoneForTest,
+} from "../../../lib/splashState";
 import { useAuthStore } from "../../../store/authStore";
 import { useFontSizeStore } from "../../../store/fontSizeStore";
 import { FirstFontSizePrompt } from "../FirstFontSizePrompt";
@@ -63,6 +67,7 @@ describe("FontSizeButton", () => {
 describe("FirstFontSizePrompt", () => {
   beforeEach(() => {
     useFontSizeStore.setState({ level: "normal", promptSeen: false });
+    resetSplashDoneForTest(true);
     useAuthStore
       .getState()
       .setAuthenticated({ id: "m1", name: "김은혜", role: "USER" });
@@ -105,6 +110,15 @@ describe("FirstFontSizePrompt", () => {
       screen.getByTestId("first-font-size-option-xlarge").props
         .accessibilityState,
     ).toMatchObject({ checked: false });
+  });
+
+  it("waits until the start logo is gone before asking", () => {
+    resetSplashDoneForTest(false);
+    render(<FirstFontSizePrompt />);
+    expect(screen.queryByText("글씨 크기를 골라 주세요")).toBeNull();
+
+    act(() => markSplashDone());
+    expect(screen.getByText("글씨 크기를 골라 주세요")).toBeTruthy();
   });
 
   it("does not ask before login", () => {

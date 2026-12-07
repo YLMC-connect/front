@@ -32,7 +32,6 @@ import PasswordChangeScreen from "../../mypage/password";
 import MyPageTermsScreen from "../../mypage/terms";
 import WithdrawScreen from "../../mypage/withdraw";
 import PrayerDetailScreen from "../prayer/[id]";
-import PrayerAnswersScreen from "../prayer/answers";
 import PrayerApplyScreenRoute from "../prayer/apply";
 import PrayerScreen from "../prayer";
 import PrayerRequestScreenRoute from "../prayer/request";
@@ -2214,8 +2213,13 @@ describe("v1 tab smoke screens", () => {
     ).toBeTruthy();
 
     // Switch to answers tab
+    jest
+      .spyOn(prayerService, "fetchPrayerAnswerPage")
+      .mockResolvedValueOnce({ content: [], nextCursor: null, hasNext: false });
     fireEvent.press(screen.getByRole("tab", { name: "응답" }));
-    expect(screen.getByText("응답완료된 기도제목이 없어요")).toBeTruthy();
+    expect(
+      await screen.findByText("응답완료된 기도제목이 없어요"),
+    ).toBeTruthy();
 
     // Switch to status tab
     fireEvent.press(screen.getByRole("tab", { name: "현황" }));
@@ -2455,16 +2459,41 @@ describe("v1 tab smoke screens", () => {
     expect(await screen.findByText("이번 주 기도 완료됨")).toBeTruthy();
     expect(screen.getByText("완료")).toBeTruthy();
 
-    // Switch to answers tab
+    // Switch to answers tab: 최근 2주가 아니라 응답 전체를 탭 안에서 바로 보인다(따로 '전체 보기' 화면 없음)
+    jest.spyOn(prayerService, "fetchPrayerAnswerPage").mockResolvedValueOnce({
+      content: [
+        {
+          id: 3,
+          categoryId: 3,
+          categoryName: "직장",
+          title: "취업 응답 감사",
+          content: "새로운 부서로 발령받아 적응 중입니다.",
+          status: "ANSWERED",
+          rejectReason: null,
+          writerName: "최성도",
+          mine: false,
+          anonymous: false,
+          emergency: false,
+          emergencyEndAt: null,
+          answerContent:
+            "첫 주를 잘 마쳤고 팀 안에서 좋은 도움을 받고 있습니다.",
+          answeredAt: "2026-10-28",
+          receivedAt: null,
+          createdAt: "2026-10-28",
+        },
+      ],
+      nextCursor: null,
+      hasNext: false,
+    });
     fireEvent.press(screen.getByRole("tab", { name: "응답" }));
-    expect(screen.getByText("직장 · 취업 응답 감사")).toBeTruthy();
+    expect(await screen.findByText("직장 · 취업 응답 감사")).toBeTruthy();
     expect(
       screen.getByText(
         "첫 주를 잘 마쳤고 팀 안에서 좋은 도움을 받고 있습니다.",
       ),
     ).toBeTruthy();
-    fireEvent.press(screen.getByTestId("prayer-answers-show-all"));
-    expect(routerPush).toHaveBeenCalledWith("/prayer/answers");
+    expect(screen.queryByText("응답 전체 보기")).toBeNull();
+    expect(routerPush).not.toHaveBeenCalled();
 
     // Switch to status tab
     fireEvent.press(screen.getByRole("tab", { name: "현황" }));
@@ -2479,6 +2508,32 @@ describe("v1 tab smoke screens", () => {
     }
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
+
+  // 기도방 상세를 열고 응답 탭으로 바꾼다(응답은 탭 안에서 전체를 이어 받는다)
+  const renderAnswersTab = () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: "1" });
+    jest.spyOn(prayerService, "fetchPrayerCohortStatus").mockResolvedValue({
+      cohortId: 1,
+      cohortName: "월요일 오전 기도방",
+      yoil: 1,
+      timeSlot: "AM",
+      weekStartDate: null,
+      scheduledDate: null,
+      myCompleted: false,
+      canComplete: true,
+      completedCount: 0,
+      notCompletedCount: 0,
+      totalMembers: 0,
+      completionRate: 0,
+      completed: [],
+      notCompleted: [],
+    });
+    jest
+      .spyOn(prayerService, "fetchPrayerTopicBoard")
+      .mockResolvedValue({ emergency: [], recentAnswers: [], ongoing: [] });
+    renderWithClient(<PrayerDetailScreen />);
+    fireEvent.press(screen.getByRole("tab", { name: "응답" }));
+  };
 
   it("lists every answered prayer topic and loads the next page", async () => {
     const answered = (id: number, title: string) => ({
@@ -2511,15 +2566,21 @@ describe("v1 tab smoke screens", () => {
         nextCursor: null,
         hasNext: false,
       });
-    renderWithClient(<PrayerAnswersScreen />);
+    renderAnswersTab();
 
     // 응답 글이 맨 위, 원래 기도제목은 아래 회색 줄
     expect(await screen.findByText("첫 응답 응답")).toBeTruthy();
-    expect(screen.getByText("기도 응답")).toBeTruthy();
     expect(screen.getByText("익명 · 11월 20일 응답")).toBeTruthy();
     expect(screen.getByText("감사 · 첫 응답")).toBeTruthy();
     expect(screen.queryByText("응답완료")).toBeNull();
-    fireEvent(screen.getByTestId("prayer-answers-list"), "onEndReached");
+    // 끝에 가까워지면 다음 응답을 이어 받는다
+    fireEvent.scroll(screen.getByTestId("prayer-detail-scroll"), {
+      nativeEvent: {
+        layoutMeasurement: { height: 800 },
+        contentOffset: { y: 0 },
+        contentSize: { height: 900 },
+      },
+    });
 
     expect(await screen.findByText("두번째 응답 응답")).toBeTruthy();
     expect(fetchPage).toHaveBeenNthCalledWith(2, { lastId: 9 });
@@ -2529,7 +2590,7 @@ describe("v1 tab smoke screens", () => {
     jest
       .spyOn(prayerService, "fetchPrayerAnswerPage")
       .mockResolvedValue({ content: [], nextCursor: null, hasNext: false });
-    renderWithClient(<PrayerAnswersScreen />);
+    renderAnswersTab();
 
     expect(
       await screen.findByText("응답완료된 기도제목이 없어요"),

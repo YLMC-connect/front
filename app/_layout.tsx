@@ -7,6 +7,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnimatedSplash } from "../src/components/auth/AnimatedSplash";
+import { markSplashDone } from "../src/lib/splashState";
 import { AuthRouteNavigator } from "../src/components/auth/AuthRouteNavigator";
 import { appFontAssets } from "../src/constants/fonts";
 import { theme } from "../src/constants/theme";
@@ -30,7 +31,10 @@ function RootLayout() {
   const [fontsLoaded] = useFonts(appFontAssets);
   const authStatus = useAuthStore((state) => state.status);
   const [splashDone, setSplashDone] = useState(false);
-  const hideSplash = useCallback(() => setSplashDone(true), []);
+  const hideSplash = useCallback(() => {
+    setSplashDone(true);
+    markSplashDone();
+  }, []);
 
   return (
     // 터치를 지켜보기만 하고(응답자를 가로채지 않음) 로고 눈이 누른 곳을 보게 넘긴다.

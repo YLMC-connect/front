@@ -14,12 +14,16 @@ import {
   ErrorState,
   FloatingBottomBar,
   GlassTopBar,
+  LoadMoreFooter,
   Skeleton,
   useGlassTopBarScroll,
   UnderlineTabs,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
-import { useTogglePrayerCompletion } from "../../../src/hooks/usePrayers";
+import {
+  usePrayerAnswers,
+  useTogglePrayerCompletion,
+} from "../../../src/hooks/usePrayers";
 import {
   fetchPrayerCohortStatus,
   fetchPrayerTopicBoard,
@@ -38,7 +42,9 @@ import {
 } from "../../../src/components/prayer/detail/PrayerDetailParts";
 import { styles } from "../../../src/components/prayer/detail/prayerDetailStyles";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
-import { useRouteBase } from "../../../src/lib/routeBase";
+
+/** 응답 탭에서 끝까지 이만큼 남으면 다음 응답을 받는다. */
+const ANSWERS_LOAD_MORE_DISTANCE = 400;
 
 const tabs: readonly { key: TabKey; label: string }[] = [
   { key: "pray", label: "기도" },
@@ -52,7 +58,6 @@ function routeId(value: string | string[] | undefined) {
 
 export default function PrayerDetailScreen() {
   const router = useRouter();
-  const routeBase = useRouteBase();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = routeId(params.id);
   const [completedOverride, setCompletedOverride] = useState<boolean | null>(
@@ -73,13 +78,24 @@ export default function PrayerDetailScreen() {
     queryKey: ["prayer", "topic-board"],
     queryFn: fetchPrayerTopicBoard,
   });
+  // 응답 탭은 최근 2주 응답(board.recentAnswers)이 아니라 응답 전체를 최신순으로 이어 받는다
+  const answers = usePrayerAnswers({ enabled: activeTab === "answers" });
+  const loadMoreAnswers = () => {
+    if (answers.hasNextPage && !answers.isFetchingNextPage) {
+      void answers.fetchNextPage();
+    }
+  };
 
   // 당겨서 새로고침: 사람이 당겼을 때만 표시한다(백그라운드 갱신에는 표시하지 않음)
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const refreshAll = async () => {
     setIsPullRefreshing(true);
     try {
-      await Promise.all([statusQuery.refetch(), boardQuery.refetch()]);
+      await Promise.all([
+        statusQuery.refetch(),
+        boardQuery.refetch(),
+        activeTab === "answers" ? answers.refetch() : undefined,
+      ]);
     } finally {
       setIsPullRefreshing(false);
     }
@@ -136,7 +152,7 @@ export default function PrayerDetailScreen() {
       : [];
 
   const answerItems: readonly PrayerItemData[] =
-    board?.recentAnswers?.map(toAnswerItem) ?? [];
+    answers.items.map(toAnswerItem);
 
   const completedPeople =
     room?.completed && room.completed.length > 0
@@ -193,6 +209,22 @@ export default function PrayerDetailScreen() {
               colors={[theme.colors.primary]}
             />
           }
+          // 응답 탭은 끝에 가까워지면 다음 응답을 이어 받는다
+          onScroll={
+            activeTab === "answers"
+              ? ({ nativeEvent }) => {
+                  const { layoutMeasurement, contentOffset, contentSize } =
+                    nativeEvent;
+                  if (
+                    layoutMeasurement.height + contentOffset.y >=
+                    contentSize.height - ANSWERS_LOAD_MORE_DISTANCE
+                  ) {
+                    loadMoreAnswers();
+                  }
+                }
+              : undefined
+          }
+          scrollEventThrottle={100}
           testID="prayer-detail-scroll"
         >
           <View style={styles.heroSection}>
@@ -249,7 +281,13 @@ export default function PrayerDetailScreen() {
           </View>
 
           <View style={styles.body}>
-            {(activeTab === "status" ? statusLoading : boardLoading) ? (
+            {(
+              activeTab === "status"
+                ? statusLoading
+                : activeTab === "answers"
+                  ? answers.isPending
+                  : boardLoading
+            ) ? (
               <View style={styles.skeleton} testID="prayer-detail-skeleton">
                 <Skeleton width={120} height={24} />
                 <Skeleton width="100%" height={120} />
@@ -273,14 +311,35 @@ export default function PrayerDetailScreen() {
                 day={day}
                 period={period}
               />
-            ) : boardError ? (
-              boardError
+            ) : activeTab === "answers" && answers.isError ? (
+              <ErrorState
+                message="기도 응답을 불러오지 못했어요. 다시 시도해주세요."
+                error={answers.error}
+                onRetry={() => void answers.refetch()}
+                testID="prayer-answers-error"
+              />
             ) : activeTab === "answers" ? (
               <AnswersPanel
                 empty={isAnswersEmpty}
                 items={answerItems}
-                onShowAll={() => router.push(`${routeBase}/prayer/answers`)}
+                footer={
+                  <LoadMoreFooter
+                    state={
+                      answers.isFetchingNextPage
+                        ? "loading"
+                        : answers.isFetchNextPageError
+                          ? "error"
+                          : answers.hasNextPage
+                            ? "idle"
+                            : "end"
+                    }
+                    onRetry={loadMoreAnswers}
+                    testID="prayer-answers-load-more"
+                  />
+                }
               />
+            ) : boardError ? (
+              boardError
             ) : (
               <PrayerPanel
                 empty={isPrayEmpty}

@@ -388,12 +388,26 @@ describe("modal smoke screens", () => {
     const today = new Date();
     fireEvent.press((await screen.findAllByText(String(today.getDate())))[0]);
 
+    // 시작을 오후 11:50 으로 고르면 그날 안에 끝을 채울 수 없어 끝은 비워 둔다
+    fireEvent.press(screen.getByTestId("volunteer-form-start"));
+    fireEvent.press(
+      await screen.findByTestId("volunteer-time-wheel-meridiem-오후"),
+    );
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-hour-11"));
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-minute-50"));
+    fireEvent.press(screen.getByTestId("volunteer-time-confirm"));
+    await waitFor(() =>
+      expect(screen.getByLabelText("끝 시간 고르기")).toBeTruthy(),
+    );
+    expect(screen.queryByTestId("volunteer-form-duration")).toBeNull();
+
     // 시작: 바퀴에서 오후 · 2시 · 00분 → 확인. 끝은 2시간 뒤로 채워진다
     fireEvent.press(screen.getByTestId("volunteer-form-start"));
     fireEvent.press(
       await screen.findByTestId("volunteer-time-wheel-meridiem-오후"),
     );
     fireEvent.press(screen.getByTestId("volunteer-time-wheel-hour-2"));
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-minute-00"));
     fireEvent.press(screen.getByTestId("volunteer-time-confirm"));
     expect(
       await screen.findByTestId("volunteer-form-duration"),

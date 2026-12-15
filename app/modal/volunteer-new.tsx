@@ -40,7 +40,7 @@ import type { GroupDetail } from "../../src/types/group";
 /**
  * 봉사 개설·수정. 소모임 개설과 같은 두 단계 흐름:
  * 1단계 "어떤 봉사인가요?"(봉사 이름·봉사 내용) → 2단계 "언제·어디서 하나요?"(날짜·시작~끝 시간·장소·모집 인원·신청 승인).
- * 날짜·시간은 서버에 칸이 없어 `schedule` 글자로 합쳐 보낸다(#533).
+ * 날짜·시간은 서버에 칸이 없어 `schedule` 글자로 합쳐 보낸다(이슈 533).
  */
 
 interface VolunteerValues {
@@ -226,13 +226,15 @@ function VolunteerForm({
         toMinutes(start) + DEFAULT_LENGTH_MINUTES,
         23 * 60 + 50,
       );
-      return {
-        ...current,
-        start,
-        end: keepEnd
-          ? current.end
-          : { hour: Math.floor(autoEnd / 60), minute: autoEnd % 60 },
-      };
+      let end = current.end;
+      if (!keepEnd) {
+        // 시작이 너무 늦어 끝을 그날 안에 채울 수 없으면 비워 두고 고르게 한다
+        end =
+          autoEnd > toMinutes(start)
+            ? { hour: Math.floor(autoEnd / 60), minute: autoEnd % 60 }
+            : null;
+      }
+      return { ...current, start, end };
     });
   };
 
@@ -281,6 +283,12 @@ function VolunteerForm({
   const validate = (): { field: FieldKey; message: string } | undefined => {
     if (!keepsOriginalSchedule) {
       if (!values.date) return { field: "date", message: "날짜를 골라주세요." };
+      // 수정에서 원래 날짜를 그대로 두면(이미 지난 봉사) 막지 않는다
+      const dateUnchanged =
+        initialValues.date?.getTime() === values.date.getTime();
+      if (isBeforeToday(values.date) && !dateUnchanged) {
+        return { field: "date", message: "지난 날짜는 고를 수 없어요." };
+      }
       if (!values.start || !values.end) {
         return { field: "time", message: "시작·끝 시간을 골라주세요." };
       }
@@ -665,3 +673,12 @@ const styles = StyleSheet.create({
   pickText: { flex: 1 },
   fieldError: { marginTop: theme.spacing[2] },
 });
+
+/** 오늘(기기 날짜)보다 이른 날짜인지. 일회성 봉사는 지난 날짜로 열지 않는다. */
+function isBeforeToday(date: Date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime() < today.getTime();
+}

@@ -122,6 +122,8 @@ function WheelColumn({
       decelerationRate="fast"
       showsVerticalScrollIndicator={false}
       onMomentumScrollEnd={settle}
+      // 관성 없이 손을 떼면 momentum 이벤트가 오지 않을 수 있어, 끌기가 끝날 때도 맞춘다
+      onScrollEndDrag={settle}
       accessibilityLabel={`${label} ${items[index]}${suffix}`}
       testID={testID}
     >

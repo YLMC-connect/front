@@ -127,9 +127,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing[3],
   },
   button: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: theme.size.buttonHeight,
+    height: theme.size.buttonHeight,
+    borderRadius: theme.radius.full,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: theme.colors.primarySubtle,
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   input: {
     width: 88,
-    height: 52,
+    height: theme.size.buttonHeight,
     marginHorizontal: 0,
     textAlign: "center",
     fontSize: theme.typography.title.fontSize,

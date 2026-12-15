@@ -2850,6 +2850,9 @@ describe("v1 tab smoke screens", () => {
     // 빈 상자의 '기도방 신청'은 신청 세그먼트로 옮긴다
     fireEvent.press(screen.getByTestId("prayer-rooms-empty-action"));
     expect(await screen.findByTestId("prayer-open-empty")).toBeTruthy();
+    expect(screen.getByText("지금은 신청 기간이 아니에요")).toBeTruthy();
+    // 신청할 수 있는 방이 없으면 요일·시간 골라 신청하기 버튼도 없다
+    expect(screen.queryByTestId("prayer-apply-pick")).toBeNull();
     expect(screen.queryByText("승인 대기 중인 신청")).toBeNull();
   });
 

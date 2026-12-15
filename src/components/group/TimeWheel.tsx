@@ -112,6 +112,18 @@ function WheelColumn({
     if (clamped !== index) onSelect(clamped);
   };
 
+  // 끌기가 끝났을 때: 튕겨서 놓았으면(속도가 있으면) 관성이 끝날 때 맞추고,
+  // 멈춰서 놓았으면 momentum 이벤트가 안 올 수 있으니 여기서 맞춘다.
+  const settleIfStopped = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const velocity = event.nativeEvent.velocity?.y ?? 0;
+    if (Math.abs(velocity) < 0.05) settle(event);
+  };
+
+  // Android 는 contentOffset 을 처음 위치로 쓰지 않아, 그린 뒤 바로 그 칸으로 옮긴다.
+  const placeInitial = () => {
+    scrollRef.current?.scrollTo({ y: index * ITEM_HEIGHT, animated: false });
+  };
+
   return (
     <ScrollView
       ref={scrollRef}
@@ -122,8 +134,8 @@ function WheelColumn({
       decelerationRate="fast"
       showsVerticalScrollIndicator={false}
       onMomentumScrollEnd={settle}
-      // 관성 없이 손을 떼면 momentum 이벤트가 오지 않을 수 있어, 끌기가 끝날 때도 맞춘다
-      onScrollEndDrag={settle}
+      onScrollEndDrag={settleIfStopped}
+      onLayout={placeInitial}
       accessibilityLabel={`${label} ${items[index]}${suffix}`}
       testID={testID}
     >

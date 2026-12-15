@@ -133,15 +133,11 @@ function toGroupInput(detail: GroupDetail): GroupInput {
 }
 
 export default function GroupNewModal() {
-  const params = useLocalSearchParams<{
-    id?: string;
-    kind?: string;
-  }>();
+  const params = useLocalSearchParams<{ id?: string }>();
   const existingDetail = useGroupDetail(params.id ?? "");
-  const kind = params.kind === "service" ? "service" : "group";
 
   if (!params.id) {
-    return <GroupForm isEdit={false} initialValues={emptyValues} kind={kind} />;
+    return <GroupForm isEdit={false} initialValues={emptyValues} />;
   }
 
   // 실제 수정은 소모임 정보가 도착한 뒤에 폼을 채워 그린다. 그동안 같은 틀 안에 자리만 보인다.
@@ -211,14 +207,11 @@ function GroupForm({
   groupId,
   isEdit,
   initialValues,
-  kind = "group",
 }: {
   groupId?: string;
   isEdit: boolean;
   initialValues: GroupInput;
-  kind?: "group" | "service";
 }) {
-  const kindLabel = kind === "service" ? "봉사" : "소모임";
   const router = useRouter();
   const createGroup = useCreateGroup();
   const updateGroupMutation = useUpdateGroup(groupId ?? "");
@@ -331,7 +324,7 @@ function GroupForm({
         const created = await createGroup.mutateAsync({
           ...values,
           category: selectedCategory,
-          kind,
+          kind: "group",
         });
         // 창을 닫고 목록 위에 상세를 쌓아야 뒤로가기가 목록으로 간다
         form.leave(() => {
@@ -345,9 +338,7 @@ function GroupForm({
           ? submitError.message
           : isEdit
             ? "소모임을 수정하지 못했어요."
-            : kind === "service"
-              ? "봉사를 개설하지 못했어요."
-              : "소모임을 개설하지 못했어요.",
+            : "소모임을 개설하지 못했어요.",
       );
     }
   };
@@ -355,9 +346,9 @@ function GroupForm({
   return (
     <StepFormLayout
       form={form}
-      title={isEdit ? "소모임 수정" : `${kindLabel} 개설`}
+      title={isEdit ? "소모임 수정" : "소모임 개설"}
       heading={STEP_HEADINGS[form.step]}
-      submitLabel={isEdit ? "저장하기" : `${kindLabel} 개설`}
+      submitLabel={isEdit ? "저장하기" : "소모임 개설"}
       onNext={onNext}
       onSubmit={submit}
       loading={isPending}

@@ -21,4 +21,28 @@ describe("TimeWheel", () => {
     });
     expect(onChange).toHaveBeenLastCalledWith({ hour: 17, minute: 0 });
   });
+
+  it("waits for momentum when the drag ends with a flick", () => {
+    const onChange = jest.fn();
+    render(
+      <TimeWheel
+        value={{ hour: 14, minute: 0 }}
+        onChange={onChange}
+        testID="wheel"
+      />,
+    );
+
+    // 튕겨서 놓으면 끌기 끝에서는 정하지 않고, 관성이 멈춘 자리로 정한다
+    fireEvent(screen.getByTestId("wheel-hour"), "scrollEndDrag", {
+      nativeEvent: {
+        contentOffset: { x: 0, y: ITEM_HEIGHT * 2 },
+        velocity: { x: 0, y: 1.8 },
+      },
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent(screen.getByTestId("wheel-hour"), "momentumScrollEnd", {
+      nativeEvent: { contentOffset: { x: 0, y: ITEM_HEIGHT * 6 } },
+    });
+    expect(onChange).toHaveBeenLastCalledWith({ hour: 19, minute: 0 });
+  });
 });

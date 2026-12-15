@@ -23,7 +23,9 @@ import {
   useGroupDetail,
   useUpdateGroup,
 } from "../../src/hooks/useGroups";
+import { communionApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { useStepForm } from "../../src/hooks/useStepForm";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 import { FALLBACK_GROUP_CATEGORIES } from "../../src/services/groupMapper";
 import {
   formatVolunteerDate,
@@ -340,11 +342,11 @@ function VolunteerForm({
       }
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : isEdit
-            ? "봉사를 수정하지 못했어요."
-            : "봉사를 개설하지 못했어요.",
+        getApiErrorMessage(
+          submitError,
+          communionApiErrorMessages,
+          isEdit ? "봉사를 수정하지 못했어요." : "봉사를 개설하지 못했어요.",
+        ),
       );
     }
   };
@@ -662,5 +664,4 @@ const styles = StyleSheet.create({
   },
   pickText: { flex: 1 },
   fieldError: { marginTop: theme.spacing[2] },
-  chipGap: { marginTop: theme.spacing[3] },
 });

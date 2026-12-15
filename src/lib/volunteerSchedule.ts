@@ -7,7 +7,7 @@
 export interface VolunteerTime {
   /** 0~23 */
   hour: number;
-  /** 0 또는 30 */
+  /** 0~59 (화면에서는 10분 단위로 고른다) */
   minute: number;
 }
 
@@ -38,12 +38,6 @@ export function formatVolunteerSchedule(
 /** 분으로 바꾼 값. 시작·끝 비교에 쓴다. */
 export const toMinutes = ({ hour, minute }: VolunteerTime) =>
   hour * 60 + minute;
-
-/** 고를 수 있는 시각: 오전 6시부터 오후 11시까지 30분 간격. */
-export const VOLUNTEER_TIME_SLOTS: readonly VolunteerTime[] = Array.from(
-  { length: (23 - 6) * 2 + 1 },
-  (_, index) => ({ hour: 6 + Math.floor(index / 2), minute: (index % 2) * 30 }),
-);
 
 const TIME = "(오전|오후) (\\d{1,2}):(\\d{2})";
 const SCHEDULE_PATTERN = new RegExp(

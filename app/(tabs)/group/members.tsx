@@ -99,7 +99,13 @@ export default function GroupMembersScreenRoute() {
 
   const allMembers = membersQuery.data ?? [];
   // 승인 대기 신청은 소모임장에게만 오고, 멤버 목록과 따로 보인다
-  const members = allMembers.filter((member) => member.status === "approved");
+  const approvedMembers = allMembers.filter(
+    (member) => member.status === "approved",
+  );
+  // 봉사는 담당자(개설자)를 빼고 신청자로 센다 — 상세의 신청자 수와 같게
+  const members = isService
+    ? approvedMembers.filter((member) => !member.isLeader)
+    : approvedMembers;
   const pendingMembers = allMembers.filter(
     (member) => member.status === "pending",
   );
@@ -135,7 +141,7 @@ export default function GroupMembersScreenRoute() {
   // 목록이 오기 전에는 주로 들어오는 소모임장 기준 제목("멤버 관리")을 둔다.
   const canManage =
     !membersQuery.data ||
-    members.some((member) => member.isMine && member.isLeader);
+    approvedMembers.some((member) => member.isMine && member.isLeader);
   const isTransfer = params.mode === "transfer";
   const transferTargetName = selectedTransferMember?.userName ?? null;
   const showTabs = canManage && !isTransfer && Boolean(membersQuery.data);

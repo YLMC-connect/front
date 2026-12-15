@@ -696,7 +696,7 @@ export default function GroupDetailScreen() {
                 ? "소모임장이 승인하면 참여돼요."
                 : "바로 소모임 멤버가 돼요."
           }
-          confirmText={group.requiresApproval ? "신청" : "참여"}
+          confirmText={isService || group.requiresApproval ? "신청" : "참여"}
           onCancel={() => setShowJoinConfirm(false)}
           onConfirm={() => {
             setShowJoinConfirm(false);

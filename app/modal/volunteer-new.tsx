@@ -14,7 +14,7 @@ import {
   Skeleton,
   StepFormLayout,
 } from "../../src/components/ui";
-import { ChoiceChips } from "../../src/components/group/ChoiceChips";
+import { CapacityStepper } from "../../src/components/group/CapacityStepper";
 import { snapToWheel, TimeWheel } from "../../src/components/group/TimeWheel";
 import { theme } from "../../src/constants/theme";
 import {
@@ -80,11 +80,6 @@ function durationLabel(start: VolunteerTime, end: VolunteerTime) {
   if (hours && rest) return `${hours}시간 ${rest}분`;
   return hours ? `${hours}시간` : `${rest}분`;
 }
-
-const CAPACITY_ITEMS = [5, 10, 20, 30].map((count) => ({
-  key: String(count),
-  label: `${count}명`,
-}));
 
 function toValues(detail: GroupDetail): VolunteerValues {
   const parsed = parseVolunteerSchedule(detail.schedule);
@@ -520,24 +515,10 @@ function VolunteerForm({
           </Section>
 
           <Section card label="모집 인원" required hint="2~100명">
-            <View style={styles.capacityRow}>
-              <FormInput
-                accessibilityLabel="봉사 모집 인원"
-                keyboardType="number-pad"
-                value={capacity}
-                onChangeText={setCapacity}
-                style={styles.capacityInput}
-                testID="volunteer-form-capacity"
-              />
-              <AppText variant="label" tone="muted">
-                명
-              </AppText>
-            </View>
-            <ChoiceChips
-              items={CAPACITY_ITEMS}
-              active={capacity}
+            <CapacityStepper
+              value={capacity}
               onChange={setCapacity}
-              style={styles.chipGap}
+              label="봉사 모집 인원"
               testIDPrefix="volunteer-form-capacity"
             />
           </Section>
@@ -675,15 +656,4 @@ const styles = StyleSheet.create({
   pickText: { flex: 1 },
   fieldError: { marginTop: theme.spacing[2] },
   chipGap: { marginTop: theme.spacing[3] },
-  capacityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  capacityInput: {
-    width: 100,
-    height: 48,
-    marginHorizontal: 0,
-    textAlign: "center",
-  },
 });

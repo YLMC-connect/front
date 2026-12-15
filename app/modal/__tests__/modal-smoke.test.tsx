@@ -190,7 +190,7 @@ describe("modal smoke screens", () => {
     expect(screen.getAllByText("소모임 개설")).toHaveLength(2);
     const capacityInput = screen.getByLabelText("소모임 최대인원");
     expect(StyleSheet.flatten(capacityInput.props.style)).toMatchObject({
-      height: 48,
+      height: 52,
     });
     // 일정·장소는 선택 입력이고, 가입 승인은 기본 꺼짐이다 (#301 #317)
     expect(screen.getByLabelText("모임 일정").props.value).toBe("");
@@ -579,21 +579,32 @@ describe("modal smoke screens", () => {
     );
   });
 
-  it("updates capacity with stepper buttons and quick preset chips", () => {
+  it("updates capacity with the −/+ stepper, without preset chips", () => {
+    jest.useFakeTimers();
     renderWithClient(<GroupNewModal />);
     fillGroupStep1();
 
     const capacityInput = screen.getByLabelText("소모임 최대인원");
     expect(capacityInput.props.value).toBe("10");
+    // 미리 정한 인원 칩은 없다
+    expect(screen.queryByText("20명")).toBeNull();
 
-    fireEvent.press(screen.getByLabelText("정원 1명 증가"));
-    expect(capacityInput.props.value).toBe("11");
+    fireEvent.press(screen.getByLabelText("1명 늘리기"));
+    expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("11");
+    fireEvent.press(screen.getByLabelText("1명 줄이기"));
+    expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("10");
 
-    fireEvent.press(screen.getByLabelText("정원 1명 감소"));
-    expect(capacityInput.props.value).toBe("10");
+    // 꾹 누르고 있으면 계속 늘어나고, 손을 떼면 멈춘다
+    fireEvent(screen.getByLabelText("1명 늘리기"), "pressIn");
+    act(() => jest.advanceTimersByTime(400 + 90 * 3));
+    fireEvent(screen.getByLabelText("1명 늘리기"), "pressOut");
+    fireEvent.press(screen.getByLabelText("1명 늘리기"));
+    expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("14");
 
-    fireEvent.press(screen.getByText("20명"));
-    expect(capacityInput.props.value).toBe("20");
+    // 직접 입력도 된다. 숫자만 받는다
+    fireEvent.changeText(screen.getByLabelText("소모임 최대인원"), "3a0");
+    expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("30");
+    jest.useRealTimers();
   });
 
   it("fills the group edit modal with the real group, not sample values", async () => {
@@ -652,22 +663,6 @@ describe("modal smoke screens", () => {
         requiresApproval: true,
       }),
     );
-  });
-
-  it("clears the preset chip highlight once capacity leaves the preset values", () => {
-    renderWithClient(<GroupNewModal />);
-    fillGroupStep1();
-
-    fireEvent.press(screen.getByText("8명"));
-    expect(
-      screen.getByTestId("group-form-capacity-8").props.accessibilityState,
-    ).toEqual({ selected: true });
-
-    // 9명은 빠른 선택에 없다. 8명 칩 강조가 남지 않는다.
-    fireEvent.press(screen.getByLabelText("정원 1명 증가"));
-    expect(
-      screen.getByTestId("group-form-capacity-8").props.accessibilityState,
-    ).toEqual({ selected: false });
   });
 
   it("renders the prayer create modal with top padding matching horizontal screen inset", () => {

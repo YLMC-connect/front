@@ -3,7 +3,6 @@ import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   AppText,
@@ -35,6 +34,7 @@ import {
   managerCandidateLabel,
 } from "../../src/components/group/ManagerSearchDialog";
 import { ChoiceChips } from "../../src/components/group/ChoiceChips";
+import { CapacityStepper } from "../../src/components/group/CapacityStepper";
 
 const SCHEDULE_PRESETS = [
   "매주 토요일",
@@ -50,12 +50,6 @@ const LOCATION_PRESET_ITEMS = toChipItems(LOCATION_PRESETS);
 
 /** '어떤 모임인가요' → '어떻게 모이나요'. */
 const STEP_HEADINGS = ["어떤 모임인가요?", "어떻게 모이나요?"] as const;
-
-const CAPACITY_PRESETS = [4, 8, 12, 20] as const;
-const CAPACITY_PRESET_ITEMS = CAPACITY_PRESETS.map((preset) => ({
-  key: String(preset),
-  label: `${preset}명`,
-}));
 
 /** 폼에 보이는 희망 담당자: 회원이면 "이름 · 목장", 직접 입력이면 "이름 (직접 입력)". */
 function desiredManagerLabel(manager: GroupDesiredManager) {
@@ -289,18 +283,6 @@ function GroupForm({
     setValues((current) => ({ ...current, [key]: value }));
   };
 
-  const changeCapacity = (delta: number) => {
-    const current = Number(capacity) || values.maxMembers || 2;
-    const next = Math.max(2, Math.min(100, current + delta));
-    setCapacity(String(next));
-    update("maxMembers", next);
-  };
-
-  const setCapacityPreset = (target: number) => {
-    setCapacity(String(target));
-    update("maxMembers", target);
-  };
-
   /** 1단계 입력만 확인한다(개설 서비스의 검사와 같은 기준). 2단계는 서비스가 확인한다. */
   const validateStep = (step: number) => {
     if (step !== 0) return undefined;
@@ -448,68 +430,13 @@ function GroupForm({
       {form.step === 1 ? (
         <>
           <Section card label="최대인원" required hint="2~100명">
-            <View style={styles.capacityStepperRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="정원 1명 감소"
-                disabled={Number(capacity) <= 2}
-                onPress={() => changeCapacity(-1)}
-                style={[
-                  styles.stepperButton,
-                  Number(capacity) <= 2 ? styles.stepperButtonDisabled : null,
-                ]}
-              >
-                <AppIcon
-                  name="remove"
-                  size={18}
-                  color={
-                    Number(capacity) <= 2
-                      ? theme.colors.textMuted
-                      : theme.colors.text
-                  }
-                />
-              </Pressable>
-              <View style={styles.capacityInputWrap}>
-                <FormInput
-                  accessibilityLabel="소모임 최대인원"
-                  keyboardType="number-pad"
-                  value={capacity}
-                  onChangeText={(text) => {
-                    setCapacity(text);
-                    update("maxMembers", Number(text) || 0);
-                  }}
-                  placeholder="숫자"
-                  style={styles.capacityInput}
-                />
-                <Text style={styles.capacityUnit}>명</Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="정원 1명 증가"
-                disabled={Number(capacity) >= 100}
-                onPress={() => changeCapacity(1)}
-                style={[
-                  styles.stepperButton,
-                  Number(capacity) >= 100 ? styles.stepperButtonDisabled : null,
-                ]}
-              >
-                <AppIcon
-                  name="add"
-                  size={18}
-                  color={
-                    Number(capacity) >= 100
-                      ? theme.colors.textMuted
-                      : theme.colors.text
-                  }
-                />
-              </Pressable>
-            </View>
-
-            <ChoiceChips
-              items={CAPACITY_PRESET_ITEMS}
-              active={String(values.maxMembers)}
-              onChange={(preset) => setCapacityPreset(Number(preset))}
-              style={styles.quickPresetScroll}
+            <CapacityStepper
+              value={capacity}
+              onChange={(text) => {
+                setCapacity(text);
+                update("maxMembers", Number(text) || 0);
+              }}
+              label="소모임 최대인원"
               testIDPrefix="group-form-capacity"
             />
           </Section>
@@ -585,47 +512,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.layout.screenX,
     gap: theme.spacing[4],
   },
-  capacityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: theme.layout.screenX,
-  },
-  capacityStepperRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
   cardField: { marginHorizontal: 0 },
-  stepperButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderButton,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepperButtonDisabled: {
-    opacity: 0.4,
-  },
-  capacityInputWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  capacityInput: {
-    width: 100,
-    height: 48,
-    marginHorizontal: 0,
-    textAlign: "center",
-  },
-  capacityUnit: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-  },
   infoBox: {
     marginHorizontal: theme.layout.screenX,
   },

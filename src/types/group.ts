@@ -127,6 +127,8 @@ export interface GroupNoticeTarget {
 
 export interface GroupDetail {
   id: string;
+  /** 동행 구분(서버 type). 봉사(service)는 일회성이라 상세 화면이 다르다. 없으면 소모임. */
+  kind?: "group" | "service";
   name: string;
   description: string;
   /** 서버 카테고리 코드. 이름은 `groupCategoryName` 으로 서버 목록에서 찾는다. */

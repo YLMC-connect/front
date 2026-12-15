@@ -2,22 +2,13 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
-import { Text } from "@/components/ui/text";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   AppText,
   ErrorState,
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
-  MotionPressable,
   Skeleton,
   StepFormLayout,
 } from "../../src/components/ui";
@@ -42,6 +33,8 @@ import {
   ManagerSearchDialog,
   managerCandidateLabel,
 } from "../../src/components/group/ManagerSearchDialog";
+import { ChoiceChips } from "../../src/components/group/ChoiceChips";
+import { CapacityStepper } from "../../src/components/group/CapacityStepper";
 
 const SCHEDULE_PRESETS = [
   "매주 토요일",
@@ -57,72 +50,6 @@ const LOCATION_PRESET_ITEMS = toChipItems(LOCATION_PRESETS);
 
 /** '어떤 모임인가요' → '어떻게 모이나요'. */
 const STEP_HEADINGS = ["어떤 모임인가요?", "어떻게 모이나요?"] as const;
-
-const CAPACITY_PRESETS = [4, 8, 12, 20] as const;
-const CAPACITY_PRESET_ITEMS = CAPACITY_PRESETS.map((preset) => ({
-  key: String(preset),
-  label: `${preset}명`,
-}));
-
-/**
- * 입력 카드 안 고르기 칩: 회색(surface-subtle) 알약, 고르면 primary-subtle + primary-strong.
- * 기본은 한 줄로 두고 넘치면 가로로 민다. `wrap` 이면 여러 줄로 감싸 모든 칩이 보이게 한다(카테고리처럼 개수가 서버에 따라 달라지는 목록).
- * 고른 값이 목록에 없으면(직접 입력한 정원) 아무 칩도 칠하지 않는다.
- */
-function ChoiceChips<T extends string>({
-  items,
-  active,
-  onChange,
-  style,
-  testIDPrefix,
-  wrap = false,
-}: {
-  items: readonly { key: T; label: string }[];
-  active: string;
-  onChange: (key: T) => void;
-  style?: StyleProp<ViewStyle>;
-  testIDPrefix: string;
-  wrap?: boolean;
-}) {
-  const chips = items.map((item) => {
-    const selected = item.key === active;
-    return (
-      <MotionPressable
-        key={item.key}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        hitSlop={CHIP_HIT_SLOP}
-        onPress={() => {
-          if (!selected) onChange(item.key);
-        }}
-        style={[styles.chip, selected ? styles.chipOn : null]}
-        testID={`${testIDPrefix}-${item.key}`}
-      >
-        <Text style={[styles.chipText, selected ? styles.chipTextOn : null]}>
-          {item.label}
-        </Text>
-      </MotionPressable>
-    );
-  });
-  if (wrap) {
-    return (
-      <View style={[styles.chipWrap, style]} testID={`${testIDPrefix}-wrap`}>
-        {chips}
-      </View>
-    );
-  }
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={[styles.chipScroll, style]}
-      contentContainerStyle={styles.chipRow}
-      testID={`${testIDPrefix}-scroll`}
-    >
-      {chips}
-    </ScrollView>
-  );
-}
 
 /** 폼에 보이는 희망 담당자: 회원이면 "이름 · 목장", 직접 입력이면 "이름 (직접 입력)". */
 function desiredManagerLabel(manager: GroupDesiredManager) {
@@ -182,9 +109,6 @@ function DesiredManagerField({
     </Section>
   );
 }
-
-/** 32 칩 + 위아래 6 → 누르는 곳 44. */
-const CHIP_HIT_SLOP = { top: 6, bottom: 6 };
 
 const emptyValues: GroupInput = {
   category: "OTHER",
@@ -359,18 +283,6 @@ function GroupForm({
     setValues((current) => ({ ...current, [key]: value }));
   };
 
-  const changeCapacity = (delta: number) => {
-    const current = Number(capacity) || values.maxMembers || 2;
-    const next = Math.max(2, Math.min(100, current + delta));
-    setCapacity(String(next));
-    update("maxMembers", next);
-  };
-
-  const setCapacityPreset = (target: number) => {
-    setCapacity(String(target));
-    update("maxMembers", target);
-  };
-
   /** 1단계 입력만 확인한다(개설 서비스의 검사와 같은 기준). 2단계는 서비스가 확인한다. */
   const validateStep = (step: number) => {
     if (step !== 0) return undefined;
@@ -518,68 +430,13 @@ function GroupForm({
       {form.step === 1 ? (
         <>
           <Section card label="최대인원" required hint="2~100명">
-            <View style={styles.capacityStepperRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="정원 1명 감소"
-                disabled={Number(capacity) <= 2}
-                onPress={() => changeCapacity(-1)}
-                style={[
-                  styles.stepperButton,
-                  Number(capacity) <= 2 ? styles.stepperButtonDisabled : null,
-                ]}
-              >
-                <AppIcon
-                  name="remove"
-                  size={18}
-                  color={
-                    Number(capacity) <= 2
-                      ? theme.colors.textMuted
-                      : theme.colors.text
-                  }
-                />
-              </Pressable>
-              <View style={styles.capacityInputWrap}>
-                <FormInput
-                  accessibilityLabel="소모임 최대인원"
-                  keyboardType="number-pad"
-                  value={capacity}
-                  onChangeText={(text) => {
-                    setCapacity(text);
-                    update("maxMembers", Number(text) || 0);
-                  }}
-                  placeholder="숫자"
-                  style={styles.capacityInput}
-                />
-                <Text style={styles.capacityUnit}>명</Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="정원 1명 증가"
-                disabled={Number(capacity) >= 100}
-                onPress={() => changeCapacity(1)}
-                style={[
-                  styles.stepperButton,
-                  Number(capacity) >= 100 ? styles.stepperButtonDisabled : null,
-                ]}
-              >
-                <AppIcon
-                  name="add"
-                  size={18}
-                  color={
-                    Number(capacity) >= 100
-                      ? theme.colors.textMuted
-                      : theme.colors.text
-                  }
-                />
-              </Pressable>
-            </View>
-
-            <ChoiceChips
-              items={CAPACITY_PRESET_ITEMS}
-              active={String(values.maxMembers)}
-              onChange={(preset) => setCapacityPreset(Number(preset))}
-              style={styles.quickPresetScroll}
+            <CapacityStepper
+              value={capacity}
+              onChange={(text) => {
+                setCapacity(text);
+                update("maxMembers", Number(text) || 0);
+              }}
+              label="소모임 최대인원"
               testIDPrefix="group-form-capacity"
             />
           </Section>
@@ -655,82 +512,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.layout.screenX,
     gap: theme.spacing[4],
   },
-  capacityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: theme.layout.screenX,
-  },
-  capacityStepperRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
   cardField: { marginHorizontal: 0 },
-  // 카드 안쪽 16 을 넘어 카드 가장자리까지 밀리게 좌우로 넓힌다.
-  chipScroll: {
-    flexGrow: 0,
-    marginHorizontal: -theme.spacing[4],
-  },
-  chipRow: {
-    gap: theme.spacing[2],
-    paddingHorizontal: theme.spacing[4],
-  },
-  chipWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing[2],
-  },
-  chip: {
-    height: theme.size.chipHeight,
-    justifyContent: "center",
-    borderRadius: theme.radius.full,
-    borderWidth: 1,
-    borderColor: "transparent",
-    backgroundColor: theme.colors.surfaceSubtle,
-    paddingHorizontal: theme.spacing[4],
-  },
-  chipOn: {
-    backgroundColor: theme.colors.primarySubtle,
-  },
-  chipText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  chipTextOn: {
-    color: theme.colors.primaryStrong,
-  },
-  stepperButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderButton,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepperButtonDisabled: {
-    opacity: 0.4,
-  },
-  capacityInputWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  capacityInput: {
-    width: 100,
-    height: 48,
-    marginHorizontal: 0,
-    textAlign: "center",
-  },
-  capacityUnit: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label.fontSize,
-    lineHeight: theme.typography.label.lineHeight,
-  },
   infoBox: {
     marginHorizontal: theme.layout.screenX,
   },

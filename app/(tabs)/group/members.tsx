@@ -37,6 +37,7 @@ import {
 import { theme } from "../../../src/constants/theme";
 import { communionApiErrorMessages } from "../../../src/constants/apiErrorMessages";
 import {
+  useGroupDetail,
   useGroupMembers,
   useKickGroupMember,
   useTransferGroupLeader,
@@ -59,6 +60,8 @@ export default function GroupMembersScreenRoute() {
   }>();
   const groupId = params.groupId ?? params.id ?? "1";
   const membersQuery = useGroupMembers(groupId);
+  // 봉사는 멤버 대신 신청자라 부르고, 담당자 이관이 없다.
+  const isService = useGroupDetail(groupId).data?.kind === "service";
   const kickMemberMutation = useKickGroupMember(groupId);
   const transferLeaderMutation = useTransferGroupLeader(groupId);
   const memberStatusMutation = useUpdateGroupMemberStatus(groupId);
@@ -96,7 +99,13 @@ export default function GroupMembersScreenRoute() {
 
   const allMembers = membersQuery.data ?? [];
   // 승인 대기 신청은 소모임장에게만 오고, 멤버 목록과 따로 보인다
-  const members = allMembers.filter((member) => member.status === "approved");
+  const approvedMembers = allMembers.filter(
+    (member) => member.status === "approved",
+  );
+  // 봉사는 담당자(개설자)를 빼고 신청자로 센다 — 상세의 신청자 수와 같게
+  const members = isService
+    ? approvedMembers.filter((member) => !member.isLeader)
+    : approvedMembers;
   const pendingMembers = allMembers.filter(
     (member) => member.status === "pending",
   );
@@ -132,22 +141,26 @@ export default function GroupMembersScreenRoute() {
   // 목록이 오기 전에는 주로 들어오는 소모임장 기준 제목("멤버 관리")을 둔다.
   const canManage =
     !membersQuery.data ||
-    members.some((member) => member.isMine && member.isLeader);
+    approvedMembers.some((member) => member.isMine && member.isLeader);
   const isTransfer = params.mode === "transfer";
   const transferTargetName = selectedTransferMember?.userName ?? null;
   const showTabs = canManage && !isTransfer && Boolean(membersQuery.data);
   const showRequests = showTabs && tab === "requests";
   const memberActions: GroupSheetAction[] = sheetMember
     ? [
-        {
-          key: "transfer",
-          label: "소모임장으로 이관",
-          icon: "person-outline",
-          onPress: () => {
-            setSelectedTransferMember(sheetMember);
-            setShowTransferConfirm(true);
-          },
-        },
+        ...(isService
+          ? []
+          : [
+              {
+                key: "transfer",
+                label: "소모임장으로 이관",
+                icon: "person-outline",
+                onPress: () => {
+                  setSelectedTransferMember(sheetMember);
+                  setShowTransferConfirm(true);
+                },
+              } satisfies GroupSheetAction,
+            ]),
         {
           key: "kick",
           label: "내보내기",
@@ -215,10 +228,13 @@ export default function GroupMembersScreenRoute() {
                 {showTabs ? (
                   <UnderlineTabs
                     items={[
-                      { key: "members", label: `멤버 ${members.length}` },
+                      {
+                        key: "members",
+                        label: `${isService ? "신청자" : "멤버"} ${members.length}`,
+                      },
                       {
                         key: "requests",
-                        label: `가입 신청 ${pendingMembers.length}`,
+                        label: `${isService ? "승인 대기" : "가입 신청"} ${pendingMembers.length}`,
                       },
                     ]}
                     active={tab}
@@ -231,7 +247,11 @@ export default function GroupMembersScreenRoute() {
                     {pendingMembers.length === 0 ? (
                       <Empty
                         size="section"
-                        title="기다리는 가입 신청이 없어요"
+                        title={
+                          isService
+                            ? "승인을 기다리는 신청이 없어요"
+                            : "기다리는 가입 신청이 없어요"
+                        }
                         testID="group-pending-empty"
                       />
                     ) : (
@@ -309,7 +329,15 @@ export default function GroupMembersScreenRoute() {
         </BlurTargetView>
         <GlassTopBar
           title={
-            isTransfer ? "소모임장 이관" : canManage ? "멤버 관리" : "멤버"
+            isTransfer
+              ? "소모임장 이관"
+              : isService
+                ? canManage
+                  ? "신청자 관리"
+                  : "신청자"
+                : canManage
+                  ? "멤버 관리"
+                  : "멤버"
           }
           back
           onBack={() => router.back()}

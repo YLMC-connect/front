@@ -65,6 +65,10 @@ export function AuthRouteNavigator() {
             options={{ presentation: "modal" }}
           />
           <Stack.Screen
+            name="modal/volunteer-new"
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen
             name="modal/prayer-new"
             options={{ presentation: "modal" }}
           />

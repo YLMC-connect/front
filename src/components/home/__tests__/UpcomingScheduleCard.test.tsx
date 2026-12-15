@@ -5,6 +5,7 @@ import { renderWithClient } from "../../../test/renderWithClient";
 import {
   UpcomingScheduleCard,
   scheduleDateText,
+  splitTodaySchedules,
 } from "../UpcomingScheduleCard";
 
 const ORIGINAL = process.env.EXPO_PUBLIC_SCHEDULE_SOURCE;
@@ -41,7 +42,7 @@ describe("UpcomingScheduleCard", () => {
     expect(part.props.children).toBe(" · 청년부");
     expect(part.props.numberOfLines).toBe(1);
     expect(part.props.ellipsizeMode).toBe("tail");
-    // 지난 일정과 3개를 넘는 일정은 보이지 않는다.
+    // 지난 일정과, 오늘 1줄 + 다가오는 3줄(모두 4줄)을 넘는 일정은 보이지 않는다.
     expect(screen.queryByText("교회학교 교육목회 세미나")).toBeNull();
     expect(screen.queryByText("추수감사 예배")).toBeNull();
     expect(screen.queryByText("성탄 감사 예배")).toBeNull();
@@ -53,6 +54,34 @@ describe("UpcomingScheduleCard", () => {
     });
     fireEvent.press(screen.getByTestId("home-schedule-open-calendar"));
     expect(push).toHaveBeenLastCalledWith("/calendar");
+  });
+
+  it("keeps the card at four rows: up to two today, the rest upcoming", () => {
+    const item = (id: string, date: string) => ({
+      id,
+      title: id,
+      startDate: date,
+      endDate: date,
+      allDay: true,
+    });
+    const todayKey = "2026-12-15";
+    const later = ["a", "b", "c", "d", "e"].map((id, i) =>
+      item(id, `2026-12-${20 + i}`),
+    );
+    const todays = (n: number) =>
+      Array.from({ length: n }, (_, i) => item(`t${i}`, todayKey));
+
+    const none = splitTodaySchedules(later, todayKey);
+    expect(none.today).toHaveLength(0);
+    expect(none.later.map((x) => x.id)).toEqual(["a", "b", "c", "d"]);
+
+    const one = splitTodaySchedules([...todays(1), ...later], todayKey);
+    expect(one.later).toHaveLength(3);
+
+    const three = splitTodaySchedules([...todays(3), ...later], todayKey);
+    expect(three.today).toHaveLength(2);
+    expect(three.todayMore).toBe(1);
+    expect(three.later.map((x) => x.id)).toEqual(["a", "b"]);
   });
 
   it("writes the start date and adds the end date with ~, then the time", () => {

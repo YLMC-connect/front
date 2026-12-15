@@ -519,7 +519,7 @@ function VolunteerForm({
             />
           </Section>
 
-          <Section card label="필요한 인원" required hint="나를 빼고 1~99명">
+          <Section card label="필요한 인원" required hint="1~99명">
             <CapacityStepper
               value={capacity}
               onChange={setCapacity}

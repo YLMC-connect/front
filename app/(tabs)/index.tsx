@@ -137,65 +137,6 @@ export default function HomeScreen() {
           </View>
         ) : (
           <FadeInList style={styles.cardsWrap}>
-            {sundaySermon ? (
-              <Card
-                variant="press"
-                chevron={false}
-                accessibilityHint="유튜브에서 이번 주일 말씀 영상을 열지 묻습니다"
-                accessibilityLabel={`${sundaySermon.timeLabel} ${sundaySermon.title}`}
-                accessibilityRole="button"
-                onPress={() => {
-                  if (sundaySermon.videoUrl) setSermonConfirmOpen(true);
-                }}
-                style={styles.sermonCard}
-                testID="home-sunday-sermon"
-              >
-                <View style={styles.sermonHeader}>
-                  <Badge tone="info">
-                    {sermonMeta?.category ?? sundaySermon.timeLabel}
-                  </Badge>
-                  {sermonMeta?.date ? (
-                    <AppText variant="caption" tone="muted">
-                      {sermonMeta.date}
-                    </AppText>
-                  ) : null}
-                </View>
-                <View style={styles.sermonInsetThumbWrap}>
-                  <Image
-                    accessibilityIgnoresInvertColors
-                    contentFit="cover"
-                    onError={() => {
-                      if (!sermonThumbFallback) {
-                        setSermonThumbFallback(true);
-                      }
-                    }}
-                    source={{ uri: sermonThumbnailUri }}
-                    style={styles.sermonThumb}
-                    testID="home-sunday-sermon-thumbnail"
-                    transition={180}
-                  />
-                  <View pointerEvents="none" style={styles.sermonYoutubeBadge}>
-                    <View style={styles.sermonYoutubeDot} />
-                    <AppText
-                      variant="caption"
-                      tone="inverse"
-                      style={styles.sermonYoutubeBadgeText}
-                    >
-                      YouTube 설교 보기
-                    </AppText>
-                  </View>
-                </View>
-                <View style={styles.sermonContent}>
-                  <AppText variant="heading" style={styles.dawnTitle}>
-                    {sundaySermon.title}
-                  </AppText>
-                  <AppText variant="label" tone="muted">
-                    {sundaySermon.summary}
-                  </AppText>
-                </View>
-              </Card>
-            ) : null}
-
             {dailyPrayer ? (
               <Card
                 variant="accent"
@@ -311,6 +252,65 @@ export default function HomeScreen() {
                     size={18}
                     color={theme.colors.primaryStrong}
                   />
+                </View>
+              </Card>
+            ) : null}
+
+            {sundaySermon ? (
+              <Card
+                variant="press"
+                chevron={false}
+                accessibilityHint="유튜브에서 이번 주일 말씀 영상을 열지 묻습니다"
+                accessibilityLabel={`${sundaySermon.timeLabel} ${sundaySermon.title}`}
+                accessibilityRole="button"
+                onPress={() => {
+                  if (sundaySermon.videoUrl) setSermonConfirmOpen(true);
+                }}
+                style={styles.sermonCard}
+                testID="home-sunday-sermon"
+              >
+                <View style={styles.sermonHeader}>
+                  <Badge tone="info">
+                    {sermonMeta?.category ?? sundaySermon.timeLabel}
+                  </Badge>
+                  {sermonMeta?.date ? (
+                    <AppText variant="caption" tone="muted">
+                      {sermonMeta.date}
+                    </AppText>
+                  ) : null}
+                </View>
+                <View style={styles.sermonInsetThumbWrap}>
+                  <Image
+                    accessibilityIgnoresInvertColors
+                    contentFit="cover"
+                    onError={() => {
+                      if (!sermonThumbFallback) {
+                        setSermonThumbFallback(true);
+                      }
+                    }}
+                    source={{ uri: sermonThumbnailUri }}
+                    style={styles.sermonThumb}
+                    testID="home-sunday-sermon-thumbnail"
+                    transition={180}
+                  />
+                  <View pointerEvents="none" style={styles.sermonYoutubeBadge}>
+                    <View style={styles.sermonYoutubeDot} />
+                    <AppText
+                      variant="caption"
+                      tone="inverse"
+                      style={styles.sermonYoutubeBadgeText}
+                    >
+                      YouTube 설교 보기
+                    </AppText>
+                  </View>
+                </View>
+                <View style={styles.sermonContent}>
+                  <AppText variant="heading" style={styles.dawnTitle}>
+                    {sundaySermon.title}
+                  </AppText>
+                  <AppText variant="label" tone="muted">
+                    {sundaySermon.summary}
+                  </AppText>
                 </View>
               </Card>
             ) : null}

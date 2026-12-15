@@ -5,6 +5,8 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   AppText,
+  BottomSheet,
+  Button,
   DatePickerSheet,
   ErrorState,
   ModalFormSection as Section,
@@ -13,6 +15,7 @@ import {
   StepFormLayout,
 } from "../../src/components/ui";
 import { ChoiceChips } from "../../src/components/group/ChoiceChips";
+import { snapToWheel, TimeWheel } from "../../src/components/group/TimeWheel";
 import { theme } from "../../src/constants/theme";
 import {
   useCreateGroup,
@@ -26,20 +29,23 @@ import {
   formatVolunteerDate,
   formatVolunteerSchedule,
   parseVolunteerSchedule,
+  formatVolunteerTime,
+  toMinutes,
   type VolunteerTime,
 } from "../../src/lib/volunteerSchedule";
 import type { GroupDetail } from "../../src/types/group";
 
 /**
- * 봉사 개설·수정. 봉사는 한 번 모이는 일정이라 소모임과 달리 한 화면에 필요한 칸만 둔다:
- * 봉사 이름 · 날짜 · 시간 · 장소 · 모집 인원 · 봉사 내용 · 신청 승인.
+ * 봉사 개설·수정. 소모임 개설과 같은 두 단계 흐름:
+ * 1단계 "어떤 봉사인가요?"(봉사 이름·봉사 내용) → 2단계 "언제·어디서 하나요?"(날짜·시작~끝 시간·장소·모집 인원·신청 승인).
  * 날짜·시간은 서버에 칸이 없어 `schedule` 글자로 합쳐 보낸다(#533).
  */
 
 interface VolunteerValues {
   name: string;
   date: Date | null;
-  time: VolunteerTime | null;
+  start: VolunteerTime | null;
+  end: VolunteerTime | null;
   location: string;
   maxMembers: number;
   description: string;
@@ -51,7 +57,8 @@ interface VolunteerValues {
 const emptyValues: VolunteerValues = {
   name: "",
   date: null,
-  time: null,
+  start: null,
+  end: null,
   location: "",
   maxMembers: 10,
   description: "",
@@ -59,18 +66,21 @@ const emptyValues: VolunteerValues = {
   category: "",
 };
 
-const MERIDIEM_ITEMS = [
-  { key: "am", label: "오전" },
-  { key: "pm", label: "오후" },
-] as const;
-const HOUR_ITEMS = Array.from({ length: 12 }, (_, index) => {
-  const hour = index + 1;
-  return { key: String(hour), label: `${hour}시` };
-});
-const MINUTE_ITEMS = [
-  { key: "0", label: "00분" },
-  { key: "30", label: "30분" },
-] as const;
+const STEP_HEADINGS = ["어떤 봉사인가요?", "언제·어디서 하나요?"] as const;
+/** 시간 칸을 처음 열 때 바퀴가 서 있는 곳. */
+const DEFAULT_START: VolunteerTime = { hour: 10, minute: 0 };
+/** 시작을 고르면 끝이 비었거나 시작보다 이르면 2시간 뒤로 채운다. */
+const DEFAULT_LENGTH_MINUTES = 120;
+
+/** "3시간", "1시간 30분", "30분". */
+function durationLabel(start: VolunteerTime, end: VolunteerTime) {
+  const minutes = toMinutes(end) - toMinutes(start);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours && rest) return `${hours}시간 ${rest}분`;
+  return hours ? `${hours}시간` : `${rest}분`;
+}
+
 const CAPACITY_ITEMS = [5, 10, 20, 30].map((count) => ({
   key: String(count),
   label: `${count}명`,
@@ -81,7 +91,8 @@ function toValues(detail: GroupDetail): VolunteerValues {
   return {
     name: detail.name,
     date: parsed?.date ?? null,
-    time: parsed?.time ?? null,
+    start: parsed?.start ?? null,
+    end: parsed?.end ?? null,
     location: detail.location,
     maxMembers: detail.maxMembers,
     description: detail.description,
@@ -122,12 +133,12 @@ function VolunteerEditLoading({
   error?: unknown;
   onRetry: () => void;
 }) {
-  const form = useStepForm({ total: 1, isDirty: false });
+  const form = useStepForm({ total: STEP_HEADINGS.length, isDirty: false });
   return (
     <StepFormLayout
       form={form}
       title="봉사 수정"
-      heading="어떤 봉사인가요?"
+      heading={STEP_HEADINGS[0]}
       submitLabel="저장하기"
       onNext={() => undefined}
       onSubmit={() => undefined}
@@ -175,6 +186,9 @@ function VolunteerForm({
   const [values, setValues] = useState(initialValues);
   const [capacity, setCapacity] = useState(String(initialValues.maxMembers));
   const [dateOpen, setDateOpen] = useState(false);
+  const [timeSheet, setTimeSheet] = useState<"start" | "end" | null>(null);
+  /** 시간 시트에서 굴리는 중인 값. [확인]을 눌러야 칸에 들어간다. */
+  const [draftTime, setDraftTime] = useState<VolunteerTime>(DEFAULT_START);
   const [fieldError, setFieldError] = useState<{
     field: FieldKey;
     message: string;
@@ -184,7 +198,14 @@ function VolunteerForm({
   const isDirty =
     JSON.stringify(values) !== JSON.stringify(initialValues) ||
     capacity !== String(initialValues.maxMembers);
-  const form = useStepForm({ total: 1, isDirty });
+  const form = useStepForm({
+    total: STEP_HEADINGS.length,
+    isDirty,
+    onStepChange: () => {
+      setError(undefined);
+      setFieldError(undefined);
+    },
+  });
   const isPending = createGroup.isPending || updateGroup.isPending;
 
   const update = <Key extends keyof VolunteerValues>(
@@ -196,15 +217,23 @@ function VolunteerForm({
     setValues((current) => ({ ...current, [key]: value }));
   };
 
-  const setTime = (
-    next: Partial<{ pm: boolean; hour12: number; minute: number }>,
-  ) => {
-    const current = values.time ?? { hour: 14, minute: 0 };
-    const pm = next.pm ?? current.hour >= 12;
-    const hour12 =
-      next.hour12 ?? (current.hour % 12 === 0 ? 12 : current.hour % 12);
-    const minute = next.minute ?? current.minute;
-    update("time", { hour: (hour12 % 12) + (pm ? 12 : 0), minute });
+  const pickStart = (start: VolunteerTime) => {
+    setError(undefined);
+    if (fieldError?.field === "time") setFieldError(undefined);
+    setValues((current) => {
+      const keepEnd = current.end && toMinutes(current.end) > toMinutes(start);
+      const autoEnd = Math.min(
+        toMinutes(start) + DEFAULT_LENGTH_MINUTES,
+        23 * 60 + 50,
+      );
+      return {
+        ...current,
+        start,
+        end: keepEnd
+          ? current.end
+          : { hour: Math.floor(autoEnd / 60), minute: autoEnd % 60 },
+      };
+    });
   };
 
   // 새로 만들 때 보낼 카테고리: 서버 목록의 "기타"(없으면 마지막 칸).
@@ -219,19 +248,15 @@ function VolunteerForm({
 
   // 수정 중인 봉사의 일정이 앱 모양이 아니면 날짜·시간을 비워 두고, 그대로 저장하면 원래 글자를 보낸다.
   const keepsOriginalSchedule =
-    isEdit && !values.date && !values.time && Boolean(originalSchedule);
+    isEdit && !values.date && !values.start && Boolean(originalSchedule);
 
-  const validate = (): { field: FieldKey; message: string } | undefined => {
+  /** 1단계: 이름·내용. */
+  const validateFirst = ():
+    | { field: FieldKey; message: string }
+    | undefined => {
     const name = values.name.trim();
     if (name.length < 2 || name.length > 20) {
       return { field: "name", message: "봉사 이름은 2~20자로 입력해주세요." };
-    }
-    if (!keepsOriginalSchedule) {
-      if (!values.date) return { field: "date", message: "날짜를 골라주세요." };
-      if (!values.time) return { field: "time", message: "시간을 골라주세요." };
-    }
-    if (!values.location.trim()) {
-      return { field: "location", message: "장소를 입력해주세요." };
     }
     const description = values.description.trim();
     if (description.length < 5 || description.length > 200) {
@@ -239,6 +264,32 @@ function VolunteerForm({
         field: "description",
         message: "봉사 내용은 5~200자로 입력해주세요.",
       };
+    }
+    return undefined;
+  };
+
+  const onNext = () => {
+    const invalid = validateFirst();
+    if (invalid) {
+      setFieldError(invalid);
+      return;
+    }
+    form.next();
+  };
+
+  /** 2단계: 날짜·시간·장소. */
+  const validate = (): { field: FieldKey; message: string } | undefined => {
+    if (!keepsOriginalSchedule) {
+      if (!values.date) return { field: "date", message: "날짜를 골라주세요." };
+      if (!values.start || !values.end) {
+        return { field: "time", message: "시작·끝 시간을 골라주세요." };
+      }
+      if (toMinutes(values.end) <= toMinutes(values.start)) {
+        return { field: "time", message: "끝 시간은 시작보다 늦어야 해요." };
+      }
+    }
+    if (!values.location.trim()) {
+      return { field: "location", message: "장소를 입력해주세요." };
     }
     return undefined;
   };
@@ -255,8 +306,8 @@ function VolunteerForm({
       return;
     }
     const schedule =
-      values.date && values.time
-        ? formatVolunteerSchedule(values.date, values.time)
+      values.date && values.start && values.end
+        ? formatVolunteerSchedule(values.date, values.start, values.end)
         : (originalSchedule ?? "");
     setError(undefined);
     try {
@@ -300,174 +351,244 @@ function VolunteerForm({
 
   const errorFor = (field: FieldKey) =>
     fieldError?.field === field ? fieldError.message : undefined;
-  const time = values.time;
-  const hour12 = time ? (time.hour % 12 === 0 ? 12 : time.hour % 12) : null;
+  const { start, end } = values;
+  const openTimeSheet = (which: "start" | "end") => {
+    const current = which === "end" ? end : start;
+    setDraftTime(
+      snapToWheel(
+        current ?? (which === "end" && start ? start : DEFAULT_START),
+      ),
+    );
+    setTimeSheet(which);
+  };
+  const confirmTime = () => {
+    if (timeSheet === "end") update("end", draftTime);
+    else pickStart(draftTime);
+    setTimeSheet(null);
+  };
+  const draftEndTooEarly =
+    timeSheet === "end" &&
+    start !== null &&
+    toMinutes(draftTime) <= toMinutes(start);
 
   return (
     <StepFormLayout
       form={form}
       title={isEdit ? "봉사 수정" : "봉사 개설"}
-      heading="어떤 봉사인가요?"
+      heading={STEP_HEADINGS[form.step]}
       submitLabel={isEdit ? "저장하기" : "봉사 개설"}
-      onNext={() => undefined}
+      onNext={onNext}
       onSubmit={submit}
       loading={isPending}
       error={error}
       testID="volunteer-form-screen"
       submitTestID="volunteer-submit"
     >
-      <Section
-        card
-        label="봉사 이름"
-        required
-        hint={`${values.name.length}/20`}
-      >
-        <FormInput
-          style={styles.cardField}
-          accessibilityLabel="봉사 이름"
-          value={values.name}
-          onChangeText={(name) => update("name", name)}
-          maxLength={20}
-          placeholder="예: 성탄 주방 봉사"
-          error={errorFor("name")}
-          testID="volunteer-form-name"
-        />
-      </Section>
-
-      <Section card label="날짜" required>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            values.date
-              ? `날짜 ${formatVolunteerDate(values.date)}. 바꾸기`
-              : "날짜 고르기"
-          }
-          onPress={() => setDateOpen(true)}
-          style={styles.pickField}
-          testID="volunteer-form-date"
-        >
-          <AppText
-            variant="body"
-            tone={values.date ? undefined : "muted"}
-            style={styles.pickText}
+      {form.step === 0 ? (
+        <>
+          <Section
+            card
+            label="봉사 이름"
+            required
+            hint={`${values.name.length}/20`}
           >
-            {values.date
-              ? formatVolunteerDate(values.date)
-              : keepsOriginalSchedule
-                ? originalSchedule
-                : "날짜를 골라주세요"}
-          </AppText>
-          <AppIcon name="calendar" size={18} color={theme.colors.textMuted} />
-        </Pressable>
-        {errorFor("date") ? (
-          <AppText variant="caption" tone="danger" style={styles.fieldError}>
-            {errorFor("date")}
-          </AppText>
-        ) : null}
-      </Section>
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="봉사 이름"
+              value={values.name}
+              onChangeText={(name) => update("name", name)}
+              maxLength={20}
+              placeholder="예: 성탄 주방 봉사"
+              error={errorFor("name")}
+              testID="volunteer-form-name"
+            />
+          </Section>
 
-      <Section card label="시간" required>
-        <ChoiceChips
-          items={MERIDIEM_ITEMS}
-          active={time ? (time.hour >= 12 ? "pm" : "am") : ""}
-          onChange={(key) => setTime({ pm: key === "pm" })}
-          testIDPrefix="volunteer-form-meridiem"
-        />
-        <ChoiceChips
-          items={HOUR_ITEMS}
-          active={hour12 ? String(hour12) : ""}
-          onChange={(key) => setTime({ hour12: Number(key) })}
-          style={styles.chipGap}
-          testIDPrefix="volunteer-form-hour"
-          wrap
-        />
-        <ChoiceChips
-          items={MINUTE_ITEMS}
-          active={time ? String(time.minute) : ""}
-          onChange={(key) => setTime({ minute: Number(key) })}
-          style={styles.chipGap}
-          testIDPrefix="volunteer-form-minute"
-        />
-        {errorFor("time") ? (
-          <AppText variant="caption" tone="danger" style={styles.fieldError}>
-            {errorFor("time")}
-          </AppText>
-        ) : null}
-      </Section>
+          <Section
+            card
+            label="봉사 내용"
+            required
+            hint={`${values.description.length}/200`}
+          >
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="봉사 내용"
+              multiline
+              value={values.description}
+              onChangeText={(description) => update("description", description)}
+              maxLength={200}
+              placeholder="하는 일, 준비물 등을 적어 주세요 (5자 이상)"
+              error={errorFor("description")}
+              textAlignVertical="top"
+              testID="volunteer-form-description"
+            />
+          </Section>
+        </>
+      ) : null}
 
-      <Section card label="장소" required>
-        <FormInput
-          style={styles.cardField}
-          accessibilityLabel="봉사 장소"
-          value={values.location}
-          onChangeText={(location) => update("location", location)}
-          placeholder="예: 본당 주방"
-          error={errorFor("location")}
-          testID="volunteer-form-location"
-        />
-      </Section>
-
-      <Section card label="모집 인원" required hint="2~100명">
-        <View style={styles.capacityRow}>
-          <FormInput
-            accessibilityLabel="봉사 모집 인원"
-            keyboardType="number-pad"
-            value={capacity}
-            onChangeText={setCapacity}
-            style={styles.capacityInput}
-            testID="volunteer-form-capacity"
-          />
-          <AppText variant="label" tone="muted">
-            명
-          </AppText>
-        </View>
-        <ChoiceChips
-          items={CAPACITY_ITEMS}
-          active={capacity}
-          onChange={setCapacity}
-          style={styles.chipGap}
-          testIDPrefix="volunteer-form-capacity"
-        />
-      </Section>
-
-      <Section
-        card
-        label="봉사 내용"
-        required
-        hint={`${values.description.length}/200`}
-      >
-        <FormInput
-          style={styles.cardField}
-          accessibilityLabel="봉사 내용"
-          multiline
-          value={values.description}
-          onChangeText={(description) => update("description", description)}
-          maxLength={200}
-          placeholder="하는 일, 준비물 등을 적어 주세요 (5자 이상)"
-          error={errorFor("description")}
-          textAlignVertical="top"
-          testID="volunteer-form-description"
-        />
-      </Section>
-
-      <Section card label="신청 방식">
-        <Checkbox
-          checked={values.requiresApproval}
-          onChange={(next) => update("requiresApproval", next)}
-          accessibilityLabel="신청 승인 받기. 담당자가 승인해야 신청이 확정돼요."
-          testID="volunteer-form-requires-approval"
-          label={
-            <>
-              <AppText variant="body" weight="semibold">
-                신청 승인 받기
+      {form.step === 1 ? (
+        <>
+          <Section card label="날짜" required>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                values.date
+                  ? `날짜 ${formatVolunteerDate(values.date)}. 바꾸기`
+                  : "날짜 고르기"
+              }
+              onPress={() => setDateOpen(true)}
+              style={styles.pickField}
+              testID="volunteer-form-date"
+            >
+              <AppText
+                variant="body"
+                tone={values.date ? undefined : "muted"}
+                style={styles.pickText}
+              >
+                {values.date
+                  ? formatVolunteerDate(values.date)
+                  : keepsOriginalSchedule
+                    ? originalSchedule
+                    : "날짜를 골라주세요"}
               </AppText>
+              <AppIcon
+                name="calendar"
+                size={18}
+                color={theme.colors.textMuted}
+              />
+            </Pressable>
+            {errorFor("date") ? (
+              <AppText
+                variant="caption"
+                tone="danger"
+                style={styles.fieldError}
+              >
+                {errorFor("date")}
+              </AppText>
+            ) : null}
+          </Section>
+
+          <Section card label="시간" required>
+            <View style={styles.timeRow}>
+              <TimeField
+                label="시작"
+                value={start}
+                onPress={() => openTimeSheet("start")}
+                testID="volunteer-form-start"
+              />
+              <AppText variant="body" tone="muted">
+                ~
+              </AppText>
+              <TimeField
+                label="끝"
+                value={end}
+                onPress={() => openTimeSheet(start ? "end" : "start")}
+                testID="volunteer-form-end"
+              />
+            </View>
+            {start && end && toMinutes(end) > toMinutes(start) ? (
+              <AppText
+                variant="caption"
+                tone="muted"
+                style={styles.fieldError}
+                testID="volunteer-form-duration"
+              >
+                {`${formatVolunteerTime(start)}부터 ${formatVolunteerTime(end)}까지 · ${durationLabel(start, end)}`}
+              </AppText>
+            ) : null}
+            {errorFor("time") ? (
+              <AppText
+                variant="caption"
+                tone="danger"
+                style={styles.fieldError}
+              >
+                {errorFor("time")}
+              </AppText>
+            ) : null}
+          </Section>
+
+          <Section card label="장소" required>
+            <FormInput
+              style={styles.cardField}
+              accessibilityLabel="봉사 장소"
+              value={values.location}
+              onChangeText={(location) => update("location", location)}
+              placeholder="예: 본당 주방"
+              error={errorFor("location")}
+              testID="volunteer-form-location"
+            />
+          </Section>
+
+          <Section card label="모집 인원" required hint="2~100명">
+            <View style={styles.capacityRow}>
+              <FormInput
+                accessibilityLabel="봉사 모집 인원"
+                keyboardType="number-pad"
+                value={capacity}
+                onChangeText={setCapacity}
+                style={styles.capacityInput}
+                testID="volunteer-form-capacity"
+              />
               <AppText variant="label" tone="muted">
-                켜면 담당자가 승인해야 신청이 확정돼요.
+                명
               </AppText>
-            </>
-          }
+            </View>
+            <ChoiceChips
+              items={CAPACITY_ITEMS}
+              active={capacity}
+              onChange={setCapacity}
+              style={styles.chipGap}
+              testIDPrefix="volunteer-form-capacity"
+            />
+          </Section>
+
+          <Section card label="신청 방식">
+            <Checkbox
+              checked={values.requiresApproval}
+              onChange={(next) => update("requiresApproval", next)}
+              accessibilityLabel="신청 승인 받기. 담당자가 승인해야 신청이 확정돼요."
+              testID="volunteer-form-requires-approval"
+              label={
+                <>
+                  <AppText variant="body" weight="semibold">
+                    신청 승인 받기
+                  </AppText>
+                  <AppText variant="label" tone="muted">
+                    켜면 담당자가 승인해야 신청이 확정돼요.
+                  </AppText>
+                </>
+              }
+            />
+          </Section>
+        </>
+      ) : null}
+
+      <BottomSheet
+        visible={timeSheet !== null}
+        title={timeSheet === "end" ? "끝 시간" : "시작 시간"}
+        onClose={() => setTimeSheet(null)}
+        footer={
+          <Button
+            size="lg"
+            disabled={draftEndTooEarly}
+            onPress={confirmTime}
+            testID="volunteer-time-confirm"
+          >
+            확인
+          </Button>
+        }
+      >
+        <TimeWheel
+          value={draftTime}
+          onChange={setDraftTime}
+          testID="volunteer-time-wheel"
         />
-      </Section>
+        {draftEndTooEarly ? (
+          <AppText variant="caption" tone="danger" style={styles.fieldError}>
+            끝 시간은 시작보다 늦어야 해요.
+          </AppText>
+        ) : null}
+      </BottomSheet>
 
       <DatePickerSheet
         visible={dateOpen}
@@ -480,7 +601,61 @@ function VolunteerForm({
   );
 }
 
+/** 시작·끝 시간 칸: 위에 작은 이름, 아래 고른 시각(없으면 "고르기"). 누르면 시간 시트. */
+function TimeField({
+  label,
+  value,
+  onPress,
+  testID,
+}: {
+  label: string;
+  value: VolunteerTime | null;
+  onPress: () => void;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        value
+          ? `${label} 시간 ${formatVolunteerTime(value)}. 바꾸기`
+          : `${label} 시간 고르기`
+      }
+      onPress={onPress}
+      style={styles.timeField}
+      testID={testID}
+    >
+      <AppText variant="caption" tone="muted">
+        {label}
+      </AppText>
+      <AppText
+        variant="body"
+        weight="semibold"
+        tone={value ? undefined : "muted"}
+      >
+        {value ? formatVolunteerTime(value) : "고르기"}
+      </AppText>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  timeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+  },
+  timeField: {
+    flex: 1,
+    minHeight: theme.size.inputHeight,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[2],
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
   loadingFields: {
     paddingHorizontal: theme.layout.screenX,
     gap: theme.spacing[4],

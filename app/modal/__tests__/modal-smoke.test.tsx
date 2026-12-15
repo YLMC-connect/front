@@ -355,7 +355,7 @@ describe("modal smoke screens", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("creates a volunteer on one screen with the date and time in the schedule", async () => {
+  it("creates a volunteer in two steps with a start~end time from the wheel", async () => {
     jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
       { code: "PRAYER", name: "기도모임" },
       { code: "ETC", name: "기타" },
@@ -365,9 +365,21 @@ describe("modal smoke screens", () => {
       .mockResolvedValue({ id: "77" } as never);
     renderWithClient(<VolunteerNewModal />);
 
-    // 한 화면짜리라 단계 표시 없이 바로 개설 버튼이 있다
-    expect(screen.queryByText("1/1")).toBeNull();
+    // 1단계: 이름·내용. 소모임 개설처럼 단계 표시가 있다
+    expect(screen.getByText("1/2")).toBeTruthy();
     fireEvent.changeText(screen.getByLabelText("봉사 이름"), "성탄 주방 봉사");
+    fireEvent.press(screen.getByTestId("volunteer-submit-next"));
+    expect(
+      await screen.findByText("봉사 내용은 5~200자로 입력해주세요."),
+    ).toBeTruthy();
+    fireEvent.changeText(
+      screen.getByLabelText("봉사 내용"),
+      "식사 준비와 정리를 도와요.",
+    );
+    fireEvent.press(screen.getByTestId("volunteer-submit-next"));
+
+    // 2단계: 날짜를 안 고르면 막는다
+    expect(await screen.findByText("언제·어디서 하나요?")).toBeTruthy();
     fireEvent.press(screen.getByTestId("volunteer-submit"));
     expect(await screen.findByText("날짜를 골라주세요.")).toBeTruthy();
     expect(create).not.toHaveBeenCalled();
@@ -375,14 +387,32 @@ describe("modal smoke screens", () => {
     fireEvent.press(screen.getByTestId("volunteer-form-date"));
     const today = new Date();
     fireEvent.press((await screen.findAllByText(String(today.getDate())))[0]);
-    fireEvent.press(screen.getByTestId("volunteer-form-meridiem-pm"));
-    fireEvent.press(screen.getByTestId("volunteer-form-hour-2"));
-    fireEvent.changeText(screen.getByLabelText("봉사 장소"), "본당 주방");
-    fireEvent.changeText(
-      screen.getByLabelText("봉사 내용"),
-      "식사 준비와 정리를 도와요.",
+
+    // 시작: 바퀴에서 오후 · 2시 · 00분 → 확인. 끝은 2시간 뒤로 채워진다
+    fireEvent.press(screen.getByTestId("volunteer-form-start"));
+    fireEvent.press(
+      await screen.findByTestId("volunteer-time-wheel-meridiem-오후"),
     );
-    await screen.findByTestId("volunteer-form-hour-2");
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-hour-2"));
+    fireEvent.press(screen.getByTestId("volunteer-time-confirm"));
+    expect(
+      await screen.findByTestId("volunteer-form-duration"),
+    ).toHaveTextContent("오후 2:00부터 오후 4:00까지 · 2시간");
+
+    // 끝: 5시 30분으로. 시작보다 이른 시각이면 확인을 막는다
+    fireEvent.press(screen.getByTestId("volunteer-form-end"));
+    fireEvent.press(await screen.findByTestId("volunteer-time-wheel-hour-1"));
+    expect(
+      await screen.findByText("끝 시간은 시작보다 늦어야 해요."),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-hour-5"));
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-minute-30"));
+    fireEvent.press(screen.getByTestId("volunteer-time-confirm"));
+    expect(
+      await screen.findByTestId("volunteer-form-duration"),
+    ).toHaveTextContent(/3시간 30분/);
+
+    fireEvent.changeText(screen.getByLabelText("봉사 장소"), "본당 주방");
     fireEvent.press(screen.getByTestId("volunteer-submit"));
 
     await waitFor(() => expect(create).toHaveBeenCalled());
@@ -392,7 +422,9 @@ describe("modal smoke screens", () => {
       category: "ETC",
       location: "본당 주방",
       maxMembers: 10,
-      schedule: expect.stringMatching(/^\d{4}\.\d{2}\.\d{2} \(.\) 오후 2:00$/),
+      schedule: expect.stringMatching(
+        /^\d{4}\.\d{2}\.\d{2} \(.\) 오후 2:00 ~ 오후 5:30$/,
+      ),
     });
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/group/77"));
   });

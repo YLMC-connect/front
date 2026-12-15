@@ -5,6 +5,7 @@ import { Keyboard, StyleSheet } from "react-native";
 import GroupNewModal from "../group-new";
 import MarketNewModal from "../market-new";
 import PrayerNewModal from "../prayer-new";
+import VolunteerNewModal from "../volunteer-new";
 import { ConfirmDialog, ModalFormTextInput } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { renderWithClient } from "../../../src/test/renderWithClient";
@@ -352,6 +353,48 @@ describe("modal smoke screens", () => {
     );
     expect(router.back).toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("creates a volunteer on one screen with the date and time in the schedule", async () => {
+    jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
+      { code: "PRAYER", name: "기도모임" },
+      { code: "ETC", name: "기타" },
+    ]);
+    const create = jest
+      .spyOn(groupService, "createGroup")
+      .mockResolvedValue({ id: "77" } as never);
+    renderWithClient(<VolunteerNewModal />);
+
+    // 한 화면짜리라 단계 표시 없이 바로 개설 버튼이 있다
+    expect(screen.queryByText("1/1")).toBeNull();
+    fireEvent.changeText(screen.getByLabelText("봉사 이름"), "성탄 주방 봉사");
+    fireEvent.press(screen.getByTestId("volunteer-submit"));
+    expect(await screen.findByText("날짜를 골라주세요.")).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByTestId("volunteer-form-date"));
+    const today = new Date();
+    fireEvent.press((await screen.findAllByText(String(today.getDate())))[0]);
+    fireEvent.press(screen.getByTestId("volunteer-form-meridiem-pm"));
+    fireEvent.press(screen.getByTestId("volunteer-form-hour-2"));
+    fireEvent.changeText(screen.getByLabelText("봉사 장소"), "본당 주방");
+    fireEvent.changeText(
+      screen.getByLabelText("봉사 내용"),
+      "식사 준비와 정리를 도와요.",
+    );
+    await screen.findByTestId("volunteer-form-hour-2");
+    fireEvent.press(screen.getByTestId("volunteer-submit"));
+
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][0]).toMatchObject({
+      kind: "service",
+      name: "성탄 주방 봉사",
+      category: "ETC",
+      location: "본당 주방",
+      maxMembers: 10,
+      schedule: expect.stringMatching(/^\d{4}\.\d{2}\.\d{2} \(.\) 오후 2:00$/),
+    });
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/group/77"));
   });
 
   it("shows every server category on wrapped lines and sends the chosen code (BUG-43)", async () => {

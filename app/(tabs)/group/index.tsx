@@ -257,7 +257,7 @@ export default function GroupScreen() {
           onPress={() =>
             router.push(
               section === "service"
-                ? { pathname: "/modal/group-new", params: { kind: "service" } }
+                ? "/modal/volunteer-new"
                 : "/modal/group-new",
             )
           }

@@ -239,6 +239,7 @@ export function mapCommunionDetail(
   );
   return {
     id: mappedId,
+    kind: readString(data.type) === "VOLUNTEER" ? "service" : "group",
     name: mappedName,
     description: content,
     category: mappedCategory,

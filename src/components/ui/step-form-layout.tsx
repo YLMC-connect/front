@@ -135,26 +135,31 @@ export function StepFormLayout({
         close={isFirst}
         back={!isFirst}
         onBack={isFirst ? form.requestClose : form.back}
+        // 한 화면짜리 폼(봉사 개설)은 단계 표시를 두지 않는다.
         right={
-          <AppText
-            variant="label"
-            weight="semibold"
-            tone="muted"
-            accessibilityLabel={`${total}단계 중 ${step + 1}단계`}
-          >
-            {`${step + 1}/${total}`}
-          </AppText>
+          total > 1 ? (
+            <AppText
+              variant="label"
+              weight="semibold"
+              tone="muted"
+              accessibilityLabel={`${total}단계 중 ${step + 1}단계`}
+            >
+              {`${step + 1}/${total}`}
+            </AppText>
+          ) : undefined
         }
         safeArea={false}
         blurTarget={blurTarget}
         onLayout={glass.onBarLayout}
         testID={headerTestID}
       >
-        <StepProgress
-          step={step}
-          total={total}
-          testID={testID ? `${testID}-progress` : undefined}
-        />
+        {total > 1 ? (
+          <StepProgress
+            step={step}
+            total={total}
+            testID={testID ? `${testID}-progress` : undefined}
+          />
+        ) : null}
       </GlassTopBar>
 
       <FloatingBottomBar

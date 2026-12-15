@@ -1442,7 +1442,7 @@ describe("v1 tab smoke screens", () => {
       await screen.findByTestId("group-service-card-service-1-where"),
     ).toHaveTextContent("주일 10:30 · 교회 식당");
     expect(
-      screen.getByText("참여 18 / 24명", { includeHiddenElements: true }),
+      screen.getByText("신청 17 / 23명", { includeHiddenElements: true }),
     ).toBeTruthy();
   });
 
@@ -1629,7 +1629,7 @@ describe("v1 tab smoke screens", () => {
       { includeHiddenElements: true },
     );
     expect(
-      within(serviceCount).getByText("참여 18 / 24명", {
+      within(serviceCount).getByText("신청 17 / 23명", {
         includeHiddenElements: true,
       }),
     ).toBeTruthy();
@@ -1738,7 +1738,10 @@ describe("v1 tab smoke screens", () => {
     expect(await screen.findByText("성탄 주방 봉사")).toBeTruthy();
     expect(screen.getByText("담당자")).toBeTruthy();
     expect(screen.getByText("날짜·시간")).toBeTruthy();
-    expect(screen.getByText(/5자리 남음/)).toBeTruthy();
+    // 담당자를 빼고 센다: 서버 5 / 10명 → 신청 4 / 필요 9명
+    expect(screen.getByTestId("volunteer-detail-seats")).toHaveTextContent(
+      "신청 4 / 필요 9명 · 5자리 남음",
+    );
     expect(screen.getByTestId("group-join-button")).toHaveTextContent(
       "봉사 신청하기",
     );

@@ -60,7 +60,8 @@ const emptyValues: VolunteerValues = {
   start: null,
   end: null,
   location: "",
-  maxMembers: 10,
+  // 서버 모집 인원은 개설자를 포함한다. 화면의 필요한 인원(10명) + 개설자 1명.
+  maxMembers: 11,
   description: "",
   requiresApproval: false,
   category: "",
@@ -179,7 +180,9 @@ function VolunteerForm({
   const updateGroup = useUpdateGroup(groupId ?? "");
   const categoriesQuery = useGroupCategories();
   const [values, setValues] = useState(initialValues);
-  const [capacity, setCapacity] = useState(String(initialValues.maxMembers));
+  /** 필요한 인원(개설자 제외). 서버 maxParticipants 는 개설자를 포함해 +1 해서 보낸다. */
+  const initialNeeded = String(Math.max(initialValues.maxMembers - 1, 1));
+  const [capacity, setCapacity] = useState(initialNeeded);
   const [dateOpen, setDateOpen] = useState(false);
   const [timeSheet, setTimeSheet] = useState<"start" | "end" | null>(null);
   /** 시간 시트에서 굴리는 중인 값. [확인]을 눌러야 칸에 들어간다. */
@@ -192,7 +195,7 @@ function VolunteerForm({
 
   const isDirty =
     JSON.stringify(values) !== JSON.stringify(initialValues) ||
-    capacity !== String(initialValues.maxMembers);
+    capacity !== initialNeeded;
   const form = useStepForm({
     total: STEP_HEADINGS.length,
     isDirty,
@@ -295,11 +298,13 @@ function VolunteerForm({
       setFieldError(invalid);
       return;
     }
-    const maxMembers = Number(capacity);
-    if (!Number.isInteger(maxMembers) || maxMembers < 2 || maxMembers > 100) {
-      setError("모집 인원은 2~100명으로 입력해주세요.");
+    const needed = Number(capacity);
+    if (!Number.isInteger(needed) || needed < 1 || needed > 99) {
+      setError("필요한 인원은 1~99명으로 입력해주세요.");
       return;
     }
+    // 서버는 개설자를 포함해 최소 2명을 받는다(개설자 1 + 필요한 인원).
+    const maxMembers = needed + 1;
     const schedule =
       values.date && values.start && values.end
         ? formatVolunteerSchedule(values.date, values.start, values.end)
@@ -514,11 +519,13 @@ function VolunteerForm({
             />
           </Section>
 
-          <Section card label="모집 인원" required hint="2~100명">
+          <Section card label="필요한 인원" required hint="나를 빼고 1~99명">
             <CapacityStepper
               value={capacity}
               onChange={setCapacity}
-              label="봉사 모집 인원"
+              min={1}
+              max={99}
+              label="봉사 필요한 인원"
               testIDPrefix="volunteer-form-capacity"
             />
           </Section>

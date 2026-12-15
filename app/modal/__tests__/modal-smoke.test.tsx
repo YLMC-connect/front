@@ -413,6 +413,14 @@ describe("modal smoke screens", () => {
     ).toHaveTextContent(/3시간 30분/);
 
     fireEvent.changeText(screen.getByLabelText("봉사 장소"), "본당 주방");
+    // 필요한 인원은 개설자를 빼고 센다. 1명까지 줄일 수 있다
+    expect(screen.getByText(/필요한 인원/)).toBeTruthy();
+    expect(screen.getByLabelText("봉사 필요한 인원").props.value).toBe("10");
+    fireEvent.changeText(screen.getByLabelText("봉사 필요한 인원"), "1");
+    expect(
+      screen.getByLabelText("1명 줄이기").props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    fireEvent.changeText(screen.getByLabelText("봉사 필요한 인원"), "10");
     fireEvent.press(screen.getByTestId("volunteer-submit"));
 
     await waitFor(() => expect(create).toHaveBeenCalled());
@@ -421,7 +429,8 @@ describe("modal smoke screens", () => {
       name: "성탄 주방 봉사",
       category: "ETC",
       location: "본당 주방",
-      maxMembers: 10,
+      // 필요한 인원 10명 + 개설자 1명
+      maxMembers: 11,
       schedule: expect.stringMatching(
         /^\d{4}\.\d{2}\.\d{2} \(.\) 오후 2:00 ~ 오후 5:30$/,
       ),

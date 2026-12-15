@@ -423,9 +423,18 @@ function CompanionCard(
       statusTone={statusTone}
       categoryName={props.kind === "group" ? props.categoryName : undefined}
       info={scheduleLocationLabel(props.item.schedule, props.item.location)}
-      currentMembers={props.item.currentMembers}
-      maxMembers={props.item.maxMembers}
-      memberPrefix={isService ? "참여 " : ""}
+      // 봉사는 개설자(담당자)를 빼고 신청한 사람 / 필요한 인원으로 보인다. 남은 자리는 같다.
+      currentMembers={
+        isService
+          ? Math.max(props.item.currentMembers - 1, 0)
+          : props.item.currentMembers
+      }
+      maxMembers={
+        isService
+          ? Math.max(props.item.maxMembers - 1, 0)
+          : props.item.maxMembers
+      }
+      memberPrefix={isService ? "신청 " : ""}
       dimmed={groupStatus === "closed" || groupStatus === "rejected"}
       onPress={props.onPress}
     />

@@ -400,17 +400,34 @@ export default function GroupDetailScreen() {
                     {leaderName}
                   </AppText>
                 </InfoLine>
-                <InfoLine icon="groups" label={isService ? "모집" : "인원"}>
-                  <AppText variant="label" weight="semibold">
-                    <AppText variant="label" weight="semibold" tone="brand">
-                      {current}
-                    </AppText>{" "}
-                    / {group.maxMembers}명
-                    {isService && remainingSeats > 0
-                      ? ` · ${remainingSeats}자리 남음`
-                      : ""}
-                  </AppText>
-                </InfoLine>
+                {isService ? (
+                  // 봉사는 담당자(개설자)를 빼고 센다: 신청한 사람 / 필요한 인원.
+                  <InfoLine icon="groups" label="모집">
+                    <AppText
+                      variant="label"
+                      weight="semibold"
+                      testID="volunteer-detail-seats"
+                    >
+                      신청{" "}
+                      <AppText variant="label" weight="semibold" tone="brand">
+                        {Math.max(current - 1, 0)}
+                      </AppText>{" "}
+                      / 필요 {Math.max(group.maxMembers - 1, 0)}명
+                      {remainingSeats > 0
+                        ? ` · ${remainingSeats}자리 남음`
+                        : " · 자리가 없어요"}
+                    </AppText>
+                  </InfoLine>
+                ) : (
+                  <InfoLine icon="groups" label="인원">
+                    <AppText variant="label" weight="semibold">
+                      <AppText variant="label" weight="semibold" tone="brand">
+                        {current}
+                      </AppText>{" "}
+                      / {group.maxMembers}명
+                    </AppText>
+                  </InfoLine>
+                )}
                 {group.schedule ? (
                   <InfoLine
                     icon="schedule"

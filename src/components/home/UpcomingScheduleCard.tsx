@@ -25,7 +25,7 @@ import { ListSkeleton } from "../ui/skeleton";
 export const SCHEDULE_ROW_LIMIT = 2;
 /** 오늘 일정 강조에 보일 최대 수. 남은 줄에 다가오는 일정을 채운다. */
 const TODAY_LIMIT = 2;
-/** 서버에서 받을 개수: 서버 최대(20). 오늘 일정이 많아도 "N개 더" 를 정확히 센다. */
+/** 서버에서 받을 개수: 서버 최대(20). 오늘 일정 "N개 더" 를 서버 최대(20개)까지 센다. */
 const FETCH_SIZE = 20;
 
 export function splitTodaySchedules(items: ScheduleItem[], todayKey: string) {

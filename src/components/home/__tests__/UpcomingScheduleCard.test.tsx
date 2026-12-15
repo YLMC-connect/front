@@ -5,6 +5,7 @@ import { renderWithClient } from "../../../test/renderWithClient";
 import {
   UpcomingScheduleCard,
   scheduleDateText,
+  splitTodaySchedules,
 } from "../UpcomingScheduleCard";
 
 const ORIGINAL = process.env.EXPO_PUBLIC_SCHEDULE_SOURCE;
@@ -34,14 +35,14 @@ describe("UpcomingScheduleCard", () => {
     expect(screen.getByText("수요 예배")).toBeTruthy();
 
     expect(screen.getByText("금요 기도회")).toBeTruthy();
-    expect(screen.getByText("청년부 임원 모임")).toBeTruthy();
-    expect(screen.getByText("성탄 찬양 연습")).toBeTruthy();
     // 첫 줄은 날짜(·시각) 뒤에 부서. 부서는 넘치면 "…"로 줄인다.
-    const part = screen.getByTestId("home-schedule-part-mock-3");
-    expect(part.props.children).toBe(" · 청년부");
+    const part = screen.getByTestId("home-schedule-part-mock-2");
+    expect(part.props.children).toBe(" · 열린문교회");
     expect(part.props.numberOfLines).toBe(1);
     expect(part.props.ellipsizeMode).toBe("tail");
-    // 지난 일정과 3개를 넘는 일정은 보이지 않는다.
+    // 지난 일정과, 오늘 1줄 + 다가오는 1줄(모두 2줄)을 넘는 일정은 보이지 않는다.
+    expect(screen.queryByText("청년부 임원 모임")).toBeNull();
+    expect(screen.queryByText("성탄 찬양 연습")).toBeNull();
     expect(screen.queryByText("교회학교 교육목회 세미나")).toBeNull();
     expect(screen.queryByText("추수감사 예배")).toBeNull();
     expect(screen.queryByText("성탄 감사 예배")).toBeNull();
@@ -53,6 +54,40 @@ describe("UpcomingScheduleCard", () => {
     });
     fireEvent.press(screen.getByTestId("home-schedule-open-calendar"));
     expect(push).toHaveBeenLastCalledWith("/calendar");
+  });
+
+  it("keeps the card at two rows: up to two today, the rest upcoming", () => {
+    const item = (id: string, date: string) => ({
+      id,
+      title: id,
+      startDate: date,
+      endDate: date,
+      allDay: true,
+    });
+    const todayKey = "2026-12-15";
+    const later = ["a", "b", "c", "d", "e"].map((id, i) =>
+      item(id, `2026-12-${20 + i}`),
+    );
+    const todays = (n: number) =>
+      Array.from({ length: n }, (_, i) => item(`t${i}`, todayKey));
+
+    const none = splitTodaySchedules(later, todayKey);
+    expect(none.today).toHaveLength(0);
+    expect(none.later.map((x) => x.id)).toEqual(["a", "b"]);
+
+    const one = splitTodaySchedules([...todays(1), ...later], todayKey);
+    expect(one.today).toHaveLength(1);
+    expect(one.later.map((x) => x.id)).toEqual(["a"]);
+
+    const two = splitTodaySchedules([...todays(2), ...later], todayKey);
+    expect(two.today).toHaveLength(2);
+    expect(two.todayMore).toBe(0);
+    expect(two.later).toHaveLength(0);
+
+    const three = splitTodaySchedules([...todays(3), ...later], todayKey);
+    expect(three.today).toHaveLength(2);
+    expect(three.todayMore).toBe(1);
+    expect(three.later).toHaveLength(0);
   });
 
   it("writes the start date and adds the end date with ~, then the time", () => {

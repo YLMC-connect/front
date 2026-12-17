@@ -774,7 +774,11 @@ export default function GroupDetailScreen() {
         />
         {deleteGroupMutation.isError ? (
           <AppText variant="caption" tone="danger" style={styles.noticeError}>
-            {`${kindLabel}${isService ? "를" : "을"} 삭제하지 못했어요.`}
+            {getApiErrorMessage(
+              deleteGroupMutation.error,
+              communionApiErrorMessages,
+              `${kindLabel}${isService ? "를" : "을"} 삭제하지 못했어요.`,
+            )}
           </AppText>
         ) : null}
         {updateStatusMutation.isError ? (

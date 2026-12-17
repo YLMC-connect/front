@@ -143,12 +143,24 @@ describe("groupMapper", () => {
       "leader",
     );
     expect(detail).toMatchObject({
+      kind: "group",
       schedule: "매주 토요일",
       location: "교회",
       requiresApproval: true,
       members: ["leader", "old"],
     });
     expect(detail.pendingMembers.map((m) => m.userId)).toEqual(["waiting"]);
+  });
+
+  it("marks a volunteer detail as a service", () => {
+    expect(
+      mapCommunionDetail(
+        { ...listItem, type: "VOLUNTEER", leaderId: "leader" },
+        [],
+        [],
+        null,
+      ).kind,
+    ).toBe("service");
   });
 
   it("maps volunteer list items without inventing schedule", () => {

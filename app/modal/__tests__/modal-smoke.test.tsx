@@ -5,6 +5,7 @@ import { Keyboard, StyleSheet } from "react-native";
 import GroupNewModal from "../group-new";
 import MarketNewModal from "../market-new";
 import PrayerNewModal from "../prayer-new";
+import VolunteerNewModal from "../volunteer-new";
 import { ConfirmDialog, ModalFormTextInput } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { renderWithClient } from "../../../src/test/renderWithClient";
@@ -189,7 +190,7 @@ describe("modal smoke screens", () => {
     expect(screen.getAllByText("소모임 개설")).toHaveLength(2);
     const capacityInput = screen.getByLabelText("소모임 최대인원");
     expect(StyleSheet.flatten(capacityInput.props.style)).toMatchObject({
-      height: 48,
+      height: 52,
     });
     // 일정·장소는 선택 입력이고, 가입 승인은 기본 꺼짐이다 (#301 #317)
     expect(screen.getByLabelText("모임 일정").props.value).toBe("");
@@ -354,6 +355,103 @@ describe("modal smoke screens", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("creates a volunteer in two steps with a start~end time from the wheel", async () => {
+    jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
+      { code: "PRAYER", name: "기도모임" },
+      { code: "ETC", name: "기타" },
+    ]);
+    const create = jest
+      .spyOn(groupService, "createGroup")
+      .mockResolvedValue({ id: "77" } as never);
+    renderWithClient(<VolunteerNewModal />);
+
+    // 1단계: 이름·내용. 소모임 개설처럼 단계 표시가 있다
+    expect(screen.getByText("1/2")).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("봉사 이름"), "성탄 주방 봉사");
+    fireEvent.press(screen.getByTestId("volunteer-submit-next"));
+    expect(
+      await screen.findByText("봉사 내용은 5~200자로 입력해주세요."),
+    ).toBeTruthy();
+    fireEvent.changeText(
+      screen.getByLabelText("봉사 내용"),
+      "식사 준비와 정리를 도와요.",
+    );
+    fireEvent.press(screen.getByTestId("volunteer-submit-next"));
+
+    // 2단계: 날짜를 안 고르면 막는다
+    expect(await screen.findByText("언제·어디서 하나요?")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("volunteer-submit"));
+    expect(await screen.findByText("날짜를 골라주세요.")).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByTestId("volunteer-form-date"));
+    const today = new Date();
+    fireEvent.press((await screen.findAllByText(String(today.getDate())))[0]);
+
+    // 시작을 오후 11:50 으로 고르면 그날 안에 끝을 채울 수 없어 끝은 비워 둔다
+    fireEvent.press(screen.getByTestId("volunteer-form-start"));
+    fireEvent.press(
+      await screen.findByTestId("volunteer-time-wheel-meridiem-오후"),
+    );
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-hour-11"));
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-minute-50"));
+    fireEvent.press(screen.getByTestId("volunteer-time-confirm"));
+    await waitFor(() =>
+      expect(screen.getByLabelText("끝 시간 고르기")).toBeTruthy(),
+    );
+    expect(screen.queryByTestId("volunteer-form-duration")).toBeNull();
+
+    // 시작: 바퀴에서 오후 · 2시 · 00분 → 확인. 끝은 2시간 뒤로 채워진다
+    fireEvent.press(screen.getByTestId("volunteer-form-start"));
+    fireEvent.press(
+      await screen.findByTestId("volunteer-time-wheel-meridiem-오후"),
+    );
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-hour-2"));
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-minute-00"));
+    fireEvent.press(screen.getByTestId("volunteer-time-confirm"));
+    expect(
+      await screen.findByTestId("volunteer-form-duration"),
+    ).toHaveTextContent("오후 2:00부터 오후 4:00까지 · 2시간");
+
+    // 끝: 5시 30분으로. 시작보다 이른 시각이면 확인을 막는다
+    fireEvent.press(screen.getByTestId("volunteer-form-end"));
+    fireEvent.press(await screen.findByTestId("volunteer-time-wheel-hour-1"));
+    expect(
+      await screen.findByText("끝 시간은 시작보다 늦어야 해요."),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-hour-5"));
+    fireEvent.press(screen.getByTestId("volunteer-time-wheel-minute-30"));
+    fireEvent.press(screen.getByTestId("volunteer-time-confirm"));
+    expect(
+      await screen.findByTestId("volunteer-form-duration"),
+    ).toHaveTextContent(/3시간 30분/);
+
+    fireEvent.changeText(screen.getByLabelText("봉사 장소"), "본당 주방");
+    // 필요한 인원은 개설자를 빼고 센다. 1명까지 줄일 수 있다
+    expect(screen.getByText(/필요한 인원/)).toBeTruthy();
+    expect(screen.getByLabelText("봉사 필요한 인원").props.value).toBe("10");
+    fireEvent.changeText(screen.getByLabelText("봉사 필요한 인원"), "1");
+    expect(
+      screen.getByLabelText("1명 줄이기").props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    fireEvent.changeText(screen.getByLabelText("봉사 필요한 인원"), "10");
+    fireEvent.press(screen.getByTestId("volunteer-submit"));
+
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][0]).toMatchObject({
+      kind: "service",
+      name: "성탄 주방 봉사",
+      category: "ETC",
+      location: "본당 주방",
+      // 필요한 인원 10명 + 개설자 1명
+      maxMembers: 11,
+      schedule: expect.stringMatching(
+        /^\d{4}\.\d{2}\.\d{2} \(.\) 오후 2:00 ~ 오후 5:30$/,
+      ),
+    });
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/group/77"));
+  });
+
   it("shows every server category on wrapped lines and sends the chosen code (BUG-43)", async () => {
     jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
       { code: "WORSHIP_STUDY", name: "성경공부·예배" },
@@ -504,21 +602,32 @@ describe("modal smoke screens", () => {
     );
   });
 
-  it("updates capacity with stepper buttons and quick preset chips", () => {
+  it("updates capacity with the −/+ stepper, without preset chips", () => {
+    jest.useFakeTimers();
     renderWithClient(<GroupNewModal />);
     fillGroupStep1();
 
     const capacityInput = screen.getByLabelText("소모임 최대인원");
     expect(capacityInput.props.value).toBe("10");
+    // 미리 정한 인원 칩은 없다
+    expect(screen.queryByText("20명")).toBeNull();
 
-    fireEvent.press(screen.getByLabelText("정원 1명 증가"));
-    expect(capacityInput.props.value).toBe("11");
+    fireEvent.press(screen.getByLabelText("1명 늘리기"));
+    expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("11");
+    fireEvent.press(screen.getByLabelText("1명 줄이기"));
+    expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("10");
 
-    fireEvent.press(screen.getByLabelText("정원 1명 감소"));
-    expect(capacityInput.props.value).toBe("10");
+    // 꾹 누르고 있으면 계속 늘어나고, 손을 떼면 멈춘다
+    fireEvent(screen.getByLabelText("1명 늘리기"), "pressIn");
+    act(() => jest.advanceTimersByTime(400 + 90 * 3));
+    fireEvent(screen.getByLabelText("1명 늘리기"), "pressOut");
+    fireEvent.press(screen.getByLabelText("1명 늘리기"));
+    expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("14");
 
-    fireEvent.press(screen.getByText("20명"));
-    expect(capacityInput.props.value).toBe("20");
+    // 직접 입력도 된다. 숫자만 받는다
+    fireEvent.changeText(screen.getByLabelText("소모임 최대인원"), "3a0");
+    expect(screen.getByLabelText("소모임 최대인원").props.value).toBe("30");
+    jest.useRealTimers();
   });
 
   it("fills the group edit modal with the real group, not sample values", async () => {
@@ -577,22 +686,6 @@ describe("modal smoke screens", () => {
         requiresApproval: true,
       }),
     );
-  });
-
-  it("clears the preset chip highlight once capacity leaves the preset values", () => {
-    renderWithClient(<GroupNewModal />);
-    fillGroupStep1();
-
-    fireEvent.press(screen.getByText("8명"));
-    expect(
-      screen.getByTestId("group-form-capacity-8").props.accessibilityState,
-    ).toEqual({ selected: true });
-
-    // 9명은 빠른 선택에 없다. 8명 칩 강조가 남지 않는다.
-    fireEvent.press(screen.getByLabelText("정원 1명 증가"));
-    expect(
-      screen.getByTestId("group-form-capacity-8").props.accessibilityState,
-    ).toEqual({ selected: false });
   });
 
   it("renders the prayer create modal with top padding matching horizontal screen inset", () => {

@@ -1395,6 +1395,20 @@ describe("v1 tab smoke screens", () => {
     expect(push).toHaveBeenCalledWith("/modal/group-new");
   });
 
+  it("opens the volunteer form from the service tab", async () => {
+    const push = jest.fn();
+    jest
+      .mocked(useRouter)
+      .mockReturnValue({ push, setParams: jest.fn() } as never);
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ section: "service" } as never);
+    renderWithClient(<GroupScreen />);
+
+    fireEvent.press(await screen.findByLabelText("봉사 개설"));
+    expect(push).toHaveBeenCalledWith("/modal/volunteer-new");
+  });
+
   it("shows schedule, location and remaining seats on each group card", async () => {
     renderWithClient(<GroupScreen />);
     await screen.findByTestId("group-card-1");
@@ -1428,7 +1442,7 @@ describe("v1 tab smoke screens", () => {
       await screen.findByTestId("group-service-card-service-1-where"),
     ).toHaveTextContent("주일 10:30 · 교회 식당");
     expect(
-      screen.getByText("참여 18 / 24명", { includeHiddenElements: true }),
+      screen.getByText("신청 17 / 23명", { includeHiddenElements: true }),
     ).toBeTruthy();
   });
 
@@ -1615,7 +1629,7 @@ describe("v1 tab smoke screens", () => {
       { includeHiddenElements: true },
     );
     expect(
-      within(serviceCount).getByText("참여 18 / 24명", {
+      within(serviceCount).getByText("신청 17 / 23명", {
         includeHiddenElements: true,
       }),
     ).toBeTruthy();
@@ -1692,6 +1706,89 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(screen.getByTestId("group-manage-button"));
     fireEvent.press(await screen.findByTestId("group-manage-sheet-delete"));
     expect(await screen.findByText("소모임을 삭제할까요?")).toBeTruthy();
+  });
+
+  const volunteerDetail = {
+    id: "1",
+    kind: "service" as const,
+    name: "성탄 주방 봉사",
+    description: "성탄 예배 후 식사 준비를 도와요",
+    category: "OTHER",
+    schedule: "2026.12.24 (목) 오후 2:00",
+    location: "본당 주방",
+    requiresApproval: false,
+    pendingMembers: [],
+    myApplicationStatus: null,
+    currentMembers: 5,
+    maxMembers: 10,
+    status: "open" as const,
+    leaderName: "박서준",
+    isLeader: false,
+    isJoined: false,
+    members: ["박서준", "김다은", "이하늘"],
+    notices: [],
+  };
+
+  it("shows a volunteer detail with only what a one-time sign-up needs", async () => {
+    jest
+      .spyOn(groupService, "fetchGroupDetail")
+      .mockResolvedValue(volunteerDetail);
+    renderWithClient(<GroupDetailScreen />);
+
+    expect(await screen.findByText("성탄 주방 봉사")).toBeTruthy();
+    expect(screen.getByText("담당자")).toBeTruthy();
+    expect(screen.getByText("날짜·시간")).toBeTruthy();
+    // 담당자를 빼고 센다: 서버 5 / 10명 → 신청 4 / 필요 9명
+    expect(screen.getByTestId("volunteer-detail-seats")).toHaveTextContent(
+      "신청 4 / 필요 9명 · 5자리 남음",
+    );
+    expect(screen.getByTestId("group-join-button")).toHaveTextContent(
+      "봉사 신청하기",
+    );
+    // 일회성이라 다른 신청자 명단·공지는 보이지 않는다
+    expect(screen.queryByTestId("group-members-section")).toBeNull();
+    expect(screen.queryByTestId("volunteer-applicants-section")).toBeNull();
+    expect(screen.queryByTestId("group-notice-empty")).toBeNull();
+  });
+
+  it("lets a volunteer applicant cancel instead of leaving a group", async () => {
+    jest.spyOn(groupService, "fetchGroupDetail").mockResolvedValue({
+      ...volunteerDetail,
+      isJoined: true,
+      myApplicationStatus: "approved",
+    });
+    renderWithClient(<GroupDetailScreen />);
+
+    expect(await screen.findByTestId("volunteer-applied-hint")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("group-leave-button"));
+    expect(await screen.findByText("봉사 신청을 취소할까요?")).toBeTruthy();
+  });
+
+  it("gives the volunteer host the applicant list and volunteer actions", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    jest.spyOn(groupService, "fetchGroupDetail").mockResolvedValue({
+      ...volunteerDetail,
+      isLeader: true,
+      isJoined: true,
+    });
+    renderWithClient(<GroupDetailScreen />);
+
+    expect(
+      await screen.findByTestId("volunteer-applicants-section"),
+    ).toHaveTextContent(/신청자 2/);
+    expect(screen.getByText("김다은")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("group-manage-button"));
+    const sheet = await screen.findByTestId("group-manage-sheet");
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((button) => button.props.accessibilityLabel),
+    ).toEqual(["봉사 수정", "신청자 관리", "모집 마감하기", "봉사 삭제"]);
+    fireEvent.press(screen.getByTestId("group-manage-sheet-edit"));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/modal/volunteer-new?id=1"),
+    );
   });
 
   it("tells a non-member above the join button that the leader approves", async () => {
@@ -2850,6 +2947,9 @@ describe("v1 tab smoke screens", () => {
     // 빈 상자의 '기도방 신청'은 신청 세그먼트로 옮긴다
     fireEvent.press(screen.getByTestId("prayer-rooms-empty-action"));
     expect(await screen.findByTestId("prayer-open-empty")).toBeTruthy();
+    expect(screen.getByText("지금은 신청 기간이 아니에요")).toBeTruthy();
+    // 신청할 수 있는 방이 없으면 요일·시간 골라 신청하기 버튼도 없다
+    expect(screen.queryByTestId("prayer-apply-pick")).toBeNull();
     expect(screen.queryByText("승인 대기 중인 신청")).toBeNull();
   });
 

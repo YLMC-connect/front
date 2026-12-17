@@ -56,6 +56,8 @@ import { formatRelativeTime } from "../../../src/lib/relativeTime";
 /** 멤버 줄에 아바타를 몇 명까지 보이고 나머지는 "+N 더보기" 로 묶을지. */
 const MEMBER_PREVIEW_LIMIT = 4;
 const TOAST_MS = 2400;
+/** 봉사 상세에서 담당자에게 미리 보일 신청자 수. 나머지는 전체보기. */
+const APPLICANT_PREVIEW_LIMIT = 3;
 
 export default function GroupDetailScreen() {
   const router = useRouter();
@@ -88,24 +90,32 @@ export default function GroupDetailScreen() {
     joinGroupMutation.isPending ||
     leaveGroupMutation.isPending ||
     cancelApplicationMutation.isPending;
+  // 봉사는 일회성이라 가입·멤버 대신 신청·신청자로 부른다
+  const serviceKind = detail.data?.kind === "service";
   // 참여·탈퇴·신청 취소 중 마지막으로 실패한 것만 보인다. 서버 문구 대신 코드별 앱 문구를 쓴다
   const membershipError = joinGroupMutation.isError
     ? getApiErrorMessage(
         joinGroupMutation.error,
         communionApiErrorMessages,
-        "소모임에 참여하지 못했어요.",
+        serviceKind
+          ? "봉사를 신청하지 못했어요."
+          : "소모임에 참여하지 못했어요.",
       )
     : leaveGroupMutation.isError
       ? getApiErrorMessage(
           leaveGroupMutation.error,
           communionApiErrorMessages,
-          "소모임에서 나가지 못했어요.",
+          serviceKind
+            ? "봉사 신청을 취소하지 못했어요."
+            : "소모임에서 나가지 못했어요.",
         )
       : cancelApplicationMutation.isError
         ? getApiErrorMessage(
             cancelApplicationMutation.error,
             communionApiErrorMessages,
-            "가입 신청을 취소하지 못했어요.",
+            serviceKind
+              ? "신청을 취소하지 못했어요."
+              : "가입 신청을 취소하지 못했어요.",
           )
         : null;
   // 새 동작을 시작하면 앞서 실패한 다른 동작의 문구를 지운다
@@ -153,6 +163,8 @@ export default function GroupDetailScreen() {
   }
 
   const group = detail.data;
+  const isService = group.kind === "service";
+  const kindLabel = isService ? "봉사" : "소모임";
   const isLeader = group.isLeader;
   const isMember = group.isJoined && !group.isLeader;
   const isNonMember = !group.isJoined;
@@ -174,16 +186,21 @@ export default function GroupDetailScreen() {
     joinBlockedLabel ??
     (isApplicationRejected
       ? "다시 신청하기"
-      : group.requiresApproval
-        ? "가입 신청하기"
-        : "참여 신청하기");
+      : isService
+        ? "봉사 신청하기"
+        : group.requiresApproval
+          ? "가입 신청하기"
+          : "참여 신청하기");
   const current = group.currentMembers;
+  const remainingSeats = Math.max(group.maxMembers - current, 0);
   const leaderName = group.leaderName;
   const visibleMembers =
     group.members.length > MEMBER_PREVIEW_LIMIT + 1
       ? group.members.slice(0, MEMBER_PREVIEW_LIMIT)
       : group.members;
   const hiddenMemberCount = group.members.length - visibleMembers.length;
+  // 봉사 신청자: 담당자(개설한 사람) 자신은 빼고 신청한 사람만.
+  const applicantNames = group.members.filter((name) => name !== leaderName);
   const openMembers = () => router.push(`${routeBase}/group/members?id=${id}`);
   const openNotices = () => router.push(`${routeBase}/group/notices?id=${id}`);
   const latestNotice = group.notices[0];
@@ -195,22 +212,32 @@ export default function GroupDetailScreen() {
     !isApplicationRejected &&
     !joinBlockedLabel;
   // 소모임장 동작은 '소모임 관리' 시트 하나로 묶는다. 삭제는 맨 아래 빨간색.
+  // 봉사는 한 번 모이고 끝나 공지·소모임장 이관이 없다. 신청자 명단만 관리한다.
   const manageActions: GroupSheetAction[] = [
     {
       key: "edit",
-      label: "소모임 수정",
+      label: `${kindLabel} 수정`,
       icon: "edit",
-      onPress: () => router.push(`/modal/group-new?id=${id}`),
+      onPress: () =>
+        router.push(
+          isService
+            ? `/modal/volunteer-new?id=${id}`
+            : `/modal/group-new?id=${id}`,
+        ),
     },
-    {
-      key: "notices",
-      label: "공지 관리",
-      icon: "campaign",
-      onPress: openNotices,
-    },
+    ...(isService
+      ? []
+      : [
+          {
+            key: "notices",
+            label: "공지 관리",
+            icon: "campaign",
+            onPress: openNotices,
+          } satisfies GroupSheetAction,
+        ]),
     {
       key: "members",
-      label: "멤버 관리",
+      label: isService ? "신청자 관리" : "멤버 관리",
       icon: "groups",
       onPress: openMembers,
     },
@@ -225,16 +252,20 @@ export default function GroupDetailScreen() {
           } satisfies GroupSheetAction,
         ]
       : []),
-    {
-      key: "transfer",
-      label: "소모임장 이관",
-      icon: "person-outline",
-      onPress: () =>
-        router.push(`${routeBase}/group/members?id=${id}&mode=transfer`),
-    },
+    ...(isService
+      ? []
+      : [
+          {
+            key: "transfer",
+            label: "소모임장 이관",
+            icon: "person-outline",
+            onPress: () =>
+              router.push(`${routeBase}/group/members?id=${id}&mode=transfer`),
+          } satisfies GroupSheetAction,
+        ]),
     {
       key: "delete",
-      label: "소모임 삭제",
+      label: `${kindLabel} 삭제`,
       icon: "delete-outline",
       danger: true,
       onPress: () => setShowDeleteConfirm(true),
@@ -290,16 +321,18 @@ export default function GroupDetailScreen() {
                   ) : (
                     statusBadge
                   )}
-                  <Badge tone="info">
-                    {groupCategoryName(group.category, categoriesQuery.data)}
-                  </Badge>
+                  {isService ? null : (
+                    <Badge tone="info">
+                      {groupCategoryName(group.category, categoriesQuery.data)}
+                    </Badge>
+                  )}
                 </View>
 
                 <AppText variant="title">{group.name}</AppText>
               </View>
 
               {/* 가입한 분이 가장 자주 볼 최근 공지를 이름 바로 아래에 둔다 */}
-              {group.isJoined ? (
+              {group.isJoined && !isService ? (
                 latestNotice ? (
                   <Card
                     variant="accent"
@@ -357,22 +390,49 @@ export default function GroupDetailScreen() {
                 style={styles.infoCard}
                 testID="group-detail-info"
               >
-                <InfoLine icon="star" label="소모임장" first>
+                <InfoLine
+                  icon="star"
+                  label={isService ? "담당자" : "소모임장"}
+                  first
+                >
                   <Avatar name={leaderName} size={24} />
                   <AppText variant="label" weight="semibold">
                     {leaderName}
                   </AppText>
                 </InfoLine>
-                <InfoLine icon="groups" label="인원">
-                  <AppText variant="label" weight="semibold">
-                    <AppText variant="label" weight="semibold" tone="brand">
-                      {current}
-                    </AppText>{" "}
-                    / {group.maxMembers}명
-                  </AppText>
-                </InfoLine>
+                {isService ? (
+                  // 봉사는 담당자(개설자)를 빼고 센다: 신청한 사람 / 필요한 인원.
+                  <InfoLine icon="groups" label="모집">
+                    <AppText
+                      variant="label"
+                      weight="semibold"
+                      testID="volunteer-detail-seats"
+                    >
+                      신청{" "}
+                      <AppText variant="label" weight="semibold" tone="brand">
+                        {Math.max(current - 1, 0)}
+                      </AppText>{" "}
+                      / 필요 {Math.max(group.maxMembers - 1, 0)}명
+                      {remainingSeats > 0
+                        ? ` · ${remainingSeats}자리 남음`
+                        : " · 자리가 없어요"}
+                    </AppText>
+                  </InfoLine>
+                ) : (
+                  <InfoLine icon="groups" label="인원">
+                    <AppText variant="label" weight="semibold">
+                      <AppText variant="label" weight="semibold" tone="brand">
+                        {current}
+                      </AppText>{" "}
+                      / {group.maxMembers}명
+                    </AppText>
+                  </InfoLine>
+                )}
                 {group.schedule ? (
-                  <InfoLine icon="schedule" label="일정">
+                  <InfoLine
+                    icon="schedule"
+                    label={isService ? "날짜·시간" : "일정"}
+                  >
                     <AppText variant="label" weight="semibold">
                       {group.schedule}
                     </AppText>
@@ -390,7 +450,7 @@ export default function GroupDetailScreen() {
               {isLeader && group.pendingMembers.length > 0 ? (
                 <MotionPressable
                   accessibilityRole="button"
-                  accessibilityLabel={`가입 신청 ${group.pendingMembers.length}명 확인하기`}
+                  accessibilityLabel={`${isService ? "" : "가입 "}신청 ${group.pendingMembers.length}명 확인하기`}
                   onPress={() =>
                     router.push(
                       `${routeBase}/group/members?id=${id}&tab=requests`,
@@ -399,7 +459,7 @@ export default function GroupDetailScreen() {
                   style={styles.pendingBanner}
                   testID="group-pending-members"
                 >
-                  <Badge tone="warning">{`가입 신청 ${group.pendingMembers.length}명`}</Badge>
+                  <Badge tone="warning">{`${isService ? "" : "가입 "}신청 ${group.pendingMembers.length}명`}</Badge>
                   <AppText
                     variant="label"
                     weight="regular"
@@ -415,52 +475,92 @@ export default function GroupDetailScreen() {
                 </MotionPressable>
               ) : null}
 
-              <SectionTitle
-                title="멤버"
-                count={group.members.length}
-                onViewAll={openMembers}
-                testID="group-members-section"
-              />
-              <View style={styles.memberRail}>
-                {visibleMembers.map((name) => (
-                  <View key={name} style={styles.memberItem}>
-                    <Avatar name={name} size={44} />
-                    <AppText
-                      variant="caption"
-                      tone="muted"
-                      weight="semibold"
-                      numberOfLines={1}
-                      style={styles.memberName}
-                    >
-                      {name}
-                    </AppText>
-                  </View>
-                ))}
-                {hiddenMemberCount > 0 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`멤버 ${hiddenMemberCount}명 더보기`}
-                    onPress={openMembers}
-                    style={styles.memberItem}
-                    testID="group-members-more"
-                  >
-                    <View style={styles.moreAvatar}>
-                      <AppText variant="caption" tone="muted" weight="semibold">
-                        +{hiddenMemberCount}
+              {isService ? (
+                // 봉사 신청자 명단은 담당자만 본다. 신청한 성도에게는 다른 신청자를 보이지 않는다.
+                isLeader ? (
+                  <>
+                    <SectionTitle
+                      title="신청자"
+                      count={applicantNames.length}
+                      onViewAll={openMembers}
+                      testID="volunteer-applicants-section"
+                    />
+                    {applicantNames.length === 0 ? (
+                      <AppText variant="label" tone="muted">
+                        아직 신청한 사람이 없어요.
                       </AppText>
-                    </View>
-                    <AppText variant="caption" tone="muted" weight="regular">
-                      더보기
-                    </AppText>
-                  </Pressable>
-                ) : null}
-              </View>
+                    ) : (
+                      applicantNames
+                        .slice(0, APPLICANT_PREVIEW_LIMIT)
+                        .map((name) => (
+                          <View key={name} style={styles.applicantRow}>
+                            <Avatar name={name} size={32} />
+                            <AppText variant="label" weight="semibold">
+                              {name}
+                            </AppText>
+                          </View>
+                        ))
+                    )}
+                  </>
+                ) : null
+              ) : (
+                <>
+                  <SectionTitle
+                    title="멤버"
+                    count={group.members.length}
+                    onViewAll={openMembers}
+                    testID="group-members-section"
+                  />
+                  <View style={styles.memberRail}>
+                    {visibleMembers.map((name) => (
+                      <View key={name} style={styles.memberItem}>
+                        <Avatar name={name} size={44} />
+                        <AppText
+                          variant="caption"
+                          tone="muted"
+                          weight="semibold"
+                          numberOfLines={1}
+                          style={styles.memberName}
+                        >
+                          {name}
+                        </AppText>
+                      </View>
+                    ))}
+                    {hiddenMemberCount > 0 ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`멤버 ${hiddenMemberCount}명 더보기`}
+                        onPress={openMembers}
+                        style={styles.memberItem}
+                        testID="group-members-more"
+                      >
+                        <View style={styles.moreAvatar}>
+                          <AppText
+                            variant="caption"
+                            tone="muted"
+                            weight="semibold"
+                          >
+                            +{hiddenMemberCount}
+                          </AppText>
+                        </View>
+                        <AppText
+                          variant="caption"
+                          tone="muted"
+                          weight="regular"
+                        >
+                          더보기
+                        </AppText>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                </>
+              )}
             </View>
           </PageScrollView>
         </BlurTargetView>
         {/* 동행에는 사진이 없다(서버에 이미지 필드 없음). 대표 사진 자리 없이 일반 상단 바로 둔다. */}
         <GlassTopBar
-          title="소모임"
+          title={kindLabel}
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
@@ -484,7 +584,18 @@ export default function GroupDetailScreen() {
               style={styles.membershipHint}
               testID="group-approval-hint"
             >
-              소모임장이 승인하면 참여돼요.
+              {isService
+                ? "담당자가 승인하면 신청이 확정돼요."
+                : "소모임장이 승인하면 참여돼요."}
+            </AppText>
+          ) : isService && isMember ? (
+            <AppText
+              variant="caption"
+              tone="muted"
+              style={styles.membershipHint}
+              testID="volunteer-applied-hint"
+            >
+              신청했어요. 당일에 만나요!
             </AppText>
           ) : isApplicationPending ? (
             <AppText
@@ -492,7 +603,9 @@ export default function GroupDetailScreen() {
               tone="muted"
               style={styles.membershipHint}
             >
-              가입 신청을 보냈어요. 소모임장이 승인하면 참여돼요.
+              {isService
+                ? "신청을 보냈어요. 담당자가 승인하면 확정돼요."
+                : "가입 신청을 보냈어요. 소모임장이 승인하면 참여돼요."}
             </AppText>
           ) : isApplicationRejected && !joinBlockedLabel ? (
             <AppText
@@ -500,7 +613,9 @@ export default function GroupDetailScreen() {
               tone="muted"
               style={styles.membershipHint}
             >
-              지난 가입 신청이 반려됐어요. 다시 신청할 수 있어요.
+              {isService
+                ? "지난 신청이 반려됐어요. 다시 신청할 수 있어요."
+                : "지난 가입 신청이 반려됐어요. 다시 신청할 수 있어요."}
             </AppText>
           ) : null}
           {isLeader && singleManageAction ? (
@@ -518,27 +633,27 @@ export default function GroupDetailScreen() {
               variant="secondary"
               onPress={() => setShowManageSheet(true)}
             >
-              소모임 관리
+              {`${kindLabel} 관리`}
             </Button>
           ) : isMember ? (
             <Button
               testID="group-leave-button"
               variant="secondary"
-              accessibilityLabel="소모임 나가기"
+              accessibilityLabel={isService ? "신청 취소" : "소모임 나가기"}
               disabled={membershipBusy}
               onPress={() => setShowLeaveConfirm(true)}
             >
-              소모임 나가기
+              {isService ? "신청 취소" : "소모임 나가기"}
             </Button>
           ) : isApplicationPending ? (
             <Button
               testID="group-cancel-application-button"
               variant="secondary"
-              accessibilityLabel="가입 신청 취소"
+              accessibilityLabel={isService ? "신청 취소" : "가입 신청 취소"}
               loading={membershipBusy}
               onPress={() => setShowCancelApplyConfirm(true)}
             >
-              가입 신청 취소
+              {isService ? "신청 취소" : "가입 신청 취소"}
             </Button>
           ) : (
             <Button
@@ -558,7 +673,7 @@ export default function GroupDetailScreen() {
         </FloatingBottomBar>
         <GroupActionSheet
           visible={showManageSheet}
-          title="소모임 관리"
+          title={`${kindLabel} 관리`}
           actions={manageActions}
           onClose={() => setShowManageSheet(false)}
           testID="group-manage-sheet"
@@ -566,14 +681,22 @@ export default function GroupDetailScreen() {
         <ConfirmDialog
           visible={showJoinConfirm}
           title={
-            group.requiresApproval ? "가입 신청할까요?" : "소모임에 참여할까요?"
+            isService
+              ? "봉사를 신청할까요?"
+              : group.requiresApproval
+                ? "가입 신청할까요?"
+                : "소모임에 참여할까요?"
           }
           message={
-            group.requiresApproval
-              ? "소모임장이 승인하면 참여돼요."
-              : "바로 소모임 멤버가 돼요."
+            isService
+              ? group.requiresApproval
+                ? "담당자가 승인하면 신청이 확정돼요."
+                : "바로 신청돼요."
+              : group.requiresApproval
+                ? "소모임장이 승인하면 참여돼요."
+                : "바로 소모임 멤버가 돼요."
           }
-          confirmText={group.requiresApproval ? "신청" : "참여"}
+          confirmText={isService || group.requiresApproval ? "신청" : "참여"}
           onCancel={() => setShowJoinConfirm(false)}
           onConfirm={() => {
             setShowJoinConfirm(false);
@@ -583,7 +706,11 @@ export default function GroupDetailScreen() {
               onSuccess: (next) => {
                 // 승인이 필요한 모임은 신청만 되고 아직 멤버가 아니다
                 if (next.requiresApproval && !next.isJoined) {
-                  setToastMessage("가입 신청했어요");
+                  setToastMessage(
+                    isService ? "신청을 보냈어요" : "가입 신청했어요",
+                  );
+                } else if (isService) {
+                  setToastMessage("봉사를 신청했어요");
                 }
               },
             });
@@ -591,9 +718,14 @@ export default function GroupDetailScreen() {
         />
         <ConfirmDialog
           visible={showLeaveConfirm}
-          title="소모임에서 나갈까요?"
-          message="나가면 모임 글을 볼 수 없어요."
-          confirmText="나가기"
+          title={isService ? "봉사 신청을 취소할까요?" : "소모임에서 나갈까요?"}
+          message={
+            isService
+              ? "자리가 남아 있으면 다시 신청할 수 있어요."
+              : "나가면 모임 글을 볼 수 없어요."
+          }
+          confirmText={isService ? "신청 취소" : "나가기"}
+          cancelText={isService ? "닫기" : undefined}
           danger
           onCancel={() => setShowLeaveConfirm(false)}
           onConfirm={() => {
@@ -606,7 +738,7 @@ export default function GroupDetailScreen() {
         />
         <ConfirmDialog
           visible={showCancelApplyConfirm}
-          title="가입 신청을 취소할까요?"
+          title={isService ? "신청을 취소할까요?" : "가입 신청을 취소할까요?"}
           message="취소한 뒤에도 다시 신청할 수 있어요."
           confirmText="신청 취소"
           cancelText="닫기"
@@ -622,8 +754,8 @@ export default function GroupDetailScreen() {
         />
         <ConfirmDialog
           visible={showDeleteConfirm}
-          title="소모임을 삭제할까요?"
-          message="삭제한 소모임은 되돌릴 수 없어요."
+          title={`${kindLabel}${isService ? "를" : "을"} 삭제할까요?`}
+          message={`삭제한 ${kindLabel}${isService ? "는" : "은"} 되돌릴 수 없어요.`}
           confirmText="삭제"
           danger
           onCancel={() => setShowDeleteConfirm(false)}
@@ -645,7 +777,7 @@ export default function GroupDetailScreen() {
             {getApiErrorMessage(
               deleteGroupMutation.error,
               communionApiErrorMessages,
-              "소모임을 삭제하지 못했어요.",
+              `${kindLabel}${isService ? "를" : "을"} 삭제하지 못했어요.`,
             )}
           </AppText>
         ) : null}
@@ -837,6 +969,12 @@ const styles = StyleSheet.create({
   viewAll: {
     marginVertical: -theme.spacing[2],
     marginRight: -theme.spacing[2],
+  },
+  applicantRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
   },
   memberRail: {
     flexDirection: "row",

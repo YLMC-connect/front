@@ -281,8 +281,22 @@ function PrayerApplySegment({ overview }: { overview: PrayerOverview }) {
     });
   };
 
+  // 신청할 수 있는 방이 있을 때만 버튼을 맨 위에 둔다. 방 카드가 일요일까지 길게 이어져도 바로 누를 수 있다.
+  const canApply = (openQuery.data?.length ?? 0) > 0;
+
   return (
     <FadeInList style={styles.contentFill}>
+      {canApply ? (
+        <View style={styles.applyPick}>
+          <Button
+            icon="calendar"
+            onPress={() => router.push("/prayer/apply")}
+            testID="prayer-apply-pick"
+          >
+            요일·시간 골라 신청하기
+          </Button>
+        </View>
+      ) : null}
       {pendingRooms.length > 0 ? (
         <View style={styles.section}>
           <AppText variant="heading" style={styles.sectionTitle}>
@@ -345,9 +359,12 @@ function PrayerApplySegment({ overview }: { overview: PrayerOverview }) {
               testID="prayer-open-error"
             />
           ) : openQuery.data.length === 0 ? (
+            // 서버에 신청 기간 값이 아직 없어 기간은 보이지 않는다(백엔드 요청 중).
             <Empty
               size="section"
-              title="지금 신청할 수 있는 기도방이 없어요"
+              icon="calendar"
+              title="지금은 신청 기간이 아니에요"
+              description="다음 기도방 신청이 열리면 여기에서 신청할 수 있어요."
               testID="prayer-open-empty"
             />
           ) : (
@@ -359,18 +376,6 @@ function PrayerApplySegment({ overview }: { overview: PrayerOverview }) {
               />
             ))
           )}
-        </View>
-      </View>
-
-      <View style={styles.bottomActions}>
-        <View style={styles.bottomAction}>
-          <Button
-            variant="secondary"
-            onPress={() => router.push("/prayer/apply")}
-            testID="prayer-apply-pick"
-          >
-            요일·시간 골라 신청하기
-          </Button>
         </View>
       </View>
 

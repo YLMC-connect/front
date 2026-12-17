@@ -11,7 +11,7 @@
 - `/group` 은 하단 `동행` 탭 루트. 세그먼트 `소모임` | `봉사` | `내 모임`, 카테고리 필터·검색·개설 FAB(`소모임 개설` / 봉사 탭에서는 `봉사 개설`).
 - 소모임 목록은 `GET /api/communion?type=SMALL_GROUP&size=&lastId=` 커서 무한 스크롤. 첫 페이지에서만 `type=VOLUNTEER` 목록과 `/api/communion/my?type=VOLUNTEER` 를 함께 읽고, `내 모임` 은 `/api/communion/my?type=SMALL_GROUP` 전체 결과를 쓴다. 목록·상세는 당겨서 새로고침.
 - 상세 `/group/[id]` 는 `GET /api/communion/{id}` + `/members` + `/notices`. 참여 `POST /join`, 대기 중 신청 취소 `DELETE /apply`, 탈퇴 `DELETE /leave`. 상세·공지·멤버는 동행 탭 Stack 에 쌓여 뒤로가기 시 같은 필터·목록으로 돌아온다.
-- 개설·수정 `modal/group-new`(`?kind=service` 면 `type=VOLUNTEER`): `POST /api/communion`(JSON), `PUT /api/communion/{id}`. 개설하면 창을 닫고 목록 위에 상세를 쌓고, 수정은 창만 닫는다.
+- 소모임 개설·수정 `modal/group-new`, 봉사 개설·수정 `modal/volunteer-new`(`type=VOLUNTEER`): `POST /api/communion`(JSON), `PUT /api/communion/{id}`. 개설하면 창을 닫고 목록 위에 상세를 쌓고, 수정은 창만 닫는다.
 - 개설 2단계의 `희망 담당자`(선택)는 가운데 팝업에서 `GET /api/communion/manager-candidates?name=` 로 찾는다(이름 전체, 최대 20건, 동명이인은 서버가 `홍길동B` 처럼 접미사).
 - 소모임장 관리: 모집 상태 `PUT /{id}/status`, 삭제 `DELETE /{id}`, 내보내기 `DELETE /{id}/kick/{targetUserId}`, 이관 `PUT /{id}/leader`, 공지 CUD `/{id}/notices[/{noticeId}]`.
 - 멤버 화면 `/group/members` 는 상세 `전체보기` 로 일반 멤버도 들어온다(탭 없이 목록만). 소모임장에게는 `멤버 N | 가입 신청 M` 밑줄 탭이 있고, 상세의 가입 신청 배너는 `&tab=requests` 로 신청 탭부터 연다. 내보내기·이관은 소모임장이 멤버 줄을 누르면 여는 시트에서 고른다.
@@ -25,6 +25,8 @@
 - 공지 목록은 mapper 가 `createdAt` 내림차순으로 정렬한다(서버 순서에 기대지 않는다). 상세 최근 공지 카드는 맨 앞 공지를 쓴다.
 - 매핑: 상태 `RECRUITING`→open(모집중), `COMPLETED`→closed(모집완료), `PENDING`→pending(승인대기), `REJECTED`→rejected(반려). 상태 변경은 open·closed 만 보내고 closed 를 `COMPLETED` 로 보낸다(서버 명세에 `CLOSED` 는 없다). `CANCELED` 는 매핑하지 않는다. 카테고리는 서버 코드(`categoryCode`)를 그대로 쓰고, 이름은 `GET /api/communion/categories`(사용 중인 카테고리만, 노출 순서대로 `id`·`code`·`name`·`orderNum`)에서 찾는다.
 - 목록 응답에 본문이 없어 카드 `description` 은 빈 문자열. 소모임·봉사 카드 모두 목록의 `schedule`·`location`(`CommunionDto`, 없으면 빈 글자)을 쓴다. 봉사 항목은 `linkedGroupId`(자기 id)로 상세에 연결.
+- 상세 `GroupDetail.kind` 는 서버 `type`(`VOLUNTEER`→service, 그 밖→group). 봉사 상세·멤버 화면은 이 값으로 문구와 보이는 칸을 바꾼다.
+- 봉사 날짜·시간은 서버에 칸이 없어 `schedule` 에 `2026.12.24 (목) 오후 2:00 ~ 오후 5:00` 모양 글자로 보낸다(`src/lib/volunteerSchedule.ts`). 수정할 때 이 모양이면 다시 날짜·시작·끝 시간으로 읽고(끝 시간이 없던 옛 모양도 읽는다), 다른 글자(관리자가 쓴 것)면 새로 고르기 전까지 그대로 둔다. 봉사는 카테고리를 고르지 않고 서버 목록의 "기타"(없으면 마지막)를 보낸다.
 - 개설·수정 입력(`GroupInput`·`GroupUpdateInput`)과 상세(`GroupDetail`)에 `schedule`·`location`(선택, 없으면 빈 글자)·`requiresApproval` 이 있다. 개설은 빈 일정·장소를 보내지 않고, 수정은 지운 값을 반영하려고 빈 글자로 보낸다.
 - 희망 담당자: 후보 `GroupManagerCandidate`(`userId`·`userName`·`mokjangName`, 목장 없으면 빈 글자). 개설 입력 `GroupInput.desiredManager` 는 `{ kind: "member", ...후보 }` 또는 `{ kind: "name", name }`. 개설 본문에 회원이면 `desiredManagerId`(userId), 직접 입력이면 `desiredManagerName`, 없으면 둘 다 보내지 않는다. 수정(`PUT`)에는 없다.
 - 멤버(`GroupMemberDetail.status`): `PENDING`/`APPROVED`/`REJECTED` → pending/approved/rejected, 값이 없으면 approved. 상세 `members`·참여 여부는 approved 만, 승인 대기는 `pendingMembers`(서버가 소모임장에게만 준다).
@@ -48,18 +50,22 @@
 - **소모임장은 탈퇴할 수 없다** — 서비스에서 막고 "먼저 이관해주세요" 를 안내한다. 정원이 찼거나 모집완료면 참여를 막는다.
 - **이관은 `PUT /api/communion/{id}/leader`** — 본문은 `newLeaderUserId` 하나. 기존 방장은 일반 멤버로 남고 상세·멤버·목록 쿼리를 다시 읽는다. `COM003`/`COM011`/`COM012` 는 토스트 문구로 보인다. (#197)
 - **입력 제한은 서비스에서 검증한다** — 소모임명 2~20자, 설명 5~200자, 정원 2~100명, 공지 제목 30자·내용 500자.
+- **봉사 인원은 개설자(담당자)를 빼고 센다** — 서버 `maxParticipants`·`currentParticipants` 는 개설자를 포함하고 최소 2명이다(`@Min(2)`). 봉사 개설은 `필요한 인원`(개설자 제외, 1~99명)을 받아 +1 해서 보내고, 수정 화면·상세·목록 카드는 −1 해서 `신청 N / 필요 M명` 으로 보인다(남은 자리는 같다). 1명만 필요한 봉사도 열 수 있게 하려는 것이다. 소모임은 개설자도 멤버라 그대로 포함해 센다.
+- **모집 인원은 −/+ 로 조절한다** — 소모임·봉사 개설 모두 공용 `CapacityStepper`: 한 번 누르면 1명, 꾹 누르면 계속 바뀌고, 가운데 숫자는 직접 입력(숫자만)한다. 미리 정한 인원 칩은 두지 않는다.
 - **카테고리 필터는 전체 목록에만 적용** — `내 모임` 은 가입한 모임 전체를 유지한다. 필터·세그먼트는 route query 로 보존해 상세에서 돌아와도 유지된다.
 - **희망 담당자는 가운데 팝업으로 찾는다** — 개설 창(바텀시트) 위에 시트를 겹치지 않는다. 팝업은 키보드에 가리지 않게 위쪽에 두고, 뒤로가기는 팝업만 닫는다. 자동완성 없이 이름 전체 + [검색]. 결과는 `이름 · 목장`, 누르면 고르고 닫힌다. 검색한 뒤에만 "찾는 분이 없나요? '이름'으로 입력하기"로 직접 입력을 허용한다. 폼에는 `홍길동 · 은혜목장` 또는 `홍길동 (직접 입력)` 과 ✕(지우기)를 보인다.
 - **수정 폼은 서버 상세로 채운다** — `id` 가 없으면 빈 개설 폼이다.
+- **봉사는 일회성이라 소모임과 화면이 다르다** — 성도도 앱에서 봉사를 개설한다(봉사 탭 `봉사 개설`). 개설은 소모임과 같은 두 단계다: 1단계 봉사 이름·봉사 내용 → 2단계 날짜·시작~끝 시간·장소(필수)·필요한 인원·신청 승인. 시간은 하단 시트의 숫자 바퀴(오전/오후·시·10분 단위)로 굴려 고르고 [확인]으로 넣는다. 시작을 고르면 끝은 2시간 뒤로 채우고(그날 안에 못 채우면 비운다), 끝은 시작보다 늦어야 한다. 지난 날짜로는 개설하지 않는다(수정에서 원래 날짜를 그대로 두는 것은 된다). 칸 아래에 `오후 2:00부터 오후 5:00까지 · 3시간` 을 보인다. 상세는 성도에게 담당자·날짜·시간·장소·모집(`신청 N / 필요 M명 · K자리 남음`)·봉사 내용과 `봉사 신청하기`만 보이고, 공지·멤버 목록은 없다. 신청 뒤에는 "신청했어요" 안내와 `신청 취소`(승인 전 `DELETE /apply`, 확정 뒤 `DELETE /leave`). 담당자(개설한 사람)에게는 신청자 명단(최대 3명 + 전체보기)과 `봉사 관리` 시트(수정·신청자 관리·모집 마감·삭제, 공지·이관 없음)가 있다.
 
 ## 미결
 
 - 소모임 삭제 시 다른 멤버 참여 기록이 남아 있으면 서버 400 (#318)
 - 목록 카테고리 필터가 받은 페이지 안에서만 걸린다. 서버 목록 API 에 `categoryCode` 조건이 필요하다 (#313)
+- 봉사 시간이 글자로만 저장돼 지난 봉사 자동 마감·마감 가까운 순 정렬을 못 한다. 서버에 시작·끝 시각 `startAt`·`endAt`, 신청 마감 = `startAt`, 봉사 목록 `startAt` 오름차순 정렬을 요청했다 (#533)
 
 ## 코드 위치
 
-- 화면: `app/(tabs)/group/`, `app/modal/group-new.tsx`
+- 화면: `app/(tabs)/group/`, `app/modal/group-new.tsx`, `app/modal/volunteer-new.tsx`
 - 데이터: `src/services/group*`, `src/hooks/useGroups.ts`, `src/types/group*`
 - 오류 문구: `src/constants/apiErrorMessages.ts` (`COM*`)
 - 계약 검사: `scripts/api-contract/group.mjs`

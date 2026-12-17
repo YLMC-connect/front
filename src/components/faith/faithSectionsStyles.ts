@@ -49,14 +49,9 @@ export const styles = StyleSheet.create({
   cardAction: {
     marginTop: theme.spacing[4],
   },
-  bottomActions: {
-    flexDirection: "row",
-    gap: theme.spacing[3],
+  applyPick: {
     paddingHorizontal: theme.layout.screenX,
-    paddingTop: theme.spacing[6],
-  },
-  bottomAction: {
-    flex: 1,
+    paddingBottom: theme.spacing[2],
   },
   dayBadge: {
     minWidth: 48,

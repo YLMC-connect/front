@@ -642,7 +642,11 @@ export default function GroupDetailScreen() {
         />
         {deleteGroupMutation.isError ? (
           <AppText variant="caption" tone="danger" style={styles.noticeError}>
-            소모임을 삭제하지 못했어요.
+            {getApiErrorMessage(
+              deleteGroupMutation.error,
+              communionApiErrorMessages,
+              "소모임을 삭제하지 못했어요.",
+            )}
           </AppText>
         ) : null}
         {updateStatusMutation.isError ? (

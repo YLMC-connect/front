@@ -13,7 +13,7 @@
 - 프로필 수정(`/mypage/edit`)은 연락처 입력을 맨 위에 두고 `PUT /api/member/me` 로 바꾼다. 이름은 '바꿀 수 없는 정보' 카드에 글자로만 보이고(바꾸려면 교회 사무실 안내), 소속 교회는 바꿀 일이 없어 수정 화면에 두지 않고 마이페이지 프로필 카드에만 보인다. `회원 탈퇴` 는 저장 버튼과 떨어진 화면 맨 끝 작은 글자 버튼이다.
 - 비밀번호 변경(`/mypage/password`)은 현재·새·확인 입력 후 `PUT /api/member/password`.
 - 회원 탈퇴(`/mypage/withdraw`)는 안내 확인 체크 후에만 버튼이 켜지고, 확인 팝업을 한 번 더 거쳐 `DELETE /api/member/me` 후 `/login` 으로 간다. 서버는 탈퇴 후 30일 동안 계정을 보관하고(교회에 요청하면 복구) 그 뒤 개인정보를 파기하므로, 안내 문구도 "즉시 삭제"가 아니라 30일 기준으로 쓴다.
-- 활동 내역(`/mypage/activity`)은 `GET /api/mypage/activities/posts`·`comments`·`groups` 를 한꺼번에 받아 나눔 글·댓글·소모임 탭으로 보이고, 탭 이름 옆 작은 숫자 배지에 `totalElements` 를 적는다. 탭 전환은 로컬 상태라 히스토리가 쌓이지 않는다. 나눔 줄은 `/market/{id}`, 댓글 줄은 `shareId` 가 있을 때만 `/market/{shareId}`, 소모임 줄은 `/group/{id}` 로 간다.
+- 활동 내역(`/mypage/activity`)은 `GET /api/mypage/activities/posts`·`comments`·`groups` 의 첫 쪽(20개씩)을 한꺼번에 받아 나눔 글·댓글·소모임 탭으로 보이고, 내리면 탭마다 다음 쪽을 이어 받는다(`useMyPageActivity`). 탭 이름 옆 작은 숫자 배지에 `totalElements` 를 적는다. 탭 전환은 로컬 상태라 히스토리가 쌓이지 않는다. 나눔 줄은 `/market/{id}`, 댓글 줄은 `shareId` 가 있을 때만 `/market/{shareId}`, 소모임 줄은 `/group/{id}` 로 간다.
 - 중보기도 활동(`/mypage/prayer-history`)은 `GET /api/prayer/me/history` 로 활동 중 기도방을 강조 카드(이름·기간·역할·`기도방 가기` → `/prayer/{cohortId}`)로, 지난 기도방을 보기 카드 목록으로 그린다. 날짜는 `yyyy.MM.dd`.
 - 삶공부 수강 내역(`/mypage/life-study-history`)은 `GET /api/mypage/activities/life-studies` 의 `ongoing`/`completed` 를 수강 중/수료로 나눈다. 빈 묶음은 섹션용 회색 한 줄 + `과정 보기` 로 줄인다. 과정 줄을 누르면 그 기수의 과정 소개 `/mypage/life-study/[id]?cohortId=` 로 간다(마이페이지 스택, 뒤로가기는 수강 내역).
 - FAQ 는 `GET /api/faqs`(카테고리 칩은 응답에서 만든다), 약관 · 정책은 이용약관/개인정보 처리방침 탭 한 화면으로 `GET /api/site-policies/{policyType}`(1=이용약관, 2=개인정보). `/mypage/privacy` 는 개인정보 탭으로 연다.

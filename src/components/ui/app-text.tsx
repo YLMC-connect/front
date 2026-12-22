@@ -8,7 +8,11 @@ import {
 } from "react-native";
 import { fontFamilyForWeight } from "../../constants/fonts";
 import { theme } from "../../constants/theme";
-import { scaledTextOverride, useAppFontScale } from "../../lib/fontScale";
+import {
+  MAX_FONT_SCALE,
+  scaledTextOverride,
+  useAppFontScale,
+} from "../../lib/fontScale";
 
 export type AppTextVariant = keyof typeof theme.typography;
 export type AppTextTone =
@@ -59,6 +63,8 @@ export function AppText({
     <Text
       // 한국어는 낱글자가 아니라 어절 단위로 줄을 바꾼다(iOS 기본은 글자 단위).
       lineBreakStrategyIOS="hangul-word"
+      // 시스템 배율에만 걸리는 상한이라 앱 배율만큼 나눠, 곱한 값이 MAX_FONT_SCALE 을 넘지 않게 한다.
+      maxFontSizeMultiplier={MAX_FONT_SCALE / (scaleWithSetting ? appScale : 1)}
       {...textProps}
       style={[
         styles.base,

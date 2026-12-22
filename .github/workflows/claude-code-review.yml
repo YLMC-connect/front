@@ -105,7 +105,7 @@ jobs:
             <!-- claude-verdict: BLOCK sha=${{ github.event.pull_request.head.sha }} -->
             BLOCK 이면 요약 댓글 첫 줄에 "🚫 병합 차단:" 과 함께 이유를 한 줄로 적는다.
           claude_args: >-
-            --model claude-opus-5-5
+            --model claude-opus-5-6
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
 
       - name: Check Claude verdict

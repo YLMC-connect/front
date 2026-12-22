@@ -144,8 +144,8 @@ interface Member {
 - **`src/lib/apiClient.ts`** — `fetch` 기반. `{ code, message, data }` envelope 에서 `data` 만 돌려주고, 실패는 `ApiError { code, status, data }` 로 던진다. envelope 가 없는 응답만 `format: "json"` 으로 받는다. 요청마다 시간 제한(기본 15초, 사진 올리기 60초)을 두고, 넘기면 `TIMEOUT` 으로 끝낸다.
 - **인증** — Authorization 헤더를 붙이고, 401 이면 `POST /api/auth/refresh` 로 한 번 재발급 후 재시도한다. 재발급이 실패하면 로그아웃한다.
 - **응답 검증** — mapper 는 화면이 쓰는 필드만 확인한다. 응답 형태가 틀리면 `INVALID_RESPONSE`, 목록의 잘못된 항목은 빼고 `reportResponseIssue` 로 경로·필드 이름만 알린다.
-- **빌드 변형** — `APP_VARIANT`(development / preview / production)에 따라 Bundle ID 를 `com.ylmc.connect.dev` / `.preview` / `com.ylmc.connect` 로 나눠 동시에 설치할 수 있다. EAS profile 은 `eas.json`.
-- **버전·앱 내부 업데이트** — 보이는 버전은 `app.config.ts` 의 `version`, 빌드 번호는 EAS 가 관리하고 production 빌드마다 올린다(`appVersionSource: remote`, `autoIncrement`). 앱 내부 업데이트는 `expo-updates`, channel 은 빌드 변형 이름과 같다. `EAS_PROJECT_ID` 가 있어야 켜진다([ADR 0008](docs/adr/0008-expo-updates.md)).
+- **빌드 변형** — `APP_VARIANT`(development / preview / production)에 따라 Bundle ID 를 `com.ylmc.connect.dev` / `.preview` / `com.ylmc.connect` 로 나눠 동시에 설치할 수 있다. 단 iOS production 은 App Store 에 먼저 등록한 `com.pickle.ylmcconnect` 다. EAS profile 은 `eas.json`.
+- **버전·앱 내부 업데이트** — 보이는 버전은 `app.config.ts` 의 `version`, 빌드 번호는 빌드한 한국 시각으로 `app.config.ts` 가 정한다. iOS `YYMMDDHHmm`, Android `YYMMDDHH`(Play 스토어 versionCode 상한 때문)(`appVersionSource: local`). 앱 내부 업데이트는 `expo-updates`, channel 은 빌드 변형 이름과 같다. `EAS_PROJECT_ID` 가 있어야 켜진다([ADR 0008](docs/adr/0008-expo-updates.md)).
 
 ### TanStack Query 설정
 

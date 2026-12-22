@@ -1,5 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { Text } from "@/components/ui/text";
 import Animated, {
   interpolate,
@@ -9,6 +17,10 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { theme } from "../../constants/theme";
+import {
+  useAndroidModalBottomInset,
+  withBottomInset,
+} from "../../hooks/useAndroidBottomInset";
 import { AppIcon } from "./app-icon";
 import { Button } from "./buttons";
 import { Radio } from "./checkbox";
@@ -132,14 +144,27 @@ export function BottomSheet({
   title,
   children,
   footer,
+  scrollable = false,
   onClose,
 }: {
   visible: boolean;
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** 내용이 길어 시트 최대 높이를 넘으면 내용만 스크롤하고 footer 는 바닥에 남긴다. */
+  scrollable?: boolean;
   onClose: () => void;
 }) {
+  const bottomInset = useAndroidModalBottomInset();
+  const scrollRef = useRef<ScrollView | null>(null);
+  // 시트의 입력칸은 내용 맨 끝에 있다(신고 내용). 키보드로 시트가 낮아지면 그 칸이 보이게 끝으로 내린다.
+  useEffect(() => {
+    if (!visible || !scrollable) return;
+    const subscription = Keyboard.addListener("keyboardDidShow", () =>
+      scrollRef.current?.scrollToEnd({ animated: true }),
+    );
+    return () => subscription.remove();
+  }, [scrollable, visible]);
   const [sheetMeasured, setSheetMeasured] = useState(false);
   const [sheetTall, setSheetTall] = useState(false);
   const sheetHeight = useSharedValue(0);
@@ -203,22 +228,43 @@ export function BottomSheet({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
         />
-        <Animated.View
-          testID="bottom-sheet-panel"
-          onLayout={(event) => {
-            const height = event.nativeEvent.layout.height;
-            sheetHeight.value = height;
-            const tall = height > SHEET_SHORT_MAX_HEIGHT;
-            if (tall !== sheetTall) setSheetTall(tall);
-            if (!sheetMeasured) setSheetMeasured(true);
-          }}
-          style={[styles.sheet, panelStyle]}
+        {/* 키보드가 올라오면 시트를 그 위로 올려 입력칸과 아래 버튼이 가려지지 않게 한다. */}
+        <KeyboardAvoidingView
+          behavior="padding"
+          pointerEvents="box-none"
+          style={styles.sheetKeyboardArea}
         >
-          <View style={styles.sheetHandle} />
-          <Text style={styles.sheetTitle}>{title}</Text>
-          <View style={styles.sheetContent}>{children}</View>
-          {footer ? <View style={styles.sheetFooter}>{footer}</View> : null}
-        </Animated.View>
+          <Animated.View
+            testID="bottom-sheet-panel"
+            onLayout={(event) => {
+              const height = event.nativeEvent.layout.height;
+              sheetHeight.value = height;
+              const tall = height > SHEET_SHORT_MAX_HEIGHT;
+              if (tall !== sheetTall) setSheetTall(tall);
+              if (!sheetMeasured) setSheetMeasured(true);
+            }}
+            style={[withBottomInset(styles.sheet, bottomInset), panelStyle]}
+          >
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>{title}</Text>
+            {scrollable ? (
+              <ScrollView
+                ref={scrollRef}
+                alwaysBounceVertical={false}
+                keyboardDismissMode="on-drag"
+                contentContainerStyle={styles.sheetContent}
+                keyboardShouldPersistTaps="handled"
+                style={styles.sheetScroll}
+                testID="bottom-sheet-scroll"
+              >
+                {children}
+              </ScrollView>
+            ) : (
+              <View style={styles.sheetContent}>{children}</View>
+            )}
+            {footer ? <View style={styles.sheetFooter}>{footer}</View> : null}
+          </Animated.View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -263,6 +309,7 @@ export function RadioSheet({
       visible={visible}
       title={title}
       onClose={onClose}
+      scrollable
       footer={
         <>
           {/* 나란히 둔 두 버튼은 아래 끝이 맞게 둘 다 52 로 맞춘다(보조 버튼 기본은 48). */}
@@ -424,10 +471,8 @@ const styles = StyleSheet.create({
     fontWeight: "normal",
     color: theme.colors.textMuted,
   },
-  sheetOverlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
+  sheetOverlay: { flex: 1 },
+  sheetKeyboardArea: { flex: 1, justifyContent: "flex-end" },
   sheetBackdrop: {
     backgroundColor: theme.colors.sheetOverlay,
   },
@@ -455,6 +500,7 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing["4"],
     color: theme.colors.text,
   },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
   sheetContent: {
     gap: theme.spacing["3"],
     paddingHorizontal: theme.spacing["5"],

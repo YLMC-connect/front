@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import * as Sentry from "@sentry/react-native";
+import type { Breadcrumb, ErrorEvent } from "@sentry/react-native";
 import Constants from "expo-constants";
 import { ApiError } from "./apiClient";
 
@@ -14,9 +15,41 @@ export function initSentry(
   const trimmed = dsn?.trim();
   if (__DEV__ || !trimmed) return false;
 
-  Sentry.init({ dsn: trimmed, environment: readEnvironment() });
+  Sentry.init({
+    dsn: trimmed,
+    environment: readEnvironment(),
+    beforeBreadcrumb: scrubBreadcrumb,
+    beforeSend: scrubEvent,
+  });
   sentryEnabled = true;
   return true;
+}
+
+/** 주소에서 검색어·필터(? 뒤)와 회원 아이디를 뺀다. */
+function scrubUrl(url: string): string {
+  return url
+    .replace(/[?#].*$/, "")
+    .replace(/\/(members|kick)\/[^/]+/g, "/$1/[id]");
+}
+
+/**
+ * 오류 직전 기록(breadcrumb)에서 이름·아이디가 섞일 수 있는 것을 뺀다.
+ * 콘솔 출력은 통째로 버리고, 주소는 경로만 남긴다.
+ */
+export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
+  if (breadcrumb.category === "console") return null;
+  if (!breadcrumb.data) return breadcrumb;
+  const data = { ...breadcrumb.data };
+  for (const key of ["url", "from", "to"]) {
+    if (typeof data[key] === "string") data[key] = scrubUrl(data[key]);
+  }
+  return { ...breadcrumb, data };
+}
+
+/** 오류 기록에 사용자 정보와 요청 내용(본문·쿠키·검색어)을 싣지 않는다. */
+export function scrubEvent(event: ErrorEvent): ErrorEvent {
+  const { user: _user, request: _request, ...rest } = event;
+  return rest;
 }
 
 /** 빌드 종류(production·preview). 미리보기 빌드 오류가 배포 빌드 오류와 섞이지 않게 environment 로 나눈다. */

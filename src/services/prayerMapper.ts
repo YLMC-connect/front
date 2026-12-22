@@ -105,7 +105,6 @@ function readMember(
   return {
     userId: requireString(value, "userId", source),
     userName: requireString(value, "userName", source),
-    userPhone: optionalString(value, "userPhone"),
     memberRole: optionalOneOf(value, "memberRole", MEMBER_ROLES),
     completionId: optionalInteger(value, "completionId"),
     completedAt: optionalString(value, "completedAt"),

@@ -8,6 +8,52 @@ jest.mock("expo-secure-store", () => ({
   deleteItemAsync: jest.fn(),
 }));
 
+/** 앱을 새로 켠 것처럼 모듈을 다시 읽고, 저장된 이름을 keys 로 둔다. */
+async function launchWithStoredKeys(keys: string[] | Error) {
+  let store!: typeof secureTokenStore;
+  let storage!: { getAllKeys: jest.Mock; setItem: jest.Mock };
+  let native!: { deleteItemAsync: jest.Mock };
+  /* eslint-disable @typescript-eslint/no-require-imports -- isolateModules 는 require 로 새 모듈을 받는다 */
+  jest.isolateModules(() => {
+    storage = require("@react-native-async-storage/async-storage");
+    native = require("expo-secure-store");
+    storage.setItem.mockClear();
+    native.deleteItemAsync.mockClear();
+    storage.getAllKeys.mockImplementationOnce(async () => {
+      if (keys instanceof Error) throw keys;
+      return keys;
+    });
+    store = require("../secureStore").secureTokenStore;
+  });
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  await store.getTokens();
+  return {
+    deleted: native.deleteItemAsync.mock.calls.map(([key]) => key),
+    setItem: storage.setItem,
+  };
+}
+
+describe("아이폰에서 지웠다 다시 깔았을 때", () => {
+  it("저장된 것이 없으면 남아 있던 로그인을 지운다", async () => {
+    const { deleted, setItem } = await launchWithStoredKeys([]);
+    expect(deleted).toEqual(["ylmc.access_token", "ylmc.refresh_token"]);
+    expect(setItem).toHaveBeenCalledWith("ylmc.installed", "1");
+  });
+
+  it("업데이트한 기존 사용자의 로그인은 지킨다", async () => {
+    const { deleted, setItem } = await launchWithStoredKeys(["ylmc-font-size"]);
+    expect(deleted).toEqual([]);
+    expect(setItem).toHaveBeenCalledWith("ylmc.installed", "1");
+  });
+
+  it("설치 표시가 있거나 확인하지 못하면 아무것도 지우지 않는다", async () => {
+    expect((await launchWithStoredKeys(["ylmc.installed"])).deleted).toEqual(
+      [],
+    );
+    expect((await launchWithStoredKeys(new Error("x"))).deleted).toEqual([]);
+  });
+});
+
 describe("secureTokenStore", () => {
   const nativeOS = Platform.OS;
 

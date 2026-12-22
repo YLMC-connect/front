@@ -51,7 +51,6 @@ const topic = {
 const member = {
   userId: "user-1",
   userName: "김은혜",
-  userPhone: "010-1111-2222",
   memberRole: "MEMBER",
   completionId: 9,
   completedAt: "2026-10-05T09:00:00",
@@ -208,7 +207,17 @@ describe("httpPrayerDataSource", () => {
 
   it("sends completion without a body and returns only status fields", async () => {
     const { request, dataSource } = setup();
-    request.mockResolvedValue({ ...status, adminNote: "제외" });
+    // 서버가 연락처를 함께 보내도 앱은 받지 않는다.
+    const withPhone = (item: object) => ({
+      ...item,
+      userPhone: "010-1111-2222",
+    });
+    request.mockResolvedValue({
+      ...status,
+      completed: status.completed.map(withPhone),
+      notCompleted: status.notCompleted.map(withPhone),
+      adminNote: "제외",
+    });
 
     await expect(dataSource.getCohortStatus("15")).resolves.toEqual(status);
     await expect(dataSource.completeCohort("15")).resolves.toEqual(status);

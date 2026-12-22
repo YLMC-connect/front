@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet } from "react-native";
 import { theme } from "../../../constants/theme";
 import { TopBar } from "../navigation";
@@ -28,6 +28,24 @@ describe("TopBar variants", () => {
 
     fireEvent.press(close);
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["/group/1", true],
+    ["https://evil.example", false],
+    ["//evil.example", false],
+    ["/\\evil.example", false],
+    ["evil://open", false],
+  ])("뒤로 갈 주소 %s 는 앱 안 주소일 때만 쓴다", (returnUrl, allowed) => {
+    const replace = jest.fn();
+    const back = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ replace, back } as never);
+    jest.mocked(useLocalSearchParams).mockReturnValue({ returnUrl });
+    render(<TopBar title="상세" back />);
+
+    fireEvent.press(screen.getByLabelText("뒤로"));
+    expect(replace).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(back).toHaveBeenCalledTimes(allowed ? 0 : 1);
   });
 
   it("draws white text over a dark gradient on photos", () => {

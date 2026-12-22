@@ -74,7 +74,49 @@ describe("initSentry", () => {
     expect(Sentry.init).toHaveBeenCalledWith({
       dsn: DSN,
       environment: expect.any(String),
+      beforeBreadcrumb: sentry.scrubBreadcrumb,
+      beforeSend: sentry.scrubEvent,
     });
+  });
+});
+
+describe("오류 기록에서 개인정보 빼기", () => {
+  it("주소에서 검색어와 회원 아이디를 뺀다", () => {
+    const { sentry } = loadFresh();
+    expect(
+      sentry.scrubBreadcrumb({
+        category: "xhr",
+        data: {
+          url: "https://api.example/api/communion/7/members/hong123/status?name=홍길동",
+          status_code: 500,
+        },
+      }),
+    ).toEqual({
+      category: "xhr",
+      data: {
+        url: "https://api.example/api/communion/7/members/[id]/status",
+        status_code: 500,
+      },
+    });
+  });
+
+  it("콘솔 출력은 남기지 않는다", () => {
+    const { sentry } = loadFresh();
+    expect(
+      sentry.scrubBreadcrumb({ category: "console", message: "홍길동" }),
+    ).toBeNull();
+  });
+
+  it("사용자 정보와 요청 내용을 뺀다", () => {
+    const { sentry } = loadFresh();
+    expect(
+      sentry.scrubEvent({
+        type: undefined,
+        message: "오류",
+        user: { id: "hong123" },
+        request: { url: "https://api.example/?name=홍길동" },
+      }),
+    ).toEqual({ type: undefined, message: "오류" });
   });
 });
 

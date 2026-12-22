@@ -34,7 +34,6 @@ export interface PrayerCohortDto {
 export interface PrayerCompletionMemberDto {
   userId: string;
   userName: string;
-  userPhone: string | null;
   memberRole: PrayerMemberRole | null;
   /** 미완료면 null. */
   completionId: number | null;

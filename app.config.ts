@@ -88,10 +88,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         monochromeImage: "./assets/brand/adaptive-icon-monochrome.png",
         backgroundColor: "#ffffff",
       },
+      // 쓰지 않는 권한을 막는다. 진동은 쓰지 않고, 다른 앱 위에 그리기는 개발 빌드의 개발 메뉴만 쓴다.
       // expo-calendar 플러그인이 넣는 캘린더 권한을 막는다. 일정 추가는 시스템 화면(Intent)만 써서 권한이 필요 없다.
       blockedPermissions: [
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR",
+        "android.permission.VIBRATE",
+        ...(resolvedVariant === "development"
+          ? []
+          : ["android.permission.SYSTEM_ALERT_WINDOW"]),
       ],
     },
     web: {

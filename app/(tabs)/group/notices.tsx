@@ -209,7 +209,6 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
                         <MotionPressable
                           accessibilityLabel={`${notice.title} 공지 신고`}
                           accessibilityRole="button"
-                          hitSlop={8}
                           onPress={() =>
                             setReportTarget({
                               type: "COMMUNION_NOTICE",
@@ -220,7 +219,7 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
                           testID={`group-notice-report-${notice.id}`}
                         >
                           <AppText
-                            variant="caption"
+                            variant="label"
                             weight="semibold"
                             tone="muted"
                           >
@@ -367,18 +366,20 @@ function GroupNoticeForm({
                   style={styles.noticeBox}
                 />
 
-                <Section card label="제목" required hint={`${title.length}/30`}>
+                <Section card label="제목" required>
                   <FormInput
                     style={styles.cardField}
                     testID="group-notice-title-input"
                     value={title}
                     onChangeText={setTitle}
-                    placeholder="공지 제목 (최대 30자)"
+                    accessibilityLabel="공지 제목"
+                    placeholder="공지 제목을 입력해주세요"
+                    minLength={1}
                     maxLength={30}
                   />
                 </Section>
 
-                <Section card label="내용" required hint={`${body.length}/500`}>
+                <Section card label="내용" required>
                   <FormInput
                     testID="group-notice-content-input"
                     value={body}
@@ -387,6 +388,8 @@ function GroupNoticeForm({
                     placeholder={
                       "공지 내용을 입력해주세요\n예) 이번 주 모임은 토요일 오후 2시, 교회 2층에서 해요."
                     }
+                    accessibilityLabel="공지 내용"
+                    minLength={1}
                     maxLength={500}
                     textAlignVertical="top"
                     style={[styles.cardField, styles.textarea]}
@@ -512,8 +515,11 @@ const styles = StyleSheet.create({
   },
   noticeReport: {
     alignSelf: "flex-end",
-    marginTop: theme.spacing[2],
-    paddingVertical: theme.spacing[1],
+    minWidth: theme.layout.touchTarget,
+    minHeight: theme.layout.touchTarget,
+    alignItems: "flex-end",
+    justifyContent: "center",
+    marginBottom: -theme.spacing[2],
   },
   body: {
     paddingBottom: FLOATING_BOTTOM_BAR_INSET,

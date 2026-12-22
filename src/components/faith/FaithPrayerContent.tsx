@@ -30,10 +30,11 @@ import { OverviewLoading, PrayerDayBadge } from "./FaithParts";
 import {
   periodLabels,
   requestStatusLabels,
+  requestStatusTones,
   weekdayLabels,
 } from "./faithLabels";
 import { styles } from "./faithSectionsStyles";
-import { isQueryFailed } from "../../lib/queryState";
+import { isQueryFailed, isQueryOffline } from "../../lib/queryState";
 
 /**
  * 기도 탭 세그먼트. 서버 목록 기준으로 나눈다.
@@ -76,8 +77,9 @@ export function PrayerContent({
   const overview = usePrayerOverview();
   const { data, isPending, refetch } = overview;
 
-  if (isPending) return <OverviewLoading />;
-  if (isQueryFailed(overview) || !data) {
+  const offline = isQueryOffline(overview);
+  if (isPending && !offline) return <OverviewLoading />;
+  if (offline || isQueryFailed(overview) || !data) {
     return (
       <ErrorState
         message="기도 정보를 불러오지 못했어요. 다시 시도해주세요."
@@ -201,7 +203,9 @@ function PrayerMineSegment({
               >
                 <View style={styles.badgeRow}>
                   <Badge tone="neutral">{item.category}</Badge>
-                  <Badge tone="info">{requestStatusLabels[item.status]}</Badge>
+                  <Badge tone={requestStatusTones[item.status]}>
+                    {requestStatusLabels[item.status]}
+                  </Badge>
                 </View>
                 <AppText
                   variant="body"
@@ -366,9 +370,11 @@ function PrayerApplySegment({ overview }: { overview: PrayerOverview }) {
           신청할 수 있는 기도방
         </AppText>
         <View style={styles.stack}>
-          {openQuery.isPending ? (
+          {openQuery.isPending && !isQueryOffline(openQuery) ? (
             <ListSkeleton rows={3} thumbnail={false} />
-          ) : isQueryFailed(openQuery) || !openQuery.data ? (
+          ) : isQueryOffline(openQuery) ||
+            isQueryFailed(openQuery) ||
+            !openQuery.data ? (
             <ErrorState
               size="section"
               error={openQuery.error}

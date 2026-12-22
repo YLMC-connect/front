@@ -464,6 +464,7 @@ function CompanionCard(
           : props.item.maxMembers
       }
       memberPrefix={isService ? "신청 " : ""}
+      showSeats={statusLabel === "모집중"}
       dimmed={groupStatus === "closed" || groupStatus === "rejected"}
       onPress={props.onPress}
     />

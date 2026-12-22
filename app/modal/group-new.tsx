@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import {
   AppText,
+  CategoryTiles,
   ErrorState,
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
@@ -81,8 +82,8 @@ function DesiredManagerField({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="희망 담당자 지우기"
-            hitSlop={10}
             onPress={() => onChange(null)}
+            style={styles.managerClear}
             testID="group-form-manager-clear"
           >
             <AppIcon name="close" size={18} color={theme.colors.textMuted} />
@@ -112,7 +113,8 @@ function DesiredManagerField({
 }
 
 const emptyValues: GroupInput = {
-  category: "OTHER",
+  // 카테고리는 사용자가 직접 고른다. 미리 골라 두면 읽지 않고 넘겨 엉뚱한 곳에 올라간다.
+  category: "",
   name: "",
   description: "",
   maxMembers: 10,
@@ -230,23 +232,12 @@ function GroupForm({
     key: category.code,
     label: category.name,
   }));
-  const categoryInList = categoryItems.some(
-    (item) => item.key === values.category,
-  );
-  // 새로 만들 때 앱 기본값(OTHER)이 서버 목록에 없으면 서버의 "기타"(없으면 마지막 칸)를
-  // 고른 것으로 본다. 목록에 없는 기본값을 칩으로 하나 더 붙이면 "기타"가 두 번 보인다.
-  const defaultCategory =
-    (
-      categoryOptions.find((category) => category.name.trim() === "기타") ??
-      categoryOptions[categoryOptions.length - 1]
-    )?.code ?? values.category;
-  // 아직 앱 기본값 그대로일 때만 바꾼다. 사람이 직접 고른 값은 덮어쓰지 않는다.
-  const usesAppDefault = !isEdit && values.category === emptyValues.category;
-  const selectedCategory =
-    usesAppDefault && !categoryInList ? defaultCategory : values.category;
-  // 목록에 없는 값을 고른 상태(수정 중인 모임의 옛 카테고리, 서버 목록이 늦게 와 기본 칩에서 고른 값)면
-  // 그 칩도 남겨 고른 상태가 보이게 한다.
-  if (values.category && !categoryInList && !usesAppDefault) {
+  // 목록에 없는 값을 고른 상태(수정 중인 모임의 옛 카테고리, 서버 목록이 늦게 와 기본 칸에서 고른 값)면
+  // 그 칸도 남겨 고른 상태가 보이게 한다.
+  if (
+    values.category &&
+    !categoryItems.some((item) => item.key === values.category)
+  ) {
     categoryItems.push({
       key: values.category,
       label: groupCategoryName(values.category, categoryOptions),
@@ -281,19 +272,24 @@ function GroupForm({
   };
 
   /** 1단계 입력만 확인한다(개설 서비스의 검사와 같은 기준). 2단계는 서비스가 확인한다. */
-  const validateStep = (step: number) => {
+  const validateStep = (
+    step: number,
+  ): { field?: "name" | "description"; message: string } | undefined => {
     if (step !== 0) return undefined;
+    if (!values.category) {
+      return { message: "카테고리를 골라주세요." };
+    }
     const name = values.name.trim();
     if (name.length < 2 || name.length > 20) {
       return {
-        field: "name" as const,
+        field: "name",
         message: "소모임명은 2~20자로 입력해주세요.",
       };
     }
     const description = values.description.trim();
     if (description.length < 5 || description.length > 200) {
       return {
-        field: "description" as const,
+        field: "description",
         message: "설명은 5~200자로 입력해주세요.",
       };
     }
@@ -302,8 +298,12 @@ function GroupForm({
 
   const onNext = () => {
     const invalid = validateStep(form.step);
+    if (invalid?.field) {
+      setFieldError({ field: invalid.field, message: invalid.message });
+      return;
+    }
     if (invalid) {
-      setFieldError(invalid);
+      setError(invalid.message);
       return;
     }
     form.next();
@@ -327,7 +327,6 @@ function GroupForm({
       } else {
         const created = await createGroup.mutateAsync({
           ...values,
-          category: selectedCategory,
           kind: "group",
         });
         // 창을 닫고 목록 위에 상세를 쌓아야 뒤로가기가 목록으로 간다
@@ -366,48 +365,39 @@ function GroupForm({
       {form.step === 0 ? (
         <>
           <Section card label="카테고리" required>
-            <ChoiceChips
+            <CategoryTiles
               items={categoryItems}
-              active={selectedCategory}
+              active={values.category}
               onChange={(category) => update("category", category)}
               testIDPrefix="group-form-category"
-              wrap
             />
           </Section>
 
-          <Section
-            card
-            label="소모임명"
-            required
-            hint={`${values.name.length}/20`}
-          >
+          <Section card label="소모임명" required>
             <FormInput
               style={styles.cardField}
               accessibilityLabel="소모임 이름"
               value={values.name}
               onChangeText={(name) => update("name", name)}
+              minLength={2}
               maxLength={20}
-              placeholder="소모임 이름을 입력해주세요 (2~20자)"
+              placeholder="소모임 이름을 입력해주세요"
               error={
                 fieldError?.field === "name" ? fieldError.message : undefined
               }
             />
           </Section>
 
-          <Section
-            card
-            label="설명"
-            required
-            hint={`${values.description.length}/200`}
-          >
+          <Section card label="설명" required>
             <FormInput
               style={styles.cardField}
               accessibilityLabel="소모임 설명"
               multiline
               value={values.description}
               onChangeText={(description) => update("description", description)}
+              minLength={5}
               maxLength={200}
-              placeholder="어떤 소모임인지, 어떻게 모이는지 알려주세요 (5자 이상)"
+              placeholder="어떤 소모임인지, 어떻게 모이는지 알려주세요"
               error={
                 fieldError?.field === "description"
                   ? fieldError.message
@@ -505,7 +495,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[4],
     borderRadius: theme.radius.sm,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderButton,
     backgroundColor: theme.colors.surface,
   },
   managerSelected: {
@@ -518,4 +508,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primarySubtle,
   },
   managerText: { flex: 1 },
+  managerClear: {
+    width: theme.layout.touchTarget,
+    height: theme.layout.touchTarget,
+    marginRight: -theme.spacing[3],
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

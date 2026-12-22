@@ -1005,7 +1005,9 @@ describe("v1 tab smoke screens", () => {
     list.unmount();
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: "1" });
     renderWithClient(<MarketDetailScreen />);
-    fireEvent.press(await screen.findByLabelText("뒤로"));
+    // 불러오는 화면에도 ‹ 가 있다. 상세가 다 뜬 뒤에 눌러야 바뀌는 순간에 눌러 놓치지 않는다
+    await screen.findByTestId("market-meta");
+    fireEvent.press(screen.getByLabelText("뒤로"));
     expect(navigation.back).toHaveBeenCalledTimes(1);
 
     jest.mocked(useLocalSearchParams).mockReturnValue({});
@@ -2228,7 +2230,9 @@ describe("v1 tab smoke screens", () => {
         "등록하면 소모임 화면 맨 위에 보여요. 멤버만 볼 수 있어요.",
       ),
     ).toBeTruthy();
-    expect(screen.getByPlaceholderText("공지 제목 (최대 30자)")).toBeTruthy();
+    expect(
+      screen.getByPlaceholderText("공지 제목을 입력해주세요"),
+    ).toBeTruthy();
     expect(screen.queryByTestId("group-notice-delete")).toBeNull();
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
@@ -2300,7 +2304,7 @@ describe("v1 tab smoke screens", () => {
     const editor = renderWithClient(<GroupNoticesScreen />);
 
     fireEvent.changeText(
-      screen.getByPlaceholderText("공지 제목 (최대 30자)"),
+      screen.getByPlaceholderText("공지 제목을 입력해주세요"),
       "새 모임 공지",
     );
     fireEvent.changeText(
@@ -2330,11 +2334,11 @@ describe("v1 tab smoke screens", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByPlaceholderText("공지 제목 (최대 30자)").props.value,
+        screen.getByPlaceholderText("공지 제목을 입력해주세요").props.value,
       ).toBe("5월 18일 토요일 모임 안내"),
     );
     fireEvent.changeText(
-      screen.getByPlaceholderText("공지 제목 (최대 30자)"),
+      screen.getByPlaceholderText("공지 제목을 입력해주세요"),
       "수정된 산악회 공지",
     );
     fireEvent.press(screen.getByTestId("group-notice-submit"));
@@ -2971,7 +2975,7 @@ describe("v1 tab smoke screens", () => {
     ).toBeTruthy();
     expect(screen.queryByTestId("prayer-room-complete")).toBeNull();
     expect(screen.queryByText("이번 주 기도 완료")).toBeNull();
-    // 맨 아래 보조 버튼 대신 떠 있는 '신청 및 작성' 메뉴
+    // 맨 아래 보조 버튼 대신 떠 있는 '기도 신청·작성' 메뉴
     expect(screen.queryByTestId("prayer-open-apply")).toBeNull();
     expect(screen.queryByTestId("prayer-write")).toBeNull();
     fireEvent.press(screen.getByLabelText("기도 신청 메뉴"));
@@ -3382,6 +3386,7 @@ describe("v1 tab smoke screens", () => {
     const seats = screen.getByTestId("life-study-row-12-seats");
     expect(seats).toHaveTextContent("18 / 24명 신청", { exact: false });
     expect(seats).toHaveTextContent("6자리 남음", { exact: false });
+    // 막대가 카드 끝까지 가게 › 는 두지 않는다
     expect(screen.queryByTestId("card-chevron")).toBeNull();
     list.unmount();
 

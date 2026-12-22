@@ -29,7 +29,8 @@ export type ButtonVariant =
 /**
  * 버튼 역할 3단계 + 위험. 변형 이름은 그대로 받고 역할로 묶는다.
  * - main(주): primary — 파랑 꽉 참, 높이 52, 글자 body 17. 화면당 하나.
- * - sub(보조): secondary·outline — 연회색 채움(surface-subtle), 테두리 없음, 높이 48, 글자 label 15.
+ * - sub(보조): secondary·outline — 연한 파랑 채움(primary-subtle), 테두리 없음, 높이 48, 글자 label 15 파랑.
+ *   회색은 누를 수 없는 버튼처럼 보여 쓰지 않는다.
  * - text(글자): ghost·text — 바탕 없음, 파랑 글자 15 + ›, 누름 영역 44.
  * - danger(위험): 예전 모양 그대로(높이는 size 를 따른다).
  */
@@ -68,9 +69,9 @@ const roleColors: Record<
     fg: colors.onPrimary,
   },
   sub: {
-    bg: colors.surfaceSubtle,
-    pressedBg: colors.border,
-    fg: colors.text,
+    bg: colors.primarySubtle,
+    pressedBg: colors.primary200,
+    fg: colors.primaryStrong,
   },
   text: {
     bg: "transparent",
@@ -405,7 +406,7 @@ const styles = StyleSheet.create({
     paddingRight: 0,
   },
   fabText: {
-    ...theme.typography.caption,
+    ...theme.typography.label,
     color: theme.colors.onPrimary,
     fontFamily: theme.font.bold,
     fontWeight: "normal",

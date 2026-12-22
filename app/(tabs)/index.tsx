@@ -182,12 +182,17 @@ export default function HomeScreen() {
                       {item.content ? (
                         <View style={styles.dailyMoreRow}>
                           <AppText
-                            variant="caption"
+                            variant="label"
                             weight="semibold"
                             tone="brand"
                           >
                             {expanded ? "접기" : "기도 내용 보기"}
                           </AppText>
+                          <AppIcon
+                            name={expanded ? "expand-less" : "expand-more"}
+                            size={20}
+                            color={theme.colors.primaryStrong}
+                          />
                         </View>
                       ) : null}
                     </>
@@ -412,7 +417,9 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing[2],
   },
   dailyMoreRow: {
+    alignSelf: "flex-end",
     flexDirection: "row",
+    gap: 2,
     alignItems: "center",
     minHeight: theme.layout.touchTarget,
   },
@@ -431,7 +438,7 @@ const styles = StyleSheet.create({
     marginHorizontal: theme.layout.screenX,
   },
   sermonContent: {
-    padding: theme.spacing[4],
+    padding: theme.layout.cardPadding,
   },
   cardHeaderRow: {
     flexDirection: "row",
@@ -468,13 +475,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
-    paddingHorizontal: theme.spacing[4],
-    paddingTop: theme.spacing[4],
+    paddingHorizontal: theme.layout.cardPadding,
+    paddingTop: theme.layout.cardPadding,
     paddingBottom: theme.spacing[3],
   },
   sermonInsetThumbWrap: {
     position: "relative",
-    marginHorizontal: theme.spacing[4],
+    marginHorizontal: theme.layout.cardPadding,
     aspectRatio: 16 / 9,
     borderRadius: theme.radius.md,
     overflow: "hidden",

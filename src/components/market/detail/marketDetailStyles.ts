@@ -230,7 +230,7 @@ export const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   composerField: {
-    height: 52,
+    minHeight: 52,
     borderRadius: theme.radius.full,
     borderWidth: 1,
     borderColor: theme.colors.borderButton,
@@ -245,7 +245,9 @@ export const styles = StyleSheet.create({
   cancelEdit: {
     borderRadius: theme.radius.full,
     backgroundColor: theme.colors.surfaceSubtle,
-    paddingHorizontal: 10,
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing[3],
     paddingVertical: 5,
   },
   composerClosed: {
@@ -271,7 +273,7 @@ export const styles = StyleSheet.create({
 
   sendButton: {
     minWidth: theme.layout.touchTarget,
-    height: 40,
+    minHeight: 40,
     paddingHorizontal: 10,
     alignItems: "center",
     justifyContent: "center",

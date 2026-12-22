@@ -7,7 +7,8 @@ import { PeriodStepper } from "./period-stepper";
 import { Text } from "./text";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
-const DAY = 36;
+/** 날짜 원 지름. 누르는 곳은 칸 전체(높이 44)라 옆 날짜를 잘못 누르지 않는다. */
+const DAY = 40;
 
 function sameDay(a: Date | null | undefined, b: Date) {
   return (
@@ -30,7 +31,7 @@ export function monthGrid(year: number, month: number): (Date | null)[] {
 
 /**
  * 디자인 시스템 DatePicker 의 달력 카드. `surface` + 1px `border`, `radius-md`, 안쪽 16.
- * 위 줄 ‹ 월 이름 ›(누르는 곳 44), 요일 12 `text-muted`, 날짜 원 36·14.
+ * 위 줄 ‹ 월 이름 ›(누르는 곳 44), 요일 12 `text-muted`, 날짜 원 40·14(누르는 곳은 칸 전체, 높이 44).
  * 오늘은 1.5px `primary` 테두리 + `primary-strong`, 고른 날은 `primary` 채움 + 흰 글자 700.
  */
 export function Calendar({
@@ -82,26 +83,31 @@ export function Calendar({
           date ? (
             <View key={index} style={styles.cell}>
               <Pressable
-                accessibilityLabel={`${date.getMonth() + 1}월 ${date.getDate()}일`}
+                accessibilityLabel={`${date.getMonth() + 1}월 ${date.getDate()}일${sameDay(today, date) ? ", 오늘" : ""}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: sameDay(value, date) }}
                 onPress={() => onChange(date)}
-                style={[
-                  styles.day,
-                  sameDay(today, date) ? styles.dayToday : null,
-                  sameDay(value, date) ? styles.daySelected : null,
-                ]}
+                style={styles.dayButton}
                 testID={`${testID}-day-${date.getDate()}`}
               >
-                <Text
+                <View
                   style={[
-                    styles.dayText,
-                    sameDay(today, date) ? styles.dayTextToday : null,
-                    sameDay(value, date) ? styles.dayTextSelected : null,
+                    styles.day,
+                    sameDay(today, date) ? styles.dayToday : null,
+                    sameDay(value, date) ? styles.daySelected : null,
                   ]}
+                  testID={`${testID}-day-${date.getDate()}-circle`}
                 >
-                  {date.getDate()}
-                </Text>
+                  <Text
+                    style={[
+                      styles.dayText,
+                      sameDay(today, date) ? styles.dayTextToday : null,
+                      sameDay(value, date) ? styles.dayTextSelected : null,
+                    ]}
+                  >
+                    {date.getDate()}
+                  </Text>
+                </View>
               </Pressable>
             </View>
           ) : (
@@ -158,11 +164,16 @@ const styles = StyleSheet.create({
   cell: {
     width: `${100 / 7}%`,
     alignItems: "center",
-    paddingVertical: 2,
   },
   weekday: {
     ...theme.typography.caption,
     color: theme.colors.textMuted,
+  },
+  dayButton: {
+    alignSelf: "stretch",
+    minHeight: theme.layout.touchTarget,
+    alignItems: "center",
+    justifyContent: "center",
   },
   day: {
     width: DAY,

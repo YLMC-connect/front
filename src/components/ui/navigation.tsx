@@ -147,6 +147,7 @@ export function TopBar({
         ]}
       >
         <AppText
+          accessibilityRole="header"
           numberOfLines={1}
           variant="heading"
           weight="semibold"

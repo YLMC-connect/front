@@ -12,6 +12,7 @@ import {
   MAX_FONT_SCALE,
   scaledTextOverride,
   useAppFontScale,
+  useSystemFontScale,
 } from "../../lib/fontScale";
 
 export type AppTextVariant = keyof typeof theme.typography;
@@ -55,12 +56,14 @@ export function AppText({
   const role = theme.typography[variant];
   const flatStyle = StyleSheet.flatten(style);
   const appScale = useAppFontScale();
+  const systemScale = useSystemFontScale();
   const resolvedWeight =
     flatStyle?.fontWeight ??
     (weight ? theme.fontWeight[weight] : role.fontWeight);
 
   return (
     <Text
+      key={systemScale}
       // 한국어는 낱글자가 아니라 어절 단위로 줄을 바꾼다(iOS 기본은 글자 단위).
       lineBreakStrategyIOS="hangul-word"
       // 시스템 배율에만 걸리는 상한이라 앱 배율만큼 나눠, 곱한 값이 MAX_FONT_SCALE 을 넘지 않게 한다.

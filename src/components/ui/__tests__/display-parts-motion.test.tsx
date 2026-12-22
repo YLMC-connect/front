@@ -49,7 +49,7 @@ describe("표시 부품 motion.md 곡선·터치 영역", () => {
     const { top, bottom } = action.props.hitSlop;
 
     expect(
-      top + bottom + theme.typography.caption.lineHeight,
+      top + bottom + theme.typography.label.lineHeight,
     ).toBeGreaterThanOrEqual(44);
   });
 });

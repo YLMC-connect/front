@@ -1,3 +1,4 @@
+import { InputErrorText } from "@/components/ui/inputs";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -399,17 +400,13 @@ function VolunteerForm({
     >
       {form.step === 0 ? (
         <>
-          <Section
-            card
-            label="봉사 이름"
-            required
-            hint={`${values.name.length}/20`}
-          >
+          <Section card label="봉사 이름" required>
             <FormInput
               style={styles.cardField}
               accessibilityLabel="봉사 이름"
               value={values.name}
               onChangeText={(name) => update("name", name)}
+              minLength={2}
               maxLength={20}
               placeholder="예: 성탄 주방 봉사"
               error={errorFor("name")}
@@ -417,20 +414,16 @@ function VolunteerForm({
             />
           </Section>
 
-          <Section
-            card
-            label="봉사 내용"
-            required
-            hint={`${values.description.length}/200`}
-          >
+          <Section card label="봉사 내용" required>
             <FormInput
               style={styles.cardField}
               accessibilityLabel="봉사 내용"
               multiline
               value={values.description}
               onChangeText={(description) => update("description", description)}
+              minLength={5}
               maxLength={200}
-              placeholder="하는 일, 준비물 등을 적어 주세요 (5자 이상)"
+              placeholder="하는 일, 준비물 등을 적어 주세요"
               error={errorFor("description")}
               textAlignVertical="top"
               testID="volunteer-form-description"
@@ -474,13 +467,9 @@ function VolunteerForm({
                 />
               </Pressable>
               {errorFor("date") ? (
-                <AppText
-                  variant="caption"
-                  tone="danger"
-                  style={styles.fieldError}
-                >
-                  {errorFor("date")}
-                </AppText>
+                <View style={styles.fieldError}>
+                  <InputErrorText>{errorFor("date")}</InputErrorText>
+                </View>
               ) : null}
             </Section>
           </StepFieldAnchor>
@@ -508,7 +497,7 @@ function VolunteerForm({
               </View>
               {start && end && toMinutes(end) > toMinutes(start) ? (
                 <AppText
-                  variant="caption"
+                  variant="label"
                   tone="muted"
                   style={styles.fieldError}
                   testID="volunteer-form-duration"
@@ -517,13 +506,9 @@ function VolunteerForm({
                 </AppText>
               ) : null}
               {errorFor("time") ? (
-                <AppText
-                  variant="caption"
-                  tone="danger"
-                  style={styles.fieldError}
-                >
-                  {errorFor("time")}
-                </AppText>
+                <View style={styles.fieldError}>
+                  <InputErrorText>{errorFor("time")}</InputErrorText>
+                </View>
               ) : null}
             </Section>
           </StepFieldAnchor>
@@ -578,9 +563,9 @@ function VolunteerForm({
           testID="volunteer-time-wheel"
         />
         {draftEndTooEarly ? (
-          <AppText variant="caption" tone="danger" style={styles.fieldError}>
-            끝 시간은 시작보다 늦어야 해요.
-          </AppText>
+          <View style={styles.fieldError}>
+            <InputErrorText>끝 시간은 시작보다 늦어야 해요.</InputErrorText>
+          </View>
         ) : null}
       </BottomSheet>
 
@@ -647,7 +632,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing[2],
     borderRadius: theme.radius.sm,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderButton,
     backgroundColor: theme.colors.surface,
   },
   loadingFields: {
@@ -663,7 +648,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[4],
     borderRadius: theme.radius.sm,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderButton,
     backgroundColor: theme.colors.surface,
   },
   pickText: { flex: 1 },

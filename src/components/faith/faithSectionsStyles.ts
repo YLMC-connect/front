@@ -94,6 +94,7 @@ export const styles = StyleSheet.create({
     marginTop: 8,
   },
   focusActions: {
+    alignItems: "flex-end",
     marginTop: theme.spacing[4],
     gap: theme.spacing[1],
   },

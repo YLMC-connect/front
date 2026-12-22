@@ -119,11 +119,7 @@ export default function MyPageScreen() {
               accessibilityLabel="프로필 수정"
               testID="mypage-profile"
             >
-              <Avatar
-                name={memberName}
-                size={56}
-                seed={member?.id || memberName}
-              />
+              <Avatar name={memberName} size={56} />
               <View style={styles.profileText}>
                 {member ? (
                   <AppText variant="heading">{memberName}</AppText>
@@ -146,12 +142,7 @@ export default function MyPageScreen() {
             </Card>
 
             <View style={styles.section}>
-              <AppText
-                variant="label"
-                weight="semibold"
-                tone="muted"
-                style={styles.sectionTitle}
-              >
+              <AppText variant="heading" style={styles.sectionTitle}>
                 내 활동
               </AppText>
               <View style={styles.tiles}>
@@ -188,12 +179,7 @@ export default function MyPageScreen() {
 
             {/* 노약자도 바로 찾도록 글씨 크기는 메뉴 목록에 숨기지 않고 그 자리에서 고른다. */}
             <View style={styles.section} testID="mypage-font-size">
-              <AppText
-                variant="label"
-                weight="semibold"
-                tone="muted"
-                style={styles.sectionTitle}
-              >
+              <AppText variant="heading" style={styles.sectionTitle}>
                 글씨 크기
               </AppText>
               <Card style={styles.fontSizeCard}>

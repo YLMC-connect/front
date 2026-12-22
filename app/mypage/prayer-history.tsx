@@ -21,7 +21,7 @@ import { formatMyPageActivityDate } from "../../src/services/mypageMapper";
 import type { PrayerHistoryItem } from "../../src/types/prayerApi";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../src/hooks/usePullRefresh";
-import { isQueryFailed } from "../../src/lib/queryState";
+import { isQueryFailed, isQueryOffline } from "../../src/lib/queryState";
 
 /** yoil 0(일)~6(토). */
 const YOIL_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -86,10 +86,10 @@ export default function PrayerHistoryScreen() {
               />
             }
           >
-            {history.isPending ? (
+            {history.isPending && !isQueryOffline(history) ? (
               <ListSkeleton rows={3} thumbnail={false} />
             ) : null}
-            {isQueryFailed(history) ? (
+            {isQueryOffline(history) || isQueryFailed(history) ? (
               <ErrorState
                 message="활동 이력을 불러오지 못했어요. 다시 시도해주세요."
                 onRetry={() => void history.refetch()}
@@ -109,12 +109,7 @@ export default function PrayerHistoryScreen() {
               <FadeInList style={styles.stack}>
                 {current.length > 0 ? (
                   <View style={styles.section}>
-                    <AppText
-                      variant="label"
-                      weight="semibold"
-                      tone="muted"
-                      style={styles.sectionTitle}
-                    >
+                    <AppText variant="heading" style={styles.sectionTitle}>
                       지금 활동 중
                     </AppText>
                     {/* 지금 기도방은 화면의 강조 카드 하나에 담는다(보통 한 곳). */}
@@ -138,12 +133,7 @@ export default function PrayerHistoryScreen() {
                 ) : null}
                 {past.length > 0 ? (
                   <View style={styles.section}>
-                    <AppText
-                      variant="label"
-                      weight="semibold"
-                      tone="muted"
-                      style={styles.sectionTitle}
-                    >
+                    <AppText variant="heading" style={styles.sectionTitle}>
                       지난 기도방
                     </AppText>
                     <Card variant="view" style={styles.pastCard}>
@@ -268,7 +258,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   openAction: {
-    alignItems: "flex-start",
+    alignItems: "flex-end",
     marginTop: theme.spacing["1"],
   },
   pastCard: {

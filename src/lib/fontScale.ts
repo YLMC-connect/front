@@ -1,5 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import {
+  Dimensions,
+  PixelRatio,
   StyleSheet,
   useWindowDimensions,
   type StyleProp,
@@ -21,6 +23,42 @@ export function scaleHeightForFont(height: number, fontScale: number) {
  * 글자와 고정 높이가 같은 상한을 써야 서로 어긋나지 않는다.
  */
 export const MAX_FONT_SCALE = 2;
+
+/** 바뀐 배율이 화면 크기 계산에 반영되기를 기다리는 시간. 바로 다시 그리면 예전 배율로 재서 또 잘린다. */
+const SETTLE_MS = 300;
+let settledScale = PixelRatio.getFontScale();
+const listeners = new Set<() => void>();
+let subscription: { remove: () => void } | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function subscribeToFontScale(listener: () => void) {
+  listeners.add(listener);
+  // 글자마다 듣지 않고 앱에서 한 번만 듣는다.
+  subscription ??= Dimensions.addEventListener("change", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const next = PixelRatio.getFontScale();
+      if (next === settledScale) return;
+      settledScale = next;
+      listeners.forEach((notify) => notify());
+    }, SETTLE_MS);
+  });
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size > 0) return;
+    subscription?.remove();
+    subscription = undefined;
+    clearTimeout(timer);
+  };
+}
+
+/**
+ * 폰 설정의 글씨 배율. 앱을 켜 둔 채 설정을 바꾸면 이미 그린 글자는 예전 크기로 잰 자리에 남아 잘린다.
+ * 글자 부품이 이 값을 key 로 써서 새로 그리면 바로 맞는다.
+ */
+export function useSystemFontScale() {
+  return useSyncExternalStore(subscribeToFontScale, () => settledScale);
+}
 
 /** 앱 안 글씨 크기 설정 배율(기본 1). 글자에는 시스템 배율과 따로 곱한다. */
 export function useAppFontScale() {

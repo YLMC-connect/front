@@ -401,6 +401,7 @@ function GroupRow({
       currentMembers={group.members}
       maxMembers={group.maxMembers}
       memberPrefix={group.isVolunteer ? "참여 " : ""}
+      showSeats={!group.status || group.status === "open"}
       dimmed={group.status === "closed" || group.status === "rejected"}
       onPress={onPress}
     />

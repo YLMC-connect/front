@@ -48,7 +48,7 @@ import {
 } from "./lifeStudyFormat";
 import { CohortTitle, MetaLine, SeatBar } from "./LifeStudyCardParts";
 import { MyCourseCard } from "./MyCourseCard";
-import { isQueryFailed } from "../../lib/queryState";
+import { isQueryFailed, isQueryOffline } from "../../lib/queryState";
 
 export type LifeStudySegment = "open" | "all" | "mine";
 
@@ -111,9 +111,11 @@ export function LifeStudyListScreen() {
           managed={managed.data ?? []}
           onOpenCourses={() => setSegment("open")}
         />
-      ) : overview.isPending ? (
+      ) : overview.isPending && !isQueryOffline(overview) ? (
         <ListSkeleton rows={4} thumbnail={false} testID="life-study-skeleton" />
-      ) : isQueryFailed(overview) || !overview.data ? (
+      ) : isQueryOffline(overview) ||
+        isQueryFailed(overview) ||
+        !overview.data ? (
         <ErrorState
           message="삶공부 정보를 불러오지 못했어요. 다시 시도해주세요."
           error={overview.error}
@@ -180,9 +182,7 @@ function CourseList({
               testID={`life-study-section-${section.kind}`}
             >
               <AppText
-                variant="label"
-                weight="semibold"
-                tone="muted"
+                variant="heading"
                 accessibilityRole="header"
                 style={styles.kindTitle}
               >
@@ -258,7 +258,7 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
 
 /**
  * 신청 가능 카드: 마감 배지(D-day) → "N기 과정명" → 일정 줄 → 강사·팀장 줄 → 신청 인원 막대.
- * 카드 전체가 눌리므로 › 는 두지 않는다.
+ * 막대가 카드 끝까지 가게 › 는 두지 않는다.
  */
 function OpenCourseCard({ course }: { course: LifeStudyOverviewCourse }) {
   const href = course.cohortId
@@ -391,7 +391,7 @@ function defaultMineFilter(
 
 /**
  * 내 수강 요약이자 고르기: 신청 중 · 수강 중 · 수료 수. 누르면 아래 목록이 그 상태만 보인다.
- * 0개인 칸은 흐리게 두지만 누를 수 있고, 누르면 그 상태의 빈 화면 안내가 보인다.
+ * 0개인 칸도 누를 수 있고(흐리게 하면 글자가 안 읽혀 회색 글자로만 둔다), 누르면 그 상태의 빈 화면 안내가 보인다.
  */
 function MySummaryFilter({
   sections,
@@ -420,11 +420,7 @@ function MySummaryFilter({
             accessibilityState={{ selected }}
             accessibilityLabel={`${filter.label} ${value}개`}
             onPress={() => onChange(filter.key)}
-            style={[
-              styles.stat,
-              selected ? styles.statSelected : null,
-              !selected && value === 0 ? styles.statEmpty : null,
-            ]}
+            style={[styles.stat, selected ? styles.statSelected : null]}
             testID={`life-study-mine-summary-${filter.key}`}
           >
             <AppText
@@ -482,9 +478,7 @@ function ManagedCohorts({
   return (
     <View style={styles.kindSection} testID="life-study-managed-list">
       <AppText
-        variant="label"
-        weight="semibold"
-        tone="muted"
+        variant="heading"
         accessibilityRole="header"
         style={styles.kindTitle}
       >
@@ -562,12 +556,12 @@ function MyCourses({
   const sections = buildMyLifeStudySections(query.data);
   const [picked, setPicked] = useState<MyLifeStudySection["key"]>();
   const active = picked ?? defaultMineFilter(sections);
-  if (query.isPending) {
+  if (query.isPending && !isQueryOffline(query)) {
     return (
       <ListSkeleton rows={3} thumbnail={false} testID="life-study-skeleton" />
     );
   }
-  if (isQueryFailed(query)) {
+  if (isQueryOffline(query) || isQueryFailed(query)) {
     return (
       <ErrorState
         message="수강 내역을 불러오지 못했어요. 다시 시도해주세요."
@@ -736,8 +730,5 @@ const styles = StyleSheet.create({
   },
   statSelected: {
     backgroundColor: theme.colors.primarySubtle,
-  },
-  statEmpty: {
-    opacity: 0.5,
   },
 });

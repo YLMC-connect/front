@@ -28,6 +28,7 @@ import { theme } from "../src/constants/theme";
 import { useMonthSchedules } from "../src/hooks/useSchedules";
 import {
   WEEKDAY_LABELS,
+  addDays,
   buildMonthGrid,
   formatLongDate,
   parseDateKey,
@@ -361,7 +362,9 @@ function ScheduleRow({
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`${scheduleTimeText(item)} ${item.title}`}
+      accessibilityLabel={[scheduleTimeText(item), item.title, period]
+        .filter(Boolean)
+        .join(", ")}
       style={styles.row}
       testID={testID}
     >
@@ -389,6 +392,19 @@ function ScheduleRow({
  */
 const BAR_HEIGHT = theme.typography.caption.lineHeight + 2;
 
+/** 이 칸에서 시작하는 막대가 덮는 날 수. 그 주 토요일과 이달 마지막 날을 넘지 않는다. */
+function barDays(cell: MonthCell, item: ScheduleItem, monthEnd: string) {
+  const start = parseDateKey(cell.key);
+  if (!start) return 1;
+  let days = 1;
+  while (days < 7 - cell.weekday) {
+    const next = toDateKey(addDays(start, days));
+    if (next > item.endDate || next > monthEnd) break;
+    days += 1;
+  }
+  return days;
+}
+
 function DayCell({
   cell,
   items,
@@ -408,7 +424,7 @@ function DayCell({
   dotMode: boolean;
   onPress: () => void;
 }) {
-  const label = `${formatLongDate(cell.key)}${items.length ? `, 일정 ${items.length}개` : ""}`;
+  const label = `${formatLongDate(cell.key)}${isToday ? ", 오늘" : ""}${items.length ? `, 일정 ${items.length}개` : ""}`;
   const laneOf = (item: ScheduleItem) =>
     lanes[item.id] ?? Number.MAX_SAFE_INTEGER;
   const slots = Array.from({ length: MAX_CHIPS }, (_, lane) =>
@@ -472,26 +488,23 @@ function DayCell({
             item.startDate === cell.key ||
             cell.weekday === 0 ||
             cell.key === monthRange.from;
-          const ends =
-            item.endDate === cell.key ||
-            cell.weekday === 6 ||
-            cell.key === monthRange.to;
+          // 막대는 시작 칸이 그 주 끝까지 한 번에 그린다. 칸마다 나눠 그리면 제목이 첫 칸 너비에서 잘린다.
+          if (!starts) return <View key={item.id} style={styles.barSpace} />;
+          const days = barDays(cell, item, monthRange.to);
           return (
             <View
               key={item.id}
+              pointerEvents="none"
               testID={`calendar-bar-${cell.key}-${item.id}`}
-              style={[
-                styles.bar,
-                { backgroundColor: scheduleTint(item) },
-                starts ? styles.barStart : styles.barJoinLeft,
-                ends ? styles.barEnd : styles.barJoinRight,
-              ]}
+              style={[styles.barTrack, { width: `${days * 100}%` }]}
             >
-              {starts ? (
+              <View
+                style={[styles.bar, { backgroundColor: scheduleTint(item) }]}
+              >
                 <AppText numberOfLines={1} variant="caption">
                   {item.title}
                 </AppText>
-              ) : null}
+              </View>
             </View>
           );
         })
@@ -587,30 +600,19 @@ const styles = StyleSheet.create({
   outside: {
     opacity: theme.opacity.disabled,
   },
-  bar: {
-    alignSelf: "stretch",
+  barTrack: {
+    alignSelf: "flex-start",
     height: BAR_HEIGHT,
+    paddingHorizontal: 2,
+  },
+  bar: {
+    flex: 1,
     justifyContent: "center",
+    paddingHorizontal: 4,
+    borderRadius: 4,
   },
   barSpace: {
     height: BAR_HEIGHT,
-  },
-  barStart: {
-    marginLeft: 2,
-    paddingLeft: 4,
-    borderTopLeftRadius: 4,
-    borderBottomLeftRadius: 4,
-  },
-  barJoinLeft: {
-    marginLeft: 0,
-  },
-  barEnd: {
-    marginRight: 2,
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
-  },
-  barJoinRight: {
-    marginRight: 0,
   },
   dots: {
     flexDirection: "row",

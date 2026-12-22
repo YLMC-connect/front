@@ -116,14 +116,28 @@ export function ConfirmDialog({
               />
             </View>
           ) : null}
-          <Text lineBreakStrategyIOS="hangul-word" style={styles.dialogTitle}>
-            {title}
-          </Text>
-          {message ? (
-            <Text lineBreakStrategyIOS="hangul-word" style={styles.dialogText}>
-              {message}
+          {/* 글씨가 크거나 글이 길면 글만 스크롤하고 버튼은 늘 보이게 한다. */}
+          <ScrollView
+            alwaysBounceVertical={false}
+            style={styles.dialogScroll}
+            testID="confirm-dialog-scroll"
+          >
+            <Text
+              accessibilityRole="header"
+              lineBreakStrategyIOS="hangul-word"
+              style={styles.dialogTitle}
+            >
+              {title}
             </Text>
-          ) : null}
+            {message ? (
+              <Text
+                lineBreakStrategyIOS="hangul-word"
+                style={styles.dialogText}
+              >
+                {message}
+              </Text>
+            ) : null}
+          </ScrollView>
           {/* 버튼은 세로로 쌓는다: 주 버튼(꽉 참) 위, 바탕 없는 취소 글자 버튼 아래. */}
           <View style={styles.dialogActions} testID="confirm-dialog-actions">
             <Button
@@ -443,6 +457,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: "100%",
     maxWidth: 320,
+    maxHeight: "90%",
     borderRadius: theme.radius.lg,
     paddingTop: theme.spacing["6"],
     paddingHorizontal: theme.spacing["5"],
@@ -460,6 +475,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing["3"],
     backgroundColor: theme.colors.dangerSubtle,
   },
+  dialogScroll: { flexGrow: 0, flexShrink: 1 },
   dialogTitle: {
     ...theme.typography.heading,
     textAlign: "center",
@@ -534,17 +550,17 @@ const styles = StyleSheet.create({
     minHeight: theme.size.buttonHeight,
     paddingHorizontal: theme.spacing["5"],
     borderRadius: theme.radius.full,
-    // 공통 보조 버튼(Button secondary)과 같은 연회색 채움.
-    backgroundColor: theme.colors.surfaceSubtle,
+    // 공통 보조 버튼(Button secondary)과 같은 연한 파랑 채움.
+    backgroundColor: theme.colors.primarySubtle,
     alignItems: "center",
     justifyContent: "center",
   },
-  sheetCancelPressed: { backgroundColor: theme.colors.border },
+  sheetCancelPressed: { backgroundColor: theme.colors.primary200 },
   sheetCancelText: {
     ...theme.typography.label,
     fontFamily: theme.font.semibold,
     fontWeight: "normal",
-    color: theme.colors.text,
+    color: theme.colors.primaryStrong,
   },
   radioList: {},
   radioOption: {

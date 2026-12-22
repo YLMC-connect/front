@@ -98,7 +98,7 @@ describe("Button (디자인 시스템 v2)", () => {
     ["secondary", "outline"].forEach((id) =>
       expect(flat(id)).toMatchObject({
         minHeight: 48,
-        backgroundColor: theme.colors.surfaceSubtle,
+        backgroundColor: theme.colors.primarySubtle,
       }),
     );
     ["secondary", "outline"].forEach((id) =>
@@ -109,7 +109,7 @@ describe("Button (디자인 시스템 v2)", () => {
     ).toMatchObject({
       fontSize: theme.typography.label.fontSize,
       fontFamily: theme.font.semibold,
-      color: theme.colors.text,
+      color: theme.colors.primaryStrong,
     });
 
     ["ghost", "text"].forEach((id) => {
@@ -235,7 +235,7 @@ describe("FloatingBottomBar (디자인 시스템 v2)", () => {
       .map((button) => button.props.accessibilityLabel);
     expect(labels).toEqual(["취소", "저장하기"]);
     expect(flat("bar-cancel")).toMatchObject({
-      backgroundColor: theme.colors.surfaceSubtle,
+      backgroundColor: theme.colors.primarySubtle,
       minHeight: theme.size.inputHeight,
     });
 

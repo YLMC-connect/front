@@ -31,6 +31,7 @@ import {
 } from "../../../src/hooks/useLifeStudyCourses";
 import { useMemberMe } from "../../../src/hooks/useMember";
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
+import { useScaleHeightForFont } from "../../../src/lib/fontScale";
 import { isQueryFailed, isQueryOffline } from "../../../src/lib/queryState";
 import {
   findOpenCohort,
@@ -47,7 +48,10 @@ export default function LifeStudyApplyScreenRoute() {
     courseTitle?: string;
   }>();
   const memberQuery = useMemberMe();
+  const scaleForFont = useScaleHeightForFont();
   const member = memberQuery.data;
+  const isMemberWaiting =
+    memberQuery.isPending || memberQuery.isPlaceholderData;
   const overviewQuery = useLifeStudyOverview();
   const { data: overview, isPending } = overviewQuery;
 
@@ -82,13 +86,15 @@ export default function LifeStudyApplyScreenRoute() {
   const hasNoOpenCourse = !isPending && !openCohort;
 
   // 회원 정보를 못 받았으면 가짜 값 대신 그대로 알린다.
-  const memberFallback = memberQuery.isPending
+  // 로그인 직후의 회원 정보는 전화번호가 없는 자리 표시다. 진짜 정보가 올 때까지 받는 중으로 본다.
+  const memberFallback = isMemberWaiting
     ? "불러오는 중이에요"
     : "불러오지 못했어요";
   const memberName = member ? member.name : memberFallback;
-  const memberPhone = member
-    ? member.phone || "등록된 전화번호 없음"
-    : memberFallback;
+  const memberPhone =
+    member && !isMemberWaiting
+      ? member.phone || "등록된 전화번호 없음"
+      : memberFallback;
   // 신청서 한 장의 라벨-값 줄. 값이 없는 줄은 뺀다.
   const summaryRows = [
     { label: "신청 기간", value: period },
@@ -204,7 +210,10 @@ export default function LifeStudyApplyScreenRoute() {
                       <AppText
                         variant="label"
                         tone="muted"
-                        style={styles.summaryLabel}
+                        style={[
+                          styles.summaryLabel,
+                          { width: scaleForFont(72) },
+                        ]}
                       >
                         {row.label}
                       </AppText>
@@ -316,7 +325,6 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing[1],
   },
   summaryLabel: {
-    width: 72,
     flexShrink: 0,
     paddingTop: 2,
   },

@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import { theme } from "../../constants/theme";
+import { useAnnounce } from "../../lib/announce";
 import { SAVING_MESSAGE, type StepForm } from "../../hooks/useStepForm";
 import { AppText } from "./app-text";
 import { Button } from "./buttons";
@@ -145,6 +146,8 @@ export function StepFormLayout({
     });
   }, []);
 
+  useAnnounce(form.waitingToFinish ? SAVING_MESSAGE : error);
+
   return (
     <KeyboardAvoidingView
       // 안드로이드도 padding: 화면 끝까지 그리는 지금은 시스템이 키보드만큼 화면을 줄여 주지 않는다.
@@ -220,6 +223,7 @@ export function StepFormLayout({
         {form.waitingToFinish ? (
           <AppText
             accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
             variant="label"
             tone="muted"
             style={styles.errorText}
@@ -230,6 +234,7 @@ export function StepFormLayout({
         ) : error ? (
           <AppText
             accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
             variant="label"
             tone="danger"
             style={styles.errorText}

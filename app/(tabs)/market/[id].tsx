@@ -702,7 +702,7 @@ export default function MarketDetailScreen() {
                     style={styles.cancelEdit}
                     testID="market-comment-cancel"
                   >
-                    <AppText variant="caption" weight="semibold">
+                    <AppText variant="label" weight="semibold">
                       {editingCommentId ? "수정 취소" : "답글 취소"}
                     </AppText>
                   </Pressable>
@@ -710,6 +710,13 @@ export default function MarketDetailScreen() {
                 <TextInput
                   ref={commentInputRef}
                   testID="market-comment-input"
+                  accessibilityLabel={
+                    editingCommentId
+                      ? "고칠 댓글 내용"
+                      : replyTarget
+                        ? "답글 내용"
+                        : "댓글 내용"
+                  }
                   // 글쓴이가 답글 대상을 고르지 않았으면 들어온 글자도 받지 않는다
                   value={canWriteComment ? comment : ""}
                   onChangeText={canWriteComment ? setComment : undefined}
@@ -770,8 +777,10 @@ export default function MarketDetailScreen() {
         updateComment.isError ||
         deleteComment.isError ? (
           <AppText
-            variant="caption"
+            variant="label"
             tone="danger"
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
             weight="regular"
             style={[
               styles.commentError,

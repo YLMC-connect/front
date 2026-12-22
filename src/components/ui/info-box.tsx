@@ -80,7 +80,7 @@ export function InfoBox({
           </AppText>
         ) : null}
         {description ? (
-          <AppText variant="caption" tone="muted">
+          <AppText variant="label" tone="muted">
             {description}
           </AppText>
         ) : null}
@@ -92,7 +92,7 @@ export function InfoBox({
           onPress={action.onPress}
         >
           <AppText
-            variant="caption"
+            variant="label"
             weight="bold"
             style={{ color: palette.action }}
           >
@@ -104,10 +104,10 @@ export function InfoBox({
   );
 }
 
-/** 12/18 글자 행동 버튼의 누르는 영역을 위아래 44 까지 넓힌다. */
+/** 글자 행동 버튼의 누르는 영역을 위아래 44 까지 넓힌다. */
 const actionHitSlop = {
-  top: (theme.layout.touchTarget - theme.typography.caption.lineHeight) / 2,
-  bottom: (theme.layout.touchTarget - theme.typography.caption.lineHeight) / 2,
+  top: (theme.layout.touchTarget - theme.typography.label.lineHeight) / 2,
+  bottom: (theme.layout.touchTarget - theme.typography.label.lineHeight) / 2,
   left: theme.spacing["3"],
   right: theme.spacing["3"],
 };

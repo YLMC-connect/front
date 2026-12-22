@@ -1,16 +1,14 @@
-import { AppIcon } from "@/components/ui/app-icon";
 import { RadioRow } from "@/components/ui/checkbox";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
-  AppText,
+  CategoryTiles,
+  CategoryTilesSkeleton,
   ErrorState,
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
-  MotionPressable,
-  Skeleton,
   StepFormLayout,
 } from "../../src/components/ui";
 import { prayerApiErrorMessages } from "../../src/constants/apiErrorMessages";
@@ -44,9 +42,6 @@ const STEP_HEADINGS = [
 /** 등록했다는 안내가 보일 만큼 기다렸다가 창을 닫는다. */
 const LEAVE_DELAY_MS = 1200;
 
-/** 노약자가 누르기 쉬운 큰 칸(본문 17 한 줄 + 위아래 여백). */
-const CATEGORY_CELL_HEIGHT = 56;
-
 export default function PrayerNewModal() {
   const router = useRouter();
   const { roomId = "" } = useLocalSearchParams<{ roomId: string }>();
@@ -54,9 +49,10 @@ export default function PrayerNewModal() {
   const categoriesQuery = usePrayerCategories();
   const categories = categoriesQuery.data ?? [];
   const [pickedCategoryId, setPickedCategoryId] = useState<number | null>(null);
-  // 고르기 전에는 불러온 첫 카테고리가 선택된 것으로 보이고, 그대로 전송된다.
-  const selectedCategoryId =
-    categories.find((c) => c.id === pickedCategoryId)?.id ?? categories[0]?.id;
+  // 다시 받은 목록에 없으면 고르지 않은 것으로 본다. 첫 칸을 미리 골라 두지 않는다.
+  const selectedCategoryId = categories.find(
+    (c) => c.id === pickedCategoryId,
+  )?.id;
 
   const [values, setValues] = useState<FormValues>({
     title: "",
@@ -103,6 +99,9 @@ export default function PrayerNewModal() {
   const validateStep = (
     step: number,
   ): { field?: "title" | "content"; message: string } | undefined => {
+    if (step === 0 && categories.length > 0 && selectedCategoryId == null) {
+      return { message: "카테고리를 골라주세요." };
+    }
     if (step === 0 && selectedCategoryId == null) {
       void categoriesQuery.refetch();
       return {
@@ -211,19 +210,7 @@ export default function PrayerNewModal() {
       {form.step === 0 ? (
         <View style={styles.categoryArea}>
           {categoriesQuery.isPending ? (
-            <View
-              style={styles.categoryGrid}
-              testID="prayer-form-categories-loading"
-            >
-              {[0, 1, 2, 3].map((index) => (
-                <Skeleton
-                  key={index}
-                  width="48%"
-                  height={CATEGORY_CELL_HEIGHT}
-                  radius={theme.radius.md}
-                />
-              ))}
-            </View>
+            <CategoryTilesSkeleton testID="prayer-form-categories-loading" />
           ) : null}
           {!categoriesQuery.isPending && categories.length === 0 ? (
             <ErrorState
@@ -233,54 +220,28 @@ export default function PrayerNewModal() {
               testID="prayer-form-categories-error"
             />
           ) : null}
-          <View style={styles.categoryGrid}>
-            {categories.map((category) => {
-              const selected = category.id === selectedCategoryId;
-              return (
-                <MotionPressable
-                  key={category.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    setError(undefined);
-                    setPickedCategoryId(category.id);
-                  }}
-                  style={[
-                    styles.categoryCell,
-                    selected ? styles.categoryCellOn : null,
-                  ]}
-                  testID={`prayer-form-category-${category.id}`}
-                >
-                  {selected ? (
-                    <AppIcon
-                      name="check"
-                      size={20}
-                      color={theme.colors.onPrimary}
-                    />
-                  ) : null}
-                  <AppText
-                    variant="body"
-                    weight="semibold"
-                    tone={selected ? "inverse" : "primary"}
-                    numberOfLines={1}
-                  >
-                    {category.categoryName}
-                  </AppText>
-                </MotionPressable>
-              );
-            })}
-          </View>
+          <CategoryTiles
+            items={categories.map((category) => ({
+              key: String(category.id),
+              label: category.categoryName,
+            }))}
+            active={
+              selectedCategoryId === undefined
+                ? undefined
+                : String(selectedCategoryId)
+            }
+            onChange={(id) => {
+              setError(undefined);
+              setPickedCategoryId(Number(id));
+            }}
+            testIDPrefix="prayer-form-category"
+          />
         </View>
       ) : null}
 
       {form.step === 1 ? (
         <>
-          <Section
-            card
-            label="제목"
-            required
-            hint={`${values.title.length}/30`}
-          >
+          <Section card label="제목" required>
             <FormInput
               accessibilityLabel="기도제목 제목"
               style={styles.cardField}
@@ -290,20 +251,16 @@ export default function PrayerNewModal() {
                 if (fieldError?.field === "title") setFieldError(undefined);
                 setValues((current) => ({ ...current, title }));
               }}
+              minLength={2}
               maxLength={30}
-              placeholder="기도제목 제목을 입력해주세요 (2~30자)"
+              placeholder="기도제목 제목을 입력해주세요"
               error={
                 fieldError?.field === "title" ? fieldError.message : undefined
               }
             />
           </Section>
 
-          <Section
-            card
-            label="기도 내용"
-            required
-            hint={`${values.content.length}/500`}
-          >
+          <Section card label="기도 내용" required>
             <FormInput
               accessibilityLabel="기도 내용"
               style={styles.cardField}
@@ -314,8 +271,9 @@ export default function PrayerNewModal() {
                 if (fieldError?.field === "content") setFieldError(undefined);
                 setValues((current) => ({ ...current, content }));
               }}
+              minLength={5}
               maxLength={500}
-              placeholder="함께 기도받고 싶은 내용을 자세히 적어주세요 (5자 이상)"
+              placeholder="함께 기도받고 싶은 내용을 자세히 적어주세요"
               error={
                 fieldError?.field === "content" ? fieldError.message : undefined
               }
@@ -360,30 +318,6 @@ const styles = StyleSheet.create({
   categoryArea: {
     marginHorizontal: theme.layout.screenX,
     gap: theme.spacing[3],
-  },
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: theme.spacing[3],
-  },
-  categoryCell: {
-    width: "48%",
-    minHeight: CATEGORY_CELL_HEIGHT,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing[2],
-    paddingHorizontal: theme.spacing[3],
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-  },
-  // 고른 칸은 파랑 꽉 참 + 흰 글자 + 체크로 확실히 구분한다.
-  categoryCellOn: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primary,
   },
   optionList: { gap: theme.spacing[2] },
   cardField: { marginHorizontal: 0 },

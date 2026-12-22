@@ -1,3 +1,4 @@
+import { useScaleHeightForFont } from "@/lib/fontScale";
 import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -82,6 +83,8 @@ export default function GroupDetailScreen() {
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showStatusConfirm, setShowStatusConfirm] = useState(false);
+  /** 확인 창을 열 때 정한 바꿀 상태. 저장하면 지금 상태가 먼저 뒤집혀, 닫히는 창의 문구가 반대로 보인다. */
+  const [statusTarget, setStatusTarget] = useState<"open" | "closed">("closed");
   const [showCancelApplyConfirm, setShowCancelApplyConfirm] = useState(false);
   const [showJoinConfirm, setShowJoinConfirm] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>();
@@ -255,7 +258,10 @@ export default function GroupDetailScreen() {
             key: "status",
             label: isClosed ? "다시 모집하기" : "모집 마감하기",
             icon: "sync-alt",
-            onPress: () => setShowStatusConfirm(true),
+            onPress: () => {
+              setStatusTarget(isClosed ? "open" : "closed");
+              setShowStatusConfirm(true);
+            },
           } satisfies GroupSheetAction,
         ]
       : []),
@@ -282,10 +288,12 @@ export default function GroupDetailScreen() {
     manageActions.length === 1 ? manageActions[0] : undefined;
   const onConfirmStatus = () => {
     if (updateStatusMutation.isPending) return;
-    updateStatusMutation.mutate(isClosed ? "open" : "closed", {
+    updateStatusMutation.mutate(statusTarget, {
       onSuccess: () => {
         setShowStatusConfirm(false);
-        setToastMessage(isClosed ? "다시 모집해요" : "모집을 마감했어요");
+        setToastMessage(
+          statusTarget === "open" ? "다시 모집해요" : "모집을 마감했어요",
+        );
       },
       onError: (error) => {
         setShowStatusConfirm(false);
@@ -421,9 +429,11 @@ export default function GroupDetailScreen() {
                         {Math.max(current - 1, 0)}
                       </AppText>{" "}
                       / 필요 {Math.max(group.maxMembers - 1, 0)}명
-                      {remainingSeats > 0
-                        ? ` · ${remainingSeats}자리 남음`
-                        : " · 자리가 없어요"}
+                      {isClosed
+                        ? null
+                        : remainingSeats > 0
+                          ? ` · ${remainingSeats}자리 남음`
+                          : " · 자리가 없어요"}
                     </AppText>
                   </InfoLine>
                 ) : (
@@ -582,8 +592,9 @@ export default function GroupDetailScreen() {
         <FloatingBottomBar testID="group-detail-bottom-bar">
           {membershipError ? (
             <AppText
-              variant="caption"
+              variant="label"
               tone="danger"
+              accessibilityRole="alert"
               style={styles.membershipError}
             >
               {membershipError}
@@ -591,7 +602,7 @@ export default function GroupDetailScreen() {
           ) : null}
           {showApprovalHint ? (
             <AppText
-              variant="caption"
+              variant="label"
               tone="muted"
               style={styles.membershipHint}
               testID="group-approval-hint"
@@ -602,7 +613,7 @@ export default function GroupDetailScreen() {
             </AppText>
           ) : isService && isMember ? (
             <AppText
-              variant="caption"
+              variant="label"
               tone="muted"
               style={styles.membershipHint}
               testID="volunteer-applied-hint"
@@ -610,21 +621,13 @@ export default function GroupDetailScreen() {
               신청했어요. 당일에 만나요!
             </AppText>
           ) : isApplicationPending ? (
-            <AppText
-              variant="caption"
-              tone="muted"
-              style={styles.membershipHint}
-            >
+            <AppText variant="label" tone="muted" style={styles.membershipHint}>
               {isService
                 ? "신청을 보냈어요. 담당자가 승인하면 확정돼요."
                 : "가입 신청을 보냈어요. 소모임장이 승인하면 참여돼요."}
             </AppText>
           ) : isApplicationRejected && !joinBlockedLabel ? (
-            <AppText
-              variant="caption"
-              tone="muted"
-              style={styles.membershipHint}
-            >
+            <AppText variant="label" tone="muted" style={styles.membershipHint}>
               {isService
                 ? "지난 신청이 반려됐어요. 다시 신청할 수 있어요."
                 : "지난 가입 신청이 반려됐어요. 다시 신청할 수 있어요."}
@@ -779,13 +782,15 @@ export default function GroupDetailScreen() {
         <ConfirmDialog
           visible={showStatusConfirm}
           loading={updateStatusMutation.isPending}
-          title={isClosed ? "다시 모집할까요?" : "모집을 마감할까요?"}
+          title={
+            statusTarget === "open" ? "다시 모집할까요?" : "모집을 마감할까요?"
+          }
           message={
-            isClosed
+            statusTarget === "open"
               ? "다시 신청을 받을 수 있어요."
               : "마감하면 새로 신청할 수 없어요. 언제든 다시 모집할 수 있어요."
           }
-          confirmText={isClosed ? "다시 모집" : "마감"}
+          confirmText={statusTarget === "open" ? "다시 모집" : "마감"}
           onCancel={() => setShowStatusConfirm(false)}
           onConfirm={onConfirmStatus}
         />
@@ -837,10 +842,10 @@ function SectionTitle({
 }) {
   return (
     <View style={styles.sectionTitleWrap} testID={testID}>
-      <AppText variant="body" weight="bold" style={styles.sectionTitle}>
+      <AppText variant="heading" style={styles.sectionTitle}>
         {title}
         {count !== undefined ? (
-          <AppText variant="body" weight="bold" tone="brand">
+          <AppText variant="heading" tone="brand">
             {" "}
             {count}
           </AppText>
@@ -877,19 +882,27 @@ function InfoLine({
   first?: boolean;
   children: ReactNode;
 }) {
+  const scaleForFont = useScaleHeightForFont();
   return (
     <View
       accessible
       style={[styles.infoRow, first ? styles.infoRowFirst : null]}
     >
       <AppIcon name={icon} size={18} color={theme.colors.textMuted} />
-      <AppText variant="label" tone="muted" style={styles.infoLabel}>
+      <AppText
+        variant="label"
+        tone="muted"
+        style={{ width: scaleForFont(INFO_LABEL_WIDTH) }}
+      >
         {label}
       </AppText>
       <View style={styles.infoValueWrap}>{children}</View>
     </View>
   );
 }
+
+/** 항목 이름 칸. 글씨가 커지면 함께 넓혀 "소모임/장"처럼 쪼개지지 않게 한다. */
+const INFO_LABEL_WIDTH = 64;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -972,9 +985,6 @@ const styles = StyleSheet.create({
   },
   infoRowFirst: {
     borderTopWidth: 0,
-  },
-  infoLabel: {
-    width: 64,
   },
   infoValueWrap: {
     flex: 1,

@@ -1,13 +1,8 @@
 import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
-import { AppText, Badge, Card } from "../ui";
-import {
-  BarFooter,
-  CohortTitle,
-  MetaLine,
-  ThinBar,
-} from "./LifeStudyCardParts";
+import { AppText, Badge, BarFooter, Card, ThinBar } from "../ui";
+import { CohortTitle, MetaLine } from "./LifeStudyCardParts";
 import {
   joinParts,
   nextClassInfo,
@@ -37,8 +32,8 @@ export function MyCourseCard({
   const next = section === "ongoing" ? nextClassInfo(row.nextClass) : undefined;
   return (
     <Card
-      onPress={onPress}
       chevron={false}
+      onPress={onPress}
       style={[styles.card, style]}
       testID={testID}
     >

@@ -1,3 +1,4 @@
+export { CategoryTiles, CategoryTilesSkeleton } from "./category-tiles";
 export { DetailAction, DetailMiniAction } from "./detail-actions";
 export { DetailBadge } from "./detail-badge";
 export { FilterChips } from "./filter-chips";
@@ -17,6 +18,7 @@ export {
 export { ScreenHeader } from "./screen-header";
 export { SearchField, SEARCH_FIELD_STICKY_HEIGHT } from "./search-field";
 export { SearchToggleButton } from "./search-toggle-button";
+export { BarFooter, ThinBar } from "./thin-bar";
 export { SectionHeader } from "./section-header";
 export { UnderlineTabs } from "./underline-tabs";
 export { AppText, type AppTextTone, type AppTextVariant } from "./app-text";

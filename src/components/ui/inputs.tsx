@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { Text, TextInput } from "@/components/ui/text";
 import { theme } from "../../constants/theme";
+import { useAnnounce } from "../../lib/announce";
 import { AppText } from "./app-text";
 import { MotionEnter } from "./motion";
 
@@ -135,6 +136,7 @@ export function InputErrorText({
   children: ReactNode;
   testID?: string;
 }) {
+  useAnnounce(typeof children === "string" ? children : undefined);
   return (
     <MotionEnter mode="fadeUp" testID={testID}>
       <View style={inputSurfaceStyles.errorRow}>
@@ -144,7 +146,7 @@ export function InputErrorText({
           color={theme.colors.dangerText}
         />
         <AppText
-          variant="caption"
+          variant="label"
           tone="danger"
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
@@ -216,6 +218,7 @@ export function TextField({
       >
         <TextInput
           testID={testID}
+          accessibilityLabel={label}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -228,7 +231,7 @@ export function TextField({
           keyboardType={secureTextEntry ? "ascii-capable" : keyboardType}
           style={[
             inputTextStyles.input,
-            { height: resolvedHeight },
+            { minHeight: resolvedHeight },
             readOnly ? inputTextStyles.readOnly : null,
           ]}
         />
@@ -268,6 +271,7 @@ export function Textarea({
       >
         <TextInput
           testID={testID}
+          accessibilityLabel={label}
           multiline
           value={value}
           onChangeText={onChangeText}

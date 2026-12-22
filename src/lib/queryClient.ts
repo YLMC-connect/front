@@ -75,6 +75,8 @@ export const NON_PERSISTED_QUERY_KEY_PREFIXES: readonly (readonly string[])[] =
   [
     ["member"], // 내 정보: 이름·전화번호·이메일·포인트
     ["market", "mine"], // 내 나눔 목록
+    ["market", "overview"], // 나눔 목록: 글쓴이 실명
+    ["market", "detail"], // 나눔 상세: 글쓴이·댓글 쓴 사람 실명, 댓글 내용
     ["group", "detail"], // 소모임 상세·회원 목록: 회원 실명, 내 가입 여부
     ["prayer"], // 중보기도 전체: 내 기도방·신청 내역·기도 제목·응답 간증(건강·가정 등 민감한 내용)
     ["mypage"], // 내 활동 내역(글·댓글·소모임)·내 수강 내역
@@ -109,7 +111,7 @@ export async function clearQueryCache() {
 persistQueryClient({
   queryClient,
   persister,
-  buster: "private-excluded-v4",
+  buster: "private-excluded-v5",
   maxAge: 1000 * 60 * 60 * 24,
   dehydrateOptions: {
     shouldDehydrateQuery: shouldPersistQuery,

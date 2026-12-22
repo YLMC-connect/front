@@ -1,8 +1,12 @@
 export const queryKeys = {
   home: {
     all: ["home"] as const,
-    overview: () => [...queryKeys.home.all, "overview", "http-v6"] as const,
-    dawn: () => [...queryKeys.home.all, "dawn", "http-v6"] as const,
+    sermon: () => [...queryKeys.home.all, "sermon"] as const,
+    dailyPrayer: () => [...queryKeys.home.all, "daily-prayer"] as const,
+    dawn: () => [...queryKeys.home.all, "dawn", "http-v7"] as const,
+    dawnLatest: () => [...queryKeys.home.dawn(), "latest"] as const,
+    dawnDetail: (id: string) => [...queryKeys.home.dawn(), id] as const,
+    dawnRecentIds: () => [...queryKeys.home.dawn(), "recent-ids"] as const,
   },
   schedule: {
     all: ["schedule"] as const,
@@ -26,8 +30,6 @@ export const queryKeys = {
     overview: () => [...queryKeys.group.all, "overview"] as const,
     categories: () => [...queryKeys.group.all, "categories"] as const,
     detail: (id: string) => [...queryKeys.group.all, "detail", id] as const,
-    members: (id: string) =>
-      [...queryKeys.group.detail(id), "members"] as const,
   },
   lifeStudy: {
     all: ["lifeStudy"] as const,

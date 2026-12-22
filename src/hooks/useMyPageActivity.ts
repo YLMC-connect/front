@@ -13,6 +13,8 @@ import {
 import type { MyPageActivityList } from "../types/mypage";
 import type { MyPageActivityPageQuery } from "../types/mypageApi";
 
+import { useFirstPageRefresh } from "./useFirstPageRefresh";
+
 /** 첫 쪽이 화면보다 짧으면 스크롤이 없어 다음 쪽을 받지 못하므로 넉넉히 받는다. */
 const PAGE_SIZE = 20;
 
@@ -45,7 +47,8 @@ function useActivityList<T extends { id: string }>(
     };
   }, [query.data]);
 
-  return { ...query, data };
+  const refresh = useFirstPageRefresh(queryKey, query.refetch);
+  return { ...query, data, refresh };
 }
 
 /** 마이페이지 활동 내역: 내가 쓴 나눔 글. */

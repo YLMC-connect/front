@@ -8,53 +8,41 @@ import {
 import type {
   HomeDailyPrayer,
   HomeDawnPrayer,
-  HomeOverview,
+  HomeSundaySermon,
 } from "../types/home";
 
-export async function fetchHomeOverview(
+/** 최근 주일 설교. 등록된 것이 없으면 null. */
+export async function fetchSundaySermon(): Promise<HomeSundaySermon | null> {
+  const list = await httpHomeDataSource.fetchSermons({ page: 1, size: 1 });
+  const latest = list.content?.[0];
+  return latest ? mapSermonToSundaySermon(latest) : null;
+}
+
+/** 최근 새벽기도 말씀요약(본문 포함). 등록된 것이 없으면 null. 홈 카드와 말씀요약 화면이 함께 쓴다. */
+export async function fetchLatestDawnPrayer(): Promise<HomeDawnPrayer | null> {
+  const list = await httpHomeDataSource.fetchDailyQts({ page: 1, size: 1 });
+  const latest = list.content?.[0];
+  if (!latest) return null;
+  let content = latest.content;
+  if (!content && latest.id != null) {
+    const detail = await httpHomeDataSource
+      .fetchDailyQtDetail(latest.id)
+      .catch(() => null);
+    content = detail?.content ?? null;
+  }
+  return mapDailyQtToDawnPrayer(latest, content);
+}
+
+/** 오늘 요일 기도. 비면 어제부터 거슬러 가장 가까운 지난 요일 기도, 그것도 없으면 null. */
+export async function fetchHomeDailyPrayer(
   date: Date = new Date(),
-): Promise<HomeOverview> {
-  const [sermonsRes, qtsRes, weekdayRes] = await Promise.allSettled([
-    httpHomeDataSource.fetchSermons({ page: 1, size: 1 }),
-    httpHomeDataSource.fetchDailyQts({ page: 1, size: 1 }),
-    httpHomeDataSource.fetchWeekdayPrayers(toWeekdayTopicNumber(date)),
-  ]);
-
-  if (sermonsRes.status === "rejected" && qtsRes.status === "rejected") {
-    throw sermonsRes.reason;
-  }
-
-  const sundaySermon =
-    sermonsRes.status === "fulfilled" && sermonsRes.value.content?.[0]
-      ? mapSermonToSundaySermon(sermonsRes.value.content[0])
-      : null;
-
-  let dawnPrayer: HomeDawnPrayer | null = null;
-  if (qtsRes.status === "fulfilled" && qtsRes.value.content?.[0]) {
-    const latestQt = qtsRes.value.content[0];
-    let detailContent = latestQt.content;
-    if (!detailContent && latestQt.id != null) {
-      const detail = await httpHomeDataSource
-        .fetchDailyQtDetail(latestQt.id)
-        .catch(() => null);
-      detailContent = detail?.content ?? null;
-    }
-    dawnPrayer = mapDailyQtToDawnPrayer(latestQt, detailContent);
-  }
-
-  // 오늘 요일 기도가 비면 어제부터 거슬러 가장 가까운 지난 요일 기도를 보인다.
-  // 요청이 실패하면 카드만 숨긴다.
-  const dailyPrayer =
-    weekdayRes.status === "fulfilled"
-      ? (buildHomeDailyPrayer(weekdayRes.value, date) ??
-        (await findRecentDailyPrayer(date)))
-      : null;
-
-  return {
-    dailyPrayer,
-    dawnPrayer,
-    sundaySermon,
-  };
+): Promise<HomeDailyPrayer | null> {
+  const topics = await httpHomeDataSource.fetchWeekdayPrayers(
+    toWeekdayTopicNumber(date),
+  );
+  return (
+    buildHomeDailyPrayer(topics, date) ?? (await findRecentDailyPrayer(date))
+  );
 }
 
 /**
@@ -77,42 +65,32 @@ async function findRecentDailyPrayer(
 }
 
 export async function fetchDawnPrayerDetail(
-  id?: number | string,
+  id: number | string,
 ): Promise<HomeDawnPrayer> {
-  let targetId = id;
-  if (!targetId) {
-    const list = await httpHomeDataSource.fetchDailyQts({ page: 1, size: 1 });
-    targetId = list.content?.[0]?.id;
-  }
-  if (!targetId) {
-    throw new Error("등록된 새벽기도 말씀요약이 없어요.");
-  }
-
-  const detail = await httpHomeDataSource.fetchDailyQtDetail(targetId);
+  const detail = await httpHomeDataSource.fetchDailyQtDetail(id);
   return mapDailyQtToDawnPrayer(detail, detail.content);
 }
 
 /** 이전·다음 날짜를 찾을 때 훑는 최근 말씀요약 수. */
 const DAWN_NEIGHBOR_PAGE_SIZE = 30;
 
-/**
- * 이 말씀요약의 바로 이전 날짜·다음 날짜 id. 최근 목록 한 페이지 안에서 날짜순으로 찾고,
- * 없으면 null 이다(화면은 그쪽 화살표를 비활성으로 둔다).
- */
-export async function fetchDawnPrayerNeighbors(
-  id: number | string,
-): Promise<{ prevId: number | null; nextId: number | null }> {
+/** 최근 말씀요약 id 를 날짜순(오래된 것부터)으로. 이전·다음 날짜 화살표가 쓴다. */
+export async function fetchRecentDawnPrayerIds(): Promise<number[]> {
   const list = await httpHomeDataSource.fetchDailyQts({
     page: 1,
     size: DAWN_NEIGHBOR_PAGE_SIZE,
   });
-  const items = [...(list.content ?? [])].sort((a, b) =>
-    a.qtDate.localeCompare(b.qtDate),
-  );
-  const index = items.findIndex((item) => String(item.id) === String(id));
+  return [...(list.content ?? [])]
+    .sort((a, b) => a.qtDate.localeCompare(b.qtDate))
+    .map((item) => item.id);
+}
+
+/** 바로 이전·다음 날짜 id. 받은 목록 안에 없으면 null 이다(화면은 그쪽 화살표를 비활성으로 둔다). */
+export function findDawnPrayerNeighbors(
+  ids: readonly number[],
+  id: number | string,
+): { prevId: number | null; nextId: number | null } {
+  const index = ids.findIndex((item) => String(item) === String(id));
   if (index < 0) return { prevId: null, nextId: null };
-  return {
-    prevId: items[index - 1]?.id ?? null,
-    nextId: items[index + 1]?.id ?? null,
-  };
+  return { prevId: ids[index - 1] ?? null, nextId: ids[index + 1] ?? null };
 }

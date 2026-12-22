@@ -161,7 +161,7 @@ export default function MarketScreen() {
       title="나눔"
       subtitle="필요한 물건을 나누고 받아요"
       refreshing={list.isRefetching}
-      onRefresh={() => void list.refetch()}
+      onRefresh={() => void list.refresh()}
       list={{
         data: rows,
         keyExtractor: (row) =>

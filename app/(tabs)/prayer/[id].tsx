@@ -1,10 +1,9 @@
+import { alertApiError } from "../../../src/lib/alertApiError";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
-import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
-import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, RefreshControl, View } from "react-native";
+import { FlatList, RefreshControl, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   AppText,
@@ -22,18 +21,17 @@ import {
 import { theme } from "../../../src/constants/theme";
 import {
   usePrayerAnswers,
+  usePrayerCohortStatus,
+  usePrayerTopicBoard,
   useTogglePrayerCompletion,
 } from "../../../src/hooks/usePrayers";
-import {
-  fetchPrayerCohortStatus,
-  fetchPrayerTopicBoard,
-} from "../../../src/services/prayerService";
 import {
   formatPrayerDate,
   formatPrayerRoomDayPeriod,
 } from "../../../src/services/prayerMapper";
 import {
-  AnswersPanel,
+  AnswerItem,
+  AnswersEmpty,
   PrayerPanel,
   StatusPanel,
   toAnswerItem,
@@ -41,7 +39,7 @@ import {
   type TabKey,
 } from "../../../src/components/prayer/detail/PrayerDetailParts";
 import { styles } from "../../../src/components/prayer/detail/prayerDetailStyles";
-import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { NoScrollEdge } from "../../../src/components/ui/no-scroll-edge";
 import { isQueryFailed } from "../../../src/lib/queryState";
 
 /** 응답 탭에서 끝까지 이만큼 남으면 다음 응답을 받는다. */
@@ -57,6 +55,10 @@ function routeId(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+type PrayerDetailRow =
+  | { kind: "tabs" }
+  | { kind: "answer"; key: string | number; item: PrayerItemData };
+
 export default function PrayerDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
@@ -70,15 +72,8 @@ export default function PrayerDetailScreen() {
   const glass = useGlassTopBarScroll({ floating: false });
 
   const toggleCompletion = useTogglePrayerCompletion(id ?? "1");
-  const statusQuery = useQuery({
-    queryKey: ["prayer", "cohort-status", id ?? "1"],
-    queryFn: () => fetchPrayerCohortStatus(id ?? "1"),
-    enabled: Boolean(id),
-  });
-  const boardQuery = useQuery({
-    queryKey: ["prayer", "topic-board"],
-    queryFn: fetchPrayerTopicBoard,
-  });
+  const statusQuery = usePrayerCohortStatus(id);
+  const boardQuery = usePrayerTopicBoard();
   // 응답 탭은 최근 2주 응답(board.recentAnswers)이 아니라 응답 전체를 최신순으로 이어 받는다
   const answers = usePrayerAnswers({ enabled: activeTab === "answers" });
   const loadMoreAnswers = () => {
@@ -95,7 +90,7 @@ export default function PrayerDetailScreen() {
       await Promise.all([
         statusQuery.refetch(),
         boardQuery.refetch(),
-        activeTab === "answers" ? answers.refetch() : undefined,
+        activeTab === "answers" ? answers.refresh() : undefined,
       ]);
     } finally {
       setIsPullRefreshing(false);
@@ -165,6 +160,20 @@ export default function PrayerDetailScreen() {
       ? room.notCompleted.map((m) => m.userName)
       : [];
 
+  // 요약 카드(머리) → 탭 줄 → 응답 카드. 응답은 계속 늘어나므로 보이는 카드만 그린다.
+  const showAnswers =
+    activeTab === "answers" && !answers.isPending && !isQueryFailed(answers);
+  const rows: PrayerDetailRow[] = [
+    { kind: "tabs" },
+    ...(showAnswers
+      ? answerItems.map((item, index) => ({
+          kind: "answer" as const,
+          key: answers.items[index].id,
+          item,
+        }))
+      : []),
+  ];
+
   const topicCount = urgentItems.length + ongoingItems.length;
   const isPrayEmpty = topicCount === 0;
   const isStatusEmpty =
@@ -175,13 +184,11 @@ export default function PrayerDetailScreen() {
     if (id) {
       toggleCompletion.mutate(Boolean(isCompleted), {
         onError: (err) => {
-          Alert.alert(
+          alertApiError(
             "기도 완료 실패",
-            getApiErrorMessage(
-              err,
-              prayerApiErrorMessages,
-              "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
-            ),
+            err,
+            prayerApiErrorMessages,
+            "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
           );
         },
       });
@@ -194,175 +201,197 @@ export default function PrayerDetailScreen() {
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
         {/* 요약 카드는 함께 올라가고, 탭 줄(자식 1번)만 위에 고정한다 (BUG-32) */}
-        <PageScrollView
-          {...glass.scrollProps}
-          style={glass.belowBarStyle}
-          stickyHeaderIndices={[1]}
-          contentContainerStyle={[
-            styles.scrollContent,
-            activeTab === "pray" ? styles.bodyWithAction : null,
-          ]}
-          refreshControl={
-            <RefreshControl
-              refreshing={isPullRefreshing}
-              onRefresh={() => void refreshAll()}
-              tintColor={theme.colors.primary}
-              colors={[theme.colors.primary]}
-            />
-          }
-          // 응답 탭은 끝에 가까워지면 다음 응답을 이어 받는다
-          onScroll={
-            activeTab === "answers"
-              ? ({ nativeEvent }) => {
-                  const { layoutMeasurement, contentOffset, contentSize } =
-                    nativeEvent;
-                  if (
-                    // 실패한 쪽은 목록 끝 [다시 시도]로만 다시 부른다.
-                    !answers.isFetchNextPageError &&
-                    layoutMeasurement.height + contentOffset.y >=
-                      contentSize.height - ANSWERS_LOAD_MORE_DISTANCE
-                  ) {
-                    loadMoreAnswers();
-                  }
-                }
-              : undefined
-          }
-          scrollEventThrottle={100}
-          testID="prayer-detail-scroll"
-        >
-          <View style={styles.heroSection}>
-            {/* 요약: 남은 기도제목 수와 내 이번 주 완료 상태를 한 줄로 */}
-            {statusLoading || boardLoading ? (
-              <Card variant="view" style={styles.heroCard}>
-                <Skeleton width="60%" height={24} />
-                <Skeleton width="100%" height={18} />
-              </Card>
-            ) : (
-              <Card variant="view" style={styles.heroCard}>
-                <View style={styles.heroRow}>
-                  <AppText
-                    variant="body"
-                    weight="bold"
-                    style={styles.heroTitle}
-                    testID="prayer-detail-topic-count"
-                  >
-                    {board ? `기도제목 ${topicCount}개` : "이번 주 기도"}
-                  </AppText>
-                  <View style={styles.badges}>
-                    {urgentItems.length > 0 ? (
-                      <Badge
-                        tone="danger"
-                        icon="warning-amber"
-                      >{`긴급 ${urgentItems.length}건`}</Badge>
-                    ) : null}
-                    {room ? (
-                      <Badge
-                        tone={isCompleted ? "info" : "warning"}
-                        icon={isCompleted ? "check" : undefined}
-                      >
-                        {isCompleted ? "완료" : "완료 전"}
-                      </Badge>
-                    ) : null}
-                  </View>
+        <NoScrollEdge>
+          <FlatList
+            {...glass.scrollProps}
+            data={rows}
+            keyExtractor={(row) =>
+              row.kind === "tabs" ? "tabs" : `answer-${row.key}`
+            }
+            renderItem={({ item: row, index }) =>
+              row.kind === "tabs" ? (
+                <View style={styles.stickyTabs} testID="prayer-detail-tabs">
+                  <UnderlineTabs
+                    items={tabs}
+                    active={activeTab}
+                    onChange={setActiveTab}
+                  />
                 </View>
+              ) : (
+                <View
+                  style={[
+                    styles.answerRow,
+                    index === 1 ? styles.answerRowFirst : null,
+                  ]}
+                >
+                  <AnswerItem item={row.item} />
+                </View>
+              )
+            }
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={7}
+            style={glass.belowBarStyle}
+            stickyHeaderIndices={[1]}
+            contentContainerStyle={[
+              styles.scrollContent,
+              activeTab === "pray" ? styles.bodyWithAction : null,
+            ]}
+            refreshControl={
+              <RefreshControl
+                refreshing={isPullRefreshing}
+                onRefresh={() => void refreshAll()}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+              />
+            }
+            // 응답 탭은 끝에 가까워지면 다음 응답을 이어 받는다
+            onScroll={
+              activeTab === "answers"
+                ? ({ nativeEvent }) => {
+                    const { layoutMeasurement, contentOffset, contentSize } =
+                      nativeEvent;
+                    if (
+                      // 실패한 쪽은 목록 끝 [다시 시도]로만 다시 부른다.
+                      !answers.isFetchNextPageError &&
+                      layoutMeasurement.height + contentOffset.y >=
+                        contentSize.height - ANSWERS_LOAD_MORE_DISTANCE
+                    ) {
+                      loadMoreAnswers();
+                    }
+                  }
+                : undefined
+            }
+            scrollEventThrottle={100}
+            testID="prayer-detail-scroll"
+            ListHeaderComponent={
+              <View style={styles.heroSection}>
+                {/* 요약: 남은 기도제목 수와 내 이번 주 완료 상태를 한 줄로 */}
+                {statusLoading || boardLoading ? (
+                  <Card variant="view" style={styles.heroCard}>
+                    <Skeleton width="60%" height={24} />
+                    <Skeleton width="100%" height={18} />
+                  </Card>
+                ) : (
+                  <Card variant="view" style={styles.heroCard}>
+                    <View style={styles.heroRow}>
+                      <AppText
+                        variant="body"
+                        weight="bold"
+                        style={styles.heroTitle}
+                        testID="prayer-detail-topic-count"
+                      >
+                        {board ? `기도제목 ${topicCount}개` : "이번 주 기도"}
+                      </AppText>
+                      <View style={styles.badges}>
+                        {urgentItems.length > 0 ? (
+                          <Badge
+                            tone="danger"
+                            icon="warning-amber"
+                          >{`긴급 ${urgentItems.length}건`}</Badge>
+                        ) : null}
+                        {room ? (
+                          <Badge
+                            tone={isCompleted ? "info" : "warning"}
+                            icon={isCompleted ? "check" : undefined}
+                          >
+                            {isCompleted ? "완료" : "완료 전"}
+                          </Badge>
+                        ) : null}
+                      </View>
+                    </View>
 
-                {statusFailed &&
-                activeTab === "status" ? null : statusFailed ? (
-                  // 못 받았는데 "0명 / 0명"이라고 하지 않는다(현황 탭은 아래 본문이 같은 오류를 알린다)
+                    {statusFailed &&
+                    activeTab === "status" ? null : statusFailed ? (
+                      // 못 받았는데 "0명 / 0명"이라고 하지 않는다(현황 탭은 아래 본문이 같은 오류를 알린다)
+                      <ErrorState
+                        size="section"
+                        error={statusQuery.error}
+                        onRetry={() => void statusQuery.refetch()}
+                        testID="prayer-detail-progress-error"
+                      />
+                    ) : (
+                      <ProgressBar
+                        label={`이번 주 완료 ${completedCount}명 / ${totalMembers}명`}
+                        value={completionRate}
+                        testID="prayer-detail-progress"
+                      />
+                    )}
+                  </Card>
+                )}
+              </View>
+            }
+            ListFooterComponentStyle={styles.bodyFill}
+            ListFooterComponent={
+              <View style={styles.body}>
+                {(
+                  activeTab === "status"
+                    ? statusLoading
+                    : activeTab === "answers"
+                      ? answers.isPending
+                      : boardLoading
+                ) ? (
+                  <View style={styles.skeleton} testID="prayer-detail-skeleton">
+                    <Skeleton width={120} height={24} />
+                    <Skeleton width="100%" height={120} />
+                    <Skeleton width="100%" height={120} />
+                  </View>
+                ) : activeTab === "status" && statusFailed ? (
                   <ErrorState
                     size="section"
                     error={statusQuery.error}
                     onRetry={() => void statusQuery.refetch()}
-                    testID="prayer-detail-progress-error"
+                    testID="prayer-status-error"
                   />
+                ) : activeTab === "status" ? (
+                  <StatusPanel
+                    empty={isStatusEmpty}
+                    completedCount={completedCount}
+                    pendingCount={pendingCount}
+                    completionRate={completionRate}
+                    completedPeople={completedPeople}
+                    pendingPeople={pendingPeople}
+                    day={day}
+                    period={period}
+                  />
+                ) : activeTab === "answers" && isQueryFailed(answers) ? (
+                  <ErrorState
+                    message="기도 응답을 불러오지 못했어요. 다시 시도해주세요."
+                    error={answers.error}
+                    onRetry={() => void answers.refetch()}
+                    testID="prayer-answers-error"
+                  />
+                ) : activeTab === "answers" ? (
+                  isAnswersEmpty ? (
+                    <AnswersEmpty />
+                  ) : (
+                    <LoadMoreFooter
+                      state={
+                        answers.isFetchingNextPage
+                          ? "loading"
+                          : answers.isFetchNextPageError
+                            ? "error"
+                            : answers.hasNextPage
+                              ? "idle"
+                              : "end"
+                      }
+                      onRetry={loadMoreAnswers}
+                      testID="prayer-answers-load-more"
+                    />
+                  )
+                ) : boardError ? (
+                  boardError
                 ) : (
-                  <ProgressBar
-                    label={`이번 주 완료 ${completedCount}명 / ${totalMembers}명`}
-                    value={completionRate}
-                    testID="prayer-detail-progress"
+                  <PrayerPanel
+                    empty={isPrayEmpty}
+                    urgent={urgentItems}
+                    progress={ongoingItems}
                   />
                 )}
-              </Card>
-            )}
-          </View>
-
-          <View style={styles.stickyTabs} testID="prayer-detail-tabs">
-            <UnderlineTabs
-              items={tabs}
-              active={activeTab}
-              onChange={setActiveTab}
-            />
-          </View>
-
-          <View style={styles.body}>
-            {(
-              activeTab === "status"
-                ? statusLoading
-                : activeTab === "answers"
-                  ? answers.isPending
-                  : boardLoading
-            ) ? (
-              <View style={styles.skeleton} testID="prayer-detail-skeleton">
-                <Skeleton width={120} height={24} />
-                <Skeleton width="100%" height={120} />
-                <Skeleton width="100%" height={120} />
               </View>
-            ) : activeTab === "status" && statusFailed ? (
-              <ErrorState
-                size="section"
-                error={statusQuery.error}
-                onRetry={() => void statusQuery.refetch()}
-                testID="prayer-status-error"
-              />
-            ) : activeTab === "status" ? (
-              <StatusPanel
-                empty={isStatusEmpty}
-                completedCount={completedCount}
-                pendingCount={pendingCount}
-                completionRate={completionRate}
-                completedPeople={completedPeople}
-                pendingPeople={pendingPeople}
-                day={day}
-                period={period}
-              />
-            ) : activeTab === "answers" && isQueryFailed(answers) ? (
-              <ErrorState
-                message="기도 응답을 불러오지 못했어요. 다시 시도해주세요."
-                error={answers.error}
-                onRetry={() => void answers.refetch()}
-                testID="prayer-answers-error"
-              />
-            ) : activeTab === "answers" ? (
-              <AnswersPanel
-                empty={isAnswersEmpty}
-                items={answerItems}
-                footer={
-                  <LoadMoreFooter
-                    state={
-                      answers.isFetchingNextPage
-                        ? "loading"
-                        : answers.isFetchNextPageError
-                          ? "error"
-                          : answers.hasNextPage
-                            ? "idle"
-                            : "end"
-                    }
-                    onRetry={loadMoreAnswers}
-                    testID="prayer-answers-load-more"
-                  />
-                }
-              />
-            ) : boardError ? (
-              boardError
-            ) : (
-              <PrayerPanel
-                empty={isPrayEmpty}
-                urgent={urgentItems}
-                progress={ongoingItems}
-              />
-            )}
-          </View>
-        </PageScrollView>
+            }
+          />
+        </NoScrollEdge>
 
         {/* 이번 주 기도 완료는 여기서만 누른다(기도 탭 첫 화면에는 없음). 기도제목이 없어도 완료할 수 있다 */}
         {activeTab === "pray" && room ? (

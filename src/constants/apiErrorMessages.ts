@@ -15,6 +15,8 @@ export const communionApiErrorMessages: ApiErrorMessageMap = {
   COM001: "지워졌거나 없는 모임이에요.",
   COM002: "회원을 찾을 수 없어요.",
   COM003: "모임을 만든 사람만 할 수 있어요.",
+  COM006: "모집이 마감됐어요",
+  COM008: "소모임장은 탈퇴할 수 없어요. 먼저 이관해주세요",
   COM011: "이 모임의 멤버가 아니에요.",
   COM012: "이미 이 모임을 맡고 있는 분이에요.",
   COM014: "이미 가입 신청했어요. 소모임장 승인을 기다려 주세요.",
@@ -30,11 +32,6 @@ export const lifeStudyApiErrorMessages: ApiErrorMessageMap = {
   LST014: "이 기수의 수강생이 아닙니다.",
   LST016: "휴강한 수업은 출석할 수 없습니다.",
   LST017: "수료 처리 권한이 없습니다.",
-};
-
-export const defaultApiErrorMessages: ApiErrorMessageMap = {
-  ...authApiErrorMessages,
-  ...lifeStudyApiErrorMessages,
 };
 
 /** 기도(중보기도) API 오류 코드. 실서버 명세(PRY001~) 문구를 성도에게 보이는 말로. */

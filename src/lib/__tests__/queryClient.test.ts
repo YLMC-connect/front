@@ -99,8 +99,9 @@ describe("shouldPersistQuery", () => {
   it.each([
     ["member.me", queryKeys.member.me()],
     ["market.mine", queryKeys.market.mine("all")],
+    ["market.overview", queryKeys.market.overview()],
+    ["market.detail", queryKeys.market.detail("1")],
     ["group.detail", queryKeys.group.detail("1")],
-    ["group.members", queryKeys.group.members("1")],
     ["prayer.overview", queryKeys.prayer.overview()],
     ["prayer.myTopics", queryKeys.prayer.myTopics()],
     ["prayer.myHistory", queryKeys.prayer.myHistory()],
@@ -121,9 +122,7 @@ describe("shouldPersistQuery", () => {
   });
 
   it.each([
-    ["home.overview", queryKeys.home.overview()],
-    ["market.overview", queryKeys.market.overview()],
-    ["market.detail", queryKeys.market.detail("1")],
+    ["home.sermon", queryKeys.home.sermon()],
     ["group.overview", queryKeys.group.overview()],
     ["lifeStudy.list", queryKeys.lifeStudy.list()],
     ["faqs", ["faqs", "all"]],
@@ -132,12 +131,10 @@ describe("shouldPersistQuery", () => {
   });
 
   it("does not persist a query that has no data yet", () => {
-    client
-      .getQueryCache()
-      .build(client, { queryKey: queryKeys.home.overview() });
+    client.getQueryCache().build(client, { queryKey: queryKeys.home.sermon() });
     const query = client
       .getQueryCache()
-      .find({ queryKey: queryKeys.home.overview(), exact: true })!;
+      .find({ queryKey: queryKeys.home.sermon(), exact: true })!;
     expect(shouldPersistQuery(query)).toBe(false);
   });
 });

@@ -1,3 +1,5 @@
+import { ApiError } from "../../lib/apiClient";
+import type { GroupDetail } from "../../types/group";
 import { createGroupService, type GroupDataSource } from "../groupService";
 import { createMarketService, type MarketDataSource } from "../marketService";
 
@@ -28,7 +30,6 @@ function groupDataSource(
   return {
     getOverviewPage: notUsed(),
     getDetail: notUsed(),
-    getMembers: notUsed(),
     getCategories: notUsed(),
     searchManagerCandidates: notUsed(),
     createGroup: notUsed(),
@@ -137,112 +138,56 @@ describe("market and group service validation", () => {
     expect(dataSource.createNotice).not.toHaveBeenCalled();
   });
 
-  it("rejects leaving as the group leader before calling the data source", async () => {
+  const current = { id: "7", isJoined: true } as GroupDetail;
+  const rejection = (code: string) =>
+    new ApiError({ status: 400, code, message: "거절" });
+
+  it("sends join, leave and cancel without reading the detail first", async () => {
     const dataSource = groupDataSource({
-      getDetail: jest.fn().mockResolvedValue({
-        id: "1",
-        name: "리더 모임",
-        description: "설명",
-        category: "HOBBY_CULTURE",
-        currentMembers: 2,
-        maxMembers: 10,
-        status: "open",
-        leaderName: "이민구",
-        isLeader: true,
-        isJoined: true,
-        members: ["이민구"],
-        notices: [],
-      }),
+      joinGroup: jest.fn().mockResolvedValue(current),
+      leaveGroup: jest.fn().mockResolvedValue(current),
+      cancelApplication: jest.fn().mockResolvedValue(current),
     });
     const service = createGroupService(dataSource);
 
-    await expect(service.leaveGroup("1")).rejects.toThrow(
-      "소모임장은 탈퇴할 수 없어요. 먼저 이관해주세요",
-    );
-    expect(dataSource.leaveGroup).not.toHaveBeenCalled();
-  });
-
-  it("rejects joining a closed group before calling the data source", async () => {
-    const dataSource = groupDataSource({
-      getDetail: jest.fn().mockResolvedValue({
-        id: "6",
-        name: "마감 모임",
-        description: "설명",
-        category: "HOBBY_CULTURE",
-        currentMembers: 10,
-        maxMembers: 10,
-        status: "closed",
-        leaderName: "이민구",
-        isLeader: false,
-        isJoined: false,
-        members: ["이민구"],
-        notices: [],
-      }),
-    });
-    const service = createGroupService(dataSource);
-
-    await expect(service.joinGroup("6")).rejects.toThrow("모집이 마감됐어요");
-    expect(dataSource.joinGroup).not.toHaveBeenCalled();
+    await expect(service.joinGroup("7")).resolves.toBe(current);
+    await expect(service.leaveGroup("7")).resolves.toBe(current);
+    await expect(service.cancelApplication("7")).resolves.toBe(current);
+    expect(dataSource.getDetail).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["pending", "승인 대기 중인 모임이에요"],
-    ["rejected", "반려된 모임이에요"],
+    ["joinGroup", "COM007"],
+    ["joinGroup", "COM014"],
+    ["leaveGroup", "COM009"],
+    ["cancelApplication", "COM016"],
   ] as const)(
-    "rejects joining a %s group before calling the data source",
-    async (status, message) => {
+    "%s returns the current detail when the server says %s",
+    async (method, code) => {
       const dataSource = groupDataSource({
-        getDetail: jest.fn().mockResolvedValue({
-          id: "7",
-          name: "승인 전 모임",
-          description: "설명",
-          category: "HOBBY_CULTURE",
-          currentMembers: 1,
-          maxMembers: 10,
-          status,
-          leaderName: "이민구",
-          isLeader: false,
-          isJoined: false,
-          members: ["이민구"],
-          notices: [],
-        }),
+        [method]: jest.fn().mockRejectedValue(rejection(code)),
+        getDetail: jest.fn().mockResolvedValue(current),
       });
-      const service = createGroupService(dataSource);
 
-      await expect(service.joinGroup("7")).rejects.toThrow(message);
-      expect(dataSource.joinGroup).not.toHaveBeenCalled();
+      await expect(createGroupService(dataSource)[method]("7")).resolves.toBe(
+        current,
+      );
     },
   );
 
-  it("cancels only a pending application (#350)", async () => {
-    const base = {
-      id: "8",
-      name: "승인제 모임",
-      description: "설명",
-      category: "HOBBY_CULTURE",
-      currentMembers: 1,
-      maxMembers: 10,
-      status: "open",
-      leaderName: "이민구",
-      isLeader: false,
-      isJoined: false,
-      members: ["이민구"],
-      notices: [],
-    };
-    const cancelled = { ...base, myApplicationStatus: null };
+  it.each([
+    ["joinGroup", "COM006"],
+    ["leaveGroup", "COM008"],
+    ["cancelApplication", "COM017"],
+  ] as const)("%s passes the server rejection %s on", async (method, code) => {
+    const error = rejection(code);
     const dataSource = groupDataSource({
-      getDetail: jest
-        .fn()
-        .mockResolvedValueOnce({ ...base, myApplicationStatus: "pending" })
-        .mockResolvedValueOnce(cancelled),
-      cancelApplication: jest.fn().mockResolvedValue(cancelled),
+      [method]: jest.fn().mockRejectedValue(error),
     });
-    const service = createGroupService(dataSource);
 
-    await expect(service.cancelApplication("8")).resolves.toBe(cancelled);
-    expect(dataSource.cancelApplication).toHaveBeenCalledWith("8");
-
-    await service.cancelApplication("8");
-    expect(dataSource.cancelApplication).toHaveBeenCalledTimes(1);
+    await expect(createGroupService(dataSource)[method]("7")).rejects.toBe(
+      error,
+    );
+    expect(dataSource.getDetail).not.toHaveBeenCalled();
   });
 });

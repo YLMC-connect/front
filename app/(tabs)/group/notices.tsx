@@ -1,8 +1,10 @@
+import { useTimedMessage } from "../../../src/hooks/useTimedMessage";
+import { ErrorText } from "@/components/ui/error-text";
 import { BlurTargetView } from "expo-blur";
 import { FLOATING_BOTTOM_BAR_INSET } from "@/components/ui/floating-bottom-bar";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import {
   Alert,
   Keyboard,
@@ -52,8 +54,6 @@ import { isQueryFailed } from "../../../src/lib/queryState";
  * `/group/notices?id=` 는 지난 공지 목록, `&mode=write` 는 새 공지 쓰기,
  * `&noticeId=` 는 그 공지 수정 폼이다.
  */
-/** 알림이 떠 있는 시간. 다른 화면(`group/[id]`)과 맞춘다. */
-const TOAST_MS = 2400;
 
 export default function GroupNoticesScreenRoute() {
   const params = useLocalSearchParams<{
@@ -75,13 +75,7 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
   const detail = useGroupDetail(groupId);
   const isLeader = detail.data?.isLeader ?? false;
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
-  const [reportedMessage, setReportedMessage] = useState<string>();
-  // 알림은 잠깐 보이고 사라진다. 다시 신고하면 앞 타이머를 지우고 새로 센다.
-  useEffect(() => {
-    if (!reportedMessage) return;
-    const timer = setTimeout(() => setReportedMessage(undefined), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [reportedMessage]);
+  const [reportedMessage, setReportedMessage] = useTimedMessage();
   const notices = detail.data?.notices ?? [];
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => detail.refetch());
@@ -397,14 +391,9 @@ function GroupNoticeForm({
                 </Section>
 
                 {createNotice.isError || updateNotice.isError ? (
-                  <AppText
-                    accessibilityRole="alert"
-                    variant="label"
-                    tone="danger"
-                    style={styles.errorText}
-                  >
+                  <ErrorText style={styles.errorText}>
                     공지를 저장하지 못했어요. 다시 시도해주세요.
-                  </AppText>
+                  </ErrorText>
                 ) : null}
               </Pressable>
             )}

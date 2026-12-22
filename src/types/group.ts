@@ -79,7 +79,6 @@ export interface GroupOverviewItem {
   currentMembers: number;
   maxMembers: number;
   status: GroupStatus;
-  isJoined: boolean;
 }
 
 export interface GroupServiceOverviewItem {
@@ -148,6 +147,8 @@ export interface GroupDetail {
   myApplicationStatus: GroupMemberStatus | null;
   /** 참여가 확정된 멤버 이름. */
   members: string[];
+  /** 멤버 관리 화면의 전체 명단(승인 대기 포함, 서버 순서). */
+  memberList: GroupMemberDetail[];
   /** 가입 승인 대기 멤버. 서버가 소모임장에게만 준다. */
   pendingMembers: GroupMemberDetail[];
   notices: GroupDetailNotice[];

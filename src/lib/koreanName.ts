@@ -28,11 +28,6 @@ export function getGivenName(fullName: string): string {
   return name.slice(1);
 }
 
-export function getGivenNameInitial(fullName: string): string {
-  const given = getGivenName(fullName);
-  return given.slice(0, 1) || "?";
-}
-
 /**
  * 이름 뒤에 붙일 조사 '(으)로'. 받침이 없거나 ㄹ 받침이면 '로', 다른 받침이면 '으로'.
  * 마지막 글자가 한글이 아니면(예: 홍길동B) 받침을 알 수 없어 '(으)로'.

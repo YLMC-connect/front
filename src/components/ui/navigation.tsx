@@ -28,6 +28,11 @@ const SEGMENT_GAP = 4;
 const BACK_MIN_WIDTH = 68;
 const SEGMENT_PADDING = 4;
 
+/** 앱 안 주소("/group/1")만 받는다. 링크에 실려 온 외부 주소로는 가지 않는다. */
+function readInAppPath(url: string | undefined): string | undefined {
+  return url && /^\/(?![/\\])/.test(url) ? url : undefined;
+}
+
 export function TopBar({
   title,
   subtitle,
@@ -54,9 +59,9 @@ export function TopBar({
   const router = useRouter();
   const params = useLocalSearchParams<{ returnUrl?: string | string[] }>();
   const rawReturnUrl = returnUrlProp ?? params.returnUrl;
-  const returnUrl = Array.isArray(rawReturnUrl)
-    ? rawReturnUrl[0]
-    : rawReturnUrl;
+  const returnUrl = readInAppPath(
+    Array.isArray(rawReturnUrl) ? rawReturnUrl[0] : rawReturnUrl,
+  );
 
   const handleBack = () => {
     if (returnUrl) {

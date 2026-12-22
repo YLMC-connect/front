@@ -24,7 +24,7 @@ const listItem = {
 
 describe("groupMapper", () => {
   it("maps observed common-code values to domain groups", () => {
-    expect(mapCommunionOverviewItem(listItem, new Set(["1"]))).toEqual({
+    expect(mapCommunionOverviewItem(listItem)).toEqual({
       id: "1",
       name: "프론트 점검 소모임",
       description: "",
@@ -34,16 +34,16 @@ describe("groupMapper", () => {
       currentMembers: 1,
       maxMembers: 5,
       status: "open",
-      isJoined: true,
     });
   });
 
   it("reads schedule and location from the list item", () => {
     expect(
-      mapCommunionOverviewItem(
-        { ...listItem, schedule: "매주 토요일", location: "교회" },
-        new Set(),
-      ),
+      mapCommunionOverviewItem({
+        ...listItem,
+        schedule: "매주 토요일",
+        location: "교회",
+      }),
     ).toMatchObject({ schedule: "매주 토요일", location: "교회" });
     expect(
       mapCommunionServiceItem({
@@ -75,10 +75,8 @@ describe("groupMapper", () => {
 
   it("keeps a category code the app does not know (BUG-43)", () => {
     expect(
-      mapCommunionOverviewItem(
-        { ...listItem, categoryCode: "MUSIC" },
-        new Set(),
-      )?.category,
+      mapCommunionOverviewItem({ ...listItem, categoryCode: "MUSIC" })
+        ?.category,
     ).toBe("MUSIC");
   });
 
@@ -100,15 +98,13 @@ describe("groupMapper", () => {
 
   it("maps approval statuses PENDING and REJECTED", () => {
     expect(
-      mapCommunionOverviewItem({ ...listItem, status: "PENDING" }, new Set())
-        ?.status,
+      mapCommunionOverviewItem({ ...listItem, status: "PENDING" })?.status,
     ).toBe("pending");
     expect(
-      mapCommunionOverviewItem({ ...listItem, status: "REJECTED" }, new Set())
-        ?.status,
+      mapCommunionOverviewItem({ ...listItem, status: "REJECTED" })?.status,
     ).toBe("rejected");
     expect(
-      mapCommunionOverviewItem({ ...listItem, status: "CANCELED" }, new Set()),
+      mapCommunionOverviewItem({ ...listItem, status: "CANCELED" }),
     ).toBeNull();
   });
 

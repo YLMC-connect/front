@@ -464,7 +464,6 @@ describe("prayerMapper", () => {
         {
           userId: "u-1",
           userName: "김성도",
-          userPhone: null,
           memberRole: null,
           completionId: null,
           completedAt: null,

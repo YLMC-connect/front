@@ -1,8 +1,8 @@
+import { alertApiError } from "../../lib/alertApiError";
 import { router } from "expo-router";
 import { prayerApiErrorMessages } from "../../constants/apiErrorMessages";
-import { getApiErrorMessage } from "../../lib/apiErrorMessage";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import type {
   PrayerOpenRoom,
   PrayerOverview,
@@ -290,13 +290,11 @@ function PrayerApplySegment({ overview }: { overview: PrayerOverview }) {
     if (!applicationId) return;
     cancelApplication.mutate(applicationId, {
       onError: (err) => {
-        Alert.alert(
+        alertApiError(
           "신청 취소 실패",
-          getApiErrorMessage(
-            err,
-            prayerApiErrorMessages,
-            "참여 신청을 취소하지 못했어요. 다시 시도해주세요.",
-          ),
+          err,
+          prayerApiErrorMessages,
+          "참여 신청을 취소하지 못했어요. 다시 시도해주세요.",
         );
       },
     });

@@ -35,6 +35,7 @@
 - **`/api/auth/refresh` 응답은 envelope 가 아니다** — login 은 `{ code, message, data }` 이지만 refresh 는 성공 시 토큰 본문을, 실패 시 `{ message }`(401)를 그대로 준다(connect-api `AuthController#refresh`). 앱은 `format: "json"` 으로 받고 envelope 로 바뀌어도 읽히게 `data` 가 있으면 꺼낸다.
 - **세션이 바뀌면 이전 사용자 데이터를 지운다** — 새 로그인·가입·로그아웃 때 쿼리 캐시와 기기 저장분을 비워 다른 사용자의 화면 데이터가 보이지 않게 한다.
 - **로그아웃은 모든 토큰 삭제를 시도한 뒤 반드시 `anonymous` 로 끝낸다** — 한 키 삭제가 실패해도 나머지를 지우고, MY 는 오류와 관계없이 로그인 화면으로 간다.
+- **아이폰에서 앱을 지웠다 다시 깔면 로그인이 풀린다** — 키체인은 앱을 지워도 남으므로, 앱 저장소가 비어 있으면(새로 깐 것) 남은 토큰을 지운다. 업데이트한 사용자의 로그인은 지키고, 확인하지 못하면 지우지 않는다.
 - **토큰 저장소는 플랫폼별** — 네이티브는 SecureStore, 웹은 탭 단위 `sessionStorage`.
 - **API DTO 와 화면 모델을 분리한다** — `apiClient` 는 envelope·오류·Authorization 만, DTO → 화면 모델 변환은 `authMapper` 가 한다. 불완전한 성공 응답은 추측하지 않고 `INVALID_RESPONSE` 로 막는다.
 - **오류 문구는 서버 message 가 아니라 code 로 정한다** — `MEM001~MEM007` 은 `apiErrorMessages` 표로, 미등록 code 는 화면별 fallback 을 보인다. 서버 내부 문장은 노출하지 않는다.

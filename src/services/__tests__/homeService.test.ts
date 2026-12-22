@@ -6,9 +6,22 @@ import {
 import { httpHomeDataSource } from "../homeHttpDataSource";
 import {
   fetchDawnPrayerDetail,
-  fetchDawnPrayerNeighbors,
-  fetchHomeOverview,
+  fetchHomeDailyPrayer,
+  fetchLatestDawnPrayer,
+  fetchRecentDawnPrayerIds,
+  fetchSundaySermon,
+  findDawnPrayerNeighbors,
 } from "../homeService";
+
+/** 홈 카드 셋을 한 번에 받는다. */
+async function fetchCards(date: Date) {
+  const [sundaySermon, dawnPrayer, dailyPrayer] = await Promise.all([
+    fetchSundaySermon(),
+    fetchLatestDawnPrayer(),
+    fetchHomeDailyPrayer(date),
+  ]);
+  return { sundaySermon, dawnPrayer, dailyPrayer };
+}
 
 describe("home service", () => {
   afterEach(() => {
@@ -141,7 +154,7 @@ describe("home service", () => {
         "<p>&lt;새벽예배 말씀요약&gt;</p><p>본문말씀: 고린도후서 1:23~2:17</p><p>찬송: 455장</p><p>눈물로 쓴 편지</p>",
     });
 
-    const overview = await fetchHomeOverview(new Date("2026-11-03T09:00:00"));
+    const overview = await fetchCards(new Date("2026-11-03T09:00:00"));
 
     expect(overview.sundaySermon?.title).toBe("실제 주일 설교");
     expect(overview.sundaySermon?.summary).toBe("창세기 1:1 · 김목사");
@@ -189,15 +202,17 @@ describe("home service", () => {
       hasNext: false,
     });
 
-    await expect(fetchDawnPrayerNeighbors("21")).resolves.toEqual({
+    const ids = await fetchRecentDawnPrayerIds();
+    expect(ids).toEqual([20, 21, 22]);
+    expect(findDawnPrayerNeighbors(ids, "21")).toEqual({
       prevId: 20,
       nextId: 22,
     });
-    await expect(fetchDawnPrayerNeighbors(22)).resolves.toEqual({
+    expect(findDawnPrayerNeighbors(ids, 22)).toEqual({
       prevId: 21,
       nextId: null,
     });
-    await expect(fetchDawnPrayerNeighbors(99)).resolves.toEqual({
+    expect(findDawnPrayerNeighbors(ids, 99)).toEqual({
       prevId: null,
       nextId: null,
     });
@@ -222,7 +237,7 @@ describe("home service", () => {
       hasNext: false,
     });
 
-    const overview = await fetchHomeOverview(new Date("2026-07-25T09:00:00"));
+    const overview = await fetchCards(new Date("2026-07-25T09:00:00"));
     expect(overview.sundaySermon).toBeNull();
     expect(overview.dawnPrayer).toBeNull();
     expect(overview.dailyPrayer).toBeNull();
@@ -269,7 +284,7 @@ describe("home service", () => {
       hasNext: false,
     });
 
-    const overview = await fetchHomeOverview(new Date("2026-12-03T09:00:00"));
+    const overview = await fetchCards(new Date("2026-12-03T09:00:00"));
 
     // 오늘 요일 한 번 + 모든 요일 한 번
     expect(weekdaySpy).toHaveBeenCalledTimes(2);
@@ -285,17 +300,15 @@ describe("home service", () => {
     ]);
   });
 
-  it("throws when both sermon and daily-qt requests fail", async () => {
+  it("fails only the card whose request failed", async () => {
     jest.spyOn(httpHomeDataSource, "fetchWeekdayPrayers").mockResolvedValue([]);
     jest
       .spyOn(httpHomeDataSource, "fetchSermons")
       .mockRejectedValue(new Error("Network Error"));
-    jest
-      .spyOn(httpHomeDataSource, "fetchDailyQts")
-      .mockRejectedValue(new Error("Network Error"));
 
+    await expect(fetchSundaySermon()).rejects.toThrow("Network Error");
     await expect(
-      fetchHomeOverview(new Date("2026-07-25T09:00:00")),
-    ).rejects.toThrow("Network Error");
+      fetchHomeDailyPrayer(new Date("2026-07-25T09:00:00")),
+    ).resolves.toBeNull();
   });
 });

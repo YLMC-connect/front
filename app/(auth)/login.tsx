@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/ui/error-text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -235,14 +236,7 @@ export default function LoginScreen() {
               />
               {formErrorMessage ? (
                 <MotionFadeIn>
-                  <AppText
-                    variant="label"
-                    tone="danger"
-                    accessibilityRole="alert"
-                    accessibilityLiveRegion="polite"
-                  >
-                    {formErrorMessage}
-                  </AppText>
+                  <ErrorText>{formErrorMessage}</ErrorText>
                 </MotionFadeIn>
               ) : null}
 
@@ -347,15 +341,7 @@ function AuthField({
       />
       {error ? (
         <MotionFadeIn>
-          <AppText
-            variant="label"
-            tone="danger"
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={styles.fieldError}
-          >
-            {error}
-          </AppText>
+          <ErrorText style={styles.fieldError}>{error}</ErrorText>
         </MotionFadeIn>
       ) : null}
     </View>

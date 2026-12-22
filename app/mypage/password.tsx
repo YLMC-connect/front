@@ -1,8 +1,8 @@
+import { alertApiError } from "../../src/lib/alertApiError";
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Pressable,
@@ -29,7 +29,6 @@ import { theme } from "../../src/constants/theme";
 import { useChangePassword } from "../../src/hooks/useMember";
 import { SAVING_MESSAGE, useStepForm } from "../../src/hooks/useStepForm";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
-import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 
 /** 가입과 같은 규칙: 8자 이상 + 영문·숫자 조합. */
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
@@ -134,13 +133,11 @@ export default function PasswordChangeScreen() {
       } else if (err.code === "MEM007") {
         setNewError(RULE_ERROR);
       } else {
-        Alert.alert(
+        alertApiError(
           "비밀번호 변경 실패",
-          getApiErrorMessage(
-            error,
-            {},
-            "비밀번호를 바꾸지 못했어요. 다시 시도해주세요.",
-          ),
+          error,
+          {},
+          "비밀번호를 바꾸지 못했어요. 다시 시도해주세요.",
         );
       }
     }

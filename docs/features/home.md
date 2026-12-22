@@ -22,17 +22,17 @@
 
 ## 데이터 타입
 
-- `HomeOverview` = `{ dailyPrayer: HomeDailyPrayer | null, dawnPrayer: HomeDawnPrayer | null, sundaySermon: HomeSundaySermon | null }`.
+- 홈 카드는 `HomeDailyPrayer`·`HomeDawnPrayer`·`HomeSundaySermon` 셋이고 각각 따로 받는다. 등록된 것이 없으면 `null`.
 - `HomeDailyPrayer`: `isToday`(오늘 요일 기도면 true, 지난 요일 기도로 대신하면 false)·`dateLabel`·`weekdayLabel` 과 `items[]`(`id`·`title`·`summary`·`content`, 비면 빈 글자). 제목이 빈 항목은 뺀다.
 - `HomeSundaySermon`: 제목은 끝에 붙은 성경 약어를 정리(`cleanSermonTitle`), 요약은 `bibleText · preacher`, 썸네일은 `youtubeUrl` 에서 뽑은 id 의 `maxresdefault.jpg`.
 - `HomeDawnPrayer`: 제목은 `bibleText`(없으면 `title`), 본문은 HTML 을 텍스트로 정제(`stripHtmlToText`), 날짜는 `qtDate`, `href` 는 `/dawn?id=`.
 - `ScheduleItem` = `{ id, title, startDate, endDate, allDay, timeLabel?, endTimeLabel?, partName?, description?, color? }`(날짜는 `YYYY-MM-DD`). DTO `ScheduleResponse`(`src/types/scheduleApi.ts`) = `{ id, partId, partName, title, content, startAt, endAt, color }` — `startAt`·`endAt` 은 시간대 없는 한국 시각, 종일은 `00:00:00 ~ 23:59:59`.
-- DTO 는 `src/types/homeApi.ts`(`SermonResponse`, `DailyQtResponse`, `PrayerWeekdayTopicResponse`). 프로필은 overview 에 넣지 않고 `authStore.currentUser` 를 쓴다.
+- DTO 는 `src/types/homeApi.ts`(`SermonResponse`, `DailyQtResponse`, `PrayerWeekdayTopicResponse`). 프로필은 따로 받지 않고 `authStore.currentUser` 를 쓴다.
 
 ## 결정 사항 (지금 유효한 것만)
 
 - **홈 범위는 프로필 진입 + 다가오는 일정 + 주일 말씀 + 오늘 기도 + 새벽기도 요약** — 내 활동 요약·나눔/동행 미리보기는 넣지 않는다. (#109)
-- **실패 시 목업으로 덮지 않는다** — 설교·큐티가 없거나 실패하면 `null` 로 두고 카드를 숨긴다. 홈 쿼리는 `staleTime: 0`, 예전 캐시가 섞이지 않게 `queryKeys.home` 에 버전 접미사를 둔다.
+- **실패 시 목업으로 덮지 않는다** — 카드마다 따로 받아 먼저 온 것부터 보인다. 없거나 실패한 카드는 숨기고, 설교와 큐티가 모두 실패했을 때만 오류를 보인다. 홈 쿼리는 `staleTime: 0`. 최근 말씀요약은 본문까지 받으므로 말씀요약 화면이 홈에서 받은 것을 이어 쓴다.
 - **화면 표기는 "새벽기도 말씀요약"** — API 이름은 `daily-qt` 이지만 게시글 실제 내용이 새벽예배 말씀요약이라 화면 문구는 이 이름을 쓴다. (#198)
 - **말씀요약은 게시글 양식에 기대지 않는다** — 평일·주말 글의 HTML 구조가 달라 특정 양식 정규식으로 쪼개지 않고, 확정 필드(`qtDate`, `bibleText`)와 정제한 단락만 쓴다.
 - **말씀요약 상세는 루트 Stack(`app/dawn.tsx`)** — 기도 탭 아래에 두면 홈에서 열 때 활성 탭이 기도로 바뀌고 뒤로가기가 `/prayer` 로 가서, 마이페이지처럼 루트로 올렸다. 뒤로가기는 홈으로 돌아온다.

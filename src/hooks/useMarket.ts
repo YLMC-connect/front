@@ -28,6 +28,7 @@ import type {
   MarketStatus,
   MarketUpdateInput,
 } from "../types/market";
+import { useFirstPageRefresh } from "./useFirstPageRefresh";
 import { invalidateMyActivity } from "./useMyPageActivity";
 
 /** 서버가 정한 나눔 카테고리 목록(노출 순서). 자주 바뀌지 않아 10분 동안 다시 받지 않는다. */
@@ -57,8 +58,14 @@ export function useMarketOverview(category?: MarketCategoryCode) {
     [query.data],
   );
 
+  const refresh = useFirstPageRefresh(
+    [...queryKeys.market.overview(), category ?? "all"],
+    query.refetch,
+  );
+
   return {
     ...query,
+    refresh,
     data: query.data ? { items: allItems } : undefined,
   };
 }
@@ -84,8 +91,14 @@ export function useMyMarketOverview(
     [query.data],
   );
 
+  const refresh = useFirstPageRefresh(
+    queryKeys.market.mine(category ?? "all"),
+    query.refetch,
+  );
+
   return {
     ...query,
+    refresh,
     data: query.data ? { items: allItems } : undefined,
   };
 }

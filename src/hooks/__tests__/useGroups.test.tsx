@@ -28,7 +28,6 @@ jest.mock("../../services/groupService", () => ({
   deleteGroup: jest.fn(),
   deleteGroupNotice: jest.fn(),
   fetchGroupDetail: jest.fn(),
-  fetchGroupMembers: jest.fn(),
   fetchGroupOverviewPage: jest.fn(),
   joinGroup: jest.fn(),
   kickGroupMember: jest.fn(),
@@ -66,6 +65,7 @@ function detail(overrides: Partial<GroupDetail> = {}): GroupDetail {
     schedule: "",
     location: "",
     requiresApproval: false,
+    memberList: [],
     pendingMembers: [],
     currentMembers: 3,
     maxMembers: 10,
@@ -83,7 +83,6 @@ function detail(overrides: Partial<GroupDetail> = {}): GroupDetail {
 const membershipKeys = [
   queryKeys.group.overview(),
   queryKeys.mypage.activity(),
-  queryKeys.group.members("7"),
 ];
 
 beforeEach(() => {
@@ -295,7 +294,6 @@ describe.each([
     expect(service[serviceName]).toHaveBeenCalledWith(expectedArgs);
     expect(invalidatedKeys()).toEqual([
       queryKeys.group.detail("7"),
-      queryKeys.group.members("7"),
       queryKeys.group.overview(),
       queryKeys.mypage.activity(),
     ]);

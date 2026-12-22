@@ -13,6 +13,9 @@ import {
   createPrayerApplication,
   createPrayerTopicRequest,
   fetchMyPrayerHistory,
+  fetchMyPrayerTopics,
+  fetchPrayerCohortStatus,
+  fetchPrayerTopicBoard,
   fetchPrayerAnswerPage,
   fetchPrayerCategories,
   fetchPrayerOpenCohorts,
@@ -24,6 +27,8 @@ import type {
   PrayerApplicationCreateRequest,
   PrayerTopicWriteRequest,
 } from "../types/prayerApi";
+
+import { useFirstPageRefresh } from "./useFirstPageRefresh";
 
 /** 응답완료 기도제목 전체(최신순). 서버 커서(lastId)로 이어 받는다. `enabled` 가 false 면 받지 않는다(응답 탭을 열 때만). */
 export function usePrayerAnswers({
@@ -43,7 +48,11 @@ export function usePrayerAnswers({
     () => query.data?.pages.flatMap((page) => page.content) ?? [],
     [query.data],
   );
-  return { ...query, items };
+  const refresh = useFirstPageRefresh(
+    queryKeys.prayer.answers(),
+    query.refetch,
+  );
+  return { ...query, items, refresh };
 }
 
 export function usePrayerOverview() {
@@ -110,6 +119,31 @@ export function useCancelPrayerApplication() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.prayer.all });
     },
+  });
+}
+
+/** 기도방 이번 주 현황(완료·미완료 명단, 내 완료 여부). id 가 없으면 받지 않는다. */
+export function usePrayerCohortStatus(cohortId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.prayer.cohortStatus(cohortId ?? ""),
+    queryFn: () => fetchPrayerCohortStatus(cohortId ?? ""),
+    enabled: Boolean(cohortId),
+  });
+}
+
+/** 기도제목 게시판(긴급·진행 중). */
+export function usePrayerTopicBoard() {
+  return useQuery({
+    queryKey: queryKeys.prayer.topicBoard(),
+    queryFn: fetchPrayerTopicBoard,
+  });
+}
+
+/** 내가 올린 기도제목(모든 상태). */
+export function useMyPrayerTopics() {
+  return useQuery({
+    queryKey: queryKeys.prayer.myTopics(),
+    queryFn: fetchMyPrayerTopics,
   });
 }
 

@@ -1,8 +1,8 @@
+import { alertApiError } from "../../../src/lib/alertApiError";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   StyleSheet,
   View,
@@ -201,13 +201,11 @@ function Roster({
     mutation
       .mutateAsync({ userId: student.userId, attended: !student.attended })
       .catch((err: unknown) =>
-        Alert.alert(
+        alertApiError(
           "출석 처리 실패",
-          getApiErrorMessage(
-            err,
-            lifeStudyApiErrorMessages,
-            "출석을 처리하지 못했어요. 다시 시도해주세요.",
-          ),
+          err,
+          lifeStudyApiErrorMessages,
+          "출석을 처리하지 못했어요. 다시 시도해주세요.",
         ),
       )
       .finally(() =>

@@ -2,7 +2,6 @@
 export type MarketCategoryCode = string;
 
 /** 화면에서 고른 카테고리. "all" 은 필터 없음. */
-export type MarketCategory = "all" | MarketCategoryCode;
 
 export interface MarketCategoryOption {
   code: MarketCategoryCode;

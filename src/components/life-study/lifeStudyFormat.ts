@@ -23,15 +23,6 @@ export function yoilLabel(yoil?: number | null) {
   return yoil != null && YOIL[yoil] ? `${YOIL[yoil]}요일` : undefined;
 }
 
-/** 일정: "06.17 개강 · 수요일" 처럼 있는 값만 잇는다. */
-export function courseScheduleLabel(course: LifeStudyOverviewCourse) {
-  const start = formatMonthDay(course.lifeStudyDate);
-  return joinParts([
-    start ? `${start} 개강` : undefined,
-    yoilLabel(course.yoil),
-  ]);
-}
-
 /**
  * 삶공부 카드·상세 공통 회색 줄: `12기 · 7주 · 강사 ○○ · 팀장 ○○`.
  * 기수는 기수 카드에서만(withCohort) 앞에 붙인다. 빈 값은 건너뛴다.
@@ -248,11 +239,6 @@ export function cohortLabel(value: unknown) {
 export function formatFullDate(date?: string) {
   const match = date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(date) : null;
   return match ? `${match[1]}.${match[2]}.${match[3]}` : date;
-}
-
-/** 글 안의 `YYYY-MM-DD` 를 `MM.DD` 로("다음 수업 2026-06-24" → "다음 수업 06.24"). */
-export function shortenDatesIn(text?: string) {
-  return text?.replace(/\b\d{4}-(\d{2})-(\d{2})\b/g, "$1.$2");
 }
 
 /** "출석 4 / 13회". 정규 수업 수를 모르면(0·없음) undefined. */

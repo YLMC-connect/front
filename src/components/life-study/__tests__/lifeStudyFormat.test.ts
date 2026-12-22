@@ -7,7 +7,6 @@ import {
   courseLastClassDate,
   coursePeopleLine,
   coursePeriodLabel,
-  courseScheduleLabel,
   courseWeeklyLabel,
   formatMonthDay,
   formatPeriod,
@@ -32,13 +31,6 @@ describe("lifeStudyFormat", () => {
     expect(yoilLabel(0)).toBe("일요일");
     expect(yoilLabel(3)).toBe("수요일");
     expect(yoilLabel(7)).toBeUndefined();
-  });
-
-  it("builds the schedule only from known values", () => {
-    expect(
-      courseScheduleLabel({ ...course, lifeStudyDate: "2026-06-17", yoil: 3 }),
-    ).toBe("06.17 개강 · 수요일");
-    expect(courseScheduleLabel(course)).toBe("");
   });
 
   it("builds weekly label, period with computed last class and people line", () => {

@@ -100,9 +100,9 @@ export default function ActivityScreen() {
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() =>
     Promise.all([
-      postsQuery.refetch(),
-      commentsQuery.refetch(),
-      groupsQuery.refetch(),
+      postsQuery.refresh(),
+      commentsQuery.refresh(),
+      groupsQuery.refresh(),
       groupCategories.refetch(),
       marketCategories.refetch(),
     ]),

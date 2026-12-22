@@ -1,11 +1,11 @@
+import { useTimedMessage } from "../../../src/hooks/useTimedMessage";
+import { alertApiError } from "../../../src/lib/alertApiError";
 import { BlurTargetView } from "expo-blur";
 import { InfoBox } from "@/components/ui/info-box";
 import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
-import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
-import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useState, useRef } from "react";
-import { Alert, RefreshControl, StyleSheet, View } from "react-native";
+import { useState, useRef } from "react";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   AppText,
@@ -24,8 +24,10 @@ import {
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { SAVING_MESSAGE, useStepForm } from "../../../src/hooks/useStepForm";
-import { useRequestPrayerTopicAnswer } from "../../../src/hooks/usePrayers";
-import { fetchMyPrayerTopics } from "../../../src/services/prayerService";
+import {
+  useMyPrayerTopics,
+  useRequestPrayerTopicAnswer,
+} from "../../../src/hooks/usePrayers";
 import type {
   PrayerTopicDto,
   PrayerTopicStatus,
@@ -33,8 +35,6 @@ import type {
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 import { isQueryFailed, isQueryOffline } from "../../../src/lib/queryState";
-
-const TOAST_MS = 2400;
 
 type RequestStatusTone = "info" | "neutral" | "warning" | "danger";
 
@@ -73,18 +73,9 @@ export default function PrayerRequestScreenRoute() {
   // 응답 입력칸을 연 카드. 한 번에 하나만 연다.
   const [openId, setOpenId] = useState<string | null>(null);
   const [answerContent, setAnswerContent] = useState("");
-  const [toastMessage, setToastMessage] = useState<string>();
+  const [toastMessage, setToastMessage] = useTimedMessage();
 
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(undefined), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
-
-  const topics = useQuery({
-    queryKey: ["prayer", "my-topics", "request-screen"],
-    queryFn: fetchMyPrayerTopics,
-  });
+  const topics = useMyPrayerTopics();
   const rows = topics.data ?? [];
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => topics.refetch());
@@ -126,13 +117,11 @@ export default function PrayerRequestScreenRoute() {
           setAnswerContent("");
         },
         onError: (err) => {
-          Alert.alert(
+          alertApiError(
             "요청 실패",
-            getApiErrorMessage(
-              err,
-              prayerApiErrorMessages,
-              "응답완료를 요청하지 못했어요. 다시 시도해주세요.",
-            ),
+            err,
+            prayerApiErrorMessages,
+            "응답완료를 요청하지 못했어요. 다시 시도해주세요.",
           );
         },
       },

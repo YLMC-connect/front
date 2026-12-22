@@ -57,13 +57,6 @@ export interface CommunionNoticeDto {
   updatedAt?: string;
 }
 
-export interface CommunionCategoryDto {
-  id: number;
-  code: string;
-  name: string;
-  orderNum: number;
-}
-
 export interface CommunionManagerCandidateDto {
   userId: string;
   userName: string;

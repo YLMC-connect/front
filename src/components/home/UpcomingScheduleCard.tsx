@@ -17,7 +17,6 @@ import {
 import { AppIcon } from "../ui/app-icon";
 import { AppText } from "../ui/app-text";
 import { Card } from "../ui/display";
-import { Empty } from "../ui/feedback";
 import { MotionPressable } from "../ui/motion";
 import { ListSkeleton } from "../ui/skeleton";
 import { isQueryFailed } from "../../lib/queryState";
@@ -118,11 +117,15 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
       {query.isPending ? (
         <ListSkeleton rows={2} />
       ) : empty ? (
-        <Empty
-          size="section"
-          title="다가오는 일정이 없어요"
+        // 카드 안에 회색 상자를 또 두면 눌리는 칸처럼 보여 글자만 둔다.
+        <AppText
+          variant="body"
+          tone="muted"
+          style={styles.emptyText}
           testID="home-schedule-empty"
-        />
+        >
+          다가오는 일정이 없어요
+        </AppText>
       ) : (
         <>
           {groups.today.length > 0 ? (
@@ -213,6 +216,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
+  },
+  emptyText: {
+    paddingBottom: theme.spacing[2],
   },
   todayBox: {
     paddingHorizontal: theme.spacing[3],

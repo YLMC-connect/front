@@ -190,4 +190,27 @@ describe("market and group service validation", () => {
     );
     expect(dataSource.getDetail).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [10, 10, "자리가 모두 찼어요."],
+    [3, 10, "거절"],
+  ])(
+    "공통 오류로 참여하지 못했을 때 %i/%i명이면 이유를 맞춰 알린다",
+    async (currentMembers, maxMembers, message) => {
+      const dataSource = groupDataSource({
+        joinGroup: jest
+          .fn()
+          .mockRejectedValue(
+            new ApiError({ status: 400, code: "COMMON002", message: "거절" }),
+          ),
+        getDetail: jest
+          .fn()
+          .mockResolvedValue({ ...current, currentMembers, maxMembers }),
+      });
+
+      await expect(
+        createGroupService(dataSource).joinGroup("7"),
+      ).rejects.toThrow(message);
+    },
+  );
 });

@@ -82,6 +82,24 @@ async function orCurrentDetail(
   }
 }
 
+/**
+ * 서버는 정원이 찼을 때 전용 코드 없이 공통 오류(COMMON002)로 답한다. 그때만 상세를 다시 보고,
+ * 정말 자리가 없으면 이유를 알 수 있는 문구로 바꾼다. 아니면 받은 오류를 그대로 넘긴다.
+ */
+async function explainFullGroup(
+  dataSource: GroupDataSource,
+  id: string,
+  error: unknown,
+): Promise<never> {
+  if (error instanceof ApiError && error.code === "COMMON002") {
+    const detail = await dataSource.getDetail(id).catch(() => null);
+    if (detail && detail.currentMembers >= detail.maxMembers) {
+      throw new Error("자리가 모두 찼어요.");
+    }
+  }
+  throw error;
+}
+
 export function createGroupService(dataSource: GroupDataSource) {
   return {
     fetchOverviewPage: (params?: { lastId?: number | null; size?: number }) =>
@@ -150,7 +168,7 @@ export function createGroupService(dataSource: GroupDataSource) {
     joinGroup: (id: string) =>
       orCurrentDetail(dataSource, id, ["COM007", "COM014"], () =>
         dataSource.joinGroup(id),
-      ),
+      ).catch((error: unknown) => explainFullGroup(dataSource, id, error)),
     leaveGroup: (id: string) =>
       orCurrentDetail(dataSource, id, ["COM009"], () =>
         dataSource.leaveGroup(id),

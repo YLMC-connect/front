@@ -199,15 +199,16 @@ function VolunteerForm({
   const isDirty =
     JSON.stringify(values) !== JSON.stringify(initialValues) ||
     capacity !== initialNeeded;
+  const isPending = createGroup.isPending || updateGroup.isPending;
   const form = useStepForm({
     total: STEP_HEADINGS.length,
     isDirty,
+    busy: isPending,
     onStepChange: () => {
       setError(undefined);
       setFieldError(undefined);
     },
   });
-  const isPending = createGroup.isPending || updateGroup.isPending;
 
   const update = <Key extends keyof VolunteerValues>(
     key: Key,

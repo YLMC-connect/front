@@ -1379,6 +1379,29 @@ describe("v1 tab smoke screens", () => {
     });
   });
 
+  it("says so when deleting a market post fails", async () => {
+    const replace = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ replace } as never);
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    jest
+      .spyOn(marketService, "deleteMarketPost")
+      .mockRejectedValueOnce(new Error("network"));
+    renderWithClient(<MarketDetailScreen />);
+
+    fireEvent.press(await screen.findByTestId("market-manage-button"));
+    fireEvent.press(await screen.findByTestId("market-manage-sheet-delete"));
+    fireEvent.press(await screen.findByTestId("confirm-dialog-confirm"));
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        "삭제 실패",
+        "나눔 글을 삭제하지 못했어요. 다시 시도해주세요.",
+      ),
+    );
+    expect(replace).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
   it("renders the group screen", async () => {
     const push = jest.fn();
     jest
@@ -1566,6 +1589,35 @@ describe("v1 tab smoke screens", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry a failed page by itself while looking for a category", async () => {
+    let failNext = true;
+    const fetchPage = jest
+      .spyOn(groupService, "fetchGroupOverviewPage")
+      .mockImplementation(async ({ lastId } = {}) => {
+        if (lastId != null && failNext) throw new Error("network");
+        return {
+          services: [],
+          myGroups: [],
+          groups: [],
+          hasNext: lastId == null,
+          nextCursor: lastId == null ? 30 : null,
+        };
+      });
+    renderWithClient(<GroupScreen />);
+    fireEvent.press(await screen.findByTestId("group-category-PRAYER"));
+
+    // "없어요"가 아니라 오류로 보이고, 저절로 되풀이하지 않는다
+    expect(await screen.findByText("다시 시도")).toBeTruthy();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+
+    failNext = false;
+    fireEvent.press(screen.getByText("다시 시도"));
+    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(3));
   });
 
   it("resets the existing group list without remounting it for detail", async () => {

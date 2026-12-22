@@ -5,8 +5,8 @@ import { useStackAnimation } from "../../hooks/useStackAnimation";
 import { useAuthStore } from "../../store/authStore";
 import { FirstFontSizePrompt } from "../font-size/FirstFontSizePrompt";
 import { NO_SCROLL_EDGE_EFFECTS } from "../../constants/scrollEdge";
-import { restoreAuthSession } from "../../services/authService";
-import { ErrorState } from "../ui";
+import { logout, restoreAuthSession } from "../../services/authService";
+import { Button, ErrorState } from "../ui";
 
 export function AuthRouteNavigator() {
   const status = useAuthStore((state) => state.status);
@@ -26,11 +26,20 @@ export function AuthRouteNavigator() {
       <View style={styles.restoring}>
         <ErrorState
           message={
-            "로그인은 그대로예요.\n인터넷 연결을 확인하고 다시 시도해주세요."
+            "로그인은 그대로예요.\n인터넷 연결을 확인하고 다시 시도해주세요.\n계속 안 되면 다시 로그인해주세요."
           }
           onRetry={() => void restoreAuthSession().catch(() => undefined)}
           testID="auth-unavailable"
         />
+        <Button
+          variant="ghost"
+          size="dialog"
+          // 토큰 삭제가 실패해도 로그인 화면으로는 나간다.
+          onPress={() => void logout().catch(() => undefined)}
+          testID="auth-unavailable-login"
+        >
+          다시 로그인
+        </Button>
       </View>
     );
   }

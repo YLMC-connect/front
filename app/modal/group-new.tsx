@@ -262,6 +262,7 @@ function GroupForm({
   const form = useStepForm({
     total: STEP_HEADINGS.length,
     isDirty,
+    busy: isPending,
     onStepChange: () => {
       setError(undefined);
       setFieldError(undefined);

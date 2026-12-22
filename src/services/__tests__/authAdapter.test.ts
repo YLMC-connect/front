@@ -171,6 +171,24 @@ describe("httpAuthAdapter", () => {
     );
   });
 
+  it("reports a completed signup when only the follow-up login fails", async () => {
+    const { request, adapter } = setup();
+    const cause = new Error("offline");
+    request.mockImplementation(async (path: string) => {
+      if (path === "/api/signup") return { userStatus: "0" };
+      throw cause;
+    });
+
+    await expect(
+      adapter.signup({
+        id: "ylmc",
+        password: "secret",
+        userName: "열린문",
+        phone: "",
+      }),
+    ).rejects.toMatchObject({ name: "SignupCompletedError", cause });
+  });
+
   it("leaves phone out of the signup body when it is empty (optional on the server)", async () => {
     const { request, adapter } = setup();
     request.mockImplementation(async (path: string) => {

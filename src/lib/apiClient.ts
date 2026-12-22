@@ -227,7 +227,12 @@ export function createApiClient({
       parseError = error;
     }
 
-    if (auth && canRefresh && response.status === 401) {
+    // 서명이 맞지 않는 토큰(서버 키 교체 등)은 서버 보안 필터가 공통 envelope 없이 403 으로 막는다.
+    // 권한 부족처럼 코드가 있는 403 은 재발급해도 같으므로 그대로 둔다.
+    const tokenRejected =
+      response.status === 401 ||
+      (response.status === 403 && !isApiResponse(body));
+    if (auth && canRefresh && tokenRejected) {
       const refreshed = await tryRefresh();
       if (refreshed) return request<T>(path, options, false);
     }

@@ -76,6 +76,7 @@ export default function PrayerNewModal() {
   const form = useStepForm({
     total: STEP_HEADINGS.length,
     isDirty,
+    busy: isSubmitting,
     onStepChange: () => {
       setError(undefined);
       setFieldError(undefined);

@@ -44,6 +44,7 @@ import { isScheduleEnabled } from "../src/services/scheduleService";
 import type { ScheduleItem } from "../src/types/schedule";
 import { PageScrollView } from "../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../src/hooks/usePullRefresh";
+import { isQueryFailed } from "../src/lib/queryState";
 
 /** 칸 안 일정 막대 최대 개수. 넘치면 "+n". */
 const MAX_CHIPS = 2;
@@ -148,7 +149,7 @@ export default function CalendarScreen() {
             style={[styles.state, glass.belowBarStyle]}
             testID="calendar-not-ready"
           />
-        ) : query.isError ? (
+        ) : isQueryFailed(query) ? (
           <View style={[styles.state, glass.belowBarStyle]}>
             <ErrorState
               message="일정을 불러오지 못했어요. 다시 시도해주세요."

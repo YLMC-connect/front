@@ -82,6 +82,7 @@ function detail(overrides: Partial<GroupDetail> = {}): GroupDetail {
 
 const membershipKeys = [
   queryKeys.group.overview(),
+  queryKeys.mypage.activity(),
   queryKeys.group.members("7"),
 ];
 
@@ -112,7 +113,10 @@ describe("useCreateGroup", () => {
     expect(queryClient.getQueryData(queryKeys.group.detail("7"))).toEqual(
       detail(),
     );
-    expect(invalidatedKeys()).toEqual([queryKeys.group.overview()]);
+    expect(invalidatedKeys()).toEqual([
+      queryKeys.group.overview(),
+      queryKeys.mypage.activity(),
+    ]);
   });
 
   it("실패하면 에러를 전달하고 캐시를 만들지 않는다", async () => {
@@ -197,7 +201,10 @@ describe("useUpdateGroup", () => {
     expect(queryClient.getQueryData(queryKeys.group.detail("7"))).toEqual(
       updated,
     );
-    expect(invalidatedKeys()).toEqual([queryKeys.group.overview()]);
+    expect(invalidatedKeys()).toEqual([
+      queryKeys.group.overview(),
+      queryKeys.mypage.activity(),
+    ]);
   });
 });
 
@@ -218,7 +225,10 @@ describe("useUpdateGroupStatus", () => {
     expect(queryClient.getQueryData(queryKeys.group.detail("7"))).toEqual(
       closed,
     );
-    expect(invalidatedKeys()).toEqual([queryKeys.group.overview()]);
+    expect(invalidatedKeys()).toEqual([
+      queryKeys.group.overview(),
+      queryKeys.mypage.activity(),
+    ]);
   });
 });
 
@@ -236,7 +246,10 @@ describe("useDeleteGroup", () => {
     expect(
       queryClient.getQueryState(queryKeys.group.detail("7")),
     ).toBeUndefined();
-    expect(invalidatedKeys()).toEqual([queryKeys.group.overview()]);
+    expect(invalidatedKeys()).toEqual([
+      queryKeys.group.overview(),
+      queryKeys.mypage.activity(),
+    ]);
   });
 
   it("실패하면 상세 캐시를 남긴다", async () => {
@@ -284,6 +297,7 @@ describe.each([
       queryKeys.group.detail("7"),
       queryKeys.group.members("7"),
       queryKeys.group.overview(),
+      queryKeys.mypage.activity(),
     ]);
   });
 

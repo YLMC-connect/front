@@ -30,6 +30,7 @@ import type {
 } from "../../../src/types/prayerApi";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 const TOAST_MS = 2400;
 
@@ -147,7 +148,7 @@ export default function PrayerRequestScreenRoute() {
 
             {topics.isPending ? (
               <ListSkeleton rows={3} thumbnail={false} />
-            ) : topics.isError ? (
+            ) : isQueryFailed(topics) ? (
               <ErrorState
                 message="기도제목을 불러오지 못했어요. 다시 시도해주세요."
                 error={topics.error}

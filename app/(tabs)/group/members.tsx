@@ -47,6 +47,7 @@ import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import type { GroupMemberDetail } from "../../../src/types/group";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 const TOAST_MS = 2400;
 
@@ -198,7 +199,7 @@ export default function GroupMembersScreenRoute() {
                 thumbnail={false}
                 testID="group-members-skeleton"
               />
-            ) : membersQuery.isError ? (
+            ) : isQueryFailed(membersQuery) ? (
               <ErrorState
                 message="멤버 정보를 불러오지 못했어요. 다시 시도해주세요."
                 error={membersQuery.error}

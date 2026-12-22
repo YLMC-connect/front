@@ -166,7 +166,17 @@ export function StepFormLayout({
             : undefined
         }
       >
-        {error ? (
+        {form.waitingToFinish ? (
+          <AppText
+            accessibilityRole="alert"
+            variant="label"
+            tone="muted"
+            style={styles.errorText}
+            testID={testID ? `${testID}-waiting` : undefined}
+          >
+            저장하고 있어요. 끝날 때까지 잠시만 기다려주세요.
+          </AppText>
+        ) : error ? (
           <AppText
             accessibilityRole="alert"
             variant="label"

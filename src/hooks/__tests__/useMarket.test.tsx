@@ -96,6 +96,7 @@ describe("useCreateMarketPost", () => {
     expect(invalidatedKeys()).toEqual([
       queryKeys.market.overview(),
       queryKeys.market.mine(),
+      queryKeys.mypage.activity(),
     ]);
   });
 
@@ -176,7 +177,10 @@ describe("useDeleteMarketPost", () => {
     expect(
       queryClient.getQueryState(queryKeys.market.detail("10")),
     ).toBeUndefined();
-    expect(invalidatedKeys()).toEqual([queryKeys.market.mine()]);
+    expect(invalidatedKeys()).toEqual([
+      queryKeys.market.mine(),
+      queryKeys.mypage.activity(),
+    ]);
   });
 
   it("무한 스크롤 목록 캐시의 모든 페이지에서 삭제한 글을 뺀다", async () => {
@@ -205,7 +209,10 @@ describe("useDeleteMarketPost", () => {
     expect(
       queryClient.getQueryState(queryKeys.market.detail("10")),
     ).toBeUndefined();
-    expect(invalidatedKeys()).toEqual([queryKeys.market.mine()]);
+    expect(invalidatedKeys()).toEqual([
+      queryKeys.market.mine(),
+      queryKeys.mypage.activity(),
+    ]);
   });
 
   it("실패하면 상세 캐시를 남긴다", async () => {

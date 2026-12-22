@@ -1,4 +1,4 @@
-import type { AuthAdapter } from "../authAdapter";
+import { SignupCompletedError, type AuthAdapter } from "../authAdapter";
 import {
   createAuthSessionManager,
   type AuthStateWriter,
@@ -273,5 +273,115 @@ describe("authSessionService", () => {
     await manager.refresh();
 
     expect(clearUserData).not.toHaveBeenCalled();
+  });
+
+  it("drops a refresh response that arrives after logout", async () => {
+    const { adapter, tokenStore, state, manager } = setup();
+    let release: (value: AuthSession) => void = () => undefined;
+    adapter.refresh.mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+
+    const refreshing = manager.refresh();
+    const outcome = expect(refreshing).rejects.toThrow("로그인 상태가 바뀌어");
+    await new Promise((resolve) => setImmediate(resolve));
+    await manager.logout();
+    release(session);
+
+    await outcome;
+    expect(tokenStore.setTokens).not.toHaveBeenCalled();
+    expect(state.setAuthenticated).not.toHaveBeenCalled();
+    expect(state.setAnonymous).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears tokens after a save that was already running when logout started", async () => {
+    const { tokenStore, state, manager } = setup();
+    const writes: string[] = [];
+    let finishSave: () => void = () => undefined;
+    tokenStore.setTokens.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishSave = () => {
+            writes.push("set");
+            resolve();
+          };
+        }),
+    );
+    tokenStore.clear.mockImplementation(async () => {
+      writes.push("clear");
+    });
+
+    const refreshing = manager.refresh().catch(() => undefined);
+    await new Promise((resolve) => setImmediate(resolve));
+    const loggingOut = manager.logout();
+    finishSave();
+    await Promise.all([refreshing, loggingOut]);
+
+    expect(writes).toEqual(["set", "clear"]);
+    expect(state.setAuthenticated).not.toHaveBeenCalled();
+  });
+
+  it("does not let a late request from the old session cancel a new login", async () => {
+    const { adapter, tokenStore, state, manager } = setup();
+    let release: (value: AuthSession) => void = () => undefined;
+    adapter.login.mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    tokenStore.getRefreshToken.mockResolvedValue(null);
+
+    const loggingIn = manager.login({ id: "admin", password: "admin" });
+    await expect(manager.refresh()).rejects.toThrow("로그인 상태가 바뀌어");
+    release(session);
+
+    await expect(loggingIn).resolves.toEqual(session);
+    expect(state.setAuthenticated).toHaveBeenCalledWith(TEST_USER);
+    expect(state.setAnonymous).not.toHaveBeenCalled();
+  });
+
+  it("drops a member response that belongs to a previous session", async () => {
+    const { manager } = setup();
+    let release: (value: Member) => void = () => undefined;
+    const loading = manager.runInSession(
+      () =>
+        new Promise<Member>((resolve) => {
+          release = resolve;
+        }),
+    );
+
+    await manager.logout();
+    release(TEST_USER);
+
+    await expect(loading).rejects.toThrow("로그인 상태가 바뀌어");
+  });
+
+  it("tells the login screen why the session ended", async () => {
+    const { adapter, state, manager } = setup();
+    adapter.refresh.mockRejectedValue({ status: 401 });
+    await manager.refresh().catch(() => undefined);
+    expect(state.setAnonymous).toHaveBeenLastCalledWith("expired");
+
+    await manager.logout();
+    expect(state.setAnonymous).toHaveBeenLastCalledWith(undefined);
+
+    adapter.signup.mockRejectedValue(new SignupCompletedError(new Error("x")));
+    await manager
+      .signup({ id: "a", password: "b", userName: "c", phone: "" })
+      .catch(() => undefined);
+    expect(state.setAnonymous).toHaveBeenLastCalledWith("signedUp");
+  });
+
+  it("refreshes on restore when the server no longer accepts the token signature", async () => {
+    const { adapter, state, manager } = setup();
+    adapter.getCurrentMember.mockRejectedValue({ status: 403 });
+    adapter.refresh.mockRejectedValue({ status: 401 });
+
+    await expect(manager.restore()).rejects.toEqual({ status: 401 });
+
+    expect(state.setAnonymous).toHaveBeenCalledWith("expired");
+    expect(state.setUnavailable).not.toHaveBeenCalled();
   });
 });

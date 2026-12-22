@@ -1,5 +1,10 @@
-import type { AuthAdapter } from "./authAdapter";
-import type { AuthSession, LoginInput, SignupInput } from "../types/auth";
+import type {
+  AuthSession,
+  LoginInput,
+  LoginNotice,
+  SignupInput,
+} from "../types/auth";
+import { SignupCompletedError, type AuthAdapter } from "./authAdapter";
 import type { Member } from "../types/common";
 
 export interface AuthTokenStore {
@@ -15,7 +20,8 @@ export interface AuthTokenStore {
 export interface AuthStateWriter {
   setRestoring(): void;
   setAuthenticated(member: Member): void;
-  setAnonymous(): void;
+  /** notice 는 로그인 화면에 보일 안내. 사용자가 직접 로그아웃했으면 비운다. */
+  setAnonymous(notice?: LoginNotice): void;
   setUnavailable(): void;
 }
 
@@ -52,13 +58,22 @@ function endsSession(error: unknown) {
   return error instanceof MissingRefreshTokenError || isRefreshRejected(error);
 }
 
+/** 만료된 토큰은 401, 서명이 맞지 않는 토큰(서버 키 교체 등)은 403 으로 온다. 둘 다 재발급을 시도한다. */
 function isUnauthorized(error: unknown) {
   return (
     typeof error === "object" &&
     error !== null &&
     "status" in error &&
-    error.status === 401
+    (error.status === 401 || error.status === 403)
   );
+}
+
+/** 기다리는 사이 로그아웃했거나 다른 사용자가 로그인했다. 늦게 온 응답을 버릴 때 쓴다. */
+export class SessionChangedError extends Error {
+  constructor() {
+    super("로그인 상태가 바뀌어 요청을 멈췄어요.");
+    this.name = "SessionChangedError";
+  }
 }
 
 export function createAuthSessionManager({
@@ -68,78 +83,135 @@ export function createAuthSessionManager({
   clearUserData,
 }: AuthSessionManagerOptions) {
   let refreshPromise: Promise<AuthSession> | null = null;
+  /** 로그인·로그아웃마다 1씩 는다. 응답을 기다린 뒤 값이 다르면 그 응답은 지난 세션의 것이다. */
+  let generation = 0;
+  /** 로그인·가입 응답을 기다리는 세션 번호. 그동안 늦게 온 지난 요청이 로그인을 취소하지 않게 한다. */
+  let startingGeneration: number | null = null;
+  /** 토큰 저장·삭제는 부른 순서대로 하나씩 한다. 저장과 삭제가 엇갈려 지운 토큰이 되살아나지 않게 한다. */
+  let tokenWrites: Promise<unknown> = Promise.resolve();
 
-  const persistSession = async (session: AuthSession) => {
-    await tokenStore.setTokens(session.accessToken, session.refreshToken);
+  const enqueueTokenWrite = (write: () => Promise<void>) => {
+    const run = tokenWrites.then(write);
+    tokenWrites = run.catch(() => undefined);
+    return run;
+  };
+
+  const assertCurrent = (expected: number) => {
+    if (generation !== expected) throw new SessionChangedError();
+  };
+
+  const persistSession = async (session: AuthSession, expected: number) => {
+    await enqueueTokenWrite(async () => {
+      assertCurrent(expected);
+      await tokenStore.setTokens(session.accessToken, session.refreshToken);
+    });
+    assertCurrent(expected);
     state.setAuthenticated(session.member);
     return session;
   };
 
-  const logout = async () => {
+  const endSession = async (notice?: LoginNotice) => {
+    const mine = ++generation;
+    refreshPromise = null;
     try {
-      await tokenStore.clear();
+      await enqueueTokenWrite(() => tokenStore.clear());
     } finally {
-      state.setAnonymous();
+      if (generation === mine) state.setAnonymous(notice);
       await clearUserData().catch(() => undefined);
     }
   };
 
-  const startSession = async (sessionPromise: Promise<AuthSession>) => {
+  const startSession = async (request: () => Promise<AuthSession>) => {
+    const mine = ++generation;
+    startingGeneration = mine;
+    refreshPromise = null;
     try {
-      const session = await sessionPromise;
+      const session = await request();
+      assertCurrent(mine);
       // 다른 사용자가 로그인해도 이전 사용자의 데이터가 보이지 않게 새 세션 시작 전에 비운다.
       await clearUserData().catch(() => undefined);
-      return await persistSession(session);
+      return await persistSession(session, mine);
     } catch (error) {
-      await logout().catch(() => undefined);
+      if (generation === mine) {
+        await endSession(
+          error instanceof SignupCompletedError ? "signedUp" : undefined,
+        ).catch(() => undefined);
+      }
       throw error;
+    } finally {
+      if (startingGeneration === mine) startingGeneration = null;
     }
   };
 
   const refresh = () => {
-    if (!refreshPromise) {
-      refreshPromise = (async () => {
-        try {
-          const refreshToken = await tokenStore.getRefreshToken();
-          if (!refreshToken) throw new MissingRefreshTokenError();
-
-          const session = await adapter.refresh(refreshToken);
-          return await persistSession(session);
-        } catch (error) {
-          // 서버가 거절했을 때만 로그인을 끝낸다. 연결이 잠깐 끊긴 것만으로 로그인이 풀리지 않게 한다.
-          if (endsSession(error)) await logout().catch(() => undefined);
-          throw error;
-        }
-      })().finally(() => {
-        refreshPromise = null;
-      });
+    if (startingGeneration !== null) {
+      return Promise.reject<AuthSession>(new SessionChangedError());
     }
+    if (refreshPromise) return refreshPromise;
 
-    return refreshPromise;
+    const mine = generation;
+    const promise = (async () => {
+      try {
+        const refreshToken = await tokenStore.getRefreshToken();
+        assertCurrent(mine);
+        if (!refreshToken) throw new MissingRefreshTokenError();
+
+        const session = await adapter.refresh(refreshToken);
+        assertCurrent(mine);
+        return await persistSession(session, mine);
+      } catch (error) {
+        assertCurrent(mine);
+        // 서버가 거절했을 때만 로그인을 끝낸다. 연결이 잠깐 끊긴 것만으로 로그인이 풀리지 않게 한다.
+        if (endsSession(error)) {
+          await endSession("expired").catch(() => undefined);
+        }
+        throw error;
+      }
+    })().finally(() => {
+      if (refreshPromise === promise) refreshPromise = null;
+    });
+    refreshPromise = promise;
+
+    return promise;
+  };
+
+  /** 지금 세션으로 보낸 요청만 결과를 쓴다. 그사이 세션이 바뀌면 SessionChangedError 로 끝낸다. */
+  const runInSession = async <T>(request: () => Promise<T>) => {
+    const mine = generation;
+    const result = await request();
+    assertCurrent(mine);
+    return result;
   };
 
   return {
     async login(input: LoginInput) {
-      return startSession(adapter.login(input));
+      return startSession(() => adapter.login(input));
     },
 
     async signup(input: SignupInput) {
-      return startSession(adapter.signup(input));
+      return startSession(() => adapter.signup(input));
     },
 
     async restore() {
+      const mine = generation;
       state.setRestoring();
       let accessToken: string | null;
       let refreshToken: string | null;
       try {
         ({ accessToken, refreshToken } = await tokenStore.getTokens());
       } catch (error) {
-        state.setUnavailable();
+        if (generation === mine) state.setUnavailable();
         throw error;
       }
+      assertCurrent(mine);
 
       if (!refreshToken) {
-        if (accessToken) await tokenStore.clear().catch(() => undefined);
+        if (accessToken) {
+          await enqueueTokenWrite(() => tokenStore.clear()).catch(
+            () => undefined,
+          );
+          assertCurrent(mine);
+        }
         state.setAnonymous();
         return null;
       }
@@ -147,7 +219,9 @@ export function createAuthSessionManager({
       // 재발급이 거절되면 refresh 가 익명으로 바꾼다. 그 밖의 실패는 토큰을 둔 채 연결 불가로 둔다.
       const restoreByRefresh = () =>
         refresh().catch((error: unknown) => {
-          if (!endsSession(error)) state.setUnavailable();
+          if (generation === mine && !endsSession(error)) {
+            state.setUnavailable();
+          }
           throw error;
         });
 
@@ -155,9 +229,11 @@ export function createAuthSessionManager({
 
       try {
         const member = await adapter.getCurrentMember();
+        assertCurrent(mine);
         state.setAuthenticated(member);
         return member;
       } catch (error) {
+        assertCurrent(mine);
         if (isUnauthorized(error)) return restoreByRefresh();
         state.setUnavailable();
         throw error;
@@ -165,6 +241,8 @@ export function createAuthSessionManager({
     },
 
     refresh,
-    logout,
+    /** 사용자가 직접 로그아웃한다. */
+    logout: () => endSession(),
+    runInSession,
   };
 }

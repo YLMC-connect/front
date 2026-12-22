@@ -17,9 +17,9 @@ import {
 import { AppIcon } from "../ui/app-icon";
 import { AppText } from "../ui/app-text";
 import { Card } from "../ui/display";
-import { Empty } from "../ui/feedback";
 import { MotionPressable } from "../ui/motion";
 import { ListSkeleton } from "../ui/skeleton";
+import { isQueryFailed } from "../../lib/queryState";
 
 /** 카드 전체(오늘 + 다가오는 일정)에 보일 최대 줄 수. 아래 카드들이 첫 화면에서 밀려나지 않게 한다. */
 export const SCHEDULE_ROW_LIMIT = 2;
@@ -85,7 +85,7 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
   );
 
   // 꺼짐이거나 불러오지 못하면 홈의 다른 카드처럼 숨긴다.
-  if (!isScheduleEnabled() || query.isError) return null;
+  if (!isScheduleEnabled() || isQueryFailed(query)) return null;
 
   const empty = groups.today.length === 0 && groups.later.length === 0;
 
@@ -117,11 +117,15 @@ export function UpcomingScheduleCard({ today = new Date() }: { today?: Date }) {
       {query.isPending ? (
         <ListSkeleton rows={2} />
       ) : empty ? (
-        <Empty
-          size="section"
-          title="다가오는 일정이 없어요"
+        // 카드 안에 회색 상자를 또 두면 눌리는 칸처럼 보여 글자만 둔다.
+        <AppText
+          variant="body"
+          tone="muted"
+          style={styles.emptyText}
           testID="home-schedule-empty"
-        />
+        >
+          다가오는 일정이 없어요
+        </AppText>
       ) : (
         <>
           {groups.today.length > 0 ? (
@@ -212,6 +216,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
+  },
+  emptyText: {
+    paddingBottom: theme.spacing[2],
   },
   todayBox: {
     paddingHorizontal: theme.spacing[3],

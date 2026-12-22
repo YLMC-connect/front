@@ -42,6 +42,7 @@ import {
 import { theme } from "../../src/constants/theme";
 import { authApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { useAuth } from "../../src/hooks/useAuth";
+import { SignupCompletedError } from "../../src/services/authAdapter";
 import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 import { isValidLoginId, sanitizeLoginId } from "../../src/lib/authValidation";
 import {
@@ -218,6 +219,9 @@ export default function SignupScreen() {
           if (target === "id") setIdAvailability(result);
           else setEmailAvailability(result);
         },
+        // 가입을 눌러 다시 확인할 때 적어 둔 "확인하고 있어요"를 지우고 결과를 보인다.
+        onSettled: () =>
+          setErrors((current) => ({ ...current, [target]: undefined })),
       },
     );
   };
@@ -283,8 +287,18 @@ export default function SignupScreen() {
   // (흐린 버튼은 왜 못 누르는지 알려 주지 않아 막히기 쉽다).
   const onSubmit = () => {
     const nextErrors = validateSignup(values);
+    // 중복 확인은 칸을 벗어날 때 저절로 된다. 그때 실패했으면 따로 누를 버튼이 없으므로 여기서 다시 확인한다.
+    const recheckTarget =
+      !nextErrors.id && currentIdAvailability === null
+        ? "id"
+        : !nextErrors.email && currentEmailAvailability === null
+          ? "email"
+          : null;
     if (!nextErrors.id && currentIdAvailability !== true) {
-      nextErrors.id = "아이디 중복 확인을 해주세요.";
+      nextErrors.id =
+        currentIdAvailability === false
+          ? "이미 사용 중인 아이디예요"
+          : "아이디를 확인하고 있어요. 확인되면 다시 눌러주세요.";
     }
     if (
       !nextErrors.password &&
@@ -293,8 +307,13 @@ export default function SignupScreen() {
       nextErrors.password = "비밀번호는 영문과 숫자를 함께 넣어주세요.";
     }
     if (!nextErrors.email && currentEmailAvailability !== true) {
-      nextErrors.email = "이메일 중복 확인을 해주세요.";
+      nextErrors.email =
+        currentEmailAvailability === false
+          ? "이미 사용 중인 이메일이에요"
+          : "이메일을 확인하고 있어요. 확인되면 다시 눌러주세요.";
     }
+
+    if (recheckTarget) onCheckAvailability(recheckTarget);
 
     if (nextErrors.id || nextErrors.password) {
       setErrors({ id: nextErrors.id, password: nextErrors.password });
@@ -330,6 +349,10 @@ export default function SignupScreen() {
 
     signup.mutate(signupInput, {
       onSuccess: () => router.replace("/"),
+      onError: (error) => {
+        // 계정은 만들어졌다. 여기 두면 다시 가입하다 "이미 사용 중"에 막히므로 로그인 화면에서 이어 가게 한다.
+        if (error instanceof SignupCompletedError) router.replace("/login");
+      },
     });
   };
 

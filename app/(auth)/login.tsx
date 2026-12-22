@@ -18,6 +18,7 @@ import { Checkbox } from "../../src/components/ui/checkbox";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
+  InfoBox,
   MotionEnter,
   MotionFadeIn,
   MotionPressable,
@@ -26,8 +27,11 @@ import {
 import { theme } from "../../src/constants/theme";
 import { authApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { useAuth } from "../../src/hooks/useAuth";
+import { ApiError } from "../../src/lib/apiClient";
 import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 import { isValidLoginId, sanitizeLoginId } from "../../src/lib/authValidation";
+import { useAuthStore } from "../../src/store/authStore";
+import type { LoginNotice } from "../../src/types/auth";
 
 type FormValues = {
   id: string;
@@ -46,12 +50,39 @@ function validateLogin(values: FormValues) {
   return errors;
 }
 
+const loginNotices: Record<
+  LoginNotice,
+  { title: string; description: string }
+> = {
+  expired: {
+    title: "로그인이 만료됐어요",
+    description: "안전을 위해 다시 로그인해주세요.",
+  },
+  signedUp: {
+    title: "가입이 끝났어요",
+    description: "만드신 아이디와 비밀번호로 로그인해주세요.",
+  },
+};
+
+/** 아이디·비밀번호가 틀렸을 때만 확인하라고 한다. 서버 오류까지 비밀번호 탓으로 돌리지 않는다. */
+function getLoginErrorMessage(error: unknown) {
+  const isWrongCredentials = error instanceof ApiError && error.status === 401;
+  return getApiErrorMessage(
+    error,
+    authApiErrorMessages,
+    isWrongCredentials
+      ? "아이디 또는 비밀번호를 확인해주세요."
+      : "지금은 로그인할 수 없어요. 잠시 후 다시 시도해주세요.",
+  );
+}
+
 const SAVED_ID_KEY = "ylmc.saved_login_id";
 /** 제목 위 로고 높이(pt). */
 const LOGO_HEIGHT = 52;
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const loginNotice = useAuthStore((state) => state.loginNotice);
   const [values, setValues] = useState<FormValues>({
     id: "",
     password: "",
@@ -78,13 +109,7 @@ export default function LoginScreen() {
   const isFilled = values.id.length > 0 && values.password.length > 0;
   const isSubmitting = login.isPending;
   const isLoginDimmed = !isFilled;
-  const formErrorMessage = login.error
-    ? getApiErrorMessage(
-        login.error,
-        authApiErrorMessages,
-        "아이디 또는 비밀번호를 확인해주세요.",
-      )
-    : "";
+  const formErrorMessage = login.error ? getLoginErrorMessage(login.error) : "";
   // 로그인 실패 때만 입력창을 흔든다(입력 오류는 흔들지 않음). 실패마다 다시 흔들도록 제출 시각을 쓴다.
   const loginFailureTrigger = login.isError ? login.submittedAt : null;
 
@@ -148,6 +173,14 @@ export default function LoginScreen() {
             </View>
 
             <MotionEnter mode="fadeUp" style={styles.form}>
+              {loginNotice ? (
+                <InfoBox
+                  tone={loginNotice === "signedUp" ? "success" : "info"}
+                  title={loginNotices[loginNotice].title}
+                  description={loginNotices[loginNotice].description}
+                  testID="login-notice"
+                />
+              ) : null}
               <MotionShake
                 testID="login-fields-shake"
                 trigger={loginFailureTrigger}

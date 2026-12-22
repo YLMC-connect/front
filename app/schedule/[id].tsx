@@ -101,7 +101,7 @@ export default function ScheduleDetailScreen() {
           <View style={[styles.state, glass.belowBarStyle]}>
             <ListSkeleton rows={3} />
           </View>
-        ) : query.isError || !item ? (
+        ) : !item ? (
           <View style={[styles.state, glass.belowBarStyle]}>
             <ErrorState
               message={

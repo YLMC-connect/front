@@ -52,6 +52,7 @@ import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 import { formatRelativeTime } from "../../../src/lib/relativeTime";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 /** 멤버 줄에 아바타를 몇 명까지 보이고 나머지는 "+N 더보기" 로 묶을지. */
 const MEMBER_PREVIEW_LIMIT = 4;
@@ -143,7 +144,7 @@ export default function GroupDetailScreen() {
     );
   }
 
-  if (detail.isError || !detail.data) {
+  if (isQueryFailed(detail) || !detail.data) {
     return (
       <Screen scroll={false} padded={false} applyTopInset={false}>
         <View style={[styles.loading, glass.belowBarStyle]}>

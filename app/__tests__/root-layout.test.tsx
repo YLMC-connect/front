@@ -2,10 +2,11 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AuthRouteNavigator } from "../../src/components/auth/AuthRouteNavigator";
 import { useAuthStore } from "../../src/store/authStore";
 import type { Member } from "../../src/types/common";
-import { restoreAuthSession } from "../../src/services/authService";
+import { logout, restoreAuthSession } from "../../src/services/authService";
 
 jest.mock("../../src/services/authService", () => ({
   restoreAuthSession: jest.fn().mockResolvedValue(null),
+  logout: jest.fn().mockResolvedValue(undefined),
 }));
 
 const TEST_USER: Member = {
@@ -56,6 +57,15 @@ describe("root auth route guard", () => {
     fireEvent.press(screen.getByText("다시 시도"));
 
     expect(restoreAuthSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the user leave the unreachable screen by signing in again", () => {
+    useAuthStore.getState().setUnavailable();
+
+    render(<AuthRouteNavigator />);
+    fireEvent.press(screen.getByText("다시 로그인"));
+
+    expect(logout).toHaveBeenCalledTimes(1);
   });
 
   it("allows app and modal routes only after authentication", () => {

@@ -304,6 +304,21 @@ describe("common motion", () => {
     await waitFor(() => expect(screen.queryByText("삭제 확인")).toBeNull());
   });
 
+  it("runs a confirm action once, not again while working or closing", () => {
+    const onConfirm = jest.fn();
+    const onCancel = jest.fn();
+    const props = { title: "삭제 확인", onConfirm, onCancel };
+    const screen = render(<ConfirmDialog {...props} visible />);
+    fireEvent.press(screen.getByTestId("confirm-dialog-confirm"));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+
+    screen.rerender(<ConfirmDialog {...props} visible loading />);
+    fireEvent.press(screen.getByTestId("confirm-dialog-confirm"));
+    fireEvent.press(screen.getByTestId("confirm-dialog-cancel"));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it("unmounts a bottom sheet after its exit motion", async () => {
     const screen = render(
       <BottomSheet visible title="상태 변경" onClose={jest.fn()}>

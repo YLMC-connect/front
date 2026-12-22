@@ -43,6 +43,7 @@ export function ConfirmDialog({
   confirmText = "확인",
   cancelText = "취소",
   danger = false,
+  loading = false,
 }: {
   visible: boolean;
   title: string;
@@ -52,7 +53,17 @@ export function ConfirmDialog({
   confirmText?: string;
   cancelText?: string;
   danger?: boolean;
+  /** 확인을 눌러 처리하는 중. 두 번 누르거나 창을 닫지 못하게 한다. */
+  loading?: boolean;
 }) {
+  // 창이 사라지는 동안(visible=false)이나 처리 중에 또 눌러도 한 번만 실행한다.
+  const locked = loading || !visible;
+  const handleCancel = () => {
+    if (!locked) onCancel();
+  };
+  const handleConfirm = () => {
+    if (!locked) onConfirm();
+  };
   // 배경이 먼저 어두워지고(progress), 패널은 목록 간격(60ms) 뒤 4% 작은 크기에서 커진다.
   const { mounted, progress, reduceMotion } = useMotionPresence(visible);
   const panelProgress = useSharedValue(0);
@@ -85,7 +96,7 @@ export function ConfirmDialog({
       transparent
       visible={mounted}
       animationType="none"
-      onRequestClose={onCancel}
+      onRequestClose={handleCancel}
     >
       <View style={styles.modalOverlay}>
         <Animated.View
@@ -118,7 +129,8 @@ export function ConfirmDialog({
             <Button
               variant={danger ? "danger" : "primary"}
               size="lg"
-              onPress={onConfirm}
+              loading={loading}
+              onPress={handleConfirm}
               testID="confirm-dialog-confirm"
             >
               {confirmText}
@@ -126,8 +138,12 @@ export function ConfirmDialog({
             <MotionPressable
               accessibilityRole="button"
               accessibilityLabel={cancelText}
-              onPress={onCancel}
-              style={styles.dialogCancel}
+              disabled={loading}
+              onPress={handleCancel}
+              style={[
+                styles.dialogCancel,
+                loading ? { opacity: theme.opacity.disabled } : null,
+              ]}
               testID="confirm-dialog-cancel"
             >
               <Text style={styles.dialogCancelText}>{cancelText}</Text>

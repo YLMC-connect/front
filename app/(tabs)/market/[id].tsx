@@ -86,6 +86,7 @@ import { NoScrollEdge } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 import { formatRelativeTime } from "../../../src/lib/relativeTime";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 /** 알림이 떠 있는 시간. 다른 화면(`group/[id]`)과 맞춘다. */
 const TOAST_MS = 2400;
@@ -209,7 +210,7 @@ export default function MarketDetailScreen() {
     );
   }
 
-  if (detail.isError || !detail.data) {
+  if (isQueryFailed(detail) || !detail.data) {
     return (
       <Screen
         padded={false}
@@ -356,6 +357,13 @@ export default function MarketDetailScreen() {
         // 마이페이지에서 열었으면 활동 내역으로 돌아간다.
         if (routeBase) router.back();
         else router.replace("/market");
+      },
+      onError: () => {
+        setShowDelete(false);
+        Alert.alert(
+          "삭제 실패",
+          "나눔 글을 삭제하지 못했어요. 다시 시도해주세요.",
+        );
       },
     });
   };
@@ -793,6 +801,7 @@ export default function MarketDetailScreen() {
         />
         <ConfirmDialog
           visible={showDelete}
+          loading={deletePost.isPending}
           title="나눔 글을 삭제할까요?"
           message="삭제하면 댓글도 함께 사라지고 되돌릴 수 없어요."
           confirmText="삭제"

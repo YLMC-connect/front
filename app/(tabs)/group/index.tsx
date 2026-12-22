@@ -41,6 +41,7 @@ import type {
   GroupServiceOverviewItem,
 } from "../../../src/types/group";
 import { useScaleHeightForFont } from "../../../src/lib/fontScale";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 type GroupSection = "groups" | "service" | "mine";
 
@@ -132,10 +133,16 @@ export default function GroupScreen() {
     setSection("groups");
     setCategory("all");
   });
-  const isError = overview.isError;
   const groups = (overview.data?.groups ?? []).filter(
     (group) => category === "all" || group.category === category,
   );
+  // 보던 목록이 있으면 새로고침·다음 쪽 받기가 실패해도 그대로 둔다(실패는 목록 끝에서 알린다).
+  // 맞는 모임을 찾던 중에 실패했을 때만 "없어요" 대신 오류로 보인다.
+  const isError =
+    isQueryFailed(overview) ||
+    (section === "groups" &&
+      overview.isFetchNextPageError &&
+      groups.length === 0);
   const serviceItems = overview.data?.services ?? [];
   const myGroups = isError ? [] : (overview.data?.myGroups ?? []);
   // 서버 목록에 카테고리 조건이 없어 받은 페이지 안에서만 걸린다. 카테고리를 고르면
@@ -144,6 +151,8 @@ export default function GroupScreen() {
     section === "groups" &&
     category !== "all" &&
     !isError &&
+    // 실패한 쪽을 저절로 다시 부르면 끝없이 되풀이된다. 다시 시도는 사용자가 누른다.
+    !overview.isFetchNextPageError &&
     overview.hasNextPage;
   const { fetchNextPage, isFetching } = overview;
   const loadedGroups = overview.data?.groups;
@@ -299,7 +308,11 @@ export default function GroupScreen() {
           <ErrorState
             message="소모임을 불러오지 못했어요. 다시 시도해주세요."
             error={overview.error}
-            onRetry={() => overview.refetch()}
+            onRetry={() =>
+              overview.isFetchNextPageError
+                ? overview.fetchNextPage()
+                : overview.refetch()
+            }
           />
         ) : section === "service" ? (
           serviceItems.length === 0 ? (

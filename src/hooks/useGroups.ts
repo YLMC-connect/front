@@ -35,6 +35,7 @@ import type {
   GroupRecruitStatus,
   GroupUpdateInput,
 } from "../types/group";
+import { invalidateMyActivity } from "./useMyPageActivity";
 
 export function useGroupOverview() {
   const query = useInfiniteQuery({
@@ -94,6 +95,7 @@ export function useCreateGroup() {
         detail,
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -168,6 +170,7 @@ function syncGroupMembership(
     detail,
   );
   queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
+  void invalidateMyActivity(queryClient);
   queryClient.invalidateQueries({
     queryKey: queryKeys.group.members(detail.id),
   });
@@ -242,6 +245,7 @@ export function useUpdateGroup(groupId: string) {
         detail,
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -253,6 +257,7 @@ export function useDeleteGroup(groupId: string) {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: queryKeys.group.detail(groupId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -270,6 +275,7 @@ export function useKickGroupMember(groupId: string) {
         queryKey: queryKeys.group.members(groupId),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -288,6 +294,7 @@ export function useUpdateGroupMemberStatus(groupId: string) {
         queryKey: queryKeys.group.members(groupId),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -305,6 +312,7 @@ export function useTransferGroupLeader(groupId: string) {
         queryKey: queryKeys.group.members(groupId),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -320,6 +328,7 @@ export function useUpdateGroupStatus(groupId: string) {
         detail,
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }

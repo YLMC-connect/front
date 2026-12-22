@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { appFont } from "../../../constants/fonts";
+import { MAX_FONT_SCALE } from "../../../lib/fontScale";
+import { useFontSizeStore } from "../../../store/fontSizeStore";
+import { AppText } from "../app-text";
 import { Text, TextInput } from "../text";
 
 const flat = (testID: string) =>
@@ -37,5 +40,23 @@ describe("Text · TextInput (Pretendard)", () => {
     );
 
     expect(flat("custom").fontFamily).toBe(appFont.semibold);
+  });
+
+  it("caps the phone setting so both settings together stay within the limit", () => {
+    useFontSizeStore.setState({ level: "xlarge" });
+    render(
+      <>
+        <Text testID="text">본문</Text>
+        <AppText testID="app-text">본문</AppText>
+        <TextInput testID="input" />
+      </>,
+    );
+
+    for (const testID of ["text", "app-text", "input"]) {
+      expect(
+        screen.getByTestId(testID).props.maxFontSizeMultiplier * 1.3,
+      ).toBeCloseTo(MAX_FONT_SCALE);
+    }
+    useFontSizeStore.setState({ level: "normal" });
   });
 });

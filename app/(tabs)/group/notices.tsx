@@ -46,6 +46,7 @@ import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 import { formatRelativeTime } from "../../../src/lib/relativeTime";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 /**
  * `/group/notices?id=` 는 지난 공지 목록, `&mode=write` 는 새 공지 쓰기,
@@ -100,7 +101,7 @@ function GroupNoticeList({ groupId }: { groupId: string }) {
                 testID="group-notice-list-skeleton"
               />
             </View>
-          ) : detail.isError || !detail.data ? (
+          ) : isQueryFailed(detail) || !detail.data ? (
             <View style={glass.belowBarStyle}>
               <ErrorState
                 message="공지를 불러오지 못했어요. 다시 시도해주세요."
@@ -294,12 +295,16 @@ function GroupNoticeForm({
   const isDirty = original
     ? title !== original.title || body !== original.content
     : Boolean(title.trim() || body.trim());
-  const form = useStepForm({ total: 1, isDirty });
+  const isPending = createNotice.isPending || updateNotice.isPending;
+  const form = useStepForm({
+    total: 1,
+    isDirty,
+    busy: isPending || deleteNotice.isPending,
+  });
   const leaveForm = () => form.leave(() => router.back());
   const waitingNotice = isEdit && detail.isPending;
 
   const isFilled = Boolean(title.trim() && body.trim());
-  const isPending = createNotice.isPending || updateNotice.isPending;
   const onSubmit = () => {
     if (!isFilled || isPending) return;
     const onSuccess = leaveForm;
@@ -310,7 +315,7 @@ function GroupNoticeForm({
     createNotice.mutate({ title, content: body }, { onSuccess });
   };
   const onConfirmDelete = () => {
-    if (!noticeId) return;
+    if (!noticeId || deleteNotice.isPending) return;
     deleteNotice.mutate(noticeId, {
       onSuccess: () => {
         setShowDelete(false);
@@ -441,6 +446,7 @@ function GroupNoticeForm({
 
         <ConfirmDialog
           visible={showDelete}
+          loading={deleteNotice.isPending}
           title="공지를 삭제할까요?"
           message="삭제한 공지는 되돌릴 수 없어요."
           confirmText="삭제"

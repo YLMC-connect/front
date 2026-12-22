@@ -1,7 +1,7 @@
 import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
-import { AppText, Badge, BarFooter, Card, CardTitleRow, ThinBar } from "../ui";
+import { AppText, Badge, BarFooter, Card, ThinBar } from "../ui";
 import { CohortTitle, MetaLine } from "./LifeStudyCardParts";
 import {
   joinParts,
@@ -51,9 +51,9 @@ export function MyCourseCard({
           </AppText>
         ) : null}
       </View>
-      <CardTitleRow chevron={Boolean(onPress)} style={styles.title}>
+      <View style={styles.title}>
         <CohortTitle cohort={row.cohort} title={row.name} />
-      </CardTitleRow>
+      </View>
       {section === "ongoing" ? (
         <View style={styles.bar}>
           {row.progress != null ? (

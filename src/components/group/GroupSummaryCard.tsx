@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { AppText, Badge, BarFooter, Card, CardTitleRow, ThinBar } from "../ui";
+import { AppText, Badge, BarFooter, Card, ThinBar } from "../ui";
 import { theme } from "../../constants/theme";
 
 /** 남은 자리 글자. 정원이 차면 "자리가 없어요". */
@@ -73,11 +73,14 @@ export function GroupSummaryCard({
             {categoryName ? <Badge tone="neutral">{categoryName}</Badge> : null}
           </View>
         ) : null}
-        <CardTitleRow style={statusLabel || categoryName ? styles.title : null}>
-          <AppText variant="body" weight="semibold" numberOfLines={2}>
-            {name}
-          </AppText>
-        </CardTitleRow>
+        <AppText
+          variant="body"
+          weight="semibold"
+          numberOfLines={2}
+          style={statusLabel || categoryName ? styles.title : null}
+        >
+          {name}
+        </AppText>
         {info ? (
           <AppText
             variant="label"

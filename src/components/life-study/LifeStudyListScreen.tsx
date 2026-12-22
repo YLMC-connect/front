@@ -1,4 +1,3 @@
-import { AppIcon } from "@/components/ui/app-icon";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRouteBase } from "../../lib/routeBase";
 import { useState } from "react";
@@ -26,7 +25,6 @@ import {
   Badge,
   Button,
   Card,
-  CardTitleRow,
   Empty,
   ErrorState,
   FadeInList,
@@ -260,7 +258,7 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
 
 /**
  * 신청 가능 카드: 마감 배지(D-day) → "N기 과정명" → 일정 줄 → 강사·팀장 줄 → 신청 인원 막대.
- * › 는 제목 줄 오른쪽에 두어 아래 막대가 카드 끝까지 간다.
+ * 막대가 카드 끝까지 가게 › 는 두지 않는다.
  */
 function OpenCourseCard({ course }: { course: LifeStudyOverviewCourse }) {
   const href = course.cohortId
@@ -283,12 +281,10 @@ function OpenCourseCard({ course }: { course: LifeStudyOverviewCourse }) {
           {deadline ?? "신청 가능"}
         </Badge>
       </View>
-      <CardTitleRow>
-        <CohortTitle
-          cohort={cohortLabel(course.cohortNumber)}
-          title={course.title}
-        />
-      </CardTitleRow>
+      <CohortTitle
+        cohort={cohortLabel(course.cohortNumber)}
+        title={course.title}
+      />
       {schedule ? (
         <MetaLine
           icon="calendar"
@@ -361,11 +357,6 @@ function CourseRows({
             <View testID={`life-study-row-${course.id}-badge`}>
               <Badge tone={badge.tone}>{badge.label}</Badge>
             </View>
-            <AppIcon
-              name="chevron-right"
-              size={20}
-              color={theme.colors.borderStrong}
-            />
           </MotionPressable>
         );
       })}
@@ -512,9 +503,7 @@ function ManagedCohorts({
             style={styles.courseCard}
             testID={`life-study-managed-${key}`}
           >
-            <CardTitleRow>
-              <CohortTitle cohort={cohort} title={course.title} />
-            </CardTitleRow>
+            <CohortTitle cohort={cohort} title={course.title} />
             {schedule ? (
               <MetaLine
                 icon="calendar"

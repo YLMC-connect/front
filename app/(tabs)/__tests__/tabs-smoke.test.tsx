@@ -3386,8 +3386,8 @@ describe("v1 tab smoke screens", () => {
     const seats = screen.getByTestId("life-study-row-12-seats");
     expect(seats).toHaveTextContent("18 / 24명 신청", { exact: false });
     expect(seats).toHaveTextContent("6자리 남음", { exact: false });
-    // 누르는 카드라 다른 탭처럼 오른쪽에 › 를 둔다
-    expect(screen.getAllByTestId("card-chevron").length).toBeGreaterThan(0);
+    // 막대가 카드 끝까지 가게 › 는 두지 않는다
+    expect(screen.queryByTestId("card-chevron")).toBeNull();
     list.unmount();
 
     jest.mocked(useLocalSearchParams).mockReturnValue({

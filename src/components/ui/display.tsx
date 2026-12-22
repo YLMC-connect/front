@@ -146,35 +146,6 @@ export function Card({
   );
 }
 
-/**
- * 카드 제목 줄: 제목 + 오른쪽 ›. 카드 아래에 막대가 있으면 카드 가운데 › 가 막대를 안쪽에서 끊으므로,
- * 카드에는 `chevron={false}` 를 주고 이 줄에 › 를 둔다.
- */
-export function CardTitleRow({
-  children,
-  chevron = true,
-  style,
-}: {
-  children: ReactNode;
-  chevron?: boolean;
-  style?: StyleProp<ViewStyle>;
-}) {
-  return (
-    <View style={[styles.cardTitleRow, style]}>
-      <View style={styles.cardTitle}>{children}</View>
-      {chevron ? (
-        <View pointerEvents="none" testID="card-chevron">
-          <AppIcon
-            name="chevron-right"
-            size={CHEVRON_SIZE}
-            color={theme.colors.borderStrong}
-          />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 export type BadgeTone = keyof typeof badgeTones;
 
 /**
@@ -411,12 +382,6 @@ const styles = StyleSheet.create({
     right: theme.layout.cardPadding,
     justifyContent: "center",
   },
-  cardTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[2],
-  },
-  cardTitle: { flex: 1, minWidth: 0 },
   cardPressed: {
     backgroundColor: theme.colors.surfaceSubtle,
   },

@@ -54,7 +54,6 @@ export {
   Badge,
   type BadgeTone,
   Card,
-  CardTitleRow,
   type CardVariant,
   Chip,
   VisualCover,

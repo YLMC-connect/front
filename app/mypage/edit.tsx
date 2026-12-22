@@ -9,7 +9,11 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { formatPhoneNumber } from "../../src/components/auth/signup/signupForm";
+import {
+  formatPhoneNumber,
+  isValidPhoneDigits,
+  phoneDigits,
+} from "../../src/components/auth/signup/signupForm";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   FormFieldHint,
@@ -33,12 +37,15 @@ import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 
 const PHONE_DUP_MESSAGE = "이미 사용 중인 연락처예요";
+const PHONE_INVALID_MESSAGE = "010으로 시작하는 연락처를 끝까지 입력해주세요.";
+
 /** 저장 토스트가 보일 만큼 기다렸다가 화면을 닫는다. */
 const LEAVE_DELAY_MS = 1200;
 
 export default function EditProfileScreen() {
   const router = useRouter();
-  const { data: member } = useMemberMe();
+  const memberQuery = useMemberMe();
+  const member = memberQuery.data;
   const updateMember = useUpdateMemberMe();
 
   const [phoneInput, setPhoneInput] = useState<string | null>(null);
@@ -47,7 +54,10 @@ export default function EditProfileScreen() {
   const glass = useGlassTopBarScroll();
 
   const phone = phoneInput ?? member?.phone ?? "";
-  const memberName = member?.name || "사용자";
+  // 아직 못 받았으면 가짜 이름("사용자") 대신 그대로 알린다.
+  const memberName =
+    member?.name ||
+    (memberQuery.isPending ? "불러오는 중이에요" : "불러오지 못했어요");
 
   const hasChange =
     phone.trim() !== "" && phone.trim() !== (member?.phone || "");
@@ -68,6 +78,10 @@ export default function EditProfileScreen() {
 
   const handleSave = async () => {
     if (!hasChange || saved || updateMember.isPending) return;
+    if (!isValidPhoneDigits(phoneDigits(phone))) {
+      setPhoneError(PHONE_INVALID_MESSAGE);
+      return;
+    }
     setPhoneError(null);
 
     try {
@@ -191,7 +205,7 @@ export default function EditProfileScreen() {
                 ? "프로필을 저장했어요"
                 : undefined
           }
-          icon={form.waitingToFinish ? "schedule" : "check"}
+          icon={saved ? "check" : "schedule"}
           offset={FLOATING_BOTTOM_BAR_INSET}
         />
         <ConfirmDialog

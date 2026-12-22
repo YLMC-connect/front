@@ -100,6 +100,8 @@ export default function PrayerHistoryScreen() {
                 icon="hands-pray"
                 title="중보기도 활동이 없어요"
                 description="기도방에 참여하면 활동 기간이 여기에 보여요."
+                actionLabel="기도방 보러 가기"
+                onAction={() => router.push("/prayer")}
                 testID="prayer-history-empty"
               />
             ) : null}

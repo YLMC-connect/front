@@ -12,11 +12,11 @@ export const authApiErrorMessages: ApiErrorMessageMap = {
 };
 
 export const communionApiErrorMessages: ApiErrorMessageMap = {
-  COM001: "존재하지 않는 동행입니다.",
-  COM002: "존재하지 않는 사용자입니다.",
-  COM003: "해당 동행의 방장만 수행할 수 있는 권한입니다.",
-  COM011: "해당 유저는 참여 중인 멤버가 아닙니다.",
-  COM012: "이미 해당 동행의 방장입니다.",
+  COM001: "지워졌거나 없는 모임이에요.",
+  COM002: "회원을 찾을 수 없어요.",
+  COM003: "모임을 만든 사람만 할 수 있어요.",
+  COM011: "이 모임의 멤버가 아니에요.",
+  COM012: "이미 이 모임을 맡고 있는 분이에요.",
   COM014: "이미 가입 신청했어요. 소모임장 승인을 기다려 주세요.",
   COM016: "가입 신청 내역이 없어요.",
   COM017: "이미 승인된 멤버예요. 소모임 나가기를 이용해 주세요.",

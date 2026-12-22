@@ -1,8 +1,16 @@
 import { BlurTargetView } from "expo-blur";
-import { useRef, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
+  type ScrollView,
   StyleSheet,
   TouchableWithoutFeedback,
   View,
@@ -12,6 +20,7 @@ import { SAVING_MESSAGE, type StepForm } from "../../hooks/useStepForm";
 import { AppText } from "./app-text";
 import { Button } from "./buttons";
 import { ConfirmDialog } from "./dialog";
+import { Toast } from "./feedback";
 import {
   FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
@@ -50,6 +59,35 @@ export function StepProgress({
   );
 }
 
+const StepScrollContext = createContext<((y: number) => void) | null>(null);
+
+/**
+ * 오류가 난 입력칸으로 화면을 옮긴다. `attention` 에 새 값(오류 객체)이 들어올 때마다 이 칸이 보이게 올린다.
+ * `StepFormLayout` 의 바로 아래 자식으로 둔다(높이를 그 안에서 잰다).
+ */
+export function StepFieldAnchor({
+  attention,
+  children,
+}: {
+  attention?: object;
+  children: ReactNode;
+}) {
+  const scrollTo = useContext(StepScrollContext);
+  const top = useRef(0);
+  useEffect(() => {
+    if (attention) scrollTo?.(top.current);
+  }, [attention, scrollTo]);
+  return (
+    <View
+      onLayout={({ nativeEvent }) => {
+        top.current = nativeEvent.layout.y;
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 /**
  * 단계형 글쓰기 창 뼈대(나눔 등록·소모임 개설·기도제목 등록).
  * 상단 바(첫 단계 ×, 그다음 ‹ 뒤로 + 오른쪽 "n/전체") → 진행 막대 → 단계 제목 → 입력 →
@@ -67,6 +105,7 @@ export function StepFormLayout({
   onSubmit,
   loading = false,
   error,
+  doneMessage,
   children,
   testID,
   headerTestID,
@@ -87,6 +126,8 @@ export function StepFormLayout({
    * 글자 수처럼 입력칸 오류는 그 칸의 `error` 로 칸 바로 아래에 보인다.
    */
   error?: string;
+  /** 등록을 마쳤다는 짧은 안내. 있으면 버튼을 막는다. 잠시 뒤 닫는 것은 화면이 한다. */
+  doneMessage?: string;
   children: ReactNode;
   testID?: string;
   headerTestID?: string;
@@ -96,6 +137,13 @@ export function StepFormLayout({
   const { step, total, isFirst, isLast } = form;
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll({ safeArea: false });
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollToField = useCallback((y: number) => {
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, y - theme.spacing["2"]),
+      animated: true,
+    });
+  }, []);
 
   return (
     <KeyboardAvoidingView
@@ -108,6 +156,7 @@ export function StepFormLayout({
         <PageScrollView
           // 단계가 바뀌면 맨 위부터 보이게 새로 그린다.
           key={step}
+          ref={scrollRef}
           {...glass.scrollProps}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -125,7 +174,9 @@ export function StepFormLayout({
               >
                 {heading}
               </AppText>
-              {children}
+              <StepScrollContext.Provider value={scrollToField}>
+                {children}
+              </StepScrollContext.Provider>
             </View>
           </TouchableWithoutFeedback>
         </PageScrollView>
@@ -188,7 +239,7 @@ export function StepFormLayout({
           </AppText>
         ) : null}
         <Button
-          disabled={loading}
+          disabled={loading || Boolean(doneMessage)}
           loading={isLast && loading}
           onPress={isLast ? onSubmit : onNext}
           size="lg"
@@ -204,6 +255,7 @@ export function StepFormLayout({
         </Button>
       </FloatingBottomBar>
 
+      <Toast message={doneMessage} offset={FLOATING_BOTTOM_BAR_INSET} />
       <ConfirmDialog
         visible={form.closeConfirm.visible}
         title="작성 중인 내용이 사라져요"

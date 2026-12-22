@@ -92,6 +92,7 @@ export function PrayerContent({
     <PrayerMineSegment
       overview={data}
       onOpenApply={() => onChangeSegment("apply")}
+      onRetry={() => void refetch()}
     />
   );
 }
@@ -99,9 +100,11 @@ export function PrayerContent({
 function PrayerMineSegment({
   overview,
   onOpenApply,
+  onRetry,
 }: {
   overview: PrayerOverview;
   onOpenApply: () => void;
+  onRetry: () => void;
 }) {
   const joinedRooms = overview.rooms.filter((room) => room.status === "joined");
   const hasPending = overview.rooms.some((room) => room.status === "pending");
@@ -145,6 +148,12 @@ function PrayerMineSegment({
                 </Card>
               ))}
             </>
+          ) : overview.roomsFailed ? (
+            <ErrorState
+              size="section"
+              onRetry={onRetry}
+              testID="prayer-rooms-error"
+            />
           ) : (
             <Empty
               size="section"
@@ -169,7 +178,13 @@ function PrayerMineSegment({
           testID="prayer-request-section-header"
         />
         <View style={styles.stack}>
-          {overview.requests.length === 0 ? (
+          {overview.requests.length === 0 && overview.requestsFailed ? (
+            <ErrorState
+              size="section"
+              onRetry={onRetry}
+              testID="prayer-requests-error"
+            />
+          ) : overview.requests.length === 0 ? (
             <Empty
               size="section"
               title="등록된 기도제목이 없어요"
@@ -384,7 +399,7 @@ function PrayerApplySegment({ overview }: { overview: PrayerOverview }) {
       <ConfirmDialog
         visible={cancelTarget != null}
         title="기도방 신청을 취소할까요?"
-        message="다시 신청하면 승인을 기다려야 해요."
+        message="취소해도 다시 신청할 수 있어요. 그때는 다시 승인을 기다려야 해요."
         confirmText="신청 취소"
         cancelText="닫기"
         danger

@@ -45,6 +45,7 @@ import {
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
+import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import {
   useAndroidBottomInset,
   withBottomInset,
@@ -131,6 +132,10 @@ export default function MarketDetailScreen() {
   // 지울 댓글. null 이면 확인 창이 닫혀 있다.
   const [deleteCommentTarget, setDeleteCommentTarget] =
     useState<MarketDetailComment | null>(null);
+  // 쓰던 글을 지워도 되는지 묻는 중. 지우면 이어서 할 동작(답글·수정)을 담는다.
+  const [draftGuard, setDraftGuard] = useState<{ run: () => void } | null>(
+    null,
+  );
   const [showManageSheet, setShowManageSheet] = useState(false);
   const [showOtherSheet, setShowOtherSheet] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
@@ -250,8 +255,14 @@ export default function MarketDetailScreen() {
   const authorName = market.authorName;
   const isCommentPending = createComment.isPending || updateComment.isPending;
   // 글쓴이는 받은 댓글에 답글로만 대화한다(서버도 글쓴이의 새 댓글을 막는다)
+  // 끝난 나눔은 지난 댓글만 보인다
   const canWriteComment =
-    !isOwn || replyTarget !== null || editingCommentId !== null;
+    !isDone && (!isOwn || replyTarget !== null || editingCommentId !== null);
+  const resetCommentErrors = () => {
+    createComment.reset();
+    updateComment.reset();
+    deleteComment.reset();
+  };
   const resetCommentComposer = () => {
     setComment("");
     setEditingCommentId(null);
@@ -261,6 +272,7 @@ export default function MarketDetailScreen() {
   };
   const onSubmitComment = () => {
     if (!comment.trim() || !canWriteComment) return;
+    resetCommentErrors();
     if (editingCommentId) {
       updateComment.mutate(
         { commentId: editingCommentId, content: comment },
@@ -273,17 +285,36 @@ export default function MarketDetailScreen() {
       { onSuccess: resetCommentComposer },
     );
   };
-  const onReplyComment = (target: MarketDetailComment) => {
+  /** 쓰던 글이 지워지는 동작이면 먼저 묻고, 아니면 바로 한다. */
+  const guardDraft = (run: () => void) => {
+    const original = editingCommentId
+      ? (market.comments
+          .flatMap((item) => [item, ...(item.replies ?? [])])
+          .find((item) => item.id === editingCommentId)?.content ?? "")
+      : "";
+    if (comment.trim() && comment !== original) setDraftGuard({ run });
+    else run();
+  };
+  const startReply = (target: MarketDetailComment) => {
     setEditingCommentId(null);
     setReplyTarget(target);
     setComment("");
     commentInputRef.current?.focus();
   };
-  const onEditComment = (target: MarketDetailComment) => {
+  const startEdit = (target: MarketDetailComment) => {
     setReplyTarget(null);
     setEditingCommentId(target.id);
     setComment(target.content ?? "");
     commentInputRef.current?.focus();
+  };
+  const onReplyComment = (target: MarketDetailComment) => {
+    // 같은 댓글에 이미 답글을 쓰는 중이면 그대로 이어 쓴다
+    if (replyTarget?.id === target.id) commentInputRef.current?.focus();
+    else guardDraft(() => startReply(target));
+  };
+  const onEditComment = (target: MarketDetailComment) => {
+    if (editingCommentId === target.id) commentInputRef.current?.focus();
+    else guardDraft(() => startEdit(target));
   };
   const onDeleteComment = (target: MarketDetailComment) => {
     setDeleteCommentTarget(target);
@@ -292,6 +323,7 @@ export default function MarketDetailScreen() {
     const target = deleteCommentTarget;
     setDeleteCommentTarget(null);
     if (!target) return;
+    resetCommentErrors();
     deleteComment.mutate(target.id, {
       onSuccess: () => {
         if (editingCommentId === target.id || replyTarget?.id === target.id) {
@@ -313,9 +345,11 @@ export default function MarketDetailScreen() {
       onError: (error) => {
         Alert.alert(
           "상태 변경 실패",
-          error instanceof Error
-            ? error.message
-            : "상태를 바꾸지 못했어요. 다시 시도해주세요.",
+          getApiErrorMessage(
+            error,
+            {},
+            "상태를 바꾸지 못했어요. 다시 시도해주세요.",
+          ),
         );
       },
     });
@@ -617,8 +651,8 @@ export default function MarketDetailScreen() {
                 isPostMine={isOwn}
                 afterPlace={Boolean(market.location)}
                 comments={market.comments}
-                onReply={onReplyComment}
-                onEdit={onEditComment}
+                onReply={isDone ? undefined : onReplyComment}
+                onEdit={isDone ? undefined : onEditComment}
                 onDelete={onDeleteComment}
                 onReport={(target) =>
                   setReportTarget({ type: "SHARE_COMMENT", id: target.id })
@@ -649,74 +683,87 @@ export default function MarketDetailScreen() {
               style={StyleSheet.absoluteFill}
               testID="market-detail-composer-gradient"
             />
-            <View style={styles.composerField}>
-              {editingCommentId || replyTarget ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={resetCommentComposer}
-                  hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-                  style={styles.cancelEdit}
-                  testID="market-comment-cancel"
-                >
-                  <AppText variant="caption" weight="semibold">
-                    {editingCommentId ? "수정 취소" : "답글 취소"}
-                  </AppText>
-                </Pressable>
-              ) : null}
-              <TextInput
-                ref={commentInputRef}
-                testID="market-comment-input"
-                // 글쓴이가 답글 대상을 고르지 않았으면 들어온 글자도 받지 않는다
-                value={canWriteComment ? comment : ""}
-                onChangeText={canWriteComment ? setComment : undefined}
-                editable={!isCommentPending && canWriteComment}
-                maxLength={MARKET_COMMENT_MAX_LENGTH}
-                placeholder={
-                  editingCommentId
-                    ? "댓글을 수정해주세요"
-                    : replyTarget
-                      ? `${replyTarget.authorName}님에게 답글 달기`
-                      : isOwn
-                        ? "받은 댓글에 '답글 달기'로 대화해요"
-                        : "댓글을 입력해주세요"
-                }
-                placeholderTextColor={theme.colors.textMuted}
-                style={styles.commentInput}
-              />
-              <Pressable
-                testID="market-comment-submit"
-                accessibilityRole="button"
-                accessibilityLabel={
-                  editingCommentId
-                    ? "댓글 수정"
-                    : replyTarget
-                      ? "답글 등록"
-                      : "댓글 등록"
-                }
-                onPress={onSubmitComment}
-                disabled={
-                  !comment.trim() || isCommentPending || !canWriteComment
-                }
-                hitSlop={4}
-                style={styles.sendButton}
+            {isDone ? (
+              <View
+                style={styles.composerClosed}
+                testID="market-comment-closed"
               >
-                {/* 알약 입력칸 안에 동그란 버튼을 또 넣지 않고, 무엇을 하는지 바로 읽히는 글자 버튼으로 둔다 */}
-                {isCommentPending ? (
-                  <ActivityIndicator
-                    size="small"
-                    color={theme.colors.primary}
-                  />
-                ) : (
-                  <AppText
-                    variant="label"
-                    weight="semibold"
-                    tone={comment.trim() && canWriteComment ? "brand" : "muted"}
+                <AppText variant="label" tone="muted">
+                  나눔이 끝나 댓글을 쓸 수 없어요
+                </AppText>
+              </View>
+            ) : (
+              <View style={styles.composerField}>
+                {editingCommentId || replyTarget ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={resetCommentComposer}
+                    hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                    style={styles.cancelEdit}
+                    testID="market-comment-cancel"
                   >
-                    {editingCommentId ? "수정" : "등록"}
-                  </AppText>
-                )}
-              </Pressable>
-            </View>
+                    <AppText variant="caption" weight="semibold">
+                      {editingCommentId ? "수정 취소" : "답글 취소"}
+                    </AppText>
+                  </Pressable>
+                ) : null}
+                <TextInput
+                  ref={commentInputRef}
+                  testID="market-comment-input"
+                  // 글쓴이가 답글 대상을 고르지 않았으면 들어온 글자도 받지 않는다
+                  value={canWriteComment ? comment : ""}
+                  onChangeText={canWriteComment ? setComment : undefined}
+                  editable={!isCommentPending && canWriteComment}
+                  maxLength={MARKET_COMMENT_MAX_LENGTH}
+                  placeholder={
+                    editingCommentId
+                      ? "댓글을 수정해주세요"
+                      : replyTarget
+                        ? `${replyTarget.authorName}님에게 답글 달기`
+                        : isOwn
+                          ? "받은 댓글에 '답글 달기'로 대화해요"
+                          : "댓글을 입력해주세요"
+                  }
+                  placeholderTextColor={theme.colors.textMuted}
+                  style={styles.commentInput}
+                />
+                <Pressable
+                  testID="market-comment-submit"
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    editingCommentId
+                      ? "댓글 수정"
+                      : replyTarget
+                        ? "답글 등록"
+                        : "댓글 등록"
+                  }
+                  onPress={onSubmitComment}
+                  disabled={
+                    !comment.trim() || isCommentPending || !canWriteComment
+                  }
+                  hitSlop={4}
+                  style={styles.sendButton}
+                >
+                  {/* 알약 입력칸 안에 동그란 버튼을 또 넣지 않고, 무엇을 하는지 바로 읽히는 글자 버튼으로 둔다 */}
+                  {isCommentPending ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={theme.colors.primary}
+                    />
+                  ) : (
+                    <AppText
+                      variant="label"
+                      weight="semibold"
+                      tone={
+                        comment.trim() && canWriteComment ? "brand" : "muted"
+                      }
+                    >
+                      {editingCommentId ? "수정" : "등록"}
+                    </AppText>
+                  )}
+                </Pressable>
+              </View>
+            )}
           </View>
         </KeyboardAvoidingView>
         {createComment.isError ||
@@ -785,6 +832,20 @@ export default function MarketDetailScreen() {
           actions={manageActions}
           onClose={() => setShowManageSheet(false)}
           testID="market-manage-sheet"
+        />
+        <ConfirmDialog
+          visible={draftGuard !== null}
+          title="쓰던 글을 지울까요?"
+          message="지금 쓰던 댓글은 저장되지 않아요."
+          confirmText="지우기"
+          cancelText="계속 쓰기"
+          danger
+          onCancel={() => setDraftGuard(null)}
+          onConfirm={() => {
+            const guard = draftGuard;
+            setDraftGuard(null);
+            guard?.run();
+          }}
         />
         <ConfirmDialog
           visible={deleteCommentTarget !== null}

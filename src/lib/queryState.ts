@@ -17,3 +17,17 @@ function isGone(error: unknown) {
 export function isQueryFailed({ isError, data, error }: QueryLike) {
   return isError && (data === undefined || isGone(error));
 }
+
+/**
+ * 처음 받는 중에 인터넷이 끊겨 멈춰 있는지. react-query 는 오프라인이면 요청을 멈추고 `isPending` 으로 두므로,
+ * 이때는 로딩이나 "없어요" 대신 연결을 확인하라고 알린다. 다시 연결되면 저절로 이어 받는다.
+ */
+export function isQueryOffline({
+  isPending,
+  fetchStatus,
+}: {
+  isPending: boolean;
+  fetchStatus: string;
+}) {
+  return isPending && fetchStatus === "paused";
+}

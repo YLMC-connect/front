@@ -1,4 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { onlineManager } from "@tanstack/react-query";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import FaqScreen from "../faq";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import * as siteContentService from "../../../src/services/siteContentService";
@@ -28,6 +29,13 @@ describe("FaqScreen", () => {
       ],
     },
   ];
+
+  it("says the connection is lost instead of empty while offline", async () => {
+    act(() => onlineManager.setOnline(false));
+    renderWithClient(<FaqScreen />);
+    expect(await screen.findByText("인터넷 연결이 끊겼어요")).toBeTruthy();
+    act(() => onlineManager.setOnline(true));
+  });
 
   it("renders categories and filters FAQs by selected category", async () => {
     jest

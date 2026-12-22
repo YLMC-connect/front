@@ -195,7 +195,15 @@ describe("httpPrayerDataSource", () => {
           description: "수술이 잘 끝나기를",
         },
       ],
+      // 비어 있는 것이 아니라 못 받은 것임을 화면이 알 수 있게 한다
+      roomsFailed: true,
     });
+  });
+
+  it("fails the overview when every endpoint fails", async () => {
+    const { request, dataSource } = setup();
+    request.mockRejectedValue(new Error("network"));
+    await expect(dataSource.getOverview()).rejects.toThrow("network");
   });
 
   it("sends completion without a body and returns only status fields", async () => {

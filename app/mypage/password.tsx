@@ -235,7 +235,7 @@ export default function PasswordChangeScreen() {
                 ? "비밀번호를 바꿨어요"
                 : undefined
           }
-          icon={form.waitingToFinish ? "schedule" : "check"}
+          icon={changed ? "check" : "schedule"}
           offset={FLOATING_BOTTOM_BAR_INSET}
         />
         <ConfirmDialog

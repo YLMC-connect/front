@@ -89,6 +89,29 @@ describe("mypage history screens", () => {
     expect(await screen.findByTestId("prayer-history-empty")).toBeTruthy();
   });
 
+  it("shows applied courses before they start", async () => {
+    jest
+      .spyOn(mypageService, "fetchMyPageActivityLifeStudies")
+      .mockResolvedValue({
+        completionCount: 0,
+        applications: [
+          {
+            cohortId: 5,
+            lifeStudyId: 2,
+            name: "생명의 삶",
+            cohortNumber: 7,
+            startDate: "2027-01-10",
+          },
+        ],
+        ongoing: [],
+        completed: [],
+      } as never);
+    renderWithClient(<LifeStudyHistoryScreen />);
+
+    expect(await screen.findByText("생명의 삶")).toBeTruthy();
+    expect(screen.getAllByText("신청 중").length).toBeGreaterThan(0);
+  });
+
   it("splits life study history into ongoing and completed", async () => {
     jest
       .spyOn(mypageService, "fetchMyPageActivityLifeStudies")

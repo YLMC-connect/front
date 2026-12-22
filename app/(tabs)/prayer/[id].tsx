@@ -266,11 +266,22 @@ export default function PrayerDetailScreen() {
                   </View>
                 </View>
 
-                <ProgressBar
-                  label={`이번 주 완료 ${completedCount}명 / ${totalMembers}명`}
-                  value={completionRate}
-                  testID="prayer-detail-progress"
-                />
+                {statusFailed &&
+                activeTab === "status" ? null : statusFailed ? (
+                  // 못 받았는데 "0명 / 0명"이라고 하지 않는다(현황 탭은 아래 본문이 같은 오류를 알린다)
+                  <ErrorState
+                    size="section"
+                    error={statusQuery.error}
+                    onRetry={() => void statusQuery.refetch()}
+                    testID="prayer-detail-progress-error"
+                  />
+                ) : (
+                  <ProgressBar
+                    label={`이번 주 완료 ${completedCount}명 / ${totalMembers}명`}
+                    value={completionRate}
+                    testID="prayer-detail-progress"
+                  />
+                )}
               </Card>
             )}
           </View>

@@ -2,7 +2,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Alert, Linking, StyleSheet, View } from "react-native";
 import { UpcomingScheduleCard } from "../../src/components/home/UpcomingScheduleCard";
 import { AnimatedLogoMark } from "../../src/components/brand/AnimatedLogoMark";
 import { StickyHeaderScreen } from "../../src/components/layout/StickyHeaderScreen";
@@ -328,7 +328,12 @@ export default function HomeScreen() {
         onConfirm={() => {
           setSermonConfirmOpen(false);
           if (sundaySermon?.videoUrl) {
-            void Linking.openURL(sundaySermon.videoUrl);
+            Linking.openURL(sundaySermon.videoUrl).catch(() =>
+              Alert.alert(
+                "설교를 열지 못했어요",
+                "인터넷 연결을 확인하고 다시 시도해주세요.",
+              ),
+            );
           }
         }}
       />

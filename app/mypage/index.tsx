@@ -11,6 +11,7 @@ import {
   Card,
   ConfirmDialog,
   GlassTopBar,
+  Skeleton,
   useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
@@ -74,7 +75,9 @@ export default function MyPageScreen() {
     contentPaddingTop: theme.spacing["2"],
   });
 
-  const memberName = member?.name || "사용자";
+  const memberName = member?.name ?? "";
+  // 아직 못 받았으면 가짜 이름("사용자") 대신 그대로 알린다.
+  const isMemberMissing = !member && !memberQuery.isPending;
   const churchLabel = member?.department
     ? `열린문교회 · ${member.department}`
     : "열린문교회";
@@ -122,9 +125,19 @@ export default function MyPageScreen() {
                 seed={member?.id || memberName}
               />
               <View style={styles.profileText}>
-                <AppText variant="heading">{memberName}</AppText>
+                {member ? (
+                  <AppText variant="heading">{memberName}</AppText>
+                ) : isMemberMissing ? (
+                  <AppText variant="body" weight="semibold">
+                    이름을 불러오지 못했어요
+                  </AppText>
+                ) : (
+                  <Skeleton width={96} height={24} />
+                )}
                 <AppText variant="label" tone="muted">
-                  {churchLabel}
+                  {isMemberMissing
+                    ? "아래로 당겨 새로고침해주세요"
+                    : churchLabel}
                 </AppText>
                 <AppText variant="label" weight="semibold" tone="brand">
                   프로필 수정

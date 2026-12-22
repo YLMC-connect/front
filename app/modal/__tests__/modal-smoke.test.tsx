@@ -239,18 +239,29 @@ describe("modal smoke screens", () => {
     expect(screen.queryByText("카테고리를 골라주세요.")).toBeNull();
     fireEvent.press(screen.getByTestId("market-new-next"));
     expect(screen.getByText("3/3")).toBeTruthy();
+    // 빠진 칸은 그 칸 아래에 알린다
+    fireEvent.press(screen.getByTestId("market-new"));
+    expect(screen.getByText("수령 장소를 입력해주세요.")).toBeTruthy();
+    expect(screen.queryByTestId("market-form-screen-error")).toBeNull();
+    fireEvent.changeText(screen.getByLabelText("나눔 수령 장소"), "교회 로비");
+    fireEvent.press(screen.getByTestId("market-new"));
+    expect(
+      screen.getByText("상세 설명은 5~500자로 입력해주세요."),
+    ).toBeTruthy();
     fireEvent.changeText(
       screen.getByLabelText("나눔 상세 설명"),
       "깨끗하게 사용한 물품입니다.",
     );
-    fireEvent.changeText(screen.getByLabelText("나눔 수령 장소"), "교회 로비");
     fireEvent.press(screen.getByTestId("market-new"));
 
+    // 창을 닫고 목록 위에 상세를 쌓는다(뒤로가기가 목록으로 가게)
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith(
+      expect(router.push).toHaveBeenCalledWith(
         expect.stringMatching(/^\/market\/mock-market-/),
       ),
     );
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
     expect(marketService.createMarketPost).toHaveBeenCalledWith(
       expect.objectContaining({ category: "OTHER" }),
     );
@@ -749,8 +760,15 @@ describe("modal smoke screens", () => {
         anonymous: true,
       }),
     );
-    // 등록이 끝나면 닫힘 막기를 풀고 창을 닫는다
-    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    // 등록했다고 잠깐 알린 뒤 창을 닫는다. 그동안 다시 누를 수 없다
+    expect(await screen.findByText("기도제목을 등록했어요")).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+    expect(
+      screen.getByTestId("prayer-new").props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    await waitFor(() => expect(router.back).toHaveBeenCalled(), {
+      timeout: 2500,
+    });
     expect(mockPreventRemove.enabled).toBe(false);
   });
 

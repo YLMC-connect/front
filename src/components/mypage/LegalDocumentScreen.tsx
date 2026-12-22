@@ -18,6 +18,7 @@ import { LegalBlocks } from "../legal/LegalBlocks";
 import { useActiveSitePolicy } from "../../hooks/useSiteContent";
 import type { SitePolicyType } from "../../types/siteContentApi";
 import { PageScrollView } from "../ui/no-scroll-edge";
+import { isQueryOffline } from "../../lib/queryState";
 
 export type LegalTab = "terms" | "privacy";
 
@@ -60,12 +61,9 @@ export function LegalDocumentScreen({
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<LegalTab>(initialTab);
-  const {
-    data: policy,
-    isLoading,
-    isError,
-    refetch,
-  } = useActiveSitePolicy(POLICY_TYPE[tab]);
+  const policyQuery = useActiveSitePolicy(POLICY_TYPE[tab]);
+  const { data: policy, refetch } = policyQuery;
+  const offline = isQueryOffline(policyQuery);
 
   const effectiveDateText = formatEnforcedAt(policy?.enforcedAt);
   const blurTarget = useRef<View | null>(null);
@@ -74,7 +72,7 @@ export function LegalDocumentScreen({
   return (
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        {isLoading ? (
+        {policyQuery.isPending && !offline ? (
           <View
             style={[styles.skeleton, glass.belowBarStyle]}
             testID="legal-skeleton"
@@ -88,10 +86,11 @@ export function LegalDocumentScreen({
             <Skeleton width="100%" height={20} />
             <Skeleton width="64%" height={20} />
           </View>
-        ) : isError && !policy ? (
+        ) : offline || (policyQuery.isError && !policy) ? (
           <View style={[styles.root, glass.belowBarStyle]}>
             <ErrorState
               message={COPY[tab].error}
+              error={policyQuery.error}
               onRetry={() => void refetch()}
             />
           </View>

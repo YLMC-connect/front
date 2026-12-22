@@ -8,7 +8,13 @@ import {
   type ReactNode,
   useRef,
 } from "react";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  View,
+} from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   GroupActionSheet,
@@ -75,6 +81,7 @@ export default function GroupDetailScreen() {
   const [showManageSheet, setShowManageSheet] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showStatusConfirm, setShowStatusConfirm] = useState(false);
   const [showCancelApplyConfirm, setShowCancelApplyConfirm] = useState(false);
   const [showJoinConfirm, setShowJoinConfirm] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>();
@@ -248,8 +255,7 @@ export default function GroupDetailScreen() {
             key: "status",
             label: isClosed ? "다시 모집하기" : "모집 마감하기",
             icon: "sync-alt",
-            onPress: () =>
-              updateStatusMutation.mutate(isClosed ? "open" : "closed"),
+            onPress: () => setShowStatusConfirm(true),
           } satisfies GroupSheetAction,
         ]
       : []),
@@ -274,12 +280,26 @@ export default function GroupDetailScreen() {
   ];
   const singleManageAction =
     manageActions.length === 1 ? manageActions[0] : undefined;
-  // 상태 색 뜻: 진행 중(모집중) = success, 끝남(모집완료) = neutral.
-  const statusBadge = (
-    <Badge tone={groupStatusTone(group.status)}>
-      {groupStatusLabel(group.status)}
-    </Badge>
-  );
+  const onConfirmStatus = () => {
+    if (updateStatusMutation.isPending) return;
+    updateStatusMutation.mutate(isClosed ? "open" : "closed", {
+      onSuccess: () => {
+        setShowStatusConfirm(false);
+        setToastMessage(isClosed ? "다시 모집해요" : "모집을 마감했어요");
+      },
+      onError: (error) => {
+        setShowStatusConfirm(false);
+        Alert.alert(
+          "상태 변경 실패",
+          getApiErrorMessage(
+            error,
+            communionApiErrorMessages,
+            "모집 상태를 바꾸지 못했어요. 다시 시도해주세요.",
+          ),
+        );
+      },
+    });
+  };
 
   return (
     <Screen scroll={false} padded={false} applyTopInset={false}>
@@ -305,23 +325,10 @@ export default function GroupDetailScreen() {
             <View style={styles.sheet} testID="group-detail-sheet">
               <View style={styles.header}>
                 <View style={styles.chips}>
-                  {isLeader && isApproved ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`모집 상태 변경: 현재 ${isClosed ? "모집완료" : "모집중"}`}
-                      disabled={updateStatusMutation.isPending}
-                      hitSlop={{ top: 9, bottom: 9 }}
-                      onPress={() => {
-                        updateStatusMutation.mutate(
-                          isClosed ? "open" : "closed",
-                        );
-                      }}
-                    >
-                      {statusBadge}
-                    </Pressable>
-                  ) : (
-                    statusBadge
-                  )}
+                  {/* 상태 배지는 보기만 한다. 모집 마감은 관리 시트에서 확인하고 바꾼다. */}
+                  <Badge tone={groupStatusTone(group.status)}>
+                    {groupStatusLabel(group.status)}
+                  </Badge>
                   {isService ? null : (
                     <Badge tone="info">
                       {groupCategoryName(group.category, categoriesQuery.data)}
@@ -487,7 +494,11 @@ export default function GroupDetailScreen() {
                       testID="volunteer-applicants-section"
                     />
                     {applicantNames.length === 0 ? (
-                      <AppText variant="label" tone="muted">
+                      <AppText
+                        variant="label"
+                        tone="muted"
+                        style={styles.applicantEmpty}
+                      >
                         아직 신청한 사람이 없어요.
                       </AppText>
                     ) : (
@@ -710,8 +721,10 @@ export default function GroupDetailScreen() {
                   setToastMessage(
                     isService ? "신청을 보냈어요" : "가입 신청했어요",
                   );
-                } else if (isService) {
-                  setToastMessage("봉사를 신청했어요");
+                } else {
+                  setToastMessage(
+                    isService ? "봉사를 신청했어요" : "소모임에 가입했어요",
+                  );
                 }
               },
             });
@@ -719,6 +732,7 @@ export default function GroupDetailScreen() {
         />
         <ConfirmDialog
           visible={showLeaveConfirm}
+          loading={leaveGroupMutation.isPending}
           title={isService ? "봉사 신청을 취소할까요?" : "소모임에서 나갈까요?"}
           message={
             isService
@@ -733,12 +747,17 @@ export default function GroupDetailScreen() {
             if (leaveGroupMutation.isPending) return;
             resetMembershipErrors();
             leaveGroupMutation.mutate(undefined, {
+              onSuccess: () =>
+                setToastMessage(
+                  isService ? "봉사 신청을 취소했어요" : "소모임에서 나왔어요",
+                ),
               onSettled: () => setShowLeaveConfirm(false),
             });
           }}
         />
         <ConfirmDialog
           visible={showCancelApplyConfirm}
+          loading={cancelApplicationMutation.isPending}
           title={isService ? "신청을 취소할까요?" : "가입 신청을 취소할까요?"}
           message="취소한 뒤에도 다시 신청할 수 있어요."
           confirmText="신청 취소"
@@ -749,12 +768,30 @@ export default function GroupDetailScreen() {
             if (cancelApplicationMutation.isPending) return;
             resetMembershipErrors();
             cancelApplicationMutation.mutate(undefined, {
+              onSuccess: () =>
+                setToastMessage(
+                  isService ? "신청을 취소했어요" : "가입 신청을 취소했어요",
+                ),
               onSettled: () => setShowCancelApplyConfirm(false),
             });
           }}
         />
         <ConfirmDialog
+          visible={showStatusConfirm}
+          loading={updateStatusMutation.isPending}
+          title={isClosed ? "다시 모집할까요?" : "모집을 마감할까요?"}
+          message={
+            isClosed
+              ? "다시 신청을 받을 수 있어요."
+              : "마감하면 새로 신청할 수 없어요. 언제든 다시 모집할 수 있어요."
+          }
+          confirmText={isClosed ? "다시 모집" : "마감"}
+          onCancel={() => setShowStatusConfirm(false)}
+          onConfirm={onConfirmStatus}
+        />
+        <ConfirmDialog
           visible={showDeleteConfirm}
+          loading={deleteGroupMutation.isPending}
           title={`${kindLabel}${isService ? "를" : "을"} 삭제할까요?`}
           message={`삭제한 ${kindLabel}${isService ? "는" : "은"} 되돌릴 수 없어요.`}
           confirmText="삭제"
@@ -767,26 +804,19 @@ export default function GroupDetailScreen() {
               setShowDeleteConfirm(false);
               if (routeBase) router.back();
               else router.replace("/(tabs)/group");
-            } catch {
-              // 실패 안내는 아래 deleteGroupMutation.isError 문구가 맡는다. 확인 창만 닫는다.
+            } catch (error) {
               setShowDeleteConfirm(false);
+              Alert.alert(
+                "삭제 실패",
+                getApiErrorMessage(
+                  error,
+                  communionApiErrorMessages,
+                  `${kindLabel}${isService ? "를" : "을"} 삭제하지 못했어요. 다시 시도해주세요.`,
+                ),
+              );
             }
           }}
         />
-        {deleteGroupMutation.isError ? (
-          <AppText variant="caption" tone="danger" style={styles.noticeError}>
-            {getApiErrorMessage(
-              deleteGroupMutation.error,
-              communionApiErrorMessages,
-              `${kindLabel}${isService ? "를" : "을"} 삭제하지 못했어요.`,
-            )}
-          </AppText>
-        ) : null}
-        {updateStatusMutation.isError ? (
-          <AppText variant="caption" tone="danger" style={styles.noticeError}>
-            모집 상태를 바꾸지 못했어요.
-          </AppText>
-        ) : null}
         <Toast message={toastMessage} offset={FLOATING_BOTTOM_BAR_INSET} />
       </View>
     </Screen>
@@ -886,10 +916,6 @@ const styles = StyleSheet.create({
     padding: theme.layout.screenX,
     gap: theme.layout.listGap,
   },
-  noticeError: {
-    paddingHorizontal: theme.layout.screenX,
-    paddingBottom: theme.spacing[3],
-  },
   body: {
     paddingBottom: theme.spacing[6],
   },
@@ -975,7 +1001,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[3],
+    paddingHorizontal: theme.layout.screenX,
     paddingVertical: theme.spacing[2],
+  },
+  applicantEmpty: {
+    paddingHorizontal: theme.layout.screenX,
   },
   memberRail: {
     flexDirection: "row",

@@ -37,6 +37,11 @@ jest.mock("expo-secure-store", () => ({
   deleteItemAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
+// 닫기 확인(usePreventRemove)은 네비게이터가 있어야 돌아서 비워 둔다.
+jest.mock("expo-router/react-navigation", () => ({
+  usePreventRemove: jest.fn(),
+}));
+
 describe("auth smoke screens", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -448,6 +453,22 @@ describe("auth smoke screens", () => {
     expect(screen.getByText("아이디는 3자 이상 입력해주세요.")).toBeTruthy();
     expect(screen.getByText("비밀번호는 8자 이상 입력해주세요.")).toBeTruthy();
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  });
+
+  it("asks before leaving signup with typed input", () => {
+    const original = useRouter();
+    const back = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ ...original, back } as never);
+    router.canGoBack = jest.fn(() => true);
+    renderWithClient(<SignupScreenRoute />);
+
+    fireEvent.changeText(screen.getByTestId("signup-id-input"), "newmember");
+    fireEvent.press(screen.getByLabelText("뒤로"));
+    expect(screen.getByText("작성 중인 내용이 사라져요")).toBeTruthy();
+    expect(back).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("나가기"));
+    expect(back).toHaveBeenCalledTimes(1);
+    jest.mocked(useRouter).mockReturnValue(original);
   });
 
   it("requires an available email before signup", async () => {

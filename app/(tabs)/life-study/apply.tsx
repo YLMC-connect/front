@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { useState, useRef } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, type ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   formatMonthDay,
@@ -14,6 +14,7 @@ import {
 import {
   Card,
   Empty,
+  ErrorState,
   FloatingBottomBar,
   GlassTopBar,
   useGlassTopBarScroll,
@@ -30,6 +31,7 @@ import {
 } from "../../../src/hooks/useLifeStudyCourses";
 import { useMemberMe } from "../../../src/hooks/useMember";
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
+import { isQueryFailed, isQueryOffline } from "../../../src/lib/queryState";
 import {
   findOpenCohort,
   openCohortKey,
@@ -44,8 +46,10 @@ export default function LifeStudyApplyScreenRoute() {
     courseId?: string;
     courseTitle?: string;
   }>();
-  const { data: member } = useMemberMe();
-  const { data: overview, isPending } = useLifeStudyOverview();
+  const memberQuery = useMemberMe();
+  const member = memberQuery.data;
+  const overviewQuery = useLifeStudyOverview();
+  const { data: overview, isPending } = overviewQuery;
 
   const hasRequestedCourse = Boolean(params.cohortId || params.courseId);
   // 요청한 기수가 신청 가능 목록에 없으면 다른 기수로 대신 신청하지 않는다.
@@ -69,10 +73,22 @@ export default function LifeStudyApplyScreenRoute() {
     openCohort?.capacity != null
       ? `${openCohort.enrolledCount ?? 0} / ${openCohort.capacity}명`
       : undefined;
+  // 못 받은 것과 정말 없는 것을 나눠 알린다.
+  const isLoadFailed =
+    !openCohort &&
+    (isQueryOffline(overviewQuery) ||
+      isQueryFailed(overviewQuery) ||
+      Boolean(overview?.openCoursesFailed));
   const hasNoOpenCourse = !isPending && !openCohort;
 
-  const memberName = member?.name || "사용자";
-  const memberPhone = member?.phone || "등록된 전화번호 없음";
+  // 회원 정보를 못 받았으면 가짜 값 대신 그대로 알린다.
+  const memberFallback = memberQuery.isPending
+    ? "불러오는 중이에요"
+    : "불러오지 못했어요";
+  const memberName = member ? member.name : memberFallback;
+  const memberPhone = member
+    ? member.phone || "등록된 전화번호 없음"
+    : memberFallback;
   // 신청서 한 장의 라벨-값 줄. 값이 없는 줄은 뺀다.
   const summaryRows = [
     { label: "신청 기간", value: period },
@@ -86,6 +102,9 @@ export default function LifeStudyApplyScreenRoute() {
   const promiseDetail = `${weekCount > 0 ? `${weekCount}주 과정 중 ` : ""}80% 이상 출석하며, 매주 묵상 과제를 성실히 수행하겠습니다.`;
 
   const [promiseAgreed, setPromiseAgreed] = useState(false);
+  /** 약속에 체크하지 않고 신청을 눌렀다. */
+  const [promiseMissing, setPromiseMissing] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const applyMutation = useApplyLifeStudyCohort();
@@ -100,7 +119,9 @@ export default function LifeStudyApplyScreenRoute() {
       return;
     }
     if (!promiseAgreed) {
-      setFormError("수강 약속에 동의해주세요.");
+      // 버튼은 늘 눌리고, 빠진 것이 있으면 약속 칸으로 데려가 이유를 적는다.
+      setPromiseMissing(true);
+      scrollRef.current?.scrollToEnd({ animated: true });
       return;
     }
 
@@ -134,7 +155,16 @@ export default function LifeStudyApplyScreenRoute() {
   return (
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        {hasNoOpenCourse ? (
+        {isLoadFailed ? (
+          <View style={[styles.emptyWrap, glass.belowBarStyle]}>
+            <ErrorState
+              message="삶공부 정보를 불러오지 못했어요. 다시 시도해주세요."
+              error={overviewQuery.error}
+              onRetry={() => void overviewQuery.refetch()}
+              testID="life-study-apply-error"
+            />
+          </View>
+        ) : hasNoOpenCourse ? (
           <View style={[styles.emptyWrap, glass.belowBarStyle]}>
             <Empty
               icon="book-open-page-variant-outline"
@@ -150,6 +180,7 @@ export default function LifeStudyApplyScreenRoute() {
           <>
             <BlurTargetView ref={blurTarget} style={styles.root}>
               <PageScrollView
+                ref={scrollRef}
                 {...glass.scrollProps}
                 contentContainerStyle={[
                   withBottomInset(styles.body, androidBottomInset),
@@ -197,6 +228,7 @@ export default function LifeStudyApplyScreenRoute() {
                     checked={promiseAgreed}
                     onChange={(next) => {
                       setPromiseAgreed(next);
+                      setPromiseMissing(false);
                       setFormError(null);
                     }}
                     accessibilityLabel={`수강 약속에 동의합니다. ${promiseDetail}`}
@@ -214,12 +246,15 @@ export default function LifeStudyApplyScreenRoute() {
                 </Card>
                 {!promiseAgreed ? (
                   <AppText
+                    accessibilityRole={promiseMissing ? "alert" : undefined}
                     variant="label"
-                    tone="muted"
+                    tone={promiseMissing ? "danger" : "muted"}
                     style={styles.reason}
                     testID="life-study-apply-reason"
                   >
-                    약속에 체크하면 신청할 수 있어요
+                    {promiseMissing
+                      ? "수강 약속에 체크해주세요"
+                      : "약속에 체크하면 신청할 수 있어요"}
                   </AppText>
                 ) : null}
 
@@ -232,7 +267,7 @@ export default function LifeStudyApplyScreenRoute() {
             </BlurTargetView>
 
             <FloatingBottomBar
-              disabled={applyMutation.isPending || !cohortId || !promiseAgreed}
+              disabled={applyMutation.isPending || !cohortId}
               label="동의하고 신청하기"
               loading={applyMutation.isPending}
               onPress={handleSubmit}

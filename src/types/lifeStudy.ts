@@ -68,4 +68,8 @@ export interface LifeStudyOverview {
   path: LifeStudyPathOverview;
   openCourses: readonly LifeStudyOverviewCourse[];
   courses: readonly LifeStudyOverviewCourse[];
+  /** 모집 중인 기수를 못 받았다. 비어 있어도 "신청 가능한 과정이 없어요"라고 하지 않는다. */
+  openCoursesFailed?: boolean;
+  /** 전체 과정을 못 받았다. */
+  coursesFailed?: boolean;
 }

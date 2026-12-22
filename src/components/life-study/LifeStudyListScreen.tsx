@@ -106,7 +106,11 @@ export function LifeStudyListScreen() {
       contentContainerStyle={withBottomInset(styles.body, androidBottomInset)}
     >
       {segment === "mine" ? (
-        <MyCourses query={mine} managed={managed.data ?? []} />
+        <MyCourses
+          query={mine}
+          managed={managed.data ?? []}
+          onOpenCourses={() => setSegment("open")}
+        />
       ) : overview.isPending ? (
         <ListSkeleton rows={4} thumbnail={false} testID="life-study-skeleton" />
       ) : isQueryFailed(overview) || !overview.data ? (
@@ -116,7 +120,11 @@ export function LifeStudyListScreen() {
           onRetry={() => void overview.refetch()}
         />
       ) : (
-        <CourseList data={overview.data} segment={segment} />
+        <CourseList
+          data={overview.data}
+          segment={segment}
+          onRetry={() => void overview.refetch()}
+        />
       )}
     </StickyHeaderScreen>
   );
@@ -125,11 +133,15 @@ export function LifeStudyListScreen() {
 function CourseList({
   data,
   segment,
+  onRetry,
 }: {
   data: LifeStudyOverview;
+  onRetry: () => void;
   segment: Exclude<LifeStudySegment, "mine">;
 }) {
   const courses = segment === "open" ? data.openCourses : data.courses;
+  const failed =
+    segment === "open" ? data.openCoursesFailed : data.coursesFailed;
   const sections = groupCoursesByKind(courses);
 
   return (
@@ -138,7 +150,13 @@ function CourseList({
       {segment === "all" && data.path.totalRequired > 0 ? (
         <PathCard path={data.path} />
       ) : null}
-      {courses.length === 0 ? (
+      {courses.length === 0 && failed ? (
+        <ErrorState
+          message="삶공부 정보를 불러오지 못했어요. 다시 시도해주세요."
+          onRetry={onRetry}
+          testID="life-study-courses-error"
+        />
+      ) : courses.length === 0 ? (
         <Empty
           icon="book-open-page-variant-outline"
           title={
@@ -535,9 +553,11 @@ function ManagedCohorts({
 function MyCourses({
   query,
   managed,
+  onOpenCourses,
 }: {
   query: ReturnType<typeof useMyLifeStudies>;
   managed: readonly LifeStudyOverviewCourse[];
+  onOpenCourses: () => void;
 }) {
   const sections = buildMyLifeStudySections(query.data);
   const [picked, setPicked] = useState<MyLifeStudySection["key"]>();
@@ -562,6 +582,8 @@ function MyCourses({
         icon="book-open-page-variant-outline"
         title="수강 중인 과정이 없어요"
         description="신청 가능한 과정을 둘러보세요"
+        actionLabel="과정 보러 가기"
+        onAction={onOpenCourses}
         testID="life-study-mine-empty"
       />
     );

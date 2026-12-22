@@ -38,6 +38,15 @@ export function createHttpPrayerDataSource({
         ],
       );
 
+      // 모두 실패했으면 빈 화면이 아니라 오류로 알린다. 일부만 실패하면 받은 것은 그린다.
+      if (
+        cohortsRes.status === "rejected" &&
+        topicsRes.status === "rejected" &&
+        applicationsRes.status === "rejected"
+      ) {
+        throw cohortsRes.reason;
+      }
+
       const myCohorts =
         cohortsRes.status === "fulfilled" && cohortsRes.value != null
           ? readPrayerCohorts(cohortsRes.value)
@@ -52,7 +61,14 @@ export function createHttpPrayerDataSource({
           ? readPrayerApplications(applicationsRes.value)
           : [];
 
-      return buildPrayerOverview(myCohorts, topics, applications);
+      const roomsFailed =
+        cohortsRes.status === "rejected" ||
+        applicationsRes.status === "rejected";
+      return {
+        ...buildPrayerOverview(myCohorts, topics, applications),
+        ...(roomsFailed ? { roomsFailed } : null),
+        ...(topicsRes.status === "rejected" ? { requestsFailed: true } : null),
+      };
     },
 
     async getOpenCohorts() {

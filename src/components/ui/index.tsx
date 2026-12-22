@@ -9,7 +9,11 @@ export {
   type ModalFormTextInputSize,
   SectionDivider,
 } from "./modal-form-layout";
-export { StepFormLayout, StepProgress } from "./step-form-layout";
+export {
+  StepFieldAnchor,
+  StepFormLayout,
+  StepProgress,
+} from "./step-form-layout";
 export { ScreenHeader } from "./screen-header";
 export { SearchField, SEARCH_FIELD_STICKY_HEIGHT } from "./search-field";
 export { SearchToggleButton } from "./search-toggle-button";

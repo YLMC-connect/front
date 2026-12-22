@@ -1181,6 +1181,43 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByTestId("market-comment-comment-3-reply")).toBeNull();
   });
 
+  it("closes comment writing on a finished share", async () => {
+    const detail = await marketService.fetchMarketDetail("1");
+    jest.mocked(marketService.fetchMarketDetail).mockResolvedValueOnce({
+      ...detail,
+      isMine: false,
+      status: "done",
+    });
+    renderWithClient(<MarketDetailScreen />);
+
+    expect(await screen.findByTestId("market-comment-closed")).toBeTruthy();
+    expect(screen.queryByTestId("market-comment-input")).toBeNull();
+    expect(screen.getByTestId("market-comment-comment-1")).toBeTruthy();
+    expect(screen.queryByTestId("market-comment-comment-1-reply")).toBeNull();
+  });
+
+  it("asks before a reply throws away a typed comment", async () => {
+    const detail = await marketService.fetchMarketDetail("1");
+    jest
+      .mocked(marketService.fetchMarketDetail)
+      .mockResolvedValueOnce({ ...detail, isMine: false });
+    renderWithClient(<MarketDetailScreen />);
+
+    fireEvent.changeText(
+      await screen.findByTestId("market-comment-input"),
+      "아직 있나요?",
+    );
+    fireEvent.press(screen.getByTestId("market-comment-comment-1-reply"));
+    expect(screen.getByText("쓰던 글을 지울까요?")).toBeTruthy();
+    fireEvent.press(screen.getByText("계속 쓰기"));
+    expect(screen.getByDisplayValue("아직 있나요?")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("market-comment-comment-1-reply"));
+    fireEvent.press(screen.getByText("지우기"));
+    expect(screen.getByTestId("market-comment-input").props.value).toBe("");
+    expect(screen.getByText("답글 취소")).toBeTruthy();
+  });
+
   it("hides the photo counter when the share has no photos", async () => {
     renderWithClient(<MarketDetailScreen />);
     await screen.findByText(
@@ -1835,6 +1872,27 @@ describe("v1 tab smoke screens", () => {
     fireEvent.press(screen.getByTestId("group-manage-button"));
     fireEvent.press(await screen.findByTestId("group-manage-sheet-delete"));
     expect(await screen.findByText("소모임을 삭제할까요?")).toBeTruthy();
+  });
+
+  it("confirms before closing recruitment and alerts when it fails", async () => {
+    const update = jest
+      .spyOn(groupService, "updateGroupStatus")
+      .mockRejectedValue(new Error(""));
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    renderWithClient(<GroupDetailScreen />);
+
+    fireEvent.press(await screen.findByTestId("group-manage-button"));
+    fireEvent.press(await screen.findByText("모집 마감하기"));
+    expect(await screen.findByText("모집을 마감할까요?")).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("마감"));
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        "상태 변경 실패",
+        "모집 상태를 바꾸지 못했어요. 다시 시도해주세요.",
+      ),
+    );
+    alert.mockRestore();
   });
 
   const volunteerDetail = {
@@ -3082,17 +3140,69 @@ describe("v1 tab smoke screens", () => {
     expect(screen.queryByText("승인 대기 중인 신청")).toBeNull();
   });
 
-  it("renders the prayer apply screen", () => {
+  const openRoom = (
+    weekday: "mon" | "wed" | "fri",
+    period: "morning" | "afternoon",
+    joined = false,
+  ) => ({
+    id: `${weekday}-${period}`,
+    title: `${weekday} ${period}`,
+    weekday,
+    period,
+    memberCount: 3,
+    joined,
+  });
+
+  it("lets only open prayer rooms be picked", async () => {
+    jest.spyOn(memberHooks, "useMemberMe").mockReturnValue({
+      data: { name: "홍길동", phone: "010-1234-5678" },
+    } as never);
+    jest
+      .spyOn(prayerService, "fetchPrayerOpenCohorts")
+      .mockResolvedValue([
+        openRoom("mon", "morning", true),
+        openRoom("wed", "morning"),
+        openRoom("fri", "afternoon"),
+      ]);
     renderWithClient(<PrayerApplyScreenRoute />);
 
     expect(screen.getByText("기도방 참여 신청")).toBeTruthy();
-    expect(screen.getByText("요일과 시간을 골라주세요")).toBeTruthy();
+    expect(await screen.findByText("요일과 시간을 골라주세요")).toBeTruthy();
     expect(screen.getByText("다음")).toBeTruthy();
+    const stateOf = (id: string) =>
+      screen.getByTestId(`prayer-apply-${id}`).props.accessibilityState;
+    // 참여 중인 월요일과 열리지 않은 화요일은 흐리게 두고, 열린 첫 방을 골라 둔다
+    expect(stateOf("day-mon")).toMatchObject({ disabled: true });
+    expect(stateOf("day-tue")).toMatchObject({ disabled: true });
+    expect(stateOf("day-wed")).toMatchObject({ checked: true });
+    expect(stateOf("time-morning")).toMatchObject({ checked: true });
+    expect(stateOf("time-afternoon")).toMatchObject({ disabled: true });
+    // 요일을 바꾸면 그 요일에 열린 시간으로 옮긴다
+    fireEvent.press(screen.getByTestId("prayer-apply-day-fri"));
+    expect(stateOf("time-afternoon")).toMatchObject({ checked: true });
+    expect(stateOf("time-morning")).toMatchObject({ disabled: true });
     // 신청자 정보 카드는 뺀다
     expect(screen.queryByText("신청자 정보")).toBeNull();
   });
 
-  it("asks for confirmation with the warning before applying", async () => {
+  it("tells when no prayer room is open or the phone is missing", async () => {
+    const member = jest.spyOn(memberHooks, "useMemberMe").mockReturnValue({
+      data: { name: "홍길동", phone: "010-1234-5678" },
+    } as never);
+    const view = renderWithClient(<PrayerApplyScreenRoute />);
+    expect(await screen.findByTestId("prayer-apply-empty")).toBeTruthy();
+    view.unmount();
+
+    member.mockReturnValue({ data: { name: "홍길동", phone: "" } } as never);
+    jest
+      .spyOn(prayerService, "fetchPrayerOpenCohorts")
+      .mockResolvedValue([openRoom("wed", "morning")]);
+    renderWithClient(<PrayerApplyScreenRoute />);
+    expect(await screen.findByTestId("prayer-apply-no-phone")).toBeTruthy();
+    expect(screen.queryByTestId("prayer-apply")).toBeNull();
+  });
+
+  it("asks for confirmation before applying", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({
       weekday: "fri",
       period: "afternoon",
@@ -3103,12 +3213,20 @@ describe("v1 tab smoke screens", () => {
     const createSpy = jest
       .spyOn(prayerService, "createPrayerApplication")
       .mockResolvedValueOnce(1);
+    jest
+      .spyOn(prayerService, "fetchPrayerOpenCohorts")
+      .mockResolvedValue([
+        openRoom("wed", "morning"),
+        openRoom("fri", "afternoon"),
+      ]);
     renderWithClient(<PrayerApplyScreenRoute />);
 
-    fireEvent.press(screen.getByTestId("prayer-apply"));
+    fireEvent.press(await screen.findByTestId("prayer-apply"));
     expect(await screen.findByText("금요일 오후 기도방")).toBeTruthy();
     expect(
-      screen.getByText("한 번 신청하면 다시 신청할 수 없어요. 신청할까요?"),
+      screen.getByText(
+        "관리자 승인을 기다려야 해요. 취소해도 다시 신청할 수 있어요.",
+      ),
     ).toBeTruthy();
     expect(createSpy).not.toHaveBeenCalled();
     fireEvent.press(screen.getByText("신청하기"));
@@ -3488,13 +3606,14 @@ describe("v1 tab smoke screens", () => {
     renderWithClient(<LifeStudyApplyScreenRoute />);
 
     expect(await screen.findByText("생명의 삶")).toBeTruthy();
-    // 약속 전에는 버튼이 흐리고, 이유는 동의 칸 바로 아래에 있다
+    // 약속 전에도 버튼은 눌리고, 누르면 이유가 동의 칸 바로 아래에 보인다
     expect(screen.getByText("약속에 체크하면 신청할 수 있어요")).toBeTruthy();
     fireEvent.press(screen.getByTestId("life-study-apply"));
     expect(apply).not.toHaveBeenCalled();
+    expect(screen.getByText("수강 약속에 체크해주세요")).toBeTruthy();
 
     fireEvent.press(screen.getByText("수강 약속에 동의합니다"));
-    expect(screen.queryByText("약속에 체크하면 신청할 수 있어요")).toBeNull();
+    expect(screen.queryByText("수강 약속에 체크해주세요")).toBeNull();
     fireEvent.press(screen.getByTestId("life-study-apply"));
     await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
     expect(apply.mock.calls[0]?.[1]).toEqual({});
@@ -4125,6 +4244,49 @@ describe("v1 tab smoke screens", () => {
     expect(fetchPosts).toHaveBeenCalledTimes(2);
 
     fireEvent.press(retry);
+    expect(await screen.findByText("글 b")).toBeTruthy();
+  });
+
+  it("keeps loading more activity after a failed refresh", async () => {
+    const page = (id: string, nextPage: number | null) => ({
+      items: [
+        {
+          id,
+          thumb: 0,
+          thumbnailUri: null,
+          title: `글 ${id}`,
+          state: "open" as const,
+          categoryCode: null,
+          date: "2026.10.22",
+        },
+      ],
+      size: 20,
+      totalElements: 2,
+      totalPages: 2,
+      currentPage: nextPage ?? 2,
+      hasNext: nextPage !== null,
+      nextPage,
+    });
+    const fetchPosts = jest
+      .spyOn(mypageService, "fetchMyPageActivityPosts")
+      .mockResolvedValueOnce(page("a", 1))
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(page("b", null));
+    renderWithClient(<ActivityScreen />);
+    await screen.findByText("글 a");
+    const list = screen.getByTestId("activity-scroll");
+
+    await act(async () => {
+      list.props.refreshControl.props.onRefresh();
+    });
+    await waitFor(() => expect(fetchPosts).toHaveBeenCalledTimes(2));
+    fireEvent.scroll(list, {
+      nativeEvent: {
+        layoutMeasurement: { height: 800 },
+        contentOffset: { y: 100 },
+        contentSize: { height: 900 },
+      },
+    });
     expect(await screen.findByText("글 b")).toBeTruthy();
   });
 

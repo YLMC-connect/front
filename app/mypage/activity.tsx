@@ -28,7 +28,7 @@ import {
   groupStatusTone,
 } from "../../src/services/groupMapper";
 import { theme } from "../../src/constants/theme";
-import { isQueryFailed } from "../../src/lib/queryState";
+import { isQueryFailed, isQueryOffline } from "../../src/lib/queryState";
 import {
   useMyActivityComments,
   useMyActivityGroups,
@@ -142,9 +142,9 @@ export default function ActivityScreen() {
               />
             }
           >
-            {activeQuery.isPending ? (
+            {activeQuery.isPending && !isQueryOffline(activeQuery) ? (
               <ListSkeleton rows={4} />
-            ) : isQueryFailed(activeQuery) ? (
+            ) : isQueryOffline(activeQuery) || isQueryFailed(activeQuery) ? (
               <ErrorState
                 message="활동 내역을 불러오지 못했어요. 다시 시도해주세요."
                 error={activeQuery.error}
@@ -156,6 +156,9 @@ export default function ActivityScreen() {
                   icon="inbox"
                   title="작성한 나눔 글이 없어요"
                   description="나눔 탭에서 물품을 등록해보세요."
+                  actionLabel="나눔 보러 가기"
+                  onAction={() => router.push("/market")}
+                  testID="activity-posts-empty"
                 />
               ) : (
                 <FadeInList style={styles.cardSection}>
@@ -185,6 +188,9 @@ export default function ActivityScreen() {
                   icon="description"
                   title="작성한 댓글이 없어요"
                   description="나눔 글에 따뜻한 댓글을 남겨보세요."
+                  actionLabel="나눔 보러 가기"
+                  onAction={() => router.push("/market")}
+                  testID="activity-comments-empty"
                 />
               ) : (
                 <FadeInList style={styles.cardSection}>
@@ -209,6 +215,9 @@ export default function ActivityScreen() {
                 icon="groups"
                 title="참여 중인 소모임이 없어요"
                 description="관심 있는 소모임에 참여해보세요."
+                actionLabel="소모임 보러 가기"
+                onAction={() => router.push("/group")}
+                testID="activity-groups-empty"
               />
             ) : (
               <FadeInList style={[styles.cardSection, styles.groupList]}>

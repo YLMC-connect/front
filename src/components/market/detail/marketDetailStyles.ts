@@ -248,6 +248,14 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
+  composerClosed: {
+    minHeight: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.surfaceSubtle,
+    paddingHorizontal: theme.spacing[4],
+  },
   commentError: {
     position: "absolute",
     right: 18,

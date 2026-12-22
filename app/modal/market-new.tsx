@@ -9,6 +9,7 @@ import {
   ModalFormTextInput as FormInput,
   MotionPressable,
   Skeleton,
+  StepFieldAnchor,
   StepFormLayout,
 } from "../../src/components/ui";
 import { RadioRow } from "../../src/components/ui/checkbox";
@@ -22,6 +23,7 @@ import {
   useUpdateMarketPost,
 } from "../../src/hooks/useMarket";
 import { useStepForm } from "../../src/hooks/useStepForm";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 import { prepareImageForUpload } from "../../src/lib/resizeImage";
 import type { MarketDetail, MarketInput } from "../../src/types/market";
 
@@ -121,6 +123,8 @@ function MarketEditLoading({
   );
 }
 
+type FieldKey = "title" | "location" | "description";
+
 function MarketForm({
   editId,
   detail,
@@ -138,8 +142,13 @@ function MarketForm({
   );
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState<string>();
-  /** 제목 글자 수 오류. 제목 칸 바로 아래에 보인다. */
-  const [titleError, setTitleError] = useState<string>();
+  /** 입력칸 오류. 그 칸 바로 아래에 보이고, 칸이 화면 밖이면 그 칸으로 옮긴다. */
+  const [fieldError, setFieldError] = useState<{
+    field: FieldKey;
+    message: string;
+  }>();
+  const errorFor = (field: FieldKey) =>
+    fieldError?.field === field ? fieldError.message : undefined;
   const createPost = useCreateMarketPost();
   const updatePost = useUpdateMarketPost(editId ?? "");
   const isPending = createPost.isPending || updatePost.isPending;
@@ -150,7 +159,7 @@ function MarketForm({
     busy: isPending,
     onStepChange: () => {
       setError(undefined);
-      setTitleError(undefined);
+      setFieldError(undefined);
     },
   });
 
@@ -159,7 +168,7 @@ function MarketForm({
     value: MarketInput[Key],
   ) => {
     setError(undefined);
-    if (key === "title") setTitleError(undefined);
+    if (key === fieldError?.field) setFieldError(undefined);
     setValues((current) => ({ ...current, [key]: value }));
   };
 
@@ -199,12 +208,12 @@ function MarketForm({
   };
 
   /**
-   * 그 단계 입력만 확인한다(등록 서비스의 검사와 같은 기준). 문제가 있으면 문구(제목 칸 오류면 `field`)를,
-   * 없으면 undefined. 마지막 단계는 서비스가 다시 확인한다.
+   * 그 단계 입력만 확인한다(등록 서비스의 검사와 같은 기준). 문제가 있으면 문구(입력칸 오류면 `field`)를,
+   * 없으면 undefined.
    */
   const validateStep = (
     step: number,
-  ): { field?: "title"; message: string } | undefined => {
+  ): { field?: FieldKey; message: string } | undefined => {
     if (step === 0) {
       if (values.images.length < 1) {
         return { message: "사진을 1장 이상 추가해주세요." };
@@ -222,24 +231,40 @@ function MarketForm({
     if (step === 1 && !values.category) {
       return { message: "카테고리를 골라주세요." };
     }
+    if (step === 2) {
+      if (!values.location.trim()) {
+        return { field: "location", message: "수령 장소를 입력해주세요." };
+      }
+      const length = values.description.trim().length;
+      if (length < 5 || length > 500) {
+        return {
+          field: "description",
+          message: "상세 설명은 5~500자로 입력해주세요.",
+        };
+      }
+    }
     return undefined;
   };
 
-  const onNext = () => {
+  /** 문제가 있으면 알맞은 자리에 알리고 false. */
+  const checkStep = () => {
     const invalid = validateStep(form.step);
-    if (invalid?.field === "title") {
-      setTitleError(invalid.message);
-      return;
-    }
-    if (invalid) {
+    if (!invalid) return true;
+    if (invalid.field) {
+      setFieldError({ field: invalid.field, message: invalid.message });
+    } else {
       setError(invalid.message);
-      return;
     }
-    form.next();
+    return false;
+  };
+
+  const onNext = () => {
+    if (checkStep()) form.next();
   };
 
   const submit = async () => {
     setError(undefined);
+    if (!checkStep()) return;
     try {
       if (editId) {
         await updatePost.mutateAsync({
@@ -255,15 +280,19 @@ function MarketForm({
         form.leave(() => router.back());
       } else {
         const created = await createPost.mutateAsync(values);
-        form.leave(() => router.replace(`/market/${created.id}`));
+        // 소모임 개설과 같다: 창을 닫고 목록 위에 상세를 쌓아야 뒤로가기가 목록으로 간다
+        form.leave(() => {
+          router.back();
+          router.push(`/market/${created.id}`);
+        });
       }
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : isEdit
-            ? "나눔을 수정하지 못했어요."
-            : "나눔을 등록하지 못했어요.",
+        getApiErrorMessage(
+          submitError,
+          {},
+          isEdit ? "나눔을 수정하지 못했어요." : "나눔을 등록하지 못했어요.",
+        ),
       );
     }
   };
@@ -332,7 +361,7 @@ function MarketForm({
               onChangeText={(title) => update("title", title)}
               maxLength={30}
               placeholder="제목을 입력해주세요 (최대 30자)"
-              error={titleError}
+              error={errorFor("title")}
             />
           </Section>
         </>
@@ -407,33 +436,45 @@ function MarketForm({
 
       {form.step === 2 ? (
         <>
-          <Section card label="수령 장소" required>
-            <FormInput
-              style={styles.cardField}
-              accessibilityLabel="나눔 수령 장소"
-              value={values.location}
-              onChangeText={(location) => update("location", location)}
-              placeholder="예: 교회 1층 로비"
-            />
-          </Section>
-
-          <Section
-            card
-            label="상세 설명"
-            required
-            hint={`${values.description.length}/500`}
+          <StepFieldAnchor
+            attention={errorFor("location") ? fieldError : undefined}
           >
-            <FormInput
-              style={styles.cardField}
-              accessibilityLabel="나눔 상세 설명"
-              multiline
-              value={values.description}
-              onChangeText={(description) => update("description", description)}
-              maxLength={500}
-              placeholder="물품 상태, 수령 방법, 일정 등을 자세히 적어주세요"
-              textAlignVertical="top"
-            />
-          </Section>
+            <Section card label="수령 장소" required>
+              <FormInput
+                style={styles.cardField}
+                accessibilityLabel="나눔 수령 장소"
+                value={values.location}
+                onChangeText={(location) => update("location", location)}
+                placeholder="예: 교회 1층 로비"
+                error={errorFor("location")}
+              />
+            </Section>
+          </StepFieldAnchor>
+
+          <StepFieldAnchor
+            attention={errorFor("description") ? fieldError : undefined}
+          >
+            <Section
+              card
+              label="상세 설명"
+              required
+              hint={`${values.description.length}/500`}
+            >
+              <FormInput
+                style={styles.cardField}
+                accessibilityLabel="나눔 상세 설명"
+                multiline
+                value={values.description}
+                onChangeText={(description) =>
+                  update("description", description)
+                }
+                maxLength={500}
+                placeholder="물품 상태, 수령 방법, 일정 등을 자세히 적어주세요"
+                error={errorFor("description")}
+                textAlignVertical="top"
+              />
+            </Section>
+          </StepFieldAnchor>
 
           <InfoBox
             tone="info"

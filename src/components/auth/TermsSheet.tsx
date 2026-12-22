@@ -1,4 +1,5 @@
 import { AppIcon } from "@/components/ui/app-icon";
+import { isQueryOffline } from "../../lib/queryState";
 import { useEffect } from "react";
 import {
   Keyboard,
@@ -55,14 +56,11 @@ export function TermsSheet({
     ? termPolicyTypes[termKey]
     : null;
 
-  const {
-    data: policy,
-    isLoading,
-    isError,
-    refetch,
-  } = useActiveSitePolicy(resolvedPolicyType, {
+  const policyQuery = useActiveSitePolicy(resolvedPolicyType, {
     enabled: resolvedPolicyType != null,
   });
+  const { data: policy, refetch } = policyQuery;
+  const offline = isQueryOffline(policyQuery);
 
   if (!termKey) return null;
 
@@ -122,7 +120,7 @@ export function TermsSheet({
             </AppText>
           </Pressable>
         </View>
-        {isLoading ? (
+        {policyQuery.isPending && !offline ? (
           <View style={styles.sheetSkeleton} testID="terms-sheet-skeleton">
             <Skeleton width={160} height={18} />
             <Skeleton width="100%" height={20} style={styles.skeletonGap} />
@@ -131,9 +129,10 @@ export function TermsSheet({
             <Skeleton width="100%" height={20} style={styles.skeletonGap} />
             <Skeleton width="64%" height={20} />
           </View>
-        ) : isError && !policy ? (
+        ) : offline || (policyQuery.isError && !policy) ? (
           <ErrorState
             message="약관을 불러오지 못했어요. 다시 시도해주세요."
+            error={policyQuery.error}
             onRetry={() => void refetch()}
           />
         ) : (

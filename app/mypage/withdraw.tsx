@@ -14,7 +14,10 @@ import {
   GlassTopBar,
   useGlassTopBarScroll,
 } from "../../src/components/ui";
+import { authApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { theme } from "../../src/constants/theme";
+import { ApiError } from "../../src/lib/apiClient";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 import { useWithdrawMember } from "../../src/hooks/useMember";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
@@ -27,6 +30,8 @@ const cautions = [
   "30일 동안은 같은 이메일·연락처로 다시 가입할 수 없어요",
   "30일이 지나면 계정과 기록을 되살릴 수 없어요",
 ] as const;
+
+const WITHDRAW_FAILED = "탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.";
 
 export default function WithdrawScreen() {
   const router = useRouter();
@@ -42,7 +47,13 @@ export default function WithdrawScreen() {
       router.replace("/login");
     } catch (error) {
       if (__DEV__) console.warn("[withdraw] 회원 탈퇴 실패", error);
-      Alert.alert("탈퇴 실패", "탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.");
+      setConfirmVisible(false);
+      Alert.alert(
+        "탈퇴 실패",
+        error instanceof ApiError
+          ? getApiErrorMessage(error, authApiErrorMessages, WITHDRAW_FAILED)
+          : WITHDRAW_FAILED,
+      );
     }
   };
 
@@ -127,15 +138,13 @@ export default function WithdrawScreen() {
 
         <ConfirmDialog
           visible={confirmVisible}
+          loading={withdrawMutation.isPending}
           title="정말 탈퇴할까요?"
           message="30일이 지나면 되돌릴 수 없어요."
           confirmText="탈퇴"
           danger
           onCancel={() => setConfirmVisible(false)}
-          onConfirm={() => {
-            setConfirmVisible(false);
-            void handleWithdraw();
-          }}
+          onConfirm={() => void handleWithdraw()}
         />
       </View>
     </Screen>

@@ -49,4 +49,8 @@ export interface PrayerRequestSummary {
 export interface PrayerOverview {
   rooms: readonly PrayerOverviewRoom[];
   requests: readonly PrayerRequestSummary[];
+  /** 기도방(참여·신청) 목록을 못 받았다. 비어 있어도 "없어요"라고 하지 않는다. */
+  roomsFailed?: boolean;
+  /** 내 기도제목을 못 받았다. */
+  requestsFailed?: boolean;
 }

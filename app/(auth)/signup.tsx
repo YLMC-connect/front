@@ -29,6 +29,8 @@ import {
   Button,
   Card,
   CheckboxMark,
+  ConfirmDialog,
+  FLOATING_BOTTOM_BAR_INSET,
   FloatingBottomBar,
   MotionEnter,
   MotionFadeIn,
@@ -37,11 +39,13 @@ import {
   PasswordStrength,
   ProgressBar,
   GlassTopBar,
+  Toast,
   useGlassTopBarScroll,
 } from "../../src/components/ui";
 import { theme } from "../../src/constants/theme";
 import { authApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { useAuth } from "../../src/hooks/useAuth";
+import { useStepForm } from "../../src/hooks/useStepForm";
 import { SignupCompletedError } from "../../src/services/authAdapter";
 import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 import { isValidLoginId, sanitizeLoginId } from "../../src/lib/authValidation";
@@ -133,6 +137,16 @@ export default function SignupScreen() {
   }>({
     tos: false,
     privacy: false,
+  });
+
+  // 적은 내용이 있으면 나가기(‹·뒤로·밀어 닫기) 전에 확인 창을 띄운다.
+  const form = useStepForm({
+    total: 1,
+    isDirty:
+      Object.values(values).some((value) => value.trim() !== "") ||
+      agreedTerms.tos ||
+      agreedTerms.privacy,
+    busy: signup.isPending,
   });
 
   const allTermsAgreed = agreedTerms.tos && agreedTerms.privacy;
@@ -348,10 +362,11 @@ export default function SignupScreen() {
     const { passwordConfirm: _passwordConfirm, ...signupInput } = values;
 
     signup.mutate(signupInput, {
-      onSuccess: () => router.replace("/"),
+      onSuccess: () => form.leave(() => router.replace("/")),
       onError: (error) => {
         // 계정은 만들어졌다. 여기 두면 다시 가입하다 "이미 사용 중"에 막히므로 로그인 화면에서 이어 가게 한다.
-        if (error instanceof SignupCompletedError) router.replace("/login");
+        if (error instanceof SignupCompletedError)
+          form.leave(() => router.replace("/login"));
       },
     });
   };
@@ -985,7 +1000,7 @@ export default function SignupScreen() {
           onBack={() => {
             // Web refresh / deep link can open /signup with an empty stack.
             if (router.canGoBack()) {
-              router.back();
+              form.requestClose();
               return;
             }
             router.replace("/login");
@@ -1014,6 +1029,25 @@ export default function SignupScreen() {
         <TermsSheet
           termKey={termsSheetKey}
           onClose={() => setTermsSheetKey(null)}
+        />
+        <Toast
+          message={
+            form.waitingToFinish
+              ? "가입하고 있어요. 끝날 때까지 잠시만 기다려주세요."
+              : undefined
+          }
+          icon="schedule"
+          offset={FLOATING_BOTTOM_BAR_INSET}
+        />
+        <ConfirmDialog
+          visible={form.closeConfirm.visible}
+          title="작성 중인 내용이 사라져요"
+          message="지금 나가면 입력한 내용은 저장되지 않아요."
+          confirmText="나가기"
+          cancelText="계속 쓰기"
+          danger
+          onCancel={form.closeConfirm.onCancel}
+          onConfirm={form.closeConfirm.onConfirm}
         />
       </View>
     </Screen>

@@ -11,7 +11,9 @@ import {
   Skeleton,
   StepFormLayout,
 } from "../../src/components/ui";
+import { communionApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { theme } from "../../src/constants/theme";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 import {
   useCreateGroup,
   useGroupCategories,
@@ -336,11 +338,13 @@ function GroupForm({
       }
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : isEdit
+        getApiErrorMessage(
+          submitError,
+          communionApiErrorMessages,
+          isEdit
             ? "소모임을 수정하지 못했어요."
             : "소모임을 개설하지 못했어요.",
+        ),
       );
     }
   };

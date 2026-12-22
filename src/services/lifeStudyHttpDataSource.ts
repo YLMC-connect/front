@@ -31,6 +31,14 @@ export function createHttpLifeStudyDataSource({
         ],
       );
 
+      // 과정과 기수를 모두 못 받았으면 빈 화면이 아니라 오류로 알린다. 하나만 실패하면 받은 것은 그린다.
+      if (
+        studiesRes.status === "rejected" &&
+        cohortsRes.status === "rejected"
+      ) {
+        throw studiesRes.reason;
+      }
+
       const lifeStudies =
         studiesRes.status === "fulfilled" ? studiesRes.value : null;
       const cohorts =
@@ -38,7 +46,13 @@ export function createHttpLifeStudyDataSource({
       const completions =
         completionsRes.status === "fulfilled" ? completionsRes.value : null;
 
-      return buildLifeStudyOverview({ lifeStudies, cohorts, completions });
+      return {
+        ...buildLifeStudyOverview({ lifeStudies, cohorts, completions }),
+        ...(cohortsRes.status === "rejected"
+          ? { openCoursesFailed: true }
+          : null),
+        ...(studiesRes.status === "rejected" ? { coursesFailed: true } : null),
+      };
     },
 
     async getCourses(filter: LifeStudyStatus = "all") {

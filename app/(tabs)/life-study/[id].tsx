@@ -380,7 +380,15 @@ function LiveLifeStudyDetail({
                 ) : null}
                 <DetailPeople instructor={instructor} teamLeader={teamLeader} />
                 {/* 진행 중 기수(담당 기수 등)로 들어왔으면 "모집 중인 기수가 없어요" 대신 안내만 */}
-                {openCohort || cohortCourse ? null : (
+                {openCohort || cohortCourse ? null : overview.data
+                    ?.openCoursesFailed ? (
+                  <ErrorState
+                    size="section"
+                    onRetry={() => void overview.refetch()}
+                    style={styles.notice}
+                    testID="life-study-detail-open-error"
+                  />
+                ) : (
                   <InfoBox
                     title="지금 모집 중인 기수가 없어요"
                     description="다음 기수 개강 일정과 모집 기간이 정해지면 알려 드릴게요."

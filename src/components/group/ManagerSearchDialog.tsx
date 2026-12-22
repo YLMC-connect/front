@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSearchGroupManagerCandidates } from "../../hooks/useGroups";
+import { communionApiErrorMessages } from "../../constants/apiErrorMessages";
 import { theme } from "../../constants/theme";
+import { getApiErrorMessage } from "../../lib/apiErrorMessage";
 import { directionalParticle } from "../../lib/koreanName";
 import type {
   GroupDesiredManager,
@@ -138,9 +140,11 @@ function ManagerSearchPanel({
           </View>
         ) : search.isError ? (
           <AppText variant="label" tone="danger" style={styles.status}>
-            {search.error instanceof Error && search.error.message
-              ? search.error.message
-              : "검색하지 못했어요. 다시 시도해주세요."}
+            {getApiErrorMessage(
+              search.error,
+              communionApiErrorMessages,
+              "검색하지 못했어요. 다시 시도해주세요.",
+            )}
           </AppText>
         ) : search.isSuccess && candidates.length === 0 ? (
           <AppText variant="label" tone="muted" style={styles.status}>

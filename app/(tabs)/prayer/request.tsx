@@ -12,6 +12,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   Empty,
   ErrorState,
   FadeInList,
@@ -22,6 +23,7 @@ import {
   useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
+import { SAVING_MESSAGE, useStepForm } from "../../../src/hooks/useStepForm";
 import { useRequestPrayerTopicAnswer } from "../../../src/hooks/usePrayers";
 import { fetchMyPrayerTopics } from "../../../src/services/prayerService";
 import type {
@@ -90,9 +92,26 @@ export default function PrayerRequestScreenRoute() {
     contentPaddingTop: theme.spacing[1],
   });
 
-  const toggleAnswer = (id: string) => {
-    setOpenId((prev) => (prev === id ? null : id));
+  // 쓰던 응답이 있으면 화면을 나가기 전에도 확인 창을 띄운다.
+  const form = useStepForm({
+    total: 1,
+    isDirty: openId !== null && answerContent.trim() !== "",
+    busy: requestAnswerMutation.isPending,
+  });
+  /** 쓰던 응답을 지워도 되는지 묻는 중. 지우면 열 카드(없으면 닫기만). */
+  const [discardFor, setDiscardFor] = useState<{ next: string | null } | null>(
+    null,
+  );
+
+  const openAnswer = (id: string | null) => {
+    setOpenId(id);
     setAnswerContent("");
+  };
+  const toggleAnswer = (id: string) => {
+    if (requestAnswerMutation.isPending) return;
+    const next = openId === id ? null : id;
+    if (openId !== null && answerContent.trim()) setDiscardFor({ next });
+    else openAnswer(next);
   };
 
   const sendAnswer = (topicId: string) => {
@@ -267,10 +286,34 @@ export default function PrayerRequestScreenRoute() {
         <GlassTopBar
           title="내 기도제목"
           back
+          onBack={form.requestClose}
           blurTarget={blurTarget}
           testID="prayer-request-top-bar"
         />
-        <Toast message={toastMessage} />
+        <Toast
+          message={form.waitingToFinish ? SAVING_MESSAGE : toastMessage}
+          icon={form.waitingToFinish ? "schedule" : "check"}
+        />
+        <ConfirmDialog
+          visible={discardFor !== null || form.closeConfirm.visible}
+          title="쓰던 글을 지울까요?"
+          message="지금 쓰던 응답은 저장되지 않아요."
+          confirmText="지우기"
+          cancelText="계속 쓰기"
+          danger
+          onCancel={() => {
+            setDiscardFor(null);
+            form.closeConfirm.onCancel();
+          }}
+          onConfirm={() => {
+            if (!discardFor) {
+              form.closeConfirm.onConfirm();
+              return;
+            }
+            setDiscardFor(null);
+            openAnswer(discardFor.next);
+          }}
+        />
       </View>
     </Screen>
   );

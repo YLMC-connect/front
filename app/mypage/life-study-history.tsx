@@ -6,6 +6,7 @@ import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   cohortLabel,
+  formatMonthDay,
   joinParts,
   textOf,
 } from "../../src/components/life-study/lifeStudyFormat";
@@ -52,6 +53,12 @@ function courseHref(lifeStudyId: unknown, cohortId: unknown) {
   ) as CourseHref;
 }
 
+const STATUS_LABEL = {
+  applications: "신청 중",
+  ongoing: "수강중",
+  completed: "수료",
+} as const;
+
 const openCourses = () => router.push("/life-study");
 
 export default function LifeStudyHistoryScreen() {
@@ -64,6 +71,20 @@ export default function LifeStudyHistoryScreen() {
       meta: joinParts([cohortLabel(item.cohortNumber), textOf(item.period)]),
       href: courseHref(item.lifeStudyId, item.cohortId),
     }),
+  );
+  const applications: CourseRow[] = (history.data?.applications ?? []).map(
+    (item, index) => {
+      const start = formatMonthDay(textOf(item.startDate));
+      return {
+        key: `applications-${textOf(item.cohortId) ?? index}`,
+        name: textOf(item.name) ?? "이름 없는 과정",
+        meta: joinParts([
+          cohortLabel(item.cohortNumber),
+          start ? `${start} 개강` : undefined,
+        ]),
+        href: courseHref(item.lifeStudyId, item.cohortId),
+      };
+    },
   );
   const completed: CourseRow[] = (history.data?.completed ?? []).map(
     (item, index) => {
@@ -80,7 +101,10 @@ export default function LifeStudyHistoryScreen() {
     },
   );
   const isEmpty =
-    history.isSuccess && ongoing.length === 0 && completed.length === 0;
+    history.isSuccess &&
+    applications.length === 0 &&
+    ongoing.length === 0 &&
+    completed.length === 0;
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => history.refetch());
   const glass = useGlassTopBarScroll({
@@ -125,6 +149,13 @@ export default function LifeStudyHistoryScreen() {
             ) : null}
             {history.isSuccess && !isEmpty ? (
               <FadeInList style={styles.stack}>
+                {applications.length > 0 ? (
+                  <CourseGroup
+                    title="신청 중"
+                    rows={applications}
+                    status="applications"
+                  />
+                ) : null}
                 <CourseGroup
                   title="수강 중"
                   rows={ongoing}
@@ -160,10 +191,11 @@ function CourseGroup({
 }: {
   title: string;
   rows: CourseRow[];
-  status: "ongoing" | "completed";
-  emptyText: string;
+  status: keyof typeof STATUS_LABEL;
+  /** 빈 묶음에 보일 글. 비면 묶음을 그리지 않는 쪽에서 정한다. */
+  emptyText?: string;
 }) {
-  const statusLabel = status === "ongoing" ? "수강중" : "수료";
+  const statusLabel = STATUS_LABEL[status];
   return (
     <View style={styles.group} testID={`life-study-history-${status}`}>
       <AppText
@@ -178,7 +210,7 @@ function CourseGroup({
         // 빈 묶음은 회색 한 줄로 줄여 다른 묶음의 과정이 밀려 내려가지 않게 한다.
         <Empty
           size="section"
-          title={emptyText}
+          title={emptyText ?? "아직 없어요."}
           actionLabel="과정 보기"
           onAction={openCourses}
           testID={`life-study-history-${status}-empty`}

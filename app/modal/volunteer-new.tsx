@@ -11,6 +11,7 @@ import {
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
   Skeleton,
+  StepFieldAnchor,
   StepFormLayout,
 } from "../../src/components/ui";
 import { CapacityStepper } from "../../src/components/group/CapacityStepper";
@@ -440,96 +441,108 @@ function VolunteerForm({
 
       {form.step === 1 ? (
         <>
-          <Section card label="날짜" required>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                values.date
-                  ? `날짜 ${formatVolunteerDate(values.date)}. 바꾸기`
-                  : "날짜 고르기"
-              }
-              onPress={() => setDateOpen(true)}
-              style={styles.pickField}
-              testID="volunteer-form-date"
-            >
-              <AppText
-                variant="body"
-                tone={values.date ? undefined : "muted"}
-                style={styles.pickText}
+          <StepFieldAnchor
+            attention={errorFor("date") ? fieldError : undefined}
+          >
+            <Section card label="날짜" required>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  values.date
+                    ? `날짜 ${formatVolunteerDate(values.date)}. 바꾸기`
+                    : "날짜 고르기"
+                }
+                onPress={() => setDateOpen(true)}
+                style={styles.pickField}
+                testID="volunteer-form-date"
               >
-                {values.date
-                  ? formatVolunteerDate(values.date)
-                  : keepsOriginalSchedule
-                    ? originalSchedule
-                    : "날짜를 골라주세요"}
-              </AppText>
-              <AppIcon
-                name="calendar"
-                size={18}
-                color={theme.colors.textMuted}
-              />
-            </Pressable>
-            {errorFor("date") ? (
-              <AppText
-                variant="caption"
-                tone="danger"
-                style={styles.fieldError}
-              >
-                {errorFor("date")}
-              </AppText>
-            ) : null}
-          </Section>
+                <AppText
+                  variant="body"
+                  tone={values.date ? undefined : "muted"}
+                  style={styles.pickText}
+                >
+                  {values.date
+                    ? formatVolunteerDate(values.date)
+                    : keepsOriginalSchedule
+                      ? originalSchedule
+                      : "날짜를 골라주세요"}
+                </AppText>
+                <AppIcon
+                  name="calendar"
+                  size={18}
+                  color={theme.colors.textMuted}
+                />
+              </Pressable>
+              {errorFor("date") ? (
+                <AppText
+                  variant="caption"
+                  tone="danger"
+                  style={styles.fieldError}
+                >
+                  {errorFor("date")}
+                </AppText>
+              ) : null}
+            </Section>
+          </StepFieldAnchor>
 
-          <Section card label="시간" required>
-            <View style={styles.timeRow}>
-              <TimeField
-                label="시작"
-                value={start}
-                onPress={() => openTimeSheet("start")}
-                testID="volunteer-form-start"
-              />
-              <AppText variant="body" tone="muted">
-                ~
-              </AppText>
-              <TimeField
-                label="끝"
-                value={end}
-                onPress={() => openTimeSheet(start ? "end" : "start")}
-                testID="volunteer-form-end"
-              />
-            </View>
-            {start && end && toMinutes(end) > toMinutes(start) ? (
-              <AppText
-                variant="caption"
-                tone="muted"
-                style={styles.fieldError}
-                testID="volunteer-form-duration"
-              >
-                {`${formatVolunteerTime(start)}부터 ${formatVolunteerTime(end)}까지 · ${durationLabel(start, end)}`}
-              </AppText>
-            ) : null}
-            {errorFor("time") ? (
-              <AppText
-                variant="caption"
-                tone="danger"
-                style={styles.fieldError}
-              >
-                {errorFor("time")}
-              </AppText>
-            ) : null}
-          </Section>
+          <StepFieldAnchor
+            attention={errorFor("time") ? fieldError : undefined}
+          >
+            <Section card label="시간" required>
+              <View style={styles.timeRow}>
+                <TimeField
+                  label="시작"
+                  value={start}
+                  onPress={() => openTimeSheet("start")}
+                  testID="volunteer-form-start"
+                />
+                <AppText variant="body" tone="muted">
+                  ~
+                </AppText>
+                <TimeField
+                  label="끝"
+                  value={end}
+                  onPress={() => openTimeSheet(start ? "end" : "start")}
+                  testID="volunteer-form-end"
+                />
+              </View>
+              {start && end && toMinutes(end) > toMinutes(start) ? (
+                <AppText
+                  variant="caption"
+                  tone="muted"
+                  style={styles.fieldError}
+                  testID="volunteer-form-duration"
+                >
+                  {`${formatVolunteerTime(start)}부터 ${formatVolunteerTime(end)}까지 · ${durationLabel(start, end)}`}
+                </AppText>
+              ) : null}
+              {errorFor("time") ? (
+                <AppText
+                  variant="caption"
+                  tone="danger"
+                  style={styles.fieldError}
+                >
+                  {errorFor("time")}
+                </AppText>
+              ) : null}
+            </Section>
+          </StepFieldAnchor>
 
-          <Section card label="장소" required>
-            <FormInput
-              style={styles.cardField}
-              accessibilityLabel="봉사 장소"
-              value={values.location}
-              onChangeText={(location) => update("location", location)}
-              placeholder="예: 본당 주방"
-              error={errorFor("location")}
-              testID="volunteer-form-location"
-            />
-          </Section>
+          <StepFieldAnchor
+            attention={errorFor("location") ? fieldError : undefined}
+          >
+            <Section card label="장소" required>
+              <FormInput
+                style={styles.cardField}
+                accessibilityLabel="봉사 장소"
+                value={values.location}
+                onChangeText={(location) => update("location", location)}
+                placeholder="예: 본당 주방"
+                error={errorFor("location")}
+                testID="volunteer-form-location"
+              />
+            </Section>
+          </StepFieldAnchor>
 
           <Section card label="필요한 인원" required hint="1~99명">
             <CapacityStepper

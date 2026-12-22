@@ -104,6 +104,20 @@ describe("mypage form screens", () => {
     );
   });
 
+  it("points to the phone field when the number is incomplete", () => {
+    renderWithClient(<EditProfileScreen />);
+
+    fireEvent.changeText(
+      screen.getByPlaceholderText("010-XXXX-XXXX"),
+      "0101234",
+    );
+    fireEvent.press(screen.getByText("저장하기"));
+    expect(
+      screen.getByText("010으로 시작하는 연락처를 끝까지 입력해주세요."),
+    ).toBeTruthy();
+    expect(screen.queryByText("프로필을 저장했어요")).toBeNull();
+  });
+
   it("asks before closing profile edit with a changed phone", () => {
     renderWithClient(<EditProfileScreen />);
 

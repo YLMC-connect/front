@@ -18,10 +18,13 @@ import {
 import { theme } from "../../src/constants/theme";
 import { useFaqs } from "../../src/hooks/useSiteContent";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { isQueryOffline } from "../../src/lib/queryState";
 
 export default function FaqScreen() {
   const router = useRouter();
-  const { data: faqCategories, isLoading, isError, refetch } = useFaqs();
+  const faqQuery = useFaqs();
+  const { data: faqCategories, refetch } = faqQuery;
+  const offline = isQueryOffline(faqQuery);
 
   const [selectedCategory, setSelectedCategory] = useState("전체");
 
@@ -42,22 +45,22 @@ export default function FaqScreen() {
     return faqCategories.find((c) => c.name === selectedCategory)?.faqs ?? [];
   }, [faqCategories, selectedCategory]);
 
-  const isTotalEmpty =
-    !isLoading && (!faqCategories || faqCategories.length === 0);
+  const isTotalEmpty = !faqCategories || faqCategories.length === 0;
   const blurTarget = useRef<View | null>(null);
   const glass = useGlassTopBarScroll();
 
   return (
     <Screen scroll={false} padded={false} applyTopInset={false}>
       <View style={styles.root}>
-        {isLoading ? (
+        {faqQuery.isPending && !offline ? (
           <View style={[styles.root, glass.belowBarStyle]}>
             <ListSkeleton rows={5} thumbnail={false} />
           </View>
-        ) : isError && !faqCategories ? (
+        ) : offline || (faqQuery.isError && !faqCategories) ? (
           <View style={[styles.root, glass.belowBarStyle]}>
             <ErrorState
               message="자주 묻는 질문을 불러오지 못했어요. 다시 시도해주세요."
+              error={faqQuery.error}
               onRetry={() => void refetch()}
             />
           </View>

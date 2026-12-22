@@ -285,8 +285,13 @@ function GroupNoticeForm({
     : undefined;
 
   if (noticeId && detail.data && detail.data !== syncedDetail) {
+    // 앱을 벗어났다 돌아오면 상세를 다시 받는다. 그사이 고치던 글이 있으면 덮어쓰지 않는다.
+    const previous = syncedDetail?.notices.find(({ id }) => id === noticeId);
+    const edited =
+      previous !== undefined &&
+      (title !== previous.title || body !== previous.content);
     setSyncedDetail(detail.data);
-    if (original) {
+    if (original && !edited) {
       setTitle(original.title);
       setBody(original.content);
     }

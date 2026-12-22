@@ -26,6 +26,21 @@ function pathsOf(request: jest.Mock) {
 }
 
 describe("httpLifeStudyDataSource", () => {
+  it("marks open courses as failed instead of empty when cohorts fail", async () => {
+    const { request, dataSource } = setup();
+    request.mockImplementation(async (path: string) => {
+      if (path === "/api/life-study/cohorts") throw new Error("network");
+      return [];
+    });
+    await expect(dataSource.getOverview()).resolves.toMatchObject({
+      openCourses: [],
+      openCoursesFailed: true,
+    });
+
+    request.mockRejectedValue(new Error("network"));
+    await expect(dataSource.getOverview()).rejects.toThrow("network");
+  });
+
   it("builds the overview from my completions without mock courses", async () => {
     const { request, dataSource } = setup();
     request.mockResolvedValue([completion]);

@@ -129,9 +129,9 @@ export function CommentsSection({
   isPostMine?: boolean;
   /** 최상위 댓글과 그 답글(`replies`). */
   comments: MarketDetailComment[];
-  /** 최상위 댓글의 '답글 달기'. 지운 댓글에는 두지 않는다. */
-  onReply: (comment: MarketDetailComment) => void;
-  onEdit: (comment: MarketDetailComment) => void;
+  /** 최상위 댓글의 '답글 달기'. 지운 댓글에는 두지 않는다. 끝난 나눔이면 비워 답글·수정을 숨긴다. */
+  onReply?: (comment: MarketDetailComment) => void;
+  onEdit?: (comment: MarketDetailComment) => void;
   onDelete: (comment: MarketDetailComment) => void;
   /** 남의 댓글 ⋯ 메뉴에서 신고한다. */
   onReport?: (comment: MarketDetailComment) => void;
@@ -152,9 +152,11 @@ export function CommentsSection({
       mine={comment.isMine && !comment.isDeleted}
       actionLabel={comment.content}
       onReply={
-        !reply && !comment.isDeleted ? () => onReply(comment) : undefined
+        onReply && !reply && !comment.isDeleted
+          ? () => onReply(comment)
+          : undefined
       }
-      onEdit={() => onEdit(comment)}
+      onEdit={onEdit ? () => onEdit(comment) : undefined}
       onDelete={() => onDelete(comment)}
       onMore={
         onReport && !comment.isMine && !comment.isDeleted

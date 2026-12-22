@@ -2,7 +2,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { RadioRow } from "@/components/ui/checkbox";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   AppText,
@@ -13,7 +13,9 @@ import {
   Skeleton,
   StepFormLayout,
 } from "../../src/components/ui";
+import { prayerApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { theme } from "../../src/constants/theme";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 import {
   useCreatePrayerTopicApi,
   usePrayerCategories,
@@ -38,6 +40,9 @@ const STEP_HEADINGS = [
   "기도 내용을 적어주세요",
   "이름을 어떻게 보일까요?",
 ] as const;
+
+/** 등록했다는 안내가 보일 만큼 기다렸다가 창을 닫는다. */
+const LEAVE_DELAY_MS = 1200;
 
 /** 노약자가 누르기 쉬운 큰 칸(본문 17 한 줄 + 위아래 여백). */
 const CATEGORY_CELL_HEIGHT = 56;
@@ -67,11 +72,22 @@ export default function PrayerNewModal() {
 
   const isSubmitting = createTopicApi.isPending;
 
+  /** 등록이 끝났다. 짧은 안내를 보이는 동안이라 다시 누르거나 닫기 확인을 띄우지 않는다. */
+  const [done, setDone] = useState(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    },
+    [],
+  );
+
   const isDirty =
-    pickedCategoryId !== null ||
-    values.title.trim().length > 0 ||
-    values.content.trim().length > 0 ||
-    values.visibility !== "named";
+    !done &&
+    (pickedCategoryId !== null ||
+      values.title.trim().length > 0 ||
+      values.content.trim().length > 0 ||
+      values.visibility !== "named");
 
   const form = useStepForm({
     total: STEP_HEADINGS.length,
@@ -135,6 +151,12 @@ export default function PrayerNewModal() {
     const categoryId = selectedCategoryId;
 
     const onComplete = () => {
+      setDone(true);
+      // 안내를 잠깐 보인 뒤 닫는다.
+      leaveTimer.current = setTimeout(leaveAfterDone, LEAVE_DELAY_MS);
+    };
+
+    const leaveAfterDone = () => {
       form.leave(() => {
         if (roomId) {
           router.replace({
@@ -149,9 +171,11 @@ export default function PrayerNewModal() {
 
     const onError = (submitError: unknown) => {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "기도제목을 등록하지 못했어요.",
+        getApiErrorMessage(
+          submitError,
+          prayerApiErrorMessages,
+          "기도제목을 등록하지 못했어요.",
+        ),
       );
     };
 
@@ -178,6 +202,7 @@ export default function PrayerNewModal() {
       onNext={onNext}
       onSubmit={onSubmit}
       loading={isSubmitting}
+      doneMessage={done ? "기도제목을 등록했어요" : undefined}
       error={error}
       testID="prayer-form-screen"
       headerTestID="prayer-form-header"

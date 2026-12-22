@@ -192,15 +192,13 @@ describe("modal smoke screens", () => {
     expect(StyleSheet.flatten(capacityInput.props.style)).toMatchObject({
       height: 52,
     });
-    // 일정·장소는 선택 입력이고, 가입 승인은 기본 꺼짐이다 (#301 #317)
+    // 일정·장소는 선택 입력이고, 가입 승인은 고르지 않는다(항상 바로 가입) (#301)
     expect(screen.getByLabelText("모임 일정").props.value).toBe("");
     expect(screen.getByLabelText("모임 장소").props.value).toBe("");
     fireEvent.press(screen.getByText("매주 토요일"));
     expect(screen.getByLabelText("모임 일정").props.value).toBe("매주 토요일");
-    expect(
-      screen.getByTestId("group-form-requires-approval").props
-        .accessibilityState,
-    ).toMatchObject({ checked: false });
+    expect(screen.queryByTestId("group-form-requires-approval")).toBeNull();
+    expect(screen.queryByText("가입 승인 받기")).toBeNull();
   });
 
   it("shows a loading placeholder while market categories are loading", async () => {
@@ -435,6 +433,8 @@ describe("modal smoke screens", () => {
       screen.getByLabelText("1명 줄이기").props.accessibilityState,
     ).toMatchObject({ disabled: true });
     fireEvent.changeText(screen.getByLabelText("봉사 필요한 인원"), "10");
+    // 신청 승인은 고르지 않는다(항상 바로 신청)
+    expect(screen.queryByTestId("volunteer-form-requires-approval")).toBeNull();
     fireEvent.press(screen.getByTestId("volunteer-submit"));
 
     await waitFor(() => expect(create).toHaveBeenCalled());
@@ -443,6 +443,7 @@ describe("modal smoke screens", () => {
       name: "성탄 주방 봉사",
       category: "ETC",
       location: "본당 주방",
+      requiresApproval: false,
       // 필요한 인원 10명 + 개설자 1명
       maxMembers: 11,
       schedule: expect.stringMatching(
@@ -683,7 +684,8 @@ describe("modal smoke screens", () => {
         maxMembers: 12,
         schedule: "매주 수요일 저녁 8시",
         location: "본당 2층",
-        requiresApproval: true,
+        // 승인을 켜 둔 예전 모임도 저장하면 바로 가입으로 바뀐다
+        requiresApproval: false,
       }),
     );
   });

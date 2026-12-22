@@ -138,7 +138,22 @@ export default function GroupScreen() {
   );
   const serviceItems = overview.data?.services ?? [];
   const myGroups = isError ? [] : (overview.data?.myGroups ?? []);
-  const isLoading = overview.isPending && !isError;
+  // 서버 목록에 카테고리 조건이 없어(#313) 받은 페이지 안에서만 걸린다. 카테고리를 고르면
+  // 남은 페이지를 끝까지 이어 받아, 뒤 페이지에 있는 모임이 빠지지 않게 한다.
+  const needsMore =
+    section === "groups" &&
+    category !== "all" &&
+    !isError &&
+    overview.hasNextPage;
+  const { fetchNextPage, isFetching } = overview;
+  const loadedGroups = overview.data?.groups;
+  useEffect(() => {
+    if (needsMore && !isFetching) void fetchNextPage();
+    // 응답이 빠르면 isFetching 이 바뀐 것을 못 보고 지나가므로, 페이지가 붙을 때마다(loadedGroups) 다시 본다.
+  }, [needsMore, isFetching, fetchNextPage, loadedGroups]);
+  // 아직 맞는 모임을 못 찾았으면 다 받을 때까지 빈 화면 대신 불러오는 중으로 보인다.
+  const isLoading =
+    !isError && (overview.isPending || (needsMore && groups.length === 0));
 
   useEffect(() => {
     const unsubscribeBlur = navigation.addListener("blur", () => {

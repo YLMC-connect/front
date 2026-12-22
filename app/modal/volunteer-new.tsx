@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppIcon } from "@/components/ui/app-icon";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   AppText,
   BottomSheet,
@@ -65,6 +64,7 @@ const emptyValues: VolunteerValues = {
   // 서버 모집 인원은 개설자를 포함한다. 화면의 필요한 인원(10명) + 개설자 1명.
   maxMembers: 11,
   description: "",
+  // 봉사는 신청 승인을 받지 않는다. 고르는 칸 없이 항상 false 로 보낸다.
   requiresApproval: false,
   category: "",
 };
@@ -94,7 +94,8 @@ function toValues(detail: GroupDetail): VolunteerValues {
     location: detail.location,
     maxMembers: detail.maxMembers,
     description: detail.description,
-    requiresApproval: detail.requiresApproval,
+    // 예전에 승인을 켠 봉사도 저장하면 바로 신청으로 바뀐다.
+    requiresApproval: false,
     category: detail.category,
   };
 }
@@ -537,25 +538,6 @@ function VolunteerForm({
               max={99}
               label="봉사 필요한 인원"
               testIDPrefix="volunteer-form-capacity"
-            />
-          </Section>
-
-          <Section card label="신청 방식">
-            <Checkbox
-              checked={values.requiresApproval}
-              onChange={(next) => update("requiresApproval", next)}
-              accessibilityLabel="신청 승인 받기. 담당자가 승인해야 신청이 확정돼요."
-              testID="volunteer-form-requires-approval"
-              label={
-                <>
-                  <AppText variant="body" weight="semibold">
-                    신청 승인 받기
-                  </AppText>
-                  <AppText variant="label" tone="muted">
-                    켜면 담당자가 승인해야 신청이 확정돼요.
-                  </AppText>
-                </>
-              }
             />
           </Section>
         </>

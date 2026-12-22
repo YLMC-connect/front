@@ -2,12 +2,12 @@ import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/text";
 import {
+  CategoryTiles,
+  CategoryTilesSkeleton,
   ErrorState,
   ModalFormSection as Section,
   ModalFormTextInput as FormInput,
-  MotionPressable,
   Skeleton,
   StepFieldAnchor,
   StepFormLayout,
@@ -35,8 +35,6 @@ const STEP_HEADINGS = [
   "어떤 물건인가요?",
   "어디서 받아 가나요?",
 ] as const;
-/** 32 칩 + 위아래 6 → 누르는 곳 44. */
-const CHIP_HIT_SLOP = { top: 6, bottom: 6 };
 
 const emptyValues: MarketInput = {
   images: [],
@@ -348,19 +346,15 @@ function MarketForm({
             </ScrollView>
           </Section>
 
-          <Section
-            card
-            label="제목"
-            required
-            hint={`${values.title.length}/30`}
-          >
+          <Section card label="제목" required>
             <FormInput
               style={styles.cardField}
               accessibilityLabel="나눔 제목"
               value={values.title}
               onChangeText={(title) => update("title", title)}
+              minLength={isEdit ? 1 : 2}
               maxLength={30}
-              placeholder="제목을 입력해주세요 (최대 30자)"
+              placeholder="제목을 입력해주세요"
               error={errorFor("title")}
             />
           </Section>
@@ -371,19 +365,7 @@ function MarketForm({
         <>
           <Section card label="카테고리" required>
             {categoriesQuery.isPending ? (
-              <View
-                style={styles.chips}
-                testID="market-form-categories-loading"
-              >
-                {[72, 88, 64].map((width) => (
-                  <Skeleton
-                    key={width}
-                    width={width}
-                    height={32}
-                    radius={theme.radius.full}
-                  />
-                ))}
-              </View>
+              <CategoryTilesSkeleton testID="market-form-categories-loading" />
             ) : null}
             {categoriesQuery.isError && categories.length === 0 ? (
               <ErrorState
@@ -393,30 +375,15 @@ function MarketForm({
                 testID="market-form-categories-error"
               />
             ) : null}
-            <View style={styles.chips} testID="market-form-categories">
-              {categories.map((category) => {
-                const selected = values.category === category.code;
-                return (
-                  <MotionPressable
-                    key={category.code}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                    hitSlop={CHIP_HIT_SLOP}
-                    onPress={() => update("category", category.code)}
-                    style={[styles.chip, selected ? styles.chipOn : null]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        selected ? styles.chipTextOn : null,
-                      ]}
-                    >
-                      {category.name}
-                    </Text>
-                  </MotionPressable>
-                );
-              })}
-            </View>
+            <CategoryTiles
+              items={categories.map((category) => ({
+                key: category.code,
+                label: category.name,
+              }))}
+              active={values.category}
+              onChange={(category) => update("category", category)}
+              testIDPrefix="market-form-category"
+            />
           </Section>
 
           <Section card label="물품 상태" required>
@@ -454,12 +421,7 @@ function MarketForm({
           <StepFieldAnchor
             attention={errorFor("description") ? fieldError : undefined}
           >
-            <Section
-              card
-              label="상세 설명"
-              required
-              hint={`${values.description.length}/500`}
-            >
+            <Section card label="상세 설명" required>
               <FormInput
                 style={styles.cardField}
                 accessibilityLabel="나눔 상세 설명"
@@ -468,6 +430,7 @@ function MarketForm({
                 onChangeText={(description) =>
                   update("description", description)
                 }
+                minLength={5}
                 maxLength={500}
                 placeholder="물품 상태, 수령 방법, 일정 등을 자세히 적어주세요"
                 error={errorFor("description")}
@@ -495,37 +458,6 @@ const styles = StyleSheet.create({
   },
   photoRow: {
     gap: theme.spacing[2],
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: theme.spacing[2],
-    // 위아래로 늘린 누르는 곳(6)이 윗줄과 겹치지 않게 줄 간격을 12로 둔다.
-    rowGap: theme.spacing[3],
-  },
-  // 입력 화면 칩: 높이 32, 안쪽 0×16, 12/600, radius-full, 흰 카드 위 회색(surface-subtle).
-  chip: {
-    minHeight: theme.size.chipHeight,
-    justifyContent: "center",
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: "transparent",
-    paddingHorizontal: theme.spacing[4],
-  },
-  chipOn: {
-    backgroundColor: theme.colors.primarySubtle,
-    borderColor: theme.colors.primarySubtle,
-  },
-  chipText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.caption.fontSize,
-    lineHeight: theme.typography.caption.lineHeight,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  chipTextOn: {
-    color: theme.colors.primaryStrong,
-    fontWeight: theme.fontWeight.bold,
   },
   conditionList: {
     gap: theme.spacing[2],

@@ -21,7 +21,7 @@ import { formatMyPageActivityDate } from "../../src/services/mypageMapper";
 import type { PrayerHistoryItem } from "../../src/types/prayerApi";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../src/hooks/usePullRefresh";
-import { isQueryFailed } from "../../src/lib/queryState";
+import { isQueryFailed, isQueryOffline } from "../../src/lib/queryState";
 
 /** yoil 0(일)~6(토). */
 const YOIL_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -86,10 +86,10 @@ export default function PrayerHistoryScreen() {
               />
             }
           >
-            {history.isPending ? (
+            {history.isPending && !isQueryOffline(history) ? (
               <ListSkeleton rows={3} thumbnail={false} />
             ) : null}
-            {isQueryFailed(history) ? (
+            {isQueryOffline(history) || isQueryFailed(history) ? (
               <ErrorState
                 message="활동 이력을 불러오지 못했어요. 다시 시도해주세요."
                 onRetry={() => void history.refetch()}
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   openAction: {
-    alignItems: "flex-start",
+    alignItems: "flex-end",
     marginTop: theme.spacing["1"],
   },
   pastCard: {

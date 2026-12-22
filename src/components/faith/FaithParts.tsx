@@ -92,7 +92,7 @@ export function PrayerFloatingMenu() {
                   size={18}
                   color={theme.colors.primaryStrong}
                 />
-                <AppText variant="caption" style={styles.fabMenuItemText}>
+                <AppText variant="label" style={styles.fabMenuItemText}>
                   기도방 신청
                 </AppText>
               </MotionPressable>
@@ -115,7 +115,7 @@ export function PrayerFloatingMenu() {
                   size={18}
                   color={theme.colors.primaryStrong}
                 />
-                <AppText variant="caption" style={styles.fabMenuItemText}>
+                <AppText variant="label" style={styles.fabMenuItemText}>
                   기도제목 작성
                 </AppText>
               </MotionPressable>
@@ -126,7 +126,7 @@ export function PrayerFloatingMenu() {
         <FloatingActionButton
           accessibilityLabel={open ? "기도 신청 메뉴 닫기" : "기도 신청 메뉴"}
           icon={open ? "close" : "add"}
-          label={open ? "닫기" : "신청 및 작성"}
+          label={open ? "닫기" : "기도 신청·작성"}
           onPress={() => setOpen((prev) => !prev)}
           style={styles.fabButton}
           testID="prayer-fab-toggle"

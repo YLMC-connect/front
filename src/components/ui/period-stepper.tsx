@@ -2,6 +2,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { theme } from "../../constants/theme";
+import { useAnnounce } from "../../lib/announce";
 import { AppText } from "./app-text";
 import { MotionPressable } from "./motion";
 
@@ -42,6 +43,10 @@ export function PeriodStepper({
   nextTestID?: string;
   labelTestID?: string;
 }) {
+  // 화살표를 누르면 바뀐 기간을 소리로 알린다.
+  useAnnounce(typeof label === "string" ? label : undefined, {
+    onlyChanges: true,
+  });
   return (
     <View style={[styles.row, style]} testID={testID}>
       <StepperArrow
@@ -55,6 +60,7 @@ export function PeriodStepper({
         variant={labelVariant}
         weight={labelVariant === "title" ? undefined : "semibold"}
         numberOfLines={1}
+        accessibilityLiveRegion="polite"
         style={styles.label}
         testID={labelTestID}
       >

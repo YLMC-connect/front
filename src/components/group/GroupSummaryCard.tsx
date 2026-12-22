@@ -21,6 +21,7 @@ export function GroupSummaryCard({
   currentMembers,
   maxMembers,
   memberPrefix = "",
+  showSeats = true,
   dimmed = false,
   onPress,
   testID,
@@ -37,6 +38,8 @@ export function GroupSummaryCard({
   maxMembers?: number | null;
   /** 인원 앞 글자(봉사는 "참여 "). */
   memberPrefix?: string;
+  /** 남은 자리를 보일지. 모집이 끝났으면 신청할 수 없으니 숨긴다. */
+  showSeats?: boolean;
   /** 끝난 모임은 일부러 덜 보이게 흐린다(디자인 시스템 opacity-disabled). */
   dimmed?: boolean;
   onPress: () => void;
@@ -46,9 +49,10 @@ export function GroupSummaryCard({
   const memberLabel = hasCapacity
     ? `${memberPrefix}${currentMembers} / ${maxMembers}명`
     : `${memberPrefix}${currentMembers}명`;
-  const seatsLabel = hasCapacity
-    ? remainingSeatsLabel(currentMembers, maxMembers)
-    : "";
+  const seatsLabel =
+    hasCapacity && showSeats
+      ? remainingSeatsLabel(currentMembers, maxMembers)
+      : "";
 
   return (
     <View style={[styles.wrap, dimmed ? styles.dimmed : null]}>

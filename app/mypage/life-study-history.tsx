@@ -26,7 +26,7 @@ import { theme } from "../../src/constants/theme";
 import { useMyLifeStudies } from "../../src/hooks/useLifeStudyCourses";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../src/hooks/usePullRefresh";
-import { isQueryFailed } from "../../src/lib/queryState";
+import { isQueryFailed, isQueryOffline } from "../../src/lib/queryState";
 
 type CourseRow = {
   key: string;
@@ -128,10 +128,10 @@ export default function LifeStudyHistoryScreen() {
               />
             }
           >
-            {history.isPending ? (
+            {history.isPending && !isQueryOffline(history) ? (
               <ListSkeleton rows={3} thumbnail={false} />
             ) : null}
-            {isQueryFailed(history) ? (
+            {isQueryOffline(history) || isQueryFailed(history) ? (
               <ErrorState
                 message="수강 내역을 불러오지 못했어요. 다시 시도해주세요."
                 onRetry={() => void history.refetch()}

@@ -99,8 +99,8 @@ function ManagerSearchPanel({
           <MotionPressable
             accessibilityRole="button"
             accessibilityLabel="희망 담당자 찾기 닫기"
-            hitSlop={8}
             onPress={onClose}
+            style={styles.close}
             testID="manager-search-close"
           >
             <AppIcon name="close" size={22} color={theme.colors.textMuted} />
@@ -223,6 +223,14 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing["4"],
   },
   title: { flex: 1 },
+  close: {
+    width: theme.layout.touchTarget,
+    height: theme.layout.touchTarget,
+    marginVertical: -theme.spacing["2"],
+    marginRight: -theme.spacing["3"],
+    alignItems: "center",
+    justifyContent: "center",
+  },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",

@@ -1,7 +1,6 @@
 import {
   ScrollView,
   StyleSheet,
-  View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -14,7 +13,7 @@ const CHIP_HIT_SLOP = { top: 6, bottom: 6 };
 
 /**
  * 입력 카드 안 고르기 칩: 회색(surface-subtle) 알약, 고르면 primary-subtle + primary-strong.
- * 기본은 한 줄로 두고 넘치면 가로로 민다. `wrap` 이면 여러 줄로 감싸 모든 칩이 보이게 한다(카테고리처럼 개수가 서버에 따라 달라지는 목록).
+ * 한 줄로 두고 넘치면 가로로 민다. 카테고리처럼 꼭 골라야 하는 것은 큰 칸(CategoryTiles)을 쓴다.
  * 고른 값이 목록에 없으면(직접 입력한 정원) 아무 칩도 칠하지 않는다.
  */
 export function ChoiceChips<T extends string>({
@@ -23,14 +22,12 @@ export function ChoiceChips<T extends string>({
   onChange,
   style,
   testIDPrefix,
-  wrap = false,
 }: {
   items: readonly { key: T; label: string }[];
   active: string;
   onChange: (key: T) => void;
   style?: StyleProp<ViewStyle>;
   testIDPrefix: string;
-  wrap?: boolean;
 }) {
   const chips = items.map((item) => {
     const selected = item.key === active;
@@ -52,13 +49,6 @@ export function ChoiceChips<T extends string>({
       </MotionPressable>
     );
   });
-  if (wrap) {
-    return (
-      <View style={[styles.chipWrap, style]} testID={`${testIDPrefix}-wrap`}>
-        {chips}
-      </View>
-    );
-  }
   return (
     <ScrollView
       horizontal
@@ -82,13 +72,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing[2],
     paddingHorizontal: theme.spacing[4],
   },
-  chipWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing[2],
-  },
   chip: {
-    height: theme.size.chipHeight,
+    minHeight: theme.size.chipHeight,
+    paddingVertical: theme.spacing[1],
     justifyContent: "center",
     borderRadius: theme.radius.full,
     borderWidth: 1,

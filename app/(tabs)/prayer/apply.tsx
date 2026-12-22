@@ -126,7 +126,12 @@ export default function PrayerApplyScreenRoute() {
   const memberName = member?.name ?? "";
   const memberPhone = member?.phone ?? "";
 
-  const queries = [memberQuery, openQuery, overviewQuery];
+  // 로그인 직후의 회원 정보는 전화번호가 없는 자리 표시라, 진짜 정보가 올 때까지 받는 중으로 본다.
+  const memberState = {
+    ...memberQuery,
+    isPending: memberQuery.isPending || memberQuery.isPlaceholderData,
+  };
+  const queries = [memberState, openQuery, overviewQuery];
   // 인터넷이 끊겨 멈춘 것은 로딩이 아니라 오류로 알린다.
   const isLoading = queries.some(
     (query) => query.isPending && !isQueryOffline(query),

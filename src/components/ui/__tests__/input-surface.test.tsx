@@ -34,9 +34,9 @@ describe("InputSurface (TextField · Textarea · ModalFormTextInput · AuthInput
         color: theme.colors.text,
       });
     }
-    expect(flat("tf")).toMatchObject({ height: 48 });
-    expect(flat("mf")).toMatchObject({ height: 48 });
-    expect(flat("ai-container")).toMatchObject({ height: 48 });
+    expect(flat("tf")).toMatchObject({ minHeight: 48 });
+    expect(flat("mf")).toMatchObject({ minHeight: 48 });
+    expect(flat("ai-container")).toMatchObject({ minHeight: 48 });
   });
 
   it("shows a 2px primary ring and an outer 3px primarySubtle halo on focus", () => {
@@ -77,7 +77,7 @@ describe("InputSurface (TextField · Textarea · ModalFormTextInput · AuthInput
     const message = screen.getByText("이메일 형식을 확인해주세요.");
     expect(message.props.accessibilityRole).toBe("alert");
     expect(StyleSheet.flatten(message.props.style)).toMatchObject({
-      fontSize: 13,
+      fontSize: 15,
       fontFamily: "Pretendard-Medium",
       color: theme.colors.dangerText,
     });

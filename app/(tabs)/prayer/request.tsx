@@ -32,7 +32,7 @@ import type {
 } from "../../../src/types/prayerApi";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
-import { isQueryFailed } from "../../../src/lib/queryState";
+import { isQueryFailed, isQueryOffline } from "../../../src/lib/queryState";
 
 const TOAST_MS = 2400;
 
@@ -165,9 +165,9 @@ export default function PrayerRequestScreenRoute() {
               style={styles.notice}
             />
 
-            {topics.isPending ? (
+            {topics.isPending && !isQueryOffline(topics) ? (
               <ListSkeleton rows={3} thumbnail={false} />
-            ) : isQueryFailed(topics) ? (
+            ) : isQueryOffline(topics) || isQueryFailed(topics) ? (
               <ErrorState
                 message="기도제목을 불러오지 못했어요. 다시 시도해주세요."
                 error={topics.error}
@@ -240,21 +240,13 @@ export default function PrayerRequestScreenRoute() {
 
                       {open ? (
                         <View style={styles.answerForm}>
-                          <View style={styles.answerHead}>
-                            <AppText variant="label" weight="bold">
-                              응답 내용
-                            </AppText>
-                            <AppText
-                              variant="caption"
-                              weight="semibold"
-                              tone="muted"
-                            >
-                              {`${answerContent.length}/500`}
-                            </AppText>
-                          </View>
+                          <AppText variant="label" weight="bold">
+                            응답 내용
+                          </AppText>
                           <ModalFormTextInput
                             accessibilityLabel="응답 내용"
                             multiline
+                            minLength={1}
                             maxLength={500}
                             onChangeText={setAnswerContent}
                             placeholder="어떻게 기도에 응답받으셨는지 나눠주세요"
@@ -351,11 +343,6 @@ const styles = StyleSheet.create({
   },
   cardAction: {
     marginTop: theme.spacing[4],
-  },
-  answerHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
   },
   answerInput: {
     marginHorizontal: 0,

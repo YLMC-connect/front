@@ -35,6 +35,8 @@ export const AuthInput = forwardRef<TextInput, AuthInputProps>(
         style={[styles.surface, trailing ? styles.surfaceWithTrailing : null]}
       >
         <TextInput
+          // 글자를 쓰면 안내 글(placeholder)이 사라져 무슨 칸인지 읽어 주지 못한다.
+          accessibilityLabel={inputProps.placeholder}
           {...inputProps}
           ref={ref}
           testID={testID}
@@ -64,7 +66,7 @@ export const AuthInput = forwardRef<TextInput, AuthInputProps>(
 
 const styles = StyleSheet.create({
   surface: {
-    height: theme.size.inputHeight,
+    minHeight: theme.size.inputHeight,
     gap: theme.spacing["2"],
   },
   surfaceWithTrailing: {

@@ -235,7 +235,12 @@ export default function LoginScreen() {
               />
               {formErrorMessage ? (
                 <MotionFadeIn>
-                  <AppText variant="caption" tone="danger">
+                  <AppText
+                    variant="label"
+                    tone="danger"
+                    accessibilityRole="alert"
+                    accessibilityLiveRegion="polite"
+                  >
                     {formErrorMessage}
                   </AppText>
                 </MotionFadeIn>
@@ -342,7 +347,13 @@ function AuthField({
       />
       {error ? (
         <MotionFadeIn>
-          <AppText variant="caption" tone="danger" style={styles.fieldError}>
+          <AppText
+            variant="label"
+            tone="danger"
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={styles.fieldError}
+          >
             {error}
           </AppText>
         </MotionFadeIn>

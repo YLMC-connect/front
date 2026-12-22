@@ -13,6 +13,7 @@ import {
   MAX_FONT_SCALE,
   scaledTextOverride,
   useAppFontScale,
+  useSystemFontScale,
 } from "../../lib/fontScale";
 
 /**
@@ -37,8 +38,10 @@ function withAppFont(
 /** react-native Text 와 같고, 글꼴만 Pretendard 로 맞춘다. */
 export function Text({ style, ...props }: TextProps) {
   const scale = useAppFontScale();
+  const systemScale = useSystemFontScale();
   return (
     <RNText
+      key={systemScale}
       // 시스템 배율에만 걸리는 상한이라 앱 배율만큼 나눠, 곱한 값이 MAX_FONT_SCALE 을 넘지 않게 한다.
       maxFontSizeMultiplier={MAX_FONT_SCALE / scale}
       {...props}

@@ -1,3 +1,4 @@
+export { CategoryTiles, CategoryTilesSkeleton } from "./category-tiles";
 export { DetailAction, DetailMiniAction } from "./detail-actions";
 export { DetailBadge } from "./detail-badge";
 export { FilterChips } from "./filter-chips";

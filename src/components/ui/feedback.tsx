@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import { theme } from "../../constants/theme";
+import { useAnnounce } from "../../lib/announce";
 import { AppText } from "./app-text";
 import { Button } from "./buttons";
 import { isNetworkError } from "../../lib/apiErrorMessage";
@@ -280,6 +281,7 @@ export function Toast({
   if (message && message !== content) {
     setContent(message);
   }
+  useAnnounce(message);
   // 16px 아래에서 느림(300ms)으로 올라오고, 사라질 때는 60%(180ms).
   const { mounted, progress } = useMotionPresence(Boolean(message), {
     duration: theme.motion.duration.slow,
@@ -301,6 +303,7 @@ export function Toast({
   return (
     <Animated.View
       testID="motion-toast"
+      accessibilityLiveRegion="polite"
       style={[styles.toast, { bottom: offset }, animatedStyle]}
     >
       <AppIcon name={icon} size={18} color={theme.colors.successIcon} />

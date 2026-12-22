@@ -64,8 +64,10 @@ async function fillMarketStep1() {
   fireEvent.press(screen.getByTestId("market-new-next"));
 }
 
-/** 소모임 1단계(이름·설명)를 채우고 다음으로. */
-function fillGroupStep1(name = "새 소모임") {
+/** 소모임 1단계(카테고리·이름·설명)를 채우고 다음으로. */
+function fillGroupStep1(name = "새 소모임", category = "HOBBY_CULTURE") {
+  // 카테고리는 미리 골라 두지 않는다
+  fireEvent.press(screen.getByTestId(`group-form-category-${category}`));
   fireEvent.changeText(screen.getByLabelText("소모임 이름"), name);
   fireEvent.changeText(
     screen.getByLabelText("소모임 설명"),
@@ -114,13 +116,11 @@ describe("modal smoke screens", () => {
     ).toMatchObject({ position: "absolute", paddingTop: theme.layout.screenX });
     expect(screen.getByText("사진 0/5")).toBeTruthy();
     expect(screen.queryByText("사용감 있음")).toBeNull();
-    expect(
-      screen.getByPlaceholderText("제목을 입력해주세요 (최대 30자)"),
-    ).toBeTruthy();
+    expect(screen.getByPlaceholderText("제목을 입력해주세요")).toBeTruthy();
 
     const titleInput = screen.getByLabelText("나눔 제목");
     expect(StyleSheet.flatten(titleInput.props.style)).toMatchObject({
-      height: 48,
+      minHeight: 48,
     });
     const ringsBeforeFocus = countFocusRings();
     fireEvent(titleInput, "focus");
@@ -146,7 +146,7 @@ describe("modal smoke screens", () => {
     ).toMatchObject({ position: "absolute", paddingTop: theme.layout.screenX });
     expect(screen.getByText("운동·건강")).toBeTruthy();
     expect(
-      screen.getByPlaceholderText("소모임 이름을 입력해주세요 (2~20자)"),
+      screen.getByPlaceholderText("소모임 이름을 입력해주세요"),
     ).toBeTruthy();
     // 어떻게 모이는지는 2단계에서 묻는다
     expect(screen.queryByLabelText("소모임 최대인원")).toBeNull();
@@ -157,7 +157,7 @@ describe("modal smoke screens", () => {
 
     const nameInput = screen.getByLabelText("소모임 이름");
     expect(StyleSheet.flatten(nameInput.props.style)).toMatchObject({
-      height: 48,
+      minHeight: 48,
     });
     fireEvent(nameInput, "focus");
     expect(StyleSheet.flatten(nameInput.props.style)).toMatchObject({
@@ -171,6 +171,11 @@ describe("modal smoke screens", () => {
   it("asks how the group meets on step 2, marking schedule and place as optional", () => {
     renderWithClient(<GroupNewModal />);
 
+    // 카테고리는 골라 두지 않는다. 고르지 않으면 넘어가지 않는다
+    fireEvent.press(screen.getByTestId("group-new-next"));
+    expect(screen.getByText("카테고리를 골라주세요.")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("group-form-category-HOBBY_CULTURE"));
+    expect(screen.queryByText("카테고리를 골라주세요.")).toBeNull();
     // 1단계 검사를 통과해야 넘어간다. 오류는 맨 아래가 아니라 그 입력칸 바로 아래에 보인다
     fireEvent.press(screen.getByTestId("group-new-next"));
     expect(screen.getByText("소모임명은 2~20자로 입력해주세요.")).toBeTruthy();
@@ -464,7 +469,7 @@ describe("modal smoke screens", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/group/77"));
   });
 
-  it("shows every server category on wrapped lines and sends the chosen code (BUG-43)", async () => {
+  it("shows every server category as a big tile and sends the chosen code (BUG-43)", async () => {
     jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
       { code: "WORSHIP_STUDY", name: "성경공부·예배" },
       { code: "PRAYER", name: "기도모임" },
@@ -478,13 +483,12 @@ describe("modal smoke screens", () => {
       .mockRejectedValueOnce(new Error("stop"));
     renderWithClient(<GroupNewModal />);
 
-    // 가로로 미는 한 줄이 아니라 여러 줄로 감싸 모든 칩이 보인다
+    // 가로로 미는 한 줄이 아니라 두 줄로 놓은 큰 칸이라 모두 보인다
     expect(await screen.findByTestId("group-form-category-MUSIC")).toBeTruthy();
-    expect(screen.getByTestId("group-form-category-wrap")).toBeTruthy();
+    expect(screen.getByTestId("group-form-category-tiles")).toBeTruthy();
     expect(screen.queryByTestId("group-form-category-scroll")).toBeNull();
 
-    fireEvent.press(screen.getByTestId("group-form-category-MUSIC"));
-    fillGroupStep1("찬양 모임");
+    fillGroupStep1("찬양 모임", "MUSIC");
     fireEvent.press(screen.getByTestId("group-new"));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
@@ -563,7 +567,7 @@ describe("modal smoke screens", () => {
     expect(screen.getByTestId("group-form-manager")).toBeTruthy();
   });
 
-  it("starts a new group on the server's 기타 and shows it only once", async () => {
+  it("does not preselect a category and shows the server's 기타 only once", async () => {
     jest.spyOn(groupService, "fetchGroupCategories").mockResolvedValue([
       { code: "PRAYER", name: "기도모임" },
       { code: "ETC", name: "기타" },
@@ -576,8 +580,11 @@ describe("modal smoke screens", () => {
     expect(await screen.findByTestId("group-form-category-ETC")).toBeTruthy();
     expect(screen.getAllByText("기타")).toHaveLength(1);
     expect(screen.queryByTestId("group-form-category-OTHER")).toBeNull();
+    expect(
+      screen.getByTestId("group-form-category-ETC").props.accessibilityState,
+    ).toMatchObject({ selected: false });
 
-    fillGroupStep1("새 모임");
+    fillGroupStep1("새 모임", "ETC");
     fireEvent.press(screen.getByTestId("group-new"));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
@@ -727,8 +734,11 @@ describe("modal smoke screens", () => {
       .mockResolvedValue(21);
     renderWithClient(<PrayerNewModal />);
 
-    // 1단계: 큰 칸에서 분류를 고른다(첫 칸이 기본 선택)
+    // 1단계: 큰 칸에서 분류를 고른다. 골라 두지 않아 고르기 전에는 넘어가지 않는다
     expect(await screen.findByText("건강")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("prayer-new-next"));
+    expect(screen.getByText("1/3")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("prayer-form-category-3"));
     expect(
       screen.getByTestId("prayer-form-category-3").props.accessibilityState,
     ).toMatchObject({ selected: true });
@@ -871,16 +881,16 @@ describe("modal smoke screens", () => {
 
     expect(
       StyleSheet.flatten(screen.getByLabelText("sm-input").props.style),
-    ).toMatchObject({ height: 44 });
+    ).toMatchObject({ minHeight: 44 });
     expect(
       StyleSheet.flatten(screen.getByLabelText("md-input").props.style),
-    ).toMatchObject({ height: 48 });
+    ).toMatchObject({ minHeight: 48 });
     expect(
       StyleSheet.flatten(screen.getByLabelText("lg-input").props.style),
-    ).toMatchObject({ height: 52 });
+    ).toMatchObject({ minHeight: 52 });
     expect(
       StyleSheet.flatten(screen.getByLabelText("custom-input").props.style),
-    ).toMatchObject({ height: 60 });
+    ).toMatchObject({ minHeight: 60 });
   });
 
   it("renders confirm dialog at 320 max width with a stacked cancel text button", () => {

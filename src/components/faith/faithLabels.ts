@@ -21,6 +21,19 @@ export const periodLabels: Record<PrayerPeriod, string> = {
   afternoon: "오후",
 };
 
+/** 기도제목 상태 배지 색. 내 기도제목 화면과 같은 색을 쓴다. */
+export const requestStatusTones: Record<
+  PrayerRequestStatus,
+  "info" | "warning" | "danger" | "neutral"
+> = {
+  reviewing: "warning",
+  published: "info",
+  rejected: "danger",
+  answerRequested: "neutral",
+  answered: "info",
+  hidden: "neutral",
+};
+
 export const requestStatusLabels: Record<PrayerRequestStatus, string> = {
   reviewing: "검토중",
   published: "공개중",

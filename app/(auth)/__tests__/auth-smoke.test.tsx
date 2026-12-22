@@ -174,7 +174,7 @@ describe("auth smoke screens", () => {
       borderWidth: 2,
     });
     expect(StyleSheet.flatten(container.props.style)).toMatchObject({
-      height: 48,
+      minHeight: 48,
     });
   });
 
@@ -372,7 +372,7 @@ describe("auth smoke screens", () => {
       borderWidth: 2,
     });
     expect(StyleSheet.flatten(container.props.style)).toMatchObject({
-      height: 48,
+      minHeight: 48,
     });
   });
 

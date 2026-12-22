@@ -119,11 +119,7 @@ export default function MyPageScreen() {
               accessibilityLabel="프로필 수정"
               testID="mypage-profile"
             >
-              <Avatar
-                name={memberName}
-                size={56}
-                seed={member?.id || memberName}
-              />
+              <Avatar name={memberName} size={56} />
               <View style={styles.profileText}>
                 {member ? (
                   <AppText variant="heading">{memberName}</AppText>

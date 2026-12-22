@@ -67,6 +67,11 @@ export type ModalFormTextInputProps = TextInputProps & {
   height?: number;
   /** 입력 아래에 아이콘과 함께 띄울 오류 문구. 주면 테두리도 dangerText 가 된다. */
   error?: string;
+  /**
+   * 가장 적은 글자 수. `maxLength` 와 함께 주면 입력 아래에 "2~20자 · 3/20" 한 줄이 늘 보인다.
+   * 글자 수 안내를 안내 글(placeholder)에 적으면 쓰기 시작할 때 사라지고 큰 글씨에서 잘린다.
+   */
+  minLength?: number;
 };
 
 /** 자리·크기 값은 바깥 입력창으로, 나머지(글자 정렬 등)는 TextInput 으로 나눈다. */
@@ -109,6 +114,7 @@ export function ModalFormTextInput({
   size = "md",
   height,
   error,
+  minLength,
   editable,
   testID,
   ...props
@@ -145,13 +151,33 @@ export function ModalFormTextInput({
           placeholderTextColor={placeholderTextColor}
           style={[
             inputTextStyles.input,
-            multiline ? inputTextStyles.multiline : { height: resolvedHeight },
+            multiline
+              ? inputTextStyles.multiline
+              : { minHeight: resolvedHeight },
             readOnly ? inputTextStyles.readOnly : null,
             inner,
           ]}
         />
       </InputSurface>
       {error ? <InputErrorText>{error}</InputErrorText> : null}
+      {minLength !== undefined && props.maxLength !== undefined ? (
+        <View
+          style={styles.lengthRow}
+          testID={testID ? `${testID}-length` : undefined}
+        >
+          <Text style={styles.lengthText}>
+            {minLength > 0
+              ? `${minLength}~${props.maxLength}자`
+              : `최대 ${props.maxLength}자`}
+          </Text>
+          <Text
+            accessibilityLabel={`${props.maxLength}자 중 ${props.value?.length ?? 0}자 입력`}
+            style={styles.lengthText}
+          >
+            {`${props.value?.length ?? 0}/${props.maxLength}`}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -194,5 +220,15 @@ const styles = StyleSheet.create({
   field: {
     marginHorizontal: theme.layout.screenX,
     gap: theme.spacing["2"],
+  },
+  lengthRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    columnGap: theme.spacing["2"],
+  },
+  lengthText: {
+    ...theme.typography.label,
+    color: theme.colors.textMuted,
   },
 });

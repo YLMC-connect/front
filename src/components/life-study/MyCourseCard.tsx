@@ -36,12 +36,7 @@ export function MyCourseCard({
 }) {
   const next = section === "ongoing" ? nextClassInfo(row.nextClass) : undefined;
   return (
-    <Card
-      onPress={onPress}
-      chevron={false}
-      style={[styles.card, style]}
-      testID={testID}
-    >
+    <Card onPress={onPress} style={[styles.card, style]} testID={testID}>
       <View style={styles.top}>
         {section === "ongoing" ? (
           <Badge tone="info">{next?.label ?? "수강 중"}</Badge>

@@ -96,7 +96,11 @@ export function ScreenHeader({
           // 탭 머리글은 홈처럼 왼쪽에 로고를 두고 제목을 잇는다.
           <View style={styles.titleContent}>
             <AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />
-            <AppText variant="title" numberOfLines={1}>
+            <AppText
+              accessibilityRole="header"
+              variant="title"
+              numberOfLines={1}
+            >
               {title}
             </AppText>
           </View>

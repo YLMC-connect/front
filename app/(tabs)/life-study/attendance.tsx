@@ -307,7 +307,7 @@ function StudentRow({
       style={[styles.row, attended ? styles.rowOn : null]}
       testID={`attendance-row-${student.userId}`}
     >
-      <Avatar name={name} size={40} seed={student.userId} />
+      <Avatar name={name} size={40} />
       <View style={styles.rowText}>
         <AppText variant="body" weight="semibold" numberOfLines={1}>
           {name}
@@ -401,7 +401,8 @@ const styles = StyleSheet.create({
   },
   mark: {
     minWidth: 80,
-    height: 36,
+    minHeight: 36,
+    paddingVertical: theme.spacing[1],
     paddingHorizontal: theme.spacing[3],
     borderRadius: theme.radius.full,
     flexDirection: "row",

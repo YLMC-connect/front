@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { theme } from "../../constants/theme";
+import { useScaleHeightForFont } from "../../lib/fontScale";
 import { AppIcon } from "./app-icon";
 import { Text } from "./text";
 
@@ -27,6 +28,7 @@ export function PlaceCard({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const scaleForFont = useScaleHeightForFont();
   return (
     <View
       accessible
@@ -35,7 +37,8 @@ export function PlaceCard({
       testID={testID}
     >
       <AppIcon name={icon} size={18} color={theme.colors.textMuted} />
-      <Text style={styles.label}>{label}</Text>
+      {/* 글씨가 커지면 이름 칸도 함께 넓혀 이름이 쪼개지지 않게 한다. */}
+      <Text style={[styles.label, { width: scaleForFont(64) }]}>{label}</Text>
       <Text style={styles.value}>{value}</Text>
     </View>
   );
@@ -57,7 +60,6 @@ const styles = StyleSheet.create({
   },
   label: {
     ...theme.typography.label,
-    width: 64,
     color: theme.colors.textMuted,
   },
   value: {

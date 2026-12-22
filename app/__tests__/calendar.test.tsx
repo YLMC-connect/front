@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { addDays, toDateKey } from "../../src/lib/calendar";
 import { useFontSizeStore } from "../../src/store/fontSizeStore";
@@ -63,7 +64,7 @@ describe("CalendarScreen", () => {
     expect(screen.getAllByText("교회학교 교육목회 세미나")).toHaveLength(1);
   });
 
-  it("draws a multi-day schedule as one joined bar with the title only at the start", async () => {
+  it("draws a multi-day schedule as one bar across the days so the title is not cut at the first cell", async () => {
     // 날짜만 고정한다(타이머는 진짜 그대로). 목업 세미나는 오늘+12일부터 이틀 → 12.13(일)~12.14(월).
     jest.useFakeTimers({
       now: new Date(2026, 11, 1, 9),
@@ -83,9 +84,9 @@ describe("CalendarScreen", () => {
     try {
       renderWithClient(<CalendarScreen />);
       const first = await screen.findByTestId("calendar-bar-2026-12-13-mock-5");
-      expect(first.props.children).toBeTruthy();
-      const second = screen.getByTestId("calendar-bar-2026-12-14-mock-5");
-      expect(second.props.children).toBeFalsy();
+      expect(StyleSheet.flatten(first.props.style).width).toBe("200%");
+      // 다음 날 칸은 자리만 비워 둔다
+      expect(screen.queryByTestId("calendar-bar-2026-12-14-mock-5")).toBeNull();
     } finally {
       jest.useRealTimers();
     }

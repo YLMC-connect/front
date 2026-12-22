@@ -5,6 +5,7 @@ import { TextInput } from "@/components/ui/text";
 import { AuthInput } from "../auth-input";
 import { AppText, MotionFadeIn, MotionPressable } from "../../ui";
 import { theme } from "../../../constants/theme";
+import { useAnnounce } from "../../../lib/announce";
 import { styles } from "./signupStyles";
 
 export function Field({
@@ -106,6 +107,7 @@ export const SignupInput = forwardRef<
 });
 
 export function InlineError({ children }: { children?: ReactNode }) {
+  useAnnounce(typeof children === "string" ? children : undefined);
   if (!children) {
     return null;
   }
@@ -122,6 +124,8 @@ export function InlineError({ children }: { children?: ReactNode }) {
           variant="label"
           tone="danger"
           weight="medium"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
           style={styles.inlineError}
         >
           {children}

@@ -16,7 +16,7 @@
 1. `expo-updates` 를 넣는다. 업데이트 주소는 `https://u.expo.dev/<EAS 프로젝트 ID>` 이고, `EAS_PROJECT_ID` 환경 변수가 있을 때만 켠다. 없으면 빌드에 들어간 화면만 쓴다.
 2. runtimeVersion 정책은 `appVersion`. 같은 `version` 빌드에만 업데이트가 내려간다. 네이티브 모듈·권한·앱 설정을 바꾸면 `version` 을 올리고 새 빌드를 낸다.
 3. channel 은 빌드 변형 이름과 같다(development·preview·production). 미리보기 channel 에서 먼저 확인한 뒤 production 에 내보낸다.
-4. 빌드 번호는 EAS 가 관리하고 production 빌드마다 올린다(`appVersionSource: remote`, `autoIncrement`).
+4. 빌드 번호는 빌드한 한국 시각으로 `app.config.ts` 가 정한다(`appVersionSource: local`). iOS 는 `YYMMDDHHmm`, Android 는 `YYMMDDHH` 다. Play 스토어 versionCode 상한(2,100,000,000) 때문에 Android 는 분을 뺀다. 출시 전부터 이 형식으로 올려 온 번호를 이어 가기 위해서다. Android 는 한 시간에 두 번 올리면 번호가 겹치므로 `BUILD_TIME` 으로 시각을 정해 빌드한다.
 
 ## 3. 결과
 

@@ -8,6 +8,34 @@ const bundleIds = {
 
 type Variant = keyof typeof bundleIds;
 
+// App Store 에 먼저 등록한 앱 ID 가 달라 iOS production 만 따로 둔다. Play 스토어는 com.ylmc.connect.
+const iosBundleIds: Record<Variant, string> = {
+  ...bundleIds,
+  production: "com.pickle.ylmcconnect",
+};
+
+// 빌드 번호는 빌드한 한국 시각으로 정한다. iOS 는 YYMMDDHHmm(예: 2612060129),
+// Android 는 YYMMDDHH(예: 26120601). Play 스토어 versionCode 상한(2,100,000,000)
+// 때문에 Android 는 분을 뺀다. BUILD_TIME=YYMMDDHHmm 으로 시각을 고정할 수 있다.
+function buildTime(): string {
+  const fixed = process.env.BUILD_TIME?.trim();
+  if (fixed) {
+    if (!/^\d{10}$/.test(fixed)) {
+      throw new Error("BUILD_TIME 은 YYMMDDHHmm 10자리 숫자여야 합니다.");
+    }
+    return fixed;
+  }
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return (
+    two(kst.getUTCFullYear() % 100) +
+    two(kst.getUTCMonth() + 1) +
+    two(kst.getUTCDate()) +
+    two(kst.getUTCHours()) +
+    two(kst.getUTCMinutes())
+  );
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant =
     (process.env.APP_VARIANT as Variant | undefined) ?? "development";
@@ -16,6 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // EAS 프로젝트 ID. `eas init` 으로 받은 값을 EAS 환경 변수(또는 .env)에 넣는다.
   // 있어야 앱 내부 업데이트(expo-updates)가 켜진다. 없으면 빌드에 들어간 화면만 쓴다.
   const easProjectId = process.env.EAS_PROJECT_ID?.trim() || undefined;
+  const builtAt = buildTime();
 
   if (!apiUrl && process.env.NODE_ENV !== "test") {
     throw new Error(
@@ -33,7 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     }[resolvedVariant],
     slug: "ylmc-connect",
     scheme: "ylmc-connect",
-    // 사용자에게 보이는 버전. 빌드 번호는 EAS 가 올린다(eas.json appVersionSource: remote).
+    // 사용자에게 보이는 버전. 빌드 번호는 빌드 시각으로 정한다(위 buildTime, eas.json appVersionSource: local).
     version: "0.1.0",
     // 앱 내부 업데이트는 같은 버전 빌드에만 내려간다. 네이티브 모듈을 바꾸면 version 을 올린다.
     runtimeVersion: { policy: "appVersion" },
@@ -46,12 +75,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     icon: "./assets/brand/icon.png",
     ios: {
       supportsTablet: false,
-      bundleIdentifier: bundleIds[resolvedVariant],
+      bundleIdentifier: iosBundleIds[resolvedVariant],
+      buildNumber: builtAt,
       // 표준 암호화(HTTPS)만 쓴다. 업로드마다 수출 규정 질문을 받지 않게 한다.
       config: { usesNonExemptEncryption: false },
     },
     android: {
       package: bundleIds[resolvedVariant],
+      versionCode: Number(builtAt.slice(0, 8)),
       adaptiveIcon: {
         foregroundImage: "./assets/brand/adaptive-icon.png",
         monochromeImage: "./assets/brand/adaptive-icon-monochrome.png",

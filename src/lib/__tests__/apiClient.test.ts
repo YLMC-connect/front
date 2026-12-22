@@ -279,6 +279,27 @@ describe("apiClient", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(4);
   });
 
+  it.each([
+    ["the security filter blocks the token", { status: 403 }, 1],
+    [
+      "the member lacks permission",
+      { code: "COM003", message: "권한이 없습니다.", data: null },
+      0,
+    ],
+  ])("handles 403 when %s", async (_, body, refreshes) => {
+    const refreshAuth = jest.fn().mockRejectedValue(new Error("expired"));
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetchImpl: jest.fn().mockResolvedValue(jsonResponse(body, 403)),
+      refreshAuth,
+    });
+
+    await expect(client.request("/api/member/me")).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(refreshAuth).toHaveBeenCalledTimes(refreshes);
+  });
+
   it("runs auth failure cleanup when refresh fails", async () => {
     const refreshAuth = jest.fn().mockRejectedValue(new Error("expired"));
     const onAuthFailure = jest

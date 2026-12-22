@@ -268,6 +268,37 @@ describe("auth smoke screens", () => {
     expect(router.replace).not.toHaveBeenCalledWith("/");
   });
 
+  it("does not blame the password when the server fails", async () => {
+    jest.spyOn(authAdapter, "login").mockRejectedValue(
+      new ApiError({
+        code: "COMMON500",
+        message: "internal detail",
+        status: 500,
+      }),
+    );
+    renderWithClient(<LoginScreenRoute />);
+
+    fireEvent.changeText(screen.getByTestId("login-id-input"), "admin");
+    fireEvent.changeText(screen.getByTestId("login-password-input"), "admin");
+    fireEvent.press(screen.getByText("로그인"));
+
+    expect(
+      await screen.findByText(
+        "지금은 로그인할 수 없어요. 잠시 후 다시 시도해주세요.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ["expired", "로그인이 만료됐어요"],
+    ["signedUp", "가입이 끝났어요"],
+  ] as const)("explains why the login screen opened (%s)", (notice, title) => {
+    useAuthStore.getState().setAnonymous(notice);
+    renderWithClient(<LoginScreenRoute />);
+
+    expect(screen.getByText(title)).toBeTruthy();
+  });
+
   it("shows a duplicate-check failure on the id field", async () => {
     jest.mocked(authService.checkMemberAvailability).mockRejectedValueOnce(
       new ApiError({
@@ -400,7 +431,9 @@ describe("auth smoke screens", () => {
     fireEvent.press(screen.getByTestId("signup-terms-all"));
     fireEvent.press(screen.getByTestId("signup-submit"));
 
-    expect(screen.getByText("아이디 중복 확인을 해주세요.")).toBeTruthy();
+    expect(
+      screen.getByText("아이디를 확인하고 있어요. 확인되면 다시 눌러주세요."),
+    ).toBeTruthy();
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   });
 
@@ -439,7 +472,16 @@ describe("auth smoke screens", () => {
     fireEvent.press(screen.getByTestId("signup-terms-all"));
     fireEvent.press(screen.getByTestId("signup-submit"));
 
-    expect(screen.getByText("이메일 중복 확인을 해주세요.")).toBeTruthy();
+    expect(
+      screen.getByText("이메일을 확인하고 있어요. 확인되면 다시 눌러주세요."),
+    ).toBeTruthy();
+    // 따로 누를 확인 버튼이 없으므로 가입 버튼이 확인을 다시 보낸다.
+    await waitFor(() =>
+      expect(authAdapter.checkAvailability).toHaveBeenCalledWith({
+        searchType: "email",
+        searchValue: "new-member@example.com",
+      }),
+    );
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   });
 
@@ -606,7 +648,9 @@ describe("auth smoke screens", () => {
     ).toBe(true);
     // 이메일 중복 확인을 안 했으면 약관보다 앞 단계인 이메일 칸을 먼저 알려 준다
     fireEvent.press(screen.getByTestId("signup-submit"));
-    expect(screen.getByText("이메일 중복 확인을 해주세요.")).toBeTruthy();
+    expect(
+      screen.getByText("이메일을 확인하고 있어요. 확인되면 다시 눌러주세요."),
+    ).toBeTruthy();
   });
 
   it("shows an error in the terms sheet when the policy fetch fails", async () => {

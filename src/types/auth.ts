@@ -35,3 +35,6 @@ export type AuthStatus =
   | "authenticated"
   | "anonymous"
   | "unavailable";
+
+/** 로그인 화면에 보일 안내. expired: 로그인이 만료됨, signedUp: 가입은 끝났고 로그인만 남음 */
+export type LoginNotice = "expired" | "signedUp";

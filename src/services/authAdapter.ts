@@ -23,6 +23,15 @@ type AuthApiClient = {
   request<T>(path: string, options?: ApiRequestOptions): Promise<T | null>;
 };
 
+/** 가입은 끝났는데 이어지는 로그인이 실패했다. 다시 가입하면 "이미 사용 중"이 나오므로 로그인으로 안내한다. */
+export class SignupCompletedError extends Error {
+  constructor(cause: unknown) {
+    super("가입은 끝났어요. 로그인해 주세요.");
+    this.name = "SignupCompletedError";
+    this.cause = cause;
+  }
+}
+
 export interface AuthAdapter {
   checkAvailability(input: MemberDuplicateInput): Promise<MemberAvailability>;
   login(input: LoginInput): Promise<AuthSession>;
@@ -77,7 +86,11 @@ export function createHttpAuthAdapter(
           ...(input.email?.trim() ? { email: input.email.trim() } : {}),
         }),
       });
-      return login({ id: input.id, password: input.password });
+      try {
+        return await login({ id: input.id, password: input.password });
+      } catch (error) {
+        throw new SignupCompletedError(error);
+      }
     },
 
     async refresh(refreshToken) {

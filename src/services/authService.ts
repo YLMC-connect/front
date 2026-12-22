@@ -20,7 +20,7 @@ const sessionManager = createAuthSessionManager({
     setRestoring: () => useAuthStore.getState().setRestoring(),
     setAuthenticated: (member) =>
       useAuthStore.getState().setAuthenticated(member),
-    setAnonymous: () => useAuthStore.getState().setAnonymous(),
+    setAnonymous: (notice) => useAuthStore.getState().setAnonymous(notice),
     setUnavailable: () => useAuthStore.getState().setUnavailable(),
   },
   clearUserData: clearQueryCache,
@@ -48,7 +48,9 @@ export const restoreAuthSession = () => sessionManager.restore();
 export const logout = () => sessionManager.logout();
 
 export async function getCurrentMember(): Promise<Member> {
-  const member = await authAdapter.getCurrentMember();
+  const member = await sessionManager.runInSession(() =>
+    authAdapter.getCurrentMember(),
+  );
   useAuthStore.getState().setAuthenticated(member);
   return member;
 }
@@ -56,7 +58,9 @@ export async function getCurrentMember(): Promise<Member> {
 export async function updateCurrentMember(input: {
   phone: string;
 }): Promise<Member> {
-  const member = await authAdapter.updateCurrentMember(input);
+  const member = await sessionManager.runInSession(() =>
+    authAdapter.updateCurrentMember(input),
+  );
   useAuthStore.getState().updateProfile(member);
   return member;
 }

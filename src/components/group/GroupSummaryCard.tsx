@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { AppText, Badge, BarFooter, Card, ThinBar } from "../ui";
+import { AppText, Badge, BarFooter, Card, CardTitleRow, ThinBar } from "../ui";
 import { theme } from "../../constants/theme";
 
 /** 남은 자리 글자. 정원이 차면 "자리가 없어요". */
@@ -58,6 +58,7 @@ export function GroupSummaryCard({
     <View style={[styles.wrap, dimmed ? styles.dimmed : null]}>
       <Card
         variant="press"
+        chevron={false}
         testID={testID}
         onPress={onPress}
         accessibilityLabel={[name, statusLabel, info, memberLabel, seatsLabel]
@@ -72,14 +73,11 @@ export function GroupSummaryCard({
             {categoryName ? <Badge tone="neutral">{categoryName}</Badge> : null}
           </View>
         ) : null}
-        <AppText
-          variant="body"
-          weight="semibold"
-          numberOfLines={2}
-          style={statusLabel || categoryName ? styles.title : null}
-        >
-          {name}
-        </AppText>
+        <CardTitleRow style={statusLabel || categoryName ? styles.title : null}>
+          <AppText variant="body" weight="semibold" numberOfLines={2}>
+            {name}
+          </AppText>
+        </CardTitleRow>
         {info ? (
           <AppText
             variant="label"

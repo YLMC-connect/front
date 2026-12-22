@@ -26,6 +26,7 @@ import {
   Badge,
   Button,
   Card,
+  CardTitleRow,
   Empty,
   ErrorState,
   FadeInList,
@@ -259,7 +260,7 @@ function PathCard({ path }: { path: LifeStudyOverview["path"] }) {
 
 /**
  * 신청 가능 카드: 마감 배지(D-day) → "N기 과정명" → 일정 줄 → 강사·팀장 줄 → 신청 인원 막대.
- * 다른 탭의 누르는 카드처럼 오른쪽에 › 를 둔다.
+ * › 는 제목 줄 오른쪽에 두어 아래 막대가 카드 끝까지 간다.
  */
 function OpenCourseCard({ course }: { course: LifeStudyOverviewCourse }) {
   const href = course.cohortId
@@ -272,6 +273,7 @@ function OpenCourseCard({ course }: { course: LifeStudyOverviewCourse }) {
   return (
     <Card
       variant="press"
+      chevron={false}
       onPress={() => router.push(href)}
       style={styles.courseCard}
       testID={testID}
@@ -281,10 +283,12 @@ function OpenCourseCard({ course }: { course: LifeStudyOverviewCourse }) {
           {deadline ?? "신청 가능"}
         </Badge>
       </View>
-      <CohortTitle
-        cohort={cohortLabel(course.cohortNumber)}
-        title={course.title}
-      />
+      <CardTitleRow>
+        <CohortTitle
+          cohort={cohortLabel(course.cohortNumber)}
+          title={course.title}
+        />
+      </CardTitleRow>
       {schedule ? (
         <MetaLine
           icon="calendar"
@@ -499,6 +503,7 @@ function ManagedCohorts({
         return (
           <Card
             key={key}
+            chevron={false}
             onPress={() =>
               router.push(
                 `/life-study/${course.id}?cohortId=${course.cohortId ?? ""}`,
@@ -507,7 +512,9 @@ function ManagedCohorts({
             style={styles.courseCard}
             testID={`life-study-managed-${key}`}
           >
-            <CohortTitle cohort={cohort} title={course.title} />
+            <CardTitleRow>
+              <CohortTitle cohort={cohort} title={course.title} />
+            </CardTitleRow>
             {schedule ? (
               <MetaLine
                 icon="calendar"

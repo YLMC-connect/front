@@ -1,7 +1,7 @@
 import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../constants/theme";
-import { AppText, Badge, BarFooter, Card, ThinBar } from "../ui";
+import { AppText, Badge, BarFooter, Card, CardTitleRow, ThinBar } from "../ui";
 import { CohortTitle, MetaLine } from "./LifeStudyCardParts";
 import {
   joinParts,
@@ -31,7 +31,12 @@ export function MyCourseCard({
 }) {
   const next = section === "ongoing" ? nextClassInfo(row.nextClass) : undefined;
   return (
-    <Card onPress={onPress} style={[styles.card, style]} testID={testID}>
+    <Card
+      chevron={false}
+      onPress={onPress}
+      style={[styles.card, style]}
+      testID={testID}
+    >
       <View style={styles.top}>
         {section === "ongoing" ? (
           <Badge tone="info">{next?.label ?? "수강 중"}</Badge>
@@ -46,9 +51,9 @@ export function MyCourseCard({
           </AppText>
         ) : null}
       </View>
-      <View style={styles.title}>
+      <CardTitleRow chevron={Boolean(onPress)} style={styles.title}>
         <CohortTitle cohort={row.cohort} title={row.name} />
-      </View>
+      </CardTitleRow>
       {section === "ongoing" ? (
         <View style={styles.bar}>
           {row.progress != null ? (

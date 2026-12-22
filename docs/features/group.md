@@ -9,7 +9,7 @@
 ## 현재 동작
 
 - `/group` 은 하단 `동행` 탭 루트. 세그먼트 `소모임` | `봉사` | `내 모임`, 카테고리 필터·검색·개설 FAB(`소모임 개설` / 봉사 탭에서는 `봉사 개설`).
-- 소모임 목록은 `GET /api/communion?type=SMALL_GROUP&size=&lastId=` 커서 무한 스크롤. 첫 페이지에서만 `type=VOLUNTEER` 목록과 `/api/communion/my?type=VOLUNTEER` 를 함께 읽고, `내 모임` 은 `/api/communion/my?type=SMALL_GROUP` 전체 결과를 쓴다. 목록·상세는 당겨서 새로고침.
+- 소모임 목록은 `GET /api/communion?type=SMALL_GROUP&size=&lastId=` 커서 무한 스크롤. 첫 페이지에서만 `type=VOLUNTEER` 목록과 `/api/communion/my?type=VOLUNTEER` 를 함께 읽고, `내 모임` 은 `/api/communion/my?type=SMALL_GROUP` 전체 결과를 쓴다(이것도 첫 페이지에서만). 멤버 명단은 상세와 같은 캐시를 쓴다. 가입·탈퇴·신청 취소는 상세를 미리 확인하지 않고 바로 보내며, 서버가 이미 그 상태라고 답하면(`COM007`·`COM009`·`COM014`·`COM016`) 성공으로 본다. 목록·상세는 당겨서 새로고침.
 - 상세 `/group/[id]` 는 `GET /api/communion/{id}` + `/members` + `/notices`. 참여 `POST /join`, 대기 중 신청 취소 `DELETE /apply`, 탈퇴 `DELETE /leave`. 상세·공지·멤버는 동행 탭 Stack 에 쌓여 뒤로가기 시 같은 필터·목록으로 돌아온다.
 - 소모임 개설·수정 `modal/group-new`, 봉사 개설·수정 `modal/volunteer-new`(`type=VOLUNTEER`): `POST /api/communion`(JSON), `PUT /api/communion/{id}`. 개설하면 창을 닫고 목록 위에 상세를 쌓고, 수정은 창만 닫는다.
 - 개설 2단계의 `희망 담당자`(선택)는 가운데 팝업에서 `GET /api/communion/manager-candidates?name=` 로 찾는다(이름 전체, 최대 20건, 동명이인은 서버가 `홍길동B` 처럼 접미사).

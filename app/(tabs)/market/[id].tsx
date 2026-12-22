@@ -15,6 +15,7 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DetailStateScreen } from "../../../src/components/layout/DetailStateScreen";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   GroupActionSheet,
@@ -27,12 +28,10 @@ import {
   RadioSheet,
   ErrorState,
   Toast,
-  GlassTopBar,
   ImageViewer,
   MotionPressable,
   PlaceCard,
   Skeleton,
-  useGlassTopBarScroll,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import {
@@ -108,9 +107,7 @@ export default function MarketDetailScreen() {
   const [showOtherSheet, setShowOtherSheet] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [reportedMessage, setReportedMessage] = useTimedMessage();
-  // 로딩·오류 화면은 사진이 없으니 다른 상세와 같은 유리 상단바를 쓴다
   const pull = usePullRefresh(() => detail.refetch());
-  const glass = useGlassTopBarScroll();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const androidBottomInset = useAndroidBottomInset();
@@ -150,49 +147,35 @@ export default function MarketDetailScreen() {
 
   if (detail.isPending) {
     return (
-      <Screen scroll={false} padded={false} applyTopInset={false}>
-        <View style={[styles.loading, glass.belowBarStyle]}>
-          <Skeleton width="100%" height={360} radius={0} />
-          <View style={styles.loadingBody}>
-            <Skeleton width="45%" height={18} />
-            <Skeleton width="88%" height={24} />
-            <Skeleton width="100%" height={80} />
-          </View>
+      <DetailStateScreen
+        title="나눔"
+        topBarTestID="market-detail-top-bar"
+        style={styles.loading}
+      >
+        <Skeleton width="100%" height={360} radius={0} />
+        <View style={styles.loadingBody}>
+          <Skeleton width="45%" height={18} />
+          <Skeleton width="88%" height={24} />
+          <Skeleton width="100%" height={80} />
         </View>
-        <GlassTopBar
-          title="나눔"
-          back
-          onBack={() => router.back()}
-          testID="market-detail-top-bar"
-        />
-      </Screen>
+      </DetailStateScreen>
     );
   }
 
   if (isQueryFailed(detail) || !detail.data) {
     return (
-      <Screen
-        padded={false}
-        scroll={false}
-        applyTopInset={false}
+      <DetailStateScreen
+        title="나눔"
+        topBarTestID="market-detail-top-bar"
         testID="screen-market-detail-error"
+        contentTestID="market-detail-error-center"
+        style={styles.centeredError}
       >
-        <View
-          style={[styles.centeredError, glass.belowBarStyle]}
-          testID="market-detail-error-center"
-        >
-          <ErrorState
-            message="나눔 글을 불러오지 못했어요. 다시 시도해주세요."
-            onRetry={() => detail.refetch()}
-          />
-        </View>
-        <GlassTopBar
-          title="나눔"
-          back
-          onBack={() => router.back()}
-          testID="market-detail-top-bar"
+        <ErrorState
+          message="나눔 글을 불러오지 못했어요. 다시 시도해주세요."
+          onRetry={() => detail.refetch()}
         />
-      </Screen>
+      </DetailStateScreen>
     );
   }
 

@@ -1,6 +1,12 @@
-import { fireEvent, screen, within } from "@testing-library/react-native";
+import {
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 import { useRouter } from "expo-router";
 import { Linking } from "react-native";
+import * as homeService from "../../../src/services/homeService";
 import HomeScreen from "../index";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 
@@ -83,5 +89,29 @@ describe("home smoke screens", () => {
       "https://www.youtube.com/watch?v=1t5SPGmJxsg",
     );
     openURLSpy.mockRestore();
+  });
+
+  it("먼저 온 카드부터 보이고, 늦는 카드 자리만 비워 둔다", async () => {
+    jest
+      .spyOn(homeService, "fetchSundaySermon")
+      .mockReturnValue(new Promise(() => {}));
+    renderWithClient(<HomeScreen />);
+
+    expect(await screen.findByText("새벽기도 말씀요약")).toBeTruthy();
+    expect(screen.getAllByTestId("home-card-loading")).toHaveLength(1);
+  });
+
+  it("설교만 실패하면 그 카드만 숨긴다", async () => {
+    jest
+      .spyOn(homeService, "fetchSundaySermon")
+      .mockRejectedValue(new Error("서버 오류"));
+    renderWithClient(<HomeScreen />);
+
+    expect(await screen.findByText("새벽기도 말씀요약")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByTestId("home-card-loading")).toBeNull(),
+    );
+    expect(screen.queryByText("이번 주일 말씀")).toBeNull();
+    expect(screen.queryByText("다시 시도")).toBeNull();
   });
 });

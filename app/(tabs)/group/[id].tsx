@@ -13,6 +13,7 @@ import {
   GroupPeopleSection,
 } from "../../../src/components/group/detail/GroupDetailParts";
 import { styles } from "../../../src/components/group/detail/groupDetailStyles";
+import { DetailStateScreen } from "../../../src/components/layout/DetailStateScreen";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   GroupActionSheet,
@@ -118,39 +119,31 @@ export default function GroupDetailScreen() {
   };
   if (detail.isPending) {
     return (
-      <Screen scroll={false} padded={false} applyTopInset={false}>
-        <View style={[styles.loading, glass.belowBarStyle]}>
-          <View style={styles.loadingBody}>
-            <Skeleton width="70%" height={26} />
-            <Skeleton width="100%" height={76} />
-          </View>
+      <DetailStateScreen
+        title="소모임"
+        topBarTestID="group-detail-top-bar"
+        style={styles.loading}
+      >
+        <View style={styles.loadingBody}>
+          <Skeleton width="70%" height={26} />
+          <Skeleton width="100%" height={76} />
         </View>
-        <GlassTopBar
-          title="소모임"
-          back
-          onBack={() => router.back()}
-          testID="group-detail-top-bar"
-        />
-      </Screen>
+      </DetailStateScreen>
     );
   }
 
   if (isQueryFailed(detail) || !detail.data) {
     return (
-      <Screen scroll={false} padded={false} applyTopInset={false}>
-        <View style={[styles.loading, glass.belowBarStyle]}>
-          <ErrorState
-            message="소모임을 불러오지 못했어요. 다시 시도해주세요."
-            onRetry={() => detail.refetch()}
-          />
-        </View>
-        <GlassTopBar
-          title="소모임"
-          back
-          onBack={() => router.back()}
-          testID="group-detail-top-bar"
+      <DetailStateScreen
+        title="소모임"
+        topBarTestID="group-detail-top-bar"
+        style={styles.loading}
+      >
+        <ErrorState
+          message="소모임을 불러오지 못했어요. 다시 시도해주세요."
+          onRetry={() => detail.refetch()}
         />
-      </Screen>
+      </DetailStateScreen>
     );
   }
 

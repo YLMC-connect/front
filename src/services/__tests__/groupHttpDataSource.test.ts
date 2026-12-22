@@ -80,14 +80,13 @@ describe("httpGroupDataSource", () => {
       groups: [
         expect.objectContaining({
           id: "1",
-          isJoined: true,
           category: "HOBBY_CULTURE",
         }),
       ],
       services: [
         expect.objectContaining({ id: "2", linkedGroupId: "2", schedule: "" }),
       ],
-      myGroups: [expect.objectContaining({ id: "1", isJoined: true })],
+      myGroups: [expect.objectContaining({ id: "1" })],
       hasNext: false,
       nextCursor: null,
     });
@@ -143,6 +142,20 @@ describe("httpGroupDataSource", () => {
       ["4", "rejected"],
       ["6", "pending"],
     ]);
+  });
+
+  it("asks only for the next page of groups after the first page", async () => {
+    const { request, dataSource } = setup();
+    request.mockResolvedValue({
+      content: [],
+      hasNext: false,
+      nextCursor: null,
+    });
+
+    await dataSource.getOverviewPage({ lastId: 20 });
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][0]).toContain("lastId=20");
   });
 
   it("creates a small group with schedule, location, and approval (#301 #317)", async () => {

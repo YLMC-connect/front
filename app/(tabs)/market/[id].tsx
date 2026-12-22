@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/ui/error-text";
 import { AppIcon } from "@/components/ui/app-icon";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -776,11 +777,7 @@ export default function MarketDetailScreen() {
         {createComment.isError ||
         updateComment.isError ||
         deleteComment.isError ? (
-          <AppText
-            variant="label"
-            tone="danger"
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
+          <ErrorText
             weight="regular"
             style={[
               styles.commentError,
@@ -790,7 +787,7 @@ export default function MarketDetailScreen() {
             ]}
           >
             댓글을 처리하지 못했어요.
-          </AppText>
+          </ErrorText>
         ) : null}
         <RadioSheet
           visible={statusDraft !== null}

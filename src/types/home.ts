@@ -42,10 +42,3 @@ export interface HomeSundaySermon {
   thumbnailUrl: string;
   videoUrl: string;
 }
-
-export interface HomeOverview {
-  /** 오늘 요일 기도가 없거나 불러오지 못하면 null(카드를 숨긴다). */
-  dailyPrayer: HomeDailyPrayer | null;
-  dawnPrayer: HomeDawnPrayer | null;
-  sundaySermon: HomeSundaySermon | null;
-}

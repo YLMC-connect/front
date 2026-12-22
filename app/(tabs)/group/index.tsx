@@ -5,13 +5,12 @@ import {
   type NativeStackNavigationProp,
 } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { StickyHeaderScreen } from "../../../src/components/layout/StickyHeaderScreen";
 import {
   Empty,
   ErrorState,
   FAB_BOTTOM,
-  FadeInList,
   FilterChips,
   FloatingActionButton,
   ListSkeleton,
@@ -70,19 +69,16 @@ export default function GroupScreen() {
     section?: string;
   }>();
   const overview = useGroupOverview();
-  const listScrollRef = useRef<ScrollView | null>(null);
   const detailNavigationSuspended = useRef(false);
   const detailNavigationWasBlurred = useRef(false);
   const detailNavigationResetDone = useRef(false);
   const [scrollStateResetKey, setScrollStateResetKey] = useState(0);
-  const currentScrollY = useRef(0);
 
   const resetGroupListAfterDetailNavigation = useCallback(() => {
     if (detailNavigationResetDone.current) return;
 
     detailNavigationResetDone.current = true;
-    listScrollRef.current?.scrollTo({ y: 0, animated: false });
-    currentScrollY.current = 0;
+    // 키가 바뀌면 목록이 맨 위로 돌아가고 숨은 컨트롤도 다시 보인다.
     setScrollStateResetKey((key) => key + 1);
   }, []);
 
@@ -210,10 +206,6 @@ export default function GroupScreen() {
       detailNavigationSuspended.current = true;
       detailNavigationWasBlurred.current = false;
       detailNavigationResetDone.current = false;
-      if (Platform.OS === "web") {
-        listScrollRef.current?.scrollTo({ y: 0, animated: false });
-        currentScrollY.current = 0;
-      }
       navigation.dispatch({
         type: "PUSH",
         payload: { name: "[id]", params: { id } },
@@ -222,23 +214,28 @@ export default function GroupScreen() {
     [navigation],
   );
 
+  // 보이는 카드만 그리도록 목록(FlatList)에 넘길 줄.
+  const rows: CompanionRow[] =
+    isLoading || isError
+      ? []
+      : section === "service"
+        ? serviceItems.map((item) => ({ kind: "service", item }))
+        : (section === "mine" ? myGroups : groups).map((item) => ({
+            kind: "group",
+            item,
+            categoryName: groupCategoryName(item.category, categoryOptions),
+          }));
+
   const hasCategoryFilter = section === "groups";
-  const isCurrentSectionEmpty =
-    section === "service"
-      ? serviceItems.length === 0
-      : section === "mine"
-        ? myGroups.length === 0
-        : groups.length === 0;
 
   return (
     <StickyHeaderScreen
       testID="screen-group"
       title="동행"
       subtitle="소모임과 봉사로 함께 걸어가요"
-      scrollRef={listScrollRef}
       scrollStateResetKey={scrollStateResetKey}
       refreshing={overview.isRefetching}
-      onRefresh={() => void overview.refetch()}
+      onRefresh={() => void overview.refresh()}
       onEndReached={() => {
         if (
           section === "groups" &&
@@ -248,6 +245,51 @@ export default function GroupScreen() {
         ) {
           void overview.fetchNextPage();
         }
+      }}
+      list={{
+        data: rows,
+        keyExtractor: (row) => `${row.kind}-${row.item.id}`,
+        renderItem: (row, index) => (
+          <View style={[styles.cardRow, index > 0 ? styles.cardRowGap : null]}>
+            {row.kind === "service" ? (
+              <CompanionCard
+                kind="service"
+                item={row.item}
+                onPress={() => openGroupDetail(row.item.linkedGroupId)}
+              />
+            ) : (
+              <CompanionCard
+                kind="group"
+                item={row.item}
+                categoryName={row.categoryName}
+                onPress={() => openGroupDetail(row.item.id)}
+              />
+            )}
+          </View>
+        ),
+        footer:
+          rows.length > 0 ? (
+            <View
+              style={withBottomInset(styles.listFooter, androidBottomInset)}
+            >
+              {section === "groups" ? (
+                <LoadMoreFooter
+                  state={
+                    overview.isFetchingNextPage
+                      ? "loading"
+                      : overview.isFetchNextPageError
+                        ? "error"
+                        : overview.hasNextPage
+                          ? "idle"
+                          : "end"
+                  }
+                  endText="마지막 소모임이에요"
+                  onRetry={() => void overview.fetchNextPage()}
+                  testID="group-load-more"
+                />
+              ) : null}
+            </View>
+          ) : null,
       }}
       stickyControls={
         <View testID="group-sticky-controls-content">
@@ -289,122 +331,56 @@ export default function GroupScreen() {
         />
       }
     >
-      <View
-        style={withBottomInset(
-          [
-            styles.list,
-            !isLoading && (isError || isCurrentSectionEmpty)
-              ? styles.listEmpty
-              : null,
-          ],
-          androidBottomInset,
-        )}
-        testID="group-scroll-content"
-      >
-        {isLoading ? (
-          <View style={styles.loading}>
-            <ListSkeleton rows={4} thumbnail={false} />
-          </View>
-        ) : isError ? (
-          <ErrorState
-            message="소모임을 불러오지 못했어요. 다시 시도해주세요."
-            error={overview.error}
-            onRetry={() =>
-              overview.isFetchNextPageError
-                ? overview.fetchNextPage()
-                : overview.refetch()
-            }
-          />
-        ) : section === "service" ? (
-          serviceItems.length === 0 ? (
+      {rows.length > 0 ? null : (
+        <View
+          style={withBottomInset(
+            [styles.list, isLoading ? null : styles.listEmpty],
+            androidBottomInset,
+          )}
+          testID="group-scroll-content"
+        >
+          {isLoading ? (
+            <View style={styles.loading}>
+              <ListSkeleton rows={4} thumbnail={false} />
+            </View>
+          ) : isError ? (
+            <ErrorState
+              message="소모임을 불러오지 못했어요. 다시 시도해주세요."
+              error={overview.error}
+              onRetry={() =>
+                overview.isFetchNextPageError
+                  ? overview.fetchNextPage()
+                  : overview.refetch()
+              }
+            />
+          ) : section === "service" ? (
             <Empty
               icon="groups"
               title="등록된 봉사활동이 없어요"
               description="새로운 봉사활동이 등록되면 안내해드릴게요."
             />
+          ) : section === "mine" ? (
+            <Empty
+              icon="groups"
+              title="참여 중인 소모임이 없어요"
+              description="관심 있는 소모임에 참여해보세요"
+            />
           ) : (
-            <FadeInList style={[styles.myListWrap, styles.cardList]}>
-              {serviceItems.map((item) => (
-                <CompanionCard
-                  key={item.id}
-                  kind="service"
-                  item={item}
-                  onPress={() => openGroupDetail(item.linkedGroupId)}
-                />
-              ))}
-            </FadeInList>
-          )
-        ) : section === "mine" ? (
-          <FadeInList
-            style={[
-              styles.myListWrap,
-              myGroups.length > 0 ? styles.cardList : null,
-            ]}
-            testID="group-my-list"
-          >
-            {myGroups.length === 0 ? (
-              <Empty
-                icon="groups"
-                title="참여 중인 소모임이 없어요"
-                description="관심 있는 소모임에 참여해보세요"
-              />
-            ) : (
-              myGroups.map((group) => (
-                <CompanionCard
-                  key={group.id}
-                  kind="group"
-                  item={group}
-                  categoryName={groupCategoryName(
-                    group.category,
-                    categoryOptions,
-                  )}
-                  onPress={() => openGroupDetail(group.id)}
-                />
-              ))
-            )}
-          </FadeInList>
-        ) : groups.length === 0 ? (
-          <Empty
-            icon="groups"
-            title="등록된 소모임이 없어요"
-            description="소모임을 개설하거나 관심 있는 모임에 참여해보세요."
-          />
-        ) : (
-          <FadeInList style={styles.cardList} testID="group-list">
-            {groups.map((group) => (
-              <CompanionCard
-                key={group.id}
-                kind="group"
-                item={group}
-                categoryName={groupCategoryName(
-                  group.category,
-                  categoryOptions,
-                )}
-                onPress={() => openGroupDetail(group.id)}
-              />
-            ))}
-          </FadeInList>
-        )}
-        {section === "groups" && !isLoading && !isError && groups.length > 0 ? (
-          <LoadMoreFooter
-            state={
-              overview.isFetchingNextPage
-                ? "loading"
-                : overview.isFetchNextPageError
-                  ? "error"
-                  : overview.hasNextPage
-                    ? "idle"
-                    : "end"
-            }
-            endText="마지막 소모임이에요"
-            onRetry={() => void overview.fetchNextPage()}
-            testID="group-load-more"
-          />
-        ) : null}
-      </View>
+            <Empty
+              icon="groups"
+              title="등록된 소모임이 없어요"
+              description="소모임을 개설하거나 관심 있는 모임에 참여해보세요."
+            />
+          )}
+        </View>
+      )}
     </StickyHeaderScreen>
   );
 }
+
+type CompanionRow =
+  | { kind: "group"; item: GroupOverviewItem; categoryName: string }
+  | { kind: "service"; item: GroupServiceOverviewItem };
 
 /** 일정·장소 한 줄. 둘 다 없으면 빈 글자(줄을 그리지 않는다). */
 function scheduleLocationLabel(schedule: string, location: string) {
@@ -494,14 +470,17 @@ const styles = StyleSheet.create({
   listEmpty: {
     paddingBottom: 120,
   },
-  myListWrap: {
-    flex: 1,
-  },
   loading: {
     paddingTop: theme.spacing[2],
   },
-  cardList: {
+  cardRow: {
     marginHorizontal: theme.layout.screenX,
-    gap: theme.spacing[3],
+  },
+  cardRowGap: {
+    marginTop: theme.spacing[3],
+  },
+  // 맨 아래까지 내렸을 때 끝 문구가 떠 있는 버튼에 가리지 않게 비운다(styles.list 와 같은 값).
+  listFooter: {
+    paddingBottom: FAB_BOTTOM + theme.size.fabHeight + theme.spacing[6],
   },
 });

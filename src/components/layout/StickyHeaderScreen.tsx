@@ -1,6 +1,7 @@
 import { BlurTargetView } from "expo-blur";
 import { useNavigation, useScrollToTop } from "expo-router";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -128,7 +129,7 @@ export function StickyHeaderScreen<T = never>({
   onRefresh?: () => void | Promise<void>;
   onEndReached?: () => void;
   onEndReachedThreshold?: number;
-  /** 주면 FlatList 로 그린다. scrollRef 는 쓰지 않는다(맨 위로·포커스 시 초기화는 그대로 된다). */
+  /** 주면 FlatList 로 그린다. scrollRef 는 쓰지 않는다(맨 위로·포커스 시 초기화는 그대로 되고, scrollStateResetKey 가 바뀌면 맨 위로 간다). */
   list?: StickyHeaderList<T>;
 }) {
   const navigation = useNavigation();
@@ -142,6 +143,13 @@ export function StickyHeaderScreen<T = never>({
   const blurTarget = sharedBlurTarget ?? localBlurTarget;
   const insets = useSafeAreaInsets();
   const topInset = insets.top;
+  // 머리글이 숨거나 당기는 동안 다시 그려도 카드까지 다시 그리지 않게 같은 함수를 넘긴다.
+  const renderItem = list?.renderItem;
+  const renderListItem = useCallback(
+    ({ item, index }: { item: T; index: number }) =>
+      renderItem?.(item, index) ?? null,
+    [renderItem],
+  );
   const [controlsHidden, setControlsHidden] = useState(false);
   const [seenRevealKey, setSeenRevealKey] = useState(stickyControlsRevealKey);
   const [seenScrollResetKey, setSeenScrollResetKey] =
@@ -202,6 +210,7 @@ export function StickyHeaderScreen<T = never>({
 
   useEffect(() => {
     if (scrollStateResetKey === undefined) return;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
     lastScrollY.current = 0;
     downwardDistance.current = 0;
     upwardDistance.current = 0;
@@ -347,7 +356,7 @@ export function StickyHeaderScreen<T = never>({
               <FlatList
                 ref={listRef}
                 data={list.data}
-                renderItem={({ item, index }) => list.renderItem(item, index)}
+                renderItem={renderListItem}
                 keyExtractor={list.keyExtractor}
                 ListHeaderComponent={
                   <>

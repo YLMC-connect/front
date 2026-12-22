@@ -106,33 +106,13 @@ export function toAnswerItem(topic: PrayerTopicDto): PrayerItemData {
   };
 }
 
-export function AnswersPanel({
-  empty,
-  items,
-  footer,
-}: {
-  empty: boolean;
-  items: readonly PrayerItemData[];
-  /** 목록 아래(더 불러오는 중·끝 표시 등). */
-  footer?: ReactNode;
-}) {
-  if (empty || items.length === 0) {
-    return (
-      <EmptyMessage
-        icon="check-circle"
-        title="응답완료된 기도제목이 없어요"
-        desc="응답완료된 기도제목이 최신순으로 여기에 보여요."
-      />
-    );
-  }
-
+export function AnswersEmpty() {
   return (
-    <FadeInList style={styles.stack}>
-      {items.map((item, index) => (
-        <AnswerItem key={`${item.title}-${index}`} item={item} />
-      ))}
-      {footer}
-    </FadeInList>
+    <EmptyMessage
+      icon="check-circle"
+      title="응답완료된 기도제목이 없어요"
+      desc="응답완료된 기도제목이 최신순으로 여기에 보여요."
+    />
   );
 }
 

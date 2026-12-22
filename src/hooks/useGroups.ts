@@ -14,7 +14,6 @@ import {
   deleteGroupNotice,
   fetchGroupCategories,
   fetchGroupDetail,
-  fetchGroupMembers,
   fetchGroupOverviewPage,
   joinGroup,
   kickGroupMember,
@@ -35,6 +34,7 @@ import type {
   GroupRecruitStatus,
   GroupUpdateInput,
 } from "../types/group";
+import { useFirstPageRefresh } from "./useFirstPageRefresh";
 import { invalidateMyActivity } from "./useMyPageActivity";
 
 export function useGroupOverview() {
@@ -66,8 +66,14 @@ export function useGroupOverview() {
     [query.data],
   );
 
+  const refresh = useFirstPageRefresh(
+    queryKeys.group.overview(),
+    query.refetch,
+  );
+
   return {
     ...query,
+    refresh,
     data: query.data
       ? {
           groups: allGroups,
@@ -117,10 +123,12 @@ export function useGroupDetail(id: string) {
   });
 }
 
+/** 멤버 명단. 상세가 이미 함께 받으므로 같은 캐시를 쓴다(따로 다시 받지 않는다). */
 export function useGroupMembers(id: string) {
   return useQuery({
-    queryKey: queryKeys.group.members(id),
-    queryFn: () => fetchGroupMembers(id),
+    queryKey: queryKeys.group.detail(id),
+    queryFn: () => fetchGroupDetail(id),
+    select: (detail) => detail.memberList,
   });
 }
 
@@ -171,9 +179,6 @@ function syncGroupMembership(
   );
   queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
   void invalidateMyActivity(queryClient);
-  queryClient.invalidateQueries({
-    queryKey: queryKeys.group.members(detail.id),
-  });
 }
 
 export function useJoinGroup(groupId: string) {
@@ -271,9 +276,6 @@ export function useKickGroupMember(groupId: string) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.group.detail(groupId),
       });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.group.members(groupId),
-      });
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
       void invalidateMyActivity(queryClient);
     },
@@ -290,9 +292,6 @@ export function useUpdateGroupMemberStatus(groupId: string) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.group.detail(groupId),
       });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.group.members(groupId),
-      });
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
       void invalidateMyActivity(queryClient);
     },
@@ -307,9 +306,6 @@ export function useTransferGroupLeader(groupId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.group.detail(groupId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.group.members(groupId),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.group.overview() });
       void invalidateMyActivity(queryClient);

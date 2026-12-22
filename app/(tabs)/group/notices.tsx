@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/ui/error-text";
 import { BlurTargetView } from "expo-blur";
 import { FLOATING_BOTTOM_BAR_INSET } from "@/components/ui/floating-bottom-bar";
 import { InfoBox } from "@/components/ui/info-box";
@@ -397,14 +398,9 @@ function GroupNoticeForm({
                 </Section>
 
                 {createNotice.isError || updateNotice.isError ? (
-                  <AppText
-                    accessibilityRole="alert"
-                    variant="label"
-                    tone="danger"
-                    style={styles.errorText}
-                  >
+                  <ErrorText style={styles.errorText}>
                     공지를 저장하지 못했어요. 다시 시도해주세요.
-                  </AppText>
+                  </ErrorText>
                 ) : null}
               </Pressable>
             )}

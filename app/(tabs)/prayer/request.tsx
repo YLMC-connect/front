@@ -2,7 +2,6 @@ import { BlurTargetView } from "expo-blur";
 import { InfoBox } from "@/components/ui/info-box";
 import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
 import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
-import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState, useRef } from "react";
 import { Alert, RefreshControl, StyleSheet, View } from "react-native";
@@ -24,8 +23,10 @@ import {
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
 import { SAVING_MESSAGE, useStepForm } from "../../../src/hooks/useStepForm";
-import { useRequestPrayerTopicAnswer } from "../../../src/hooks/usePrayers";
-import { fetchMyPrayerTopics } from "../../../src/services/prayerService";
+import {
+  useMyPrayerTopics,
+  useRequestPrayerTopicAnswer,
+} from "../../../src/hooks/usePrayers";
 import type {
   PrayerTopicDto,
   PrayerTopicStatus,
@@ -81,10 +82,7 @@ export default function PrayerRequestScreenRoute() {
     return () => clearTimeout(timer);
   }, [toastMessage]);
 
-  const topics = useQuery({
-    queryKey: ["prayer", "my-topics", "request-screen"],
-    queryFn: fetchMyPrayerTopics,
-  });
+  const topics = useMyPrayerTopics();
   const rows = topics.data ?? [];
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => topics.refetch());

@@ -60,42 +60,48 @@ jest.mock("expo-router/react-navigation", () => ({
   usePreventRemove: jest.fn(),
 }));
 
+/** 기본 소모임 상세에서 멤버 명단만 바꾼다. */
+async function mockGroupMemberList(memberList: GroupDetail["memberList"]) {
+  const detail = await groupService.fetchGroupDetail("1");
+  jest
+    .spyOn(groupService, "fetchGroupDetail")
+    .mockResolvedValue({ ...detail, memberList });
+}
+
 describe("v1 tab smoke screens", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
     jest.mocked(useLocalSearchParams).mockReturnValue({});
 
-    jest.spyOn(homeService, "fetchHomeOverview").mockResolvedValue({
-      dailyPrayer: {
-        isToday: true,
-        dateLabel: "4월 16일",
-        weekday: "thu",
-        weekdayLabel: "목요일",
-        items: [
-          {
-            id: "1",
-            title: "일터와 가정을 지키는 지혜",
-            summary: "우리의 계획보다 주님의 인도하심을 신뢰하게 하소서.",
-            content: "",
-          },
-        ],
-      },
-      dawnPrayer: {
-        id: "dawn-1",
-        title: "고린도후서 1:23~2:17",
-        summary: "2026. 11. 3. 화요일 ㅡ 고린도후서 1:23~2:17",
-        timeLabel: "새벽기도 말씀요약 · 11월 3일",
-        body: "본문",
-        href: "/dawn?id=1",
-      },
-      sundaySermon: {
-        id: "1",
-        timeLabel: "이번 주일 말씀 · 11월 1일",
-        title: "넘쳐 흐르는 위로(고후1:1~11)",
-        summary: "고린도후서 1장 1 ~ 11절 · 이재홍 전도사",
-        thumbnailUrl: "https://img.youtube.com/vi/1t5SPGmJxsg/hqdefault.jpg",
-        videoUrl: "https://www.youtube.com/watch?v=1t5SPGmJxsg",
-      },
+    jest.spyOn(homeService, "fetchHomeDailyPrayer").mockResolvedValue({
+      isToday: true,
+      dateLabel: "4월 16일",
+      weekday: "thu",
+      weekdayLabel: "목요일",
+      items: [
+        {
+          id: "1",
+          title: "일터와 가정을 지키는 지혜",
+          summary: "우리의 계획보다 주님의 인도하심을 신뢰하게 하소서.",
+          content: "",
+        },
+      ],
+    });
+    jest.spyOn(homeService, "fetchLatestDawnPrayer").mockResolvedValue({
+      id: "dawn-1",
+      title: "고린도후서 1:23~2:17",
+      summary: "2026. 11. 3. 화요일 ㅡ 고린도후서 1:23~2:17",
+      timeLabel: "새벽기도 말씀요약 · 11월 3일",
+      body: "본문",
+      href: "/dawn?id=1",
+    });
+    jest.spyOn(homeService, "fetchSundaySermon").mockResolvedValue({
+      id: "1",
+      timeLabel: "이번 주일 말씀 · 11월 1일",
+      title: "넘쳐 흐르는 위로(고후1:1~11)",
+      summary: "고린도후서 1장 1 ~ 11절 · 이재홍 전도사",
+      thumbnailUrl: "https://img.youtube.com/vi/1t5SPGmJxsg/hqdefault.jpg",
+      videoUrl: "https://www.youtube.com/watch?v=1t5SPGmJxsg",
     });
 
     const marketItems: MarketOverviewItem[] = [
@@ -312,7 +318,6 @@ describe("v1 tab smoke screens", () => {
           currentMembers: 6,
           maxMembers: 12,
           status: "open",
-          isJoined: true,
         },
         {
           id: "2",
@@ -324,7 +329,6 @@ describe("v1 tab smoke screens", () => {
           currentMembers: 8,
           maxMembers: 10,
           status: "open",
-          isJoined: true,
         },
         {
           id: "3",
@@ -336,7 +340,6 @@ describe("v1 tab smoke screens", () => {
           currentMembers: 10,
           maxMembers: 15,
           status: "open",
-          isJoined: true,
         },
         {
           id: "4",
@@ -348,7 +351,6 @@ describe("v1 tab smoke screens", () => {
           currentMembers: 5,
           maxMembers: 20,
           status: "open",
-          isJoined: false,
         },
         {
           id: "5",
@@ -360,7 +362,6 @@ describe("v1 tab smoke screens", () => {
           currentMembers: 18,
           maxMembers: 24,
           status: "open",
-          isJoined: false,
         },
       ],
       services: [
@@ -385,6 +386,72 @@ describe("v1 tab smoke screens", () => {
       schedule: "",
       location: "",
       requiresApproval: false,
+      memberList: [
+        {
+          userId: "member-001",
+          userName: "김은혜",
+          joinedLabel: "2026.01",
+          isLeader: true,
+          isMine: true,
+          status: "approved" as const,
+        },
+        {
+          userId: "member-002",
+          userName: "이요셉",
+          joinedLabel: "2026.02",
+          isLeader: false,
+          isMine: false,
+          status: "approved" as const,
+        },
+        {
+          userId: "member-003",
+          userName: "박한나",
+          joinedLabel: "2026.02",
+          isLeader: false,
+          isMine: false,
+          status: "approved" as const,
+        },
+        {
+          userId: "member-004",
+          userName: "최성도",
+          joinedLabel: "2026.03",
+          isLeader: false,
+          isMine: false,
+          status: "approved" as const,
+        },
+        {
+          userId: "member-005",
+          userName: "정다윗",
+          joinedLabel: "2026.03",
+          isLeader: false,
+          isMine: false,
+          status: "approved" as const,
+        },
+        {
+          userId: "member-006",
+          userName: "한수연",
+          joinedLabel: "2026.03",
+          isLeader: false,
+          isMine: false,
+          status: "approved" as const,
+        },
+        {
+          userId: "member-007",
+          userName: "강다니엘",
+          joinedLabel: "2026.04",
+          isLeader: false,
+          isMine: false,
+          status: "approved" as const,
+        },
+        {
+          userId: "member-008",
+          userName: "윤사라",
+          joinedLabel: "2026.04",
+          isLeader: false,
+          isMine: false,
+          status: "approved" as const,
+        },
+      ],
       pendingMembers: [],
       myApplicationStatus: null,
       currentMembers: 6,
@@ -417,7 +484,9 @@ describe("v1 tab smoke screens", () => {
 
     jest.spyOn(groupService, "fetchGroupOverviewPage").mockResolvedValue({
       ...groupOverviewData,
-      myGroups: groupOverviewData.groups.filter((group) => group.isJoined),
+      myGroups: groupOverviewData.groups.filter((group) =>
+        ["1", "2", "3"].includes(group.id),
+      ),
       hasNext: false,
       nextCursor: null,
     });
@@ -427,72 +496,6 @@ describe("v1 tab smoke screens", () => {
         ...groupDetailState,
         notices: groupDetailState.notices.map((n) => ({ ...n })),
       }));
-    jest.spyOn(groupService, "fetchGroupMembers").mockResolvedValue([
-      {
-        userId: "member-001",
-        userName: "김은혜",
-        joinedLabel: "2026.01",
-        isLeader: true,
-        isMine: true,
-        status: "approved" as const,
-      },
-      {
-        userId: "member-002",
-        userName: "이요셉",
-        joinedLabel: "2026.02",
-        isLeader: false,
-        isMine: false,
-        status: "approved" as const,
-      },
-      {
-        userId: "member-003",
-        userName: "박한나",
-        joinedLabel: "2026.02",
-        isLeader: false,
-        isMine: false,
-        status: "approved" as const,
-      },
-      {
-        userId: "member-004",
-        userName: "최성도",
-        joinedLabel: "2026.03",
-        isLeader: false,
-        isMine: false,
-        status: "approved" as const,
-      },
-      {
-        userId: "member-005",
-        userName: "정다윗",
-        joinedLabel: "2026.03",
-        isLeader: false,
-        isMine: false,
-        status: "approved" as const,
-      },
-      {
-        userId: "member-006",
-        userName: "한수연",
-        joinedLabel: "2026.03",
-        isLeader: false,
-        isMine: false,
-        status: "approved" as const,
-      },
-      {
-        userId: "member-007",
-        userName: "강다니엘",
-        joinedLabel: "2026.04",
-        isLeader: false,
-        isMine: false,
-        status: "approved" as const,
-      },
-      {
-        userId: "member-008",
-        userName: "윤사라",
-        joinedLabel: "2026.04",
-        isLeader: false,
-        isMine: false,
-        status: "approved" as const,
-      },
-    ]);
     jest
       .spyOn(groupService, "createGroupNotice")
       .mockImplementation(async (input) => {
@@ -1514,11 +1517,10 @@ describe("v1 tab smoke screens", () => {
 
     fireEvent.press(screen.getByTestId("group-section-mine"));
 
-    const myList = await screen.findByTestId("group-my-list");
-    expect(myList).toBeTruthy();
-    expect(within(myList).getByText("토요 산악회")).toBeTruthy();
-    expect(within(myList).getByText("독서 나눔")).toBeTruthy();
-    expect(within(myList).getByText("엄마들의 수다방")).toBeTruthy();
+    const list = within(screen.getByTestId("screen-group-scroll"));
+    expect(await list.findByText("토요 산악회")).toBeTruthy();
+    expect(list.getByText("독서 나눔")).toBeTruthy();
+    expect(list.getByText("엄마들의 수다방")).toBeTruthy();
   });
 
   it("filters groups by category and toggles sticky controls on scroll", async () => {
@@ -1536,7 +1538,11 @@ describe("v1 tab smoke screens", () => {
 
     // 내릴 때 숨김
     fireEvent.scroll(screen.getByTestId("screen-group-scroll"), {
-      nativeEvent: { contentOffset: { y: 13 } },
+      nativeEvent: {
+        contentOffset: { x: 0, y: 13 },
+        contentSize: { width: 390, height: 3000 },
+        layoutMeasurement: { width: 390, height: 700 },
+      },
     });
     expect(
       screen.getByTestId("screen-group-sticky-controls", {
@@ -1546,7 +1552,11 @@ describe("v1 tab smoke screens", () => {
 
     // 위로 살짝 올리면 세그먼트·필터 다시 표시
     fireEvent.scroll(screen.getByTestId("screen-group-scroll"), {
-      nativeEvent: { contentOffset: { y: 9 } },
+      nativeEvent: {
+        contentOffset: { x: 0, y: 9 },
+        contentSize: { width: 390, height: 3000 },
+        layoutMeasurement: { width: 390, height: 700 },
+      },
     });
     expect(
       screen.getByTestId("screen-group-sticky-controls").props.pointerEvents,
@@ -1906,6 +1916,7 @@ describe("v1 tab smoke screens", () => {
     schedule: "2026.12.24 (목) 오후 2:00",
     location: "본당 주방",
     requiresApproval: false,
+    memberList: [],
     pendingMembers: [],
     myApplicationStatus: null,
     currentMembers: 5,
@@ -1989,6 +2000,7 @@ describe("v1 tab smoke screens", () => {
       schedule: "",
       location: "",
       requiresApproval: true,
+      memberList: [],
       pendingMembers: [],
       myApplicationStatus: null,
       currentMembers: 6,
@@ -2028,6 +2040,7 @@ describe("v1 tab smoke screens", () => {
       schedule: "매주 토요일 오전 8시",
       location: "교회 1층 로비",
       requiresApproval: true,
+      memberList: [],
       pendingMembers: [],
       myApplicationStatus: null,
       currentMembers: 6,
@@ -2077,6 +2090,7 @@ describe("v1 tab smoke screens", () => {
       schedule: "",
       location: "",
       requiresApproval: true,
+      memberList: [],
       pendingMembers: [],
       myApplicationStatus: "pending",
       currentMembers: 6,
@@ -2113,6 +2127,7 @@ describe("v1 tab smoke screens", () => {
       schedule: "",
       location: "",
       requiresApproval: true,
+      memberList: [],
       pendingMembers: [],
       myApplicationStatus: "pending",
       currentMembers: 6,
@@ -2156,6 +2171,7 @@ describe("v1 tab smoke screens", () => {
       schedule: "",
       location: "",
       requiresApproval: true,
+      memberList: [],
       pendingMembers: [],
       myApplicationStatus: "rejected",
       currentMembers: 6,
@@ -2176,7 +2192,7 @@ describe("v1 tab smoke screens", () => {
   });
 
   it("lets the leader approve a pending join request from the members screen", async () => {
-    jest.spyOn(groupService, "fetchGroupMembers").mockResolvedValueOnce([
+    await mockGroupMemberList([
       {
         userId: "leader",
         userName: "김은혜",
@@ -2261,6 +2277,7 @@ describe("v1 tab smoke screens", () => {
       schedule: "",
       location: "",
       requiresApproval: false,
+      memberList: [],
       pendingMembers: [],
       myApplicationStatus: "approved",
       currentMembers: 6,
@@ -2418,7 +2435,7 @@ describe("v1 tab smoke screens", () => {
   });
 
   it("hides member removal for non-leaders opened from view all", async () => {
-    jest.spyOn(groupService, "fetchGroupMembers").mockResolvedValueOnce([
+    await mockGroupMemberList([
       {
         userId: "member-001",
         userName: "김은혜",
@@ -2563,7 +2580,6 @@ describe("v1 tab smoke screens", () => {
         {
           userId: "1",
           userName: "김은혜",
-          userPhone: "010-0000-0001",
           memberRole: "MEMBER",
           completionId: 10,
           completedAt: "2026-10-27T10:00:00Z",
@@ -2575,7 +2591,6 @@ describe("v1 tab smoke screens", () => {
         {
           userId: "2",
           userName: "한수연",
-          userPhone: "010-0000-0002",
           memberRole: "MEMBER",
           completionId: null,
           completedAt: null,
@@ -2716,7 +2731,6 @@ describe("v1 tab smoke screens", () => {
         {
           userId: "1",
           userName: "김은혜",
-          userPhone: "010-0000-0001",
           memberRole: "MEMBER" as const,
           completionId: 10,
           completedAt: "2026-10-27T10:00:00Z",
@@ -2728,7 +2742,6 @@ describe("v1 tab smoke screens", () => {
         {
           userId: "2",
           userName: "한수연",
-          userPhone: "010-0000-0002",
           memberRole: "MEMBER" as const,
           completionId: null,
           completedAt: null,

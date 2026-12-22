@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/ui/error-text";
 import { useScaleHeightForFont } from "@/lib/fontScale";
 import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -591,14 +592,9 @@ export default function GroupDetailScreen() {
 
         <FloatingBottomBar testID="group-detail-bottom-bar">
           {membershipError ? (
-            <AppText
-              variant="label"
-              tone="danger"
-              accessibilityRole="alert"
-              style={styles.membershipError}
-            >
+            <ErrorText style={styles.membershipError}>
               {membershipError}
-            </AppText>
+            </ErrorText>
           ) : null}
           {showApprovalHint ? (
             <AppText

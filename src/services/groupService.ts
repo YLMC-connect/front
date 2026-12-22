@@ -1,8 +1,8 @@
+import { ApiError } from "../lib/apiClient";
 import { httpGroupDataSource } from "./groupHttpDataSource";
 import type {
   GroupCategoryOption,
   GroupDetail,
-  GroupMemberDetail,
   GroupNoticeInput,
   GroupNoticeTarget,
   GroupNoticeUpdateInput,
@@ -31,7 +31,6 @@ export interface GroupDataSource {
     size?: number;
   }): Promise<GroupOverviewPage>;
   getDetail(id: string): Promise<GroupDetail>;
-  getMembers(id: string): Promise<GroupMemberDetail[]>;
   /** 사용 중인 소모임 카테고리(노출 순서). */
   getCategories(): Promise<GroupCategoryOption[]>;
   /** 희망 담당자 후보. 이름 전체로 찾고 서버가 최대 20건을 준다. */
@@ -66,12 +65,28 @@ function normalizeNoticeInput<T extends GroupNoticeInput>(input: T): T {
   return { ...input, title, content };
 }
 
+/** 요청이 `alreadyCodes` 로 거절되면(이미 그 상태) 실패로 보지 않고 지금 상세를 받는다. */
+async function orCurrentDetail(
+  dataSource: GroupDataSource,
+  id: string,
+  alreadyCodes: readonly string[],
+  run: () => Promise<GroupDetail>,
+) {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof ApiError && alreadyCodes.includes(error.code ?? "")) {
+      return dataSource.getDetail(id);
+    }
+    throw error;
+  }
+}
+
 export function createGroupService(dataSource: GroupDataSource) {
   return {
     fetchOverviewPage: (params?: { lastId?: number | null; size?: number }) =>
       dataSource.getOverviewPage(params),
     fetchDetail: (id: string) => dataSource.getDetail(id),
-    fetchMembers: (id: string) => dataSource.getMembers(id),
     fetchCategories: () => dataSource.getCategories(),
     searchManagerCandidates: (name: string) => {
       const trimmed = name.trim();
@@ -130,37 +145,20 @@ export function createGroupService(dataSource: GroupDataSource) {
       dataSource.transferLeader(input),
     updateGroupStatus: (input: GroupStatusUpdateInput) =>
       dataSource.updateGroupStatus(input),
-    joinGroup: async (id: string) => {
-      const detail = await dataSource.getDetail(id);
-      if (detail.isJoined) return detail;
-      if (detail.myApplicationStatus === "pending") return detail;
-      if (detail.status === "pending") {
-        throw new Error("승인 대기 중인 모임이에요");
-      }
-      if (detail.status === "rejected") {
-        throw new Error("반려된 모임이에요");
-      }
-      if (detail.status === "closed") {
-        throw new Error("모집이 마감됐어요");
-      }
-      if (detail.currentMembers >= detail.maxMembers) {
-        throw new Error("인원이 꽉 찼습니다");
-      }
-      return dataSource.joinGroup(id);
-    },
-    leaveGroup: async (id: string) => {
-      const detail = await dataSource.getDetail(id);
-      if (detail.isLeader) {
-        throw new Error("소모임장은 탈퇴할 수 없어요. 먼저 이관해주세요");
-      }
-      if (!detail.isJoined) return detail;
-      return dataSource.leaveGroup(id);
-    },
-    cancelApplication: async (id: string) => {
-      const detail = await dataSource.getDetail(id);
-      if (detail.myApplicationStatus !== "pending") return detail;
-      return dataSource.cancelApplication(id);
-    },
+    // 모집 중인지·이미 멤버인지·소모임장인지는 서버가 모두 막는다(COM006~009·014·016).
+    // 미리 상세를 받아 보지 않고 바로 보내고, 이미 그 상태면 지금 상세를 돌려준다.
+    joinGroup: (id: string) =>
+      orCurrentDetail(dataSource, id, ["COM007", "COM014"], () =>
+        dataSource.joinGroup(id),
+      ),
+    leaveGroup: (id: string) =>
+      orCurrentDetail(dataSource, id, ["COM009"], () =>
+        dataSource.leaveGroup(id),
+      ),
+    cancelApplication: (id: string) =>
+      orCurrentDetail(dataSource, id, ["COM016"], () =>
+        dataSource.cancelApplication(id),
+      ),
     createNotice: (input: GroupNoticeInput) =>
       dataSource.createNotice(normalizeNoticeInput(input)),
     updateNotice: (input: GroupNoticeUpdateInput) =>
@@ -173,7 +171,6 @@ const groupService = createGroupService(httpGroupDataSource);
 
 export const fetchGroupOverviewPage = groupService.fetchOverviewPage;
 export const fetchGroupDetail = groupService.fetchDetail;
-export const fetchGroupMembers = groupService.fetchMembers;
 export const fetchGroupCategories = groupService.fetchCategories;
 export const createGroup = groupService.createGroup;
 export const searchGroupManagerCandidates =

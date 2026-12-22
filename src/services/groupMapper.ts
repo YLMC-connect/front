@@ -128,7 +128,6 @@ export function toNoticePreview(content: string) {
 
 export function mapCommunionOverviewItem(
   data: unknown,
-  joinedIds: Set<string>,
 ): GroupOverviewItem | null {
   if (!isRecord(data)) return null;
   const id = readId(data.id);
@@ -159,7 +158,6 @@ export function mapCommunionOverviewItem(
     currentMembers,
     maxMembers,
     status,
-    isJoined: joinedIds.has(id),
   };
 }
 
@@ -263,6 +261,7 @@ export function mapCommunionDetail(
       .sort((a, b) => Number(b.isLeader) - Number(a.isLeader))
       .map((member) => member.userName),
     myApplicationStatus,
+    memberList: members,
     pendingMembers: members.filter((member) => member.status === "pending"),
     notices,
   };

@@ -72,7 +72,7 @@
 - **섹션 제목은 heading(20)** — 탭·상세·마이페이지의 목록 묶음 제목은 모두 같은 크기로 쓴다.
 - **인원·진도 막대가 있는 카드에는 › 를 두지 않는다** — 동행·삶공부 카드. › 자리 때문에 막대와 남은 자리가 안쪽에서 끊긴다.
 - **글자 수 안내는 입력칸 아래 한 곳** — 왼쪽에 규칙("2~20자"), 오른쪽에 지금 글자 수("3/20"). 안내 글(placeholder)이나 제목 옆에는 적지 않는다.
-- **새로 나타난 문구는 소리로도 알린다** — 완료 알림·입력 오류는 iOS 는 `useAnnounce`, Android 는 `accessibilityLiveRegion="polite"` 로 읽는다(iOS 에는 뒤의 속성이 없다).
+- **새로 나타난 문구는 소리로도 알린다** — 완료 알림·오류 글자는(오류는 `ErrorText`·`InputErrorText`) iOS 는 `useAnnounce`, Android 는 `accessibilityLiveRegion="polite"` 로 읽는다(iOS 에는 뒤의 속성이 없다).
 - **체크 모양** — 여러 개 고르기·동의는 둥근 네모(`Checkbox`, 직접 그리면 `CheckboxMark`), 하나만 고르기는 동그라미(`Radio`).
 - **빈 화면·오류는 크기 2단** — 화면 전체는 `Empty`·`ErrorState` 기본(전체용: 아이콘 64·제목 20·설명 17·주 버튼 52, 오류는 ↻ 다시 시도 주 버튼). 카드·섹션 안은 `size="section"`(아이콘 없는 회색 상자 한 줄 + 오른쪽 글자 버튼). 오류 제목은 원인을 말한다: 오프라인(`useIsOnline`)이거나 `isNetworkError(error)` 면 "인터넷 연결이 끊겼어요", 그 밖에는 "불러오지 못했어요". 목록 로딩 `ListSkeleton` 은 `ListRow` 와 같은 모양에 빛이 지나가는 shimmer(동작 줄이기면 정지).
 - **sticky 헤더 기본 숨김은 direction(아래 12px / 위 4px)** — 화면이 `past-inset` / `never` 로 바꿀 수 있다. 숨긴 route 의 0 크기 layout 은 탭·필터 geometry 로 쓰지 않는다.

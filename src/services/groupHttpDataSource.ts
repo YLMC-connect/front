@@ -72,18 +72,6 @@ export function createHttpGroupDataSource({
     leaderId: string | null,
   ) => mapCommunionMemberList(members ?? [], leaderId, getCurrentUserId());
 
-  const getMembers = async (id: string) => {
-    const [detail, members] = await Promise.all([
-      client.request<CommunionDetailDto>(`/api/communion/${id}`),
-      client.request<CommunionMemberDto[]>(`/api/communion/${id}/members`),
-    ]);
-    const leaderId =
-      detail && typeof detail === "object" && "leaderId" in detail
-        ? String(detail.leaderId ?? "")
-        : "";
-    return mapMembers(members, leaderId || null);
-  };
-
   const getDetail = async (id: string) => {
     const [detail, notices, members] = await Promise.all([
       client.request<CommunionDetailDto>(`/api/communion/${id}`),
@@ -122,22 +110,16 @@ export function createHttpGroupDataSource({
         lastId == null
           ? fetchCommunionPages(client, "/api/communion?type=VOLUNTEER")
           : Promise.resolve([]),
-        fetchCommunionPages(client, "/api/communion/my?type=SMALL_GROUP"),
+        // 내 모임은 첫 쪽에서만 받는다(쪽마다 다시 받지 않는다).
+        lastId == null
+          ? fetchCommunionPages(client, "/api/communion/my?type=SMALL_GROUP")
+          : Promise.resolve([]),
         lastId == null
           ? fetchCommunionPages(client, "/api/communion/my?type=VOLUNTEER")
           : Promise.resolve([]),
       ]);
-      const joinedIds = new Set(
-        [...myGroups, ...myServices]
-          .map((item) =>
-            item && typeof item === "object" && "id" in item
-              ? String((item as { id: unknown }).id)
-              : "",
-          )
-          .filter(Boolean),
-      );
       const groups = (groupsData?.content ?? []).flatMap((item) => {
-        const mapped = mapCommunionOverviewItem(item, joinedIds);
+        const mapped = mapCommunionOverviewItem(item);
         return mapped && isApprovedGroupStatus(mapped.status) ? [mapped] : [];
       });
       const mappedServices = services.flatMap((item) => {
@@ -145,12 +127,12 @@ export function createHttpGroupDataSource({
         return mapped ? [mapped] : [];
       });
       const mappedMyGroups = myGroups.flatMap((item) => {
-        const mapped = mapCommunionOverviewItem(item, joinedIds);
+        const mapped = mapCommunionOverviewItem(item);
         return mapped ? [mapped] : [];
       });
       // 승인 전·반려된 내 봉사는 봉사 목록에 없으므로 내 모임에서 보인다
       const pendingMyServices = myServices.flatMap((item) => {
-        const mapped = mapCommunionOverviewItem(item, joinedIds);
+        const mapped = mapCommunionOverviewItem(item);
         return mapped && !isApprovedGroupStatus(mapped.status) ? [mapped] : [];
       });
       return {
@@ -163,7 +145,6 @@ export function createHttpGroupDataSource({
     },
 
     getDetail,
-    getMembers,
 
     async getCategories() {
       const data = await client.request<unknown>("/api/communion/categories");

@@ -41,6 +41,13 @@ export const styles = StyleSheet.create({
     paddingTop: theme.spacing["4"],
     paddingBottom: theme.spacing["6"],
   },
+  bodyFill: { flexGrow: 1 },
+  /** 응답 카드 한 줄. 카드 사이 12, 탭 줄과는 본문 위 여백만큼 띄운다. */
+  answerRow: {
+    paddingHorizontal: theme.layout.screenX,
+    marginTop: 12,
+  },
+  answerRowFirst: { marginTop: theme.spacing["4"] },
   skeleton: {
     gap: theme.spacing["3"],
   },

@@ -23,7 +23,7 @@ import {
   useAndroidBottomInset,
   withBottomInset,
 } from "../../src/hooks/useAndroidBottomInset";
-import { useHomeOverview } from "../../src/hooks/useHome";
+import { useHomeCards } from "../../src/hooks/useHome";
 import { useAuthStore } from "../../src/store/authStore";
 import { isQueryFailed } from "../../src/lib/queryState";
 
@@ -41,14 +41,17 @@ export default function HomeScreen() {
   const androidBottomInset = useAndroidBottomInset();
   const router = useRouter();
   const currentUser = useAuthStore((state) => state.currentUser);
-  const overview = useHomeOverview();
+  const cards = useHomeCards();
   const [sermonThumbFallback, setSermonThumbFallback] = useState(false);
   // 잘못 눌러 유튜브 앱으로 넘어가지 않게, 열기 전에 한 번 묻는다
   const [sermonConfirmOpen, setSermonConfirmOpen] = useState(false);
   const fullName = currentUser?.name?.trim() || "성도";
-  const sundaySermon = overview.data?.sundaySermon ?? null;
-  const dawnPrayer = overview.data?.dawnPrayer ?? null;
-  const dailyPrayer = overview.data?.dailyPrayer ?? null;
+  const sundaySermon = cards.sermon.data ?? null;
+  const dawnPrayer = cards.dawnPrayer.data ?? null;
+  const dailyPrayer = cards.dailyPrayer.data ?? null;
+  // 말씀과 설교를 모두 받지 못했을 때만 오류로 보인다. 하나만 실패하면 그 카드만 숨긴다.
+  const isError =
+    isQueryFailed(cards.sermon) && isQueryFailed(cards.dawnPrayer);
   const [expandedPrayerIds, setExpandedPrayerIds] = useState<string[]>([]);
   const toggleDailyPrayer = (id: string) =>
     setExpandedPrayerIds((prev) =>
@@ -91,8 +94,8 @@ export default function HomeScreen() {
           </AppText>
         </View>
       }
-      refreshing={overview.isRefetching}
-      onRefresh={() => void overview.refetch()}
+      refreshing={cards.isRefetching}
+      onRefresh={() => void cards.refetch()}
     >
       <View style={styles.body}>
         {/* 이름·아바타·"내 정보" 어디를 눌러도 마이페이지로 간다(한 줄 전체가 버튼). */}
@@ -124,203 +127,214 @@ export default function HomeScreen() {
 
         <UpcomingScheduleCard />
 
-        {overview.isPending ? (
-          <View style={styles.loading}>
-            <ListSkeleton rows={2} />
-          </View>
-        ) : isQueryFailed(overview) || !overview.data ? (
+        {isError ? (
           <View style={styles.errorWrap}>
             <ErrorState
               message="홈 정보를 불러오지 못했어요. 다시 시도해주세요."
-              error={overview.error}
-              onRetry={() => overview.refetch()}
+              error={cards.sermon.error}
+              onRetry={() => cards.refetch()}
             />
           </View>
         ) : (
-          <FadeInList style={styles.cardsWrap}>
-            {dailyPrayer ? (
-              <Card
-                variant="accent"
-                style={styles.dailyCard}
-                testID="home-daily-prayer"
-              >
-                <View style={styles.cardHeaderRow}>
-                  <View style={styles.dailyCategoryBadge}>
-                    <AppText
-                      variant="caption"
-                      tone="inverse"
-                      style={styles.dailyCategoryBadgeText}
-                    >
-                      {dailyPrayer.isToday ? "오늘의 기도" : "지난 기도"}
-                    </AppText>
-                  </View>
-                  <AppText variant="caption" tone="muted">
-                    {dailyPrayer.dateLabel} {dailyPrayer.weekdayLabel}
-                  </AppText>
-                </View>
-                {dailyPrayer.items.map((item, index) => {
-                  const expanded = expandedPrayerIds.includes(item.id);
-                  const body = (
-                    <>
-                      <AppText variant="heading" style={styles.dailyTitle}>
-                        {item.title}
+          <View style={styles.cardsWrap}>
+            {cards.dailyPrayer.isPending ? (
+              <HomeCardLoading />
+            ) : dailyPrayer ? (
+              <FadeInList>
+                <Card
+                  variant="accent"
+                  style={styles.dailyCard}
+                  testID="home-daily-prayer"
+                >
+                  <View style={styles.cardHeaderRow}>
+                    <View style={styles.dailyCategoryBadge}>
+                      <AppText
+                        variant="caption"
+                        tone="inverse"
+                        style={styles.dailyCategoryBadgeText}
+                      >
+                        {dailyPrayer.isToday ? "오늘의 기도" : "지난 기도"}
                       </AppText>
-                      {item.summary ? (
-                        <AppText variant="body" style={styles.dailySummary}>
-                          {item.summary}
-                        </AppText>
-                      ) : null}
-                      {item.content && expanded ? (
-                        <AppText
-                          variant="body"
-                          style={styles.dailyContent}
-                          testID="home-daily-prayer-content"
-                        >
-                          {item.content}
-                        </AppText>
-                      ) : null}
-                      {item.content ? (
-                        <View style={styles.dailyMoreRow}>
-                          <AppText
-                            variant="label"
-                            weight="semibold"
-                            tone="brand"
-                          >
-                            {expanded ? "접기" : "기도 내용 보기"}
-                          </AppText>
-                          <AppIcon
-                            name={expanded ? "expand-less" : "expand-more"}
-                            size={20}
-                            color={theme.colors.primaryStrong}
-                          />
-                        </View>
-                      ) : null}
-                    </>
-                  );
-                  return (
-                    <View
-                      key={item.id}
-                      style={index > 0 ? styles.dailyItemDivider : null}
-                    >
-                      {item.content ? (
-                        <MotionPressable
-                          accessibilityRole="button"
-                          accessibilityState={{ expanded }}
-                          onPress={() => toggleDailyPrayer(item.id)}
-                          testID={`home-daily-prayer-item-${item.id}`}
-                        >
-                          {body}
-                        </MotionPressable>
-                      ) : (
-                        body
-                      )}
                     </View>
-                  );
-                })}
-              </Card>
-            ) : null}
-
-            {dawnPrayer ? (
-              <Card
-                onPress={() => router.push(dawnPrayer.href as Href)}
-                chevron={false}
-                style={styles.cardInset}
-                testID="home-dawn-prayer"
-              >
-                <View style={styles.cardHeaderRow}>
-                  <Badge tone="info">
-                    {dawnMeta?.category ?? dawnPrayer.timeLabel}
-                  </Badge>
-                  {dawnMeta?.date ? (
                     <AppText variant="caption" tone="muted">
-                      {dawnMeta.date}
-                    </AppText>
-                  ) : null}
-                </View>
-                <AppText variant="heading" style={styles.dawnTitle}>
-                  {dawnPrayer.title}
-                </AppText>
-                {dawnPrayer.summary ? (
-                  <AppText
-                    variant="body"
-                    numberOfLines={2}
-                    style={styles.dawnSummary}
-                  >
-                    {dawnPrayer.summary}
-                  </AppText>
-                ) : null}
-                <View style={styles.dawnAction}>
-                  <AppText variant="label" weight="semibold" tone="brand">
-                    말씀요약 더 보기
-                  </AppText>
-                  <AppIcon
-                    name="chevron-right"
-                    size={18}
-                    color={theme.colors.primaryStrong}
-                  />
-                </View>
-              </Card>
-            ) : null}
-
-            {sundaySermon ? (
-              <Card
-                variant="press"
-                chevron={false}
-                accessibilityHint="유튜브에서 이번 주일 말씀 영상을 열지 묻습니다"
-                accessibilityLabel={`${sundaySermon.timeLabel} ${sundaySermon.title}`}
-                accessibilityRole="button"
-                onPress={() => {
-                  if (sundaySermon.videoUrl) setSermonConfirmOpen(true);
-                }}
-                style={styles.sermonCard}
-                testID="home-sunday-sermon"
-              >
-                <View style={styles.sermonHeader}>
-                  <Badge tone="info">
-                    {sermonMeta?.category ?? sundaySermon.timeLabel}
-                  </Badge>
-                  {sermonMeta?.date ? (
-                    <AppText variant="caption" tone="muted">
-                      {sermonMeta.date}
-                    </AppText>
-                  ) : null}
-                </View>
-                <View style={styles.sermonInsetThumbWrap}>
-                  <Image
-                    accessibilityIgnoresInvertColors
-                    contentFit="cover"
-                    onError={() => {
-                      if (!sermonThumbFallback) {
-                        setSermonThumbFallback(true);
-                      }
-                    }}
-                    source={{ uri: sermonThumbnailUri }}
-                    style={styles.sermonThumb}
-                    testID="home-sunday-sermon-thumbnail"
-                    transition={180}
-                  />
-                  <View pointerEvents="none" style={styles.sermonYoutubeBadge}>
-                    <View style={styles.sermonYoutubeDot} />
-                    <AppText
-                      variant="caption"
-                      tone="inverse"
-                      style={styles.sermonYoutubeBadgeText}
-                    >
-                      YouTube 설교 보기
+                      {dailyPrayer.dateLabel} {dailyPrayer.weekdayLabel}
                     </AppText>
                   </View>
-                </View>
-                <View style={styles.sermonContent}>
-                  <AppText variant="heading" style={styles.dawnTitle}>
-                    {sundaySermon.title}
-                  </AppText>
-                  <AppText variant="label" tone="muted">
-                    {sundaySermon.summary}
-                  </AppText>
-                </View>
-              </Card>
+                  {dailyPrayer.items.map((item, index) => {
+                    const expanded = expandedPrayerIds.includes(item.id);
+                    const body = (
+                      <>
+                        <AppText variant="heading" style={styles.dailyTitle}>
+                          {item.title}
+                        </AppText>
+                        {item.summary ? (
+                          <AppText variant="body" style={styles.dailySummary}>
+                            {item.summary}
+                          </AppText>
+                        ) : null}
+                        {item.content && expanded ? (
+                          <AppText
+                            variant="body"
+                            style={styles.dailyContent}
+                            testID="home-daily-prayer-content"
+                          >
+                            {item.content}
+                          </AppText>
+                        ) : null}
+                        {item.content ? (
+                          <View style={styles.dailyMoreRow}>
+                            <AppText
+                              variant="label"
+                              weight="semibold"
+                              tone="brand"
+                            >
+                              {expanded ? "접기" : "기도 내용 보기"}
+                            </AppText>
+                            <AppIcon
+                              name={expanded ? "expand-less" : "expand-more"}
+                              size={20}
+                              color={theme.colors.primaryStrong}
+                            />
+                          </View>
+                        ) : null}
+                      </>
+                    );
+                    return (
+                      <View
+                        key={item.id}
+                        style={index > 0 ? styles.dailyItemDivider : null}
+                      >
+                        {item.content ? (
+                          <MotionPressable
+                            accessibilityRole="button"
+                            accessibilityState={{ expanded }}
+                            onPress={() => toggleDailyPrayer(item.id)}
+                            testID={`home-daily-prayer-item-${item.id}`}
+                          >
+                            {body}
+                          </MotionPressable>
+                        ) : (
+                          body
+                        )}
+                      </View>
+                    );
+                  })}
+                </Card>
+              </FadeInList>
             ) : null}
-          </FadeInList>
+
+            {cards.dawnPrayer.isPending ? (
+              <HomeCardLoading />
+            ) : dawnPrayer ? (
+              <FadeInList>
+                <Card
+                  onPress={() => router.push(dawnPrayer.href as Href)}
+                  chevron={false}
+                  style={styles.cardInset}
+                  testID="home-dawn-prayer"
+                >
+                  <View style={styles.cardHeaderRow}>
+                    <Badge tone="info">
+                      {dawnMeta?.category ?? dawnPrayer.timeLabel}
+                    </Badge>
+                    {dawnMeta?.date ? (
+                      <AppText variant="caption" tone="muted">
+                        {dawnMeta.date}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  <AppText variant="heading" style={styles.dawnTitle}>
+                    {dawnPrayer.title}
+                  </AppText>
+                  {dawnPrayer.summary ? (
+                    <AppText
+                      variant="body"
+                      numberOfLines={2}
+                      style={styles.dawnSummary}
+                    >
+                      {dawnPrayer.summary}
+                    </AppText>
+                  ) : null}
+                  <View style={styles.dawnAction}>
+                    <AppText variant="label" weight="semibold" tone="brand">
+                      말씀요약 더 보기
+                    </AppText>
+                    <AppIcon
+                      name="chevron-right"
+                      size={18}
+                      color={theme.colors.primaryStrong}
+                    />
+                  </View>
+                </Card>
+              </FadeInList>
+            ) : null}
+
+            {cards.sermon.isPending ? (
+              <HomeCardLoading />
+            ) : sundaySermon ? (
+              <FadeInList>
+                <Card
+                  variant="press"
+                  chevron={false}
+                  accessibilityHint="유튜브에서 이번 주일 말씀 영상을 열지 묻습니다"
+                  accessibilityLabel={`${sundaySermon.timeLabel} ${sundaySermon.title}`}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (sundaySermon.videoUrl) setSermonConfirmOpen(true);
+                  }}
+                  style={styles.sermonCard}
+                  testID="home-sunday-sermon"
+                >
+                  <View style={styles.sermonHeader}>
+                    <Badge tone="info">
+                      {sermonMeta?.category ?? sundaySermon.timeLabel}
+                    </Badge>
+                    {sermonMeta?.date ? (
+                      <AppText variant="caption" tone="muted">
+                        {sermonMeta.date}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  <View style={styles.sermonInsetThumbWrap}>
+                    <Image
+                      accessibilityIgnoresInvertColors
+                      contentFit="cover"
+                      onError={() => {
+                        if (!sermonThumbFallback) {
+                          setSermonThumbFallback(true);
+                        }
+                      }}
+                      source={{ uri: sermonThumbnailUri }}
+                      style={styles.sermonThumb}
+                      testID="home-sunday-sermon-thumbnail"
+                      transition={180}
+                    />
+                    <View
+                      pointerEvents="none"
+                      style={styles.sermonYoutubeBadge}
+                    >
+                      <View style={styles.sermonYoutubeDot} />
+                      <AppText
+                        variant="caption"
+                        tone="inverse"
+                        style={styles.sermonYoutubeBadgeText}
+                      >
+                        YouTube 설교 보기
+                      </AppText>
+                    </View>
+                  </View>
+                  <View style={styles.sermonContent}>
+                    <AppText variant="heading" style={styles.dawnTitle}>
+                      {sundaySermon.title}
+                    </AppText>
+                    <AppText variant="label" tone="muted">
+                      {sundaySermon.summary}
+                    </AppText>
+                  </View>
+                </Card>
+              </FadeInList>
+            ) : null}
+          </View>
         )}
       </View>
       <ConfirmDialog
@@ -343,6 +357,15 @@ export default function HomeScreen() {
         }}
       />
     </StickyHeaderScreen>
+  );
+}
+
+/** 아직 받지 못한 카드 자리. */
+function HomeCardLoading() {
+  return (
+    <View style={styles.loading} testID="home-card-loading">
+      <ListSkeleton rows={1} />
+    </View>
   );
 }
 

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { AppText, Badge, Card, ProgressBar } from "../ui";
+import { AppText, Badge, BarFooter, Card, ThinBar } from "../ui";
 import { theme } from "../../constants/theme";
 
 /** 남은 자리 글자. 정원이 차면 "자리가 없어요". */
@@ -96,13 +96,18 @@ export function GroupSummaryCard({
           importantForAccessibility="no-hide-descendants"
         >
           {hasCapacity ? (
-            <ProgressBar
-              testID={`${testID}-member-count`}
-              value={(currentMembers / maxMembers) * 100}
-              label={memberLabel}
-              valueText={seatsLabel}
-              style={styles.progress}
-            />
+            // 삶공부 신청 인원 막대와 같은 모양: 얇은 막대 아래 인원 · 남은 자리(파랑)
+            <View style={styles.progress} testID={`${testID}-member-count`}>
+              <ThinBar
+                value={(currentMembers / maxMembers) * 100}
+                label={memberLabel}
+              />
+              <BarFooter
+                left={memberLabel}
+                right={seatsLabel || undefined}
+                rightTone={currentMembers < maxMembers ? "brand" : "muted"}
+              />
+            </View>
           ) : (
             <AppText
               variant="label"

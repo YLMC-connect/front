@@ -183,9 +183,7 @@ function CourseList({
               testID={`life-study-section-${section.kind}`}
             >
               <AppText
-                variant="label"
-                weight="semibold"
-                tone="muted"
+                variant="heading"
                 accessibilityRole="header"
                 style={styles.kindTitle}
               >
@@ -485,9 +483,7 @@ function ManagedCohorts({
   return (
     <View style={styles.kindSection} testID="life-study-managed-list">
       <AppText
-        variant="label"
-        weight="semibold"
-        tone="muted"
+        variant="heading"
         accessibilityRole="header"
         style={styles.kindTitle}
       >

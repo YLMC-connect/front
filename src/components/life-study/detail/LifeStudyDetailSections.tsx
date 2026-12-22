@@ -2,9 +2,17 @@ import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../../constants/theme";
 import { AppIcon, type AppIconName } from "../../ui/app-icon";
-import { AppText, Avatar, Badge, Button, Card, ErrorState } from "../../ui";
+import {
+  AppText,
+  Avatar,
+  Badge,
+  BarFooter,
+  Button,
+  Card,
+  ErrorState,
+  ThinBar,
+} from "../../ui";
 import type { BadgeTone } from "../../ui/display";
-import { BarFooter, ThinBar } from "../LifeStudyCardParts";
 import {
   formatMonthDay,
   lessonTitle,

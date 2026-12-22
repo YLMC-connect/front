@@ -109,12 +109,7 @@ export default function PrayerHistoryScreen() {
               <FadeInList style={styles.stack}>
                 {current.length > 0 ? (
                   <View style={styles.section}>
-                    <AppText
-                      variant="label"
-                      weight="semibold"
-                      tone="muted"
-                      style={styles.sectionTitle}
-                    >
+                    <AppText variant="heading" style={styles.sectionTitle}>
                       지금 활동 중
                     </AppText>
                     {/* 지금 기도방은 화면의 강조 카드 하나에 담는다(보통 한 곳). */}
@@ -138,12 +133,7 @@ export default function PrayerHistoryScreen() {
                 ) : null}
                 {past.length > 0 ? (
                   <View style={styles.section}>
-                    <AppText
-                      variant="label"
-                      weight="semibold"
-                      tone="muted"
-                      style={styles.sectionTitle}
-                    >
+                    <AppText variant="heading" style={styles.sectionTitle}>
                       지난 기도방
                     </AppText>
                     <Card variant="view" style={styles.pastCard}>

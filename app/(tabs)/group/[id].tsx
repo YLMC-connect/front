@@ -842,10 +842,10 @@ function SectionTitle({
 }) {
   return (
     <View style={styles.sectionTitleWrap} testID={testID}>
-      <AppText variant="body" weight="bold" style={styles.sectionTitle}>
+      <AppText variant="heading" style={styles.sectionTitle}>
         {title}
         {count !== undefined ? (
-          <AppText variant="body" weight="bold" tone="brand">
+          <AppText variant="heading" tone="brand">
             {" "}
             {count}
           </AppText>

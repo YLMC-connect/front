@@ -198,12 +198,7 @@ function CourseGroup({
   const statusLabel = STATUS_LABEL[status];
   return (
     <View style={styles.group} testID={`life-study-history-${status}`}>
-      <AppText
-        variant="label"
-        weight="semibold"
-        tone="muted"
-        style={styles.groupTitle}
-      >
+      <AppText variant="heading" style={styles.groupTitle}>
         {`${title} · ${rows.length}`}
       </AppText>
       {rows.length === 0 ? (

@@ -26,6 +26,7 @@ import {
 } from "../../src/components/auth/signup/SignupCards";
 import { useSignupForm } from "../../src/components/auth/signup/useSignupForm";
 import { styles } from "../../src/components/auth/signup/signupStyles";
+import { ErrorText } from "../../src/components/ui/error-text";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 export default function SignupScreen() {
@@ -104,13 +105,13 @@ export default function SignupScreen() {
 
               {signup.error ? (
                 <MotionFadeIn>
-                  <AppText variant="label" tone="danger" weight="regular">
+                  <ErrorText weight="regular">
                     {getApiErrorMessage(
                       signup.error,
                       authApiErrorMessages,
                       "회원가입을 하지 못했어요. 입력 정보를 확인해주세요.",
                     )}
-                  </AppText>
+                  </ErrorText>
                 </MotionFadeIn>
               ) : null}
             </Pressable>

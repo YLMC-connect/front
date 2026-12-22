@@ -1,8 +1,6 @@
 /** 서버 카테고리 코드(`GET /api/share/categories` 의 `code`). 목록은 서버가 정한다. */
 export type MarketCategoryCode = string;
 
-/** 화면에서 고른 카테고리. "all" 은 필터 없음. */
-
 export interface MarketCategoryOption {
   code: MarketCategoryCode;
   name: string;

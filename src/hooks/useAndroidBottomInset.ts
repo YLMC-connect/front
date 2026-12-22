@@ -20,6 +20,18 @@ export function useAndroidBottomInset() {
   return Platform.OS === "android" ? (insets?.bottom ?? 0) : 0;
 }
 
+/** 이 버전(Android 15)부터 Modal 창도 시스템 바 아래까지 그려진다(edge-to-edge 강제). */
+const ANDROID_MODAL_EDGE_TO_EDGE_API = 35;
+
+/**
+ * 바텀시트처럼 Modal 바닥에 붙는 요소에 더할 하단 시스템 바 높이.
+ * Android 14 이하의 Modal 은 시스템 바 위에서 끝나므로, 여백이 두 번 들어가지 않게 0 을 준다.
+ */
+export function useAndroidModalBottomInset() {
+  const inset = useAndroidBottomInset();
+  return Number(Platform.Version) >= ANDROID_MODAL_EDGE_TO_EDGE_API ? inset : 0;
+}
+
 /** 스타일의 아래 여백(paddingBottom)에 안드로이드 하단 시스템 바 높이를 더한다. 0 이면 스타일 그대로. */
 export function withBottomInset<T extends ViewStyle>(
   style: StyleProp<T>,

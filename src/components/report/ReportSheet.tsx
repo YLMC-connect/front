@@ -89,7 +89,11 @@ export function ReportSheet({
           label={reason === "OTHER" ? "신고 내용" : "신고 내용 (선택)"}
           value={content}
           onChangeText={(text) => setContent(text.slice(0, REPORT_CONTENT_MAX))}
-          placeholder="어떤 점이 문제인지 적어 주세요."
+          placeholder={
+            reason === "OTHER"
+              ? "내용을 적어야 신고할 수 있어요."
+              : "어떤 점이 문제인지 적어 주세요."
+          }
           testID="report-sheet-content"
         />
         {error ? (

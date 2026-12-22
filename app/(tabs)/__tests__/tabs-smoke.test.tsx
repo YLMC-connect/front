@@ -1491,6 +1491,83 @@ describe("v1 tab smoke screens", () => {
     ).toBe("auto");
   });
 
+  it("loads the remaining pages when a category is selected", async () => {
+    const group = (id: string, category: string) => ({
+      id,
+      name: `모임 ${id}`,
+      description: "",
+      category,
+      schedule: "",
+      location: "",
+      currentMembers: 1,
+      maxMembers: 10,
+      status: "open" as const,
+      isJoined: false,
+    });
+    const page = {
+      services: [],
+      myGroups: [],
+      hasNext: false,
+      nextCursor: null,
+    };
+    const fetchPage = jest
+      .spyOn(groupService, "fetchGroupOverviewPage")
+      .mockImplementation(async ({ lastId } = {}) => {
+        if (lastId == null) {
+          return {
+            ...page,
+            groups: [group("30", "OTHER")],
+            hasNext: true,
+            nextCursor: 30,
+          };
+        }
+        if (lastId === 30) {
+          return {
+            ...page,
+            groups: [group("20", "PRAYER")],
+            hasNext: true,
+            nextCursor: 20,
+          };
+        }
+        return { ...page, groups: [group("10", "PRAYER")] };
+      });
+    renderWithClient(<GroupScreen />);
+    await screen.findByTestId("group-card-30");
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByTestId("group-category-PRAYER"));
+
+    // 첫 페이지에 없던 모임도, 이미 하나 찾은 뒤의 페이지에 있는 모임도 보인다
+    expect(await screen.findByTestId("group-card-20")).toBeTruthy();
+    expect(await screen.findByTestId("group-card-10")).toBeTruthy();
+    expect(screen.queryByTestId("group-card-30")).toBeNull();
+    expect(fetchPage).toHaveBeenCalledTimes(3);
+  });
+
+  it("stops loading pages when the server repeats the same cursor", async () => {
+    const fetchPage = jest
+      .spyOn(groupService, "fetchGroupOverviewPage")
+      .mockImplementation(async () => {
+        // 막지 못하면 끝없이 돌지 않고 실패로 끝나게 한다
+        if (fetchPage.mock.calls.length > 5) throw new Error("too many pages");
+        return {
+          services: [],
+          myGroups: [],
+          groups: [],
+          hasNext: true,
+          nextCursor: 30,
+        };
+      });
+    renderWithClient(<GroupScreen />);
+    fireEvent.press(await screen.findByTestId("group-category-PRAYER"));
+
+    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
   it("resets the existing group list without remounting it for detail", async () => {
     const dispatch = jest.fn();
     let blurGroupList: (() => void) | undefined;

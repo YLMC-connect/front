@@ -3,7 +3,6 @@ import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   AppText,
   ErrorState,
@@ -117,6 +116,7 @@ const emptyValues: GroupInput = {
   maxMembers: 10,
   schedule: "",
   location: "",
+  // 소모임은 가입 승인을 받지 않는다. 고르는 칸 없이 항상 false 로 보낸다.
   requiresApproval: false,
 };
 
@@ -128,7 +128,8 @@ function toGroupInput(detail: GroupDetail): GroupInput {
     maxMembers: detail.maxMembers,
     schedule: detail.schedule,
     location: detail.location,
-    requiresApproval: detail.requiresApproval,
+    // 예전에 승인을 켠 모임도 저장하면 바로 가입으로 바뀐다.
+    requiresApproval: false,
   };
 }
 
@@ -473,25 +474,6 @@ function GroupForm({
               onChange={(manager) => update("desiredManager", manager)}
             />
           ) : null}
-
-          <Section card label="참여 방식">
-            <Checkbox
-              checked={values.requiresApproval}
-              onChange={(next) => update("requiresApproval", next)}
-              accessibilityLabel="가입 승인 받기. 소모임장이 가입 신청을 승인해야 참여돼요."
-              testID="group-form-requires-approval"
-              label={
-                <>
-                  <AppText variant="body" weight="semibold">
-                    가입 승인 받기
-                  </AppText>
-                  <AppText variant="label" tone="muted">
-                    켜면 소모임장이 가입 신청을 승인해야 참여돼요.
-                  </AppText>
-                </>
-              }
-            />
-          </Section>
         </>
       ) : null}
     </StepFormLayout>

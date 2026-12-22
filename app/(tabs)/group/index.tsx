@@ -138,7 +138,7 @@ export default function GroupScreen() {
   );
   const serviceItems = overview.data?.services ?? [];
   const myGroups = isError ? [] : (overview.data?.myGroups ?? []);
-  // 서버 목록에 카테고리 조건이 없어(#313) 받은 페이지 안에서만 걸린다. 카테고리를 고르면
+  // 서버 목록에 카테고리 조건이 없어 받은 페이지 안에서만 걸린다. 카테고리를 고르면
   // 남은 페이지를 끝까지 이어 받아, 뒤 페이지에 있는 모임이 빠지지 않게 한다.
   const needsMore =
     section === "groups" &&

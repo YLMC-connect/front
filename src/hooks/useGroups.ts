@@ -41,8 +41,11 @@ export function useGroupOverview() {
     queryKey: queryKeys.group.overview(),
     queryFn: ({ pageParam }) => fetchGroupOverviewPage({ lastId: pageParam }),
     initialPageParam: undefined as number | undefined,
-    getNextPageParam: (lastPage) =>
-      lastPage.hasNext && lastPage.nextCursor != null
+    // 카테고리를 고르면 남은 페이지를 자동으로 이어 받으므로, 같은 cursor 가 되풀이되면 멈춘다.
+    getNextPageParam: (lastPage, _pages, lastCursor) =>
+      lastPage.hasNext &&
+      lastPage.nextCursor != null &&
+      lastPage.nextCursor !== lastCursor
         ? lastPage.nextCursor
         : undefined,
   });

@@ -1544,6 +1544,30 @@ describe("v1 tab smoke screens", () => {
     expect(fetchPage).toHaveBeenCalledTimes(3);
   });
 
+  it("stops loading pages when the server repeats the same cursor", async () => {
+    const fetchPage = jest
+      .spyOn(groupService, "fetchGroupOverviewPage")
+      .mockImplementation(async () => {
+        // 막지 못하면 끝없이 돌지 않고 실패로 끝나게 한다
+        if (fetchPage.mock.calls.length > 5) throw new Error("too many pages");
+        return {
+          services: [],
+          myGroups: [],
+          groups: [],
+          hasNext: true,
+          nextCursor: 30,
+        };
+      });
+    renderWithClient(<GroupScreen />);
+    fireEvent.press(await screen.findByTestId("group-category-PRAYER"));
+
+    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
   it("resets the existing group list without remounting it for detail", async () => {
     const dispatch = jest.fn();
     let blurGroupList: (() => void) | undefined;

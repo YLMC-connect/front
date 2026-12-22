@@ -243,7 +243,8 @@ export default function GroupScreen() {
         if (
           section === "groups" &&
           overview.hasNextPage &&
-          !overview.isFetchingNextPage
+          !overview.isFetchingNextPage &&
+          !overview.isFetchNextPageError
         ) {
           void overview.fetchNextPage();
         }

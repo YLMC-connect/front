@@ -8,6 +8,10 @@ import { useCallback, useEffect, useState } from "react";
 /** 이전 화면으로 돌아가는 동작(안드로이드 뒤로·iOS 밀어 닫기·router.back). */
 const BACK_ACTIONS = new Set(["GO_BACK", "POP"]);
 
+/** 저장 중에 닫으려 할 때의 안내. */
+export const SAVING_MESSAGE =
+  "저장하고 있어요. 끝날 때까지 잠시만 기다려주세요.";
+
 export type StepForm = {
   /** 0부터 센 지금 단계. */
   step: number;
@@ -22,7 +26,7 @@ export type StepForm = {
   requestClose: () => void;
   /** 등록·수정이 끝나 창을 떠날 때. 닫기 확인 없이 `run` 을 실행한다. */
   leave: (run: () => void) => void;
-  /** 저장 중에 닫으려고 했다. 화면은 잠시 기다려 달라고 안내한다. */
+  /** 저장 중에 닫으려고 했다. 화면은 `SAVING_MESSAGE` 로 기다려 달라고 안내한다. */
   waitingToFinish: boolean;
   closeConfirm: {
     visible: boolean;

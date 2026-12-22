@@ -41,7 +41,7 @@ import {
   useGroupDetail,
   useUpdateGroupNotice,
 } from "../../../src/hooks/useGroups";
-import { useStepForm } from "../../../src/hooks/useStepForm";
+import { SAVING_MESSAGE, useStepForm } from "../../../src/hooks/useStepForm";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
@@ -444,6 +444,14 @@ function GroupNoticeForm({
           />
         )}
 
+        <Toast
+          message={form.waitingToFinish ? SAVING_MESSAGE : undefined}
+          icon="schedule"
+          offset={
+            // 수정할 때는 저장 버튼 아래에 '공지 삭제' 줄이 더 있다.
+            FLOATING_BOTTOM_BAR_INSET + (isEdit ? theme.layout.touchTarget : 0)
+          }
+        />
         <ConfirmDialog
           visible={showDelete}
           loading={deleteNotice.isPending}

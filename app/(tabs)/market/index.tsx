@@ -210,7 +210,12 @@ export default function MarketScreen() {
         ) : null,
       }}
       onEndReached={() => {
-        if (list.hasNextPage && !list.isFetchingNextPage) {
+        // 실패한 쪽은 목록 끝 [다시 시도]로만 다시 부른다.
+        if (
+          list.hasNextPage &&
+          !list.isFetchingNextPage &&
+          !list.isFetchNextPageError
+        ) {
           void list.fetchNextPage();
         }
       }}

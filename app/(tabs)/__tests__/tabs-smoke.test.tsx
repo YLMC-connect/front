@@ -4079,6 +4079,55 @@ describe("v1 tab smoke screens", () => {
     expect(await screen.findByText("유아용 카시트 나눔해요")).toBeTruthy();
   });
 
+  it("loads more activity on scroll, but leaves a failed page to the retry button", async () => {
+    const post = (id: string) => ({
+      id,
+      thumb: 0,
+      thumbnailUri: null,
+      title: `글 ${id}`,
+      state: "open" as const,
+      categoryCode: null,
+      date: "2026.10.22",
+    });
+    const page = { size: 20, totalElements: 2, totalPages: 2 };
+    const fetchPosts = jest
+      .spyOn(mypageService, "fetchMyPageActivityPosts")
+      .mockResolvedValueOnce({
+        ...page,
+        items: [post("a")],
+        currentPage: 1,
+        hasNext: true,
+        nextPage: 1,
+      })
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce({
+        ...page,
+        items: [post("b")],
+        currentPage: 2,
+        hasNext: false,
+        nextPage: null,
+      });
+    renderWithClient(<ActivityScreen />);
+    await screen.findByText("글 a");
+    const scrollToEnd = () =>
+      fireEvent.scroll(screen.getByTestId("activity-scroll"), {
+        nativeEvent: {
+          layoutMeasurement: { height: 800 },
+          contentOffset: { y: 100 },
+          contentSize: { height: 900 },
+        },
+      });
+
+    scrollToEnd();
+    const retry = await screen.findByText("다시 시도");
+    expect(screen.getByText("글 a")).toBeTruthy();
+    scrollToEnd();
+    expect(fetchPosts).toHaveBeenCalledTimes(2);
+
+    fireEvent.press(retry);
+    expect(await screen.findByText("글 b")).toBeTruthy();
+  });
+
   it("adds hyphens to the phone number while typing on profile edit", () => {
     renderWithClient(<EditProfileScreen />);
 

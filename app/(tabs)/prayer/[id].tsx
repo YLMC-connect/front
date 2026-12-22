@@ -217,8 +217,10 @@ export default function PrayerDetailScreen() {
                   const { layoutMeasurement, contentOffset, contentSize } =
                     nativeEvent;
                   if (
+                    // 실패한 쪽은 목록 끝 [다시 시도]로만 다시 부른다.
+                    !answers.isFetchNextPageError &&
                     layoutMeasurement.height + contentOffset.y >=
-                    contentSize.height - ANSWERS_LOAD_MORE_DISTANCE
+                      contentSize.height - ANSWERS_LOAD_MORE_DISTANCE
                   ) {
                     loadMoreAnswers();
                   }

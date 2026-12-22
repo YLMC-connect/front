@@ -65,6 +65,27 @@ describe("mypage form screens", () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it("tells to wait when closing while the password is being saved", async () => {
+    jest
+      .spyOn(authService, "changePassword")
+      .mockReturnValue(new Promise(() => {}));
+    renderWithClient(<PasswordChangeScreen />);
+    fireEvent.changeText(screen.getByTestId("password-current"), "old1234a");
+    fireEvent.changeText(screen.getByTestId("password-new"), "new1234a");
+    fireEvent.changeText(screen.getByTestId("password-confirm"), "new1234a");
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("password-change-submit"));
+    });
+
+    fireEvent.press(screen.getByLabelText("뒤로"));
+    expect(
+      await screen.findByText(
+        "저장하고 있어요. 끝날 때까지 잠시만 기다려주세요.",
+      ),
+    ).toBeTruthy();
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it("titles a failed password change alert with the action", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     jest.spyOn(authService, "changePassword").mockRejectedValue(new Error(""));

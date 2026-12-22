@@ -124,7 +124,11 @@ export default function ActivityScreen() {
               const left =
                 contentSize.height - layoutMeasurement.height - contentOffset.y;
               // 실패한 쪽은 아래 [다시 시도]로만 다시 부른다.
-              if (left < LOAD_MORE_DISTANCE && !activeQuery.isError) loadMore();
+              if (
+                left < LOAD_MORE_DISTANCE &&
+                !activeQuery.isFetchNextPageError
+              )
+                loadMore();
             }}
             scrollEventThrottle={100}
             testID="activity-scroll"

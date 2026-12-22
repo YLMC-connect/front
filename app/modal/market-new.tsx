@@ -1,7 +1,7 @@
-import * as ImagePicker from "expo-image-picker";
+import { pickPhotos } from "../../src/lib/pickPhotos";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import {
   CategoryTiles,
   CategoryTilesSkeleton,
@@ -183,26 +183,10 @@ function MarketForm({
   const pickImages = async () => {
     if (!canAddImage) return;
 
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(
-        "사진 접근 권한이 필요해요",
-        "사진을 첨부하려면 갤러리 접근을 허용해주세요.",
-      );
-      return;
+    const picked = await pickPhotos(MAX_IMAGES - values.images.length);
+    if (picked.length) {
+      setImages([...values.images, ...picked].slice(0, MAX_IMAGES));
     }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      allowsMultipleSelection: true,
-      mediaTypes: ["images"],
-      // quality 는 기본값(1)으로 둔다. 압축은 업로드 직전 resizeImageForUpload 가 한 번만 한다
-      selectionLimit: Math.max(1, MAX_IMAGES - values.images.length),
-    });
-
-    if (result.canceled) return;
-
-    const selected = result.assets.map((asset) => asset.uri).filter(Boolean);
-    setImages([...values.images, ...selected].slice(0, MAX_IMAGES));
   };
 
   /**

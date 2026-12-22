@@ -1,5 +1,4 @@
 import {
-  formatShareCreatedLabel,
   mapShareComment,
   mapShareCommentList,
   mapShareCategories,
@@ -205,14 +204,5 @@ describe("marketMapper", () => {
       }),
     ]);
     expect(root?.replies?.[0]).not.toHaveProperty("replies");
-  });
-
-  it("formats recent createdAt labels", () => {
-    expect(
-      formatShareCreatedLabel(
-        "2026-08-13T10:00:00",
-        new Date("2026-08-13T10:00:20"),
-      ),
-    ).toBe("방금 전");
   });
 });

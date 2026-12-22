@@ -10,8 +10,6 @@ export const appFont = {
   bold: "Pretendard-Bold",
 } as const;
 
-export type AppFontKey = keyof typeof appFont;
-
 /** Metro requires for expo-font useFonts. */
 export const appFontAssets = {
   [appFont.regular]: require("../../assets/fonts/Pretendard-Regular.otf"),

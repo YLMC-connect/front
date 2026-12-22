@@ -1,8 +1,8 @@
+import { alertApiError } from "../../src/lib/alertApiError";
 import { BlurTargetView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Pressable,
@@ -34,7 +34,6 @@ import { theme } from "../../src/constants/theme";
 import { useMemberMe, useUpdateMemberMe } from "../../src/hooks/useMember";
 import { SAVING_MESSAGE, useStepForm } from "../../src/hooks/useStepForm";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
-import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 
 const PHONE_DUP_MESSAGE = "이미 사용 중인 연락처예요";
 const PHONE_INVALID_MESSAGE = "010으로 시작하는 연락처를 끝까지 입력해주세요.";
@@ -96,13 +95,11 @@ export default function EditProfileScreen() {
       if (err.code === "MEM002") {
         setPhoneError(PHONE_DUP_MESSAGE);
       } else {
-        Alert.alert(
+        alertApiError(
           "저장 실패",
-          getApiErrorMessage(
-            error,
-            {},
-            "저장하지 못했어요. 다시 시도해주세요.",
-          ),
+          error,
+          {},
+          "저장하지 못했어요. 다시 시도해주세요.",
         );
       }
     }

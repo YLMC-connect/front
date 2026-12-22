@@ -1,9 +1,8 @@
+import { pickPhotos } from "../../lib/pickPhotos";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Image } from "expo-image";
-import * as ImagePicker from "expo-image-picker";
 import { useState, type ReactNode } from "react";
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -311,26 +310,10 @@ export function ImagePickerField({
   const pickImages = async () => {
     if (!canAdd) return;
 
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(
-        "사진 접근 권한이 필요해요",
-        "사진을 첨부하려면 갤러리 접근을 허용해주세요.",
-      );
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      allowsMultipleSelection: maxImages > 1,
-      mediaTypes: ["images"],
-      // quality 는 기본값(1)으로 둔다. 압축은 업로드 직전 resizeImageForUpload 가 한 번만 한다
-      selectionLimit: Math.max(1, maxImages - value.length),
+    const picked = await pickPhotos(maxImages - value.length, {
+      multiple: maxImages > 1,
     });
-
-    if (result.canceled) return;
-
-    const selected = result.assets.map((asset) => asset.uri).filter(Boolean);
-    onChange?.([...value, ...selected].slice(0, maxImages));
+    if (picked.length) onChange?.([...value, ...picked].slice(0, maxImages));
   };
 
   const removeImage = (uri: string) => {

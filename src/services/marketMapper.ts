@@ -14,7 +14,6 @@ import type {
   ShareCommentDto,
   ShareDetailDto,
 } from "../types/marketApi";
-import { formatRelativeTime } from "../lib/relativeTime";
 
 const SHARE_STATUS_TO_DOMAIN = {
   AVAILABLE: "sharing",
@@ -76,9 +75,6 @@ function readShareImageUrls(data: Record<string, unknown>): string[] {
   }
   return urls;
 }
-
-/** 상대 시각 문구. 화면에서 그릴 때 쓰는 {@link formatRelativeTime} 과 같다. */
-export const formatShareCreatedLabel = formatRelativeTime;
 
 export function toShareStatus(status: MarketStatus) {
   return DOMAIN_STATUS_TO_SHARE[status];

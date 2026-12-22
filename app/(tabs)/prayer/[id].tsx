@@ -1,9 +1,9 @@
+import { alertApiError } from "../../../src/lib/alertApiError";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
-import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, FlatList, RefreshControl, View } from "react-native";
+import { FlatList, RefreshControl, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   AppText,
@@ -184,13 +184,11 @@ export default function PrayerDetailScreen() {
     if (id) {
       toggleCompletion.mutate(Boolean(isCompleted), {
         onError: (err) => {
-          Alert.alert(
+          alertApiError(
             "기도 완료 실패",
-            getApiErrorMessage(
-              err,
-              prayerApiErrorMessages,
-              "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
-            ),
+            err,
+            prayerApiErrorMessages,
+            "기도 완료를 처리하지 못했어요. 다시 시도해주세요.",
           );
         },
       });

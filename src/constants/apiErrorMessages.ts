@@ -34,11 +34,6 @@ export const lifeStudyApiErrorMessages: ApiErrorMessageMap = {
   LST017: "수료 처리 권한이 없습니다.",
 };
 
-export const defaultApiErrorMessages: ApiErrorMessageMap = {
-  ...authApiErrorMessages,
-  ...lifeStudyApiErrorMessages,
-};
-
 /** 기도(중보기도) API 오류 코드. 실서버 명세(PRY001~) 문구를 성도에게 보이는 말로. */
 export const prayerApiErrorMessages: ApiErrorMessageMap = {
   PRY001: "존재하지 않는 기도방이에요.",

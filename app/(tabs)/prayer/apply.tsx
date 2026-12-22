@@ -1,11 +1,11 @@
+import { alertApiError } from "../../../src/lib/alertApiError";
 import { BlurTargetView } from "expo-blur";
 import { RadioRow } from "@/components/ui/checkbox";
 import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
-import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, useRef } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/components/layout/Screen";
 import {
   AppText,
@@ -160,13 +160,11 @@ export default function PrayerApplyScreenRoute() {
         },
         onError: (err) => {
           setConfirming(false);
-          Alert.alert(
+          alertApiError(
             "신청 실패",
-            getApiErrorMessage(
-              err,
-              prayerApiErrorMessages,
-              "기도방 참여를 신청하지 못했어요. 다시 시도해주세요.",
-            ),
+            err,
+            prayerApiErrorMessages,
+            "기도방 참여를 신청하지 못했어요. 다시 시도해주세요.",
           );
         },
       },

@@ -1,3 +1,5 @@
+import { useTimedMessage } from "../../../src/hooks/useTimedMessage";
+import { alertApiError } from "../../../src/lib/alertApiError";
 import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Radio } from "@/components/ui/checkbox";
@@ -5,7 +7,6 @@ import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Alert,
   RefreshControl,
   StyleSheet,
   View,
@@ -43,13 +44,10 @@ import {
   useTransferGroupLeader,
   useUpdateGroupMemberStatus,
 } from "../../../src/hooks/useGroups";
-import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
 import type { GroupMemberDetail } from "../../../src/types/group";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 import { isQueryFailed } from "../../../src/lib/queryState";
-
-const TOAST_MS = 2400;
 
 export default function GroupMembersScreenRoute() {
   const router = useRouter();
@@ -80,7 +78,7 @@ export default function GroupMembersScreenRoute() {
   const [sheetMember, setSheetMember] = useState<GroupMemberDetail | null>(
     null,
   );
-  const [toastMessage, setToastMessage] = useState<string>();
+  const [toastMessage, setToastMessage] = useTimedMessage();
   const transferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() => membersQuery.refetch());
@@ -91,12 +89,6 @@ export default function GroupMembersScreenRoute() {
       if (transferTimerRef.current) clearTimeout(transferTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(undefined), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
 
   const allMembers = membersQuery.data ?? [];
   // 승인 대기 신청은 소모임장에게만 오고, 멤버 목록과 따로 보인다
@@ -125,15 +117,13 @@ export default function GroupMembersScreenRoute() {
               : `${member.userName}님의 가입 신청을 반려했어요`,
           ),
         onError: (error) =>
-          Alert.alert(
+          alertApiError(
             approve ? "가입 승인 실패" : "가입 반려 실패",
-            getApiErrorMessage(
-              error,
-              communionApiErrorMessages,
-              approve
-                ? "가입을 승인하지 못했어요. 다시 시도해주세요."
-                : "가입 신청을 반려하지 못했어요. 다시 시도해주세요.",
-            ),
+            error,
+            communionApiErrorMessages,
+            approve
+              ? "가입을 승인하지 못했어요. 다시 시도해주세요."
+              : "가입 신청을 반려하지 못했어요. 다시 시도해주세요.",
           ),
       },
     );
@@ -378,13 +368,11 @@ export default function GroupMembersScreenRoute() {
               setToastMessage(`${name}님을 내보냈어요`);
             } catch (error) {
               setKickingMember(null);
-              Alert.alert(
+              alertApiError(
                 "내보내기 실패",
-                getApiErrorMessage(
-                  error,
-                  communionApiErrorMessages,
-                  "멤버를 내보내지 못했어요. 다시 시도해주세요.",
-                ),
+                error,
+                communionApiErrorMessages,
+                "멤버를 내보내지 못했어요. 다시 시도해주세요.",
               );
             }
           }}
@@ -415,13 +403,11 @@ export default function GroupMembersScreenRoute() {
                 }, 700);
               })
               .catch((error: unknown) => {
-                Alert.alert(
+                alertApiError(
                   "이관 실패",
-                  getApiErrorMessage(
-                    error,
-                    communionApiErrorMessages,
-                    "소모임장을 넘기지 못했어요. 다시 시도해주세요.",
-                  ),
+                  error,
+                  communionApiErrorMessages,
+                  "소모임장을 넘기지 못했어요. 다시 시도해주세요.",
                 );
               });
           }}

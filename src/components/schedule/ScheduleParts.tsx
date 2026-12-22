@@ -71,17 +71,6 @@ export function scheduleStartsInText(
   return days === 1 ? "내일 시작" : `${days}일 뒤 시작`;
 }
 
-/** 목록 보조 글자: 기간 · 시각(종일이면 생략) · 부서. */
-export function scheduleMeta(item: ScheduleItem): string {
-  return [
-    schedulePeriodText(item),
-    item.allDay ? undefined : scheduleTimeText(item),
-    item.partName,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 /** 그날(dateKey)에 걸치는 일정인지. */
 export function isOnDate(item: ScheduleItem, dateKey: string) {
   return item.startDate <= dateKey && item.endDate >= dateKey;
@@ -112,35 +101,6 @@ export function ScheduleDot({ item }: { item: Pick<ScheduleItem, "color"> }) {
 
 /** 색 점 지름. 점 뒤 글자 들여쓰기 계산에 쓴다. */
 export const SCHEDULE_DOT_SIZE = 8;
-
-/** 왼쪽 날짜 칸: 월 · 일 · 요일. 일요일은 빨강, 토요일은 파랑, 오늘은 진한 바탕. */
-export function ScheduleDateBadge({
-  dateKey,
-  isToday = false,
-}: {
-  dateKey: string;
-  isToday?: boolean;
-}) {
-  const date = parseDateKey(dateKey);
-  if (!date) return null;
-  const weekday = date.getDay();
-  const dayColor = isToday ? theme.colors.onPrimary : weekdayColor(dateKey);
-  const subColor = isToday ? theme.colors.onPrimary : theme.colors.textMuted;
-
-  return (
-    <View style={[styles.dateBadge, isToday && styles.dateBadgeToday]}>
-      <AppText variant="caption" style={{ color: subColor }}>
-        {date.getMonth() + 1}월
-      </AppText>
-      <AppText variant="heading" style={{ color: dayColor }}>
-        {date.getDate()}
-      </AppText>
-      <AppText variant="caption" style={{ color: subColor }}>
-        {isToday ? "오늘" : WEEKDAY_LABELS[weekday]}
-      </AppText>
-    </View>
-  );
-}
 
 /** 부서 이름 앞 색 점. */
 export function SchedulePart({ item }: { item: ScheduleItem }) {

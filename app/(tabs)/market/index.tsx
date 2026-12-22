@@ -36,6 +36,7 @@ import { useMotionRouteParam } from "../../../src/hooks/useMotionRouteParam";
 import { useTabReselect } from "../../../src/hooks/useTabReselect";
 import { useScaleHeightForFont } from "../../../src/lib/fontScale";
 import { formatRelativeTime } from "../../../src/lib/relativeTime";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 /** 세그먼트는 누가 올렸는지 하나로만 나눈다. 끝난 나눔은 '전체' 목록 맨 아래에 모인다. */
 type MarketSegment = "all" | "mine";
@@ -99,15 +100,18 @@ export default function MarketScreen() {
   const overview = useMarketOverview(categoryFilter);
   const mine = useMyMarketOverview(categoryFilter, activeStatus === "mine");
   const list = activeStatus === "mine" ? mine : overview;
-  const isError = list.isError;
   const sourceItems = list.data?.items ?? [];
-  const statusPosts = isError ? [] : sourceItems;
   const visiblePosts =
     activeStatus === "mine"
-      ? statusPosts
-      : statusPosts.filter(
+      ? sourceItems
+      : sourceItems.filter(
           (post) => category === "all" || post.category === category,
         );
+  // 보던 목록이 있으면 새로고침·다음 쪽 받기가 실패해도 그대로 둔다(실패는 목록 끝에서 알린다).
+  // 맞는 글을 찾던 중에 실패했을 때만 "없어요" 대신 오류로 보인다.
+  const isError =
+    isQueryFailed(list) ||
+    (list.isFetchNextPageError && visiblePosts.length === 0);
   // 카테고리는 화면에서 거른다. 받은 페이지에 맞는 글이 없으면 다음 페이지를 이어 받아
   // 빈 화면을 잘못 띄우지 않는다
   const needsMore =
@@ -260,7 +264,11 @@ export default function MarketScreen() {
             <ErrorState
               message="나눔 글을 불러오지 못했어요. 다시 시도해주세요."
               error={list.error}
-              onRetry={() => list.refetch()}
+              onRetry={() =>
+                list.isFetchNextPageError
+                  ? list.fetchNextPage()
+                  : list.refetch()
+              }
             />
           ) : (
             <MarketEmptyState status={activeStatus} isSearching={false} />

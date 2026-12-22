@@ -22,6 +22,8 @@ export type StepForm = {
   requestClose: () => void;
   /** 등록·수정이 끝나 창을 떠날 때. 닫기 확인 없이 `run` 을 실행한다. */
   leave: (run: () => void) => void;
+  /** 저장 중에 닫으려고 했다. 화면은 잠시 기다려 달라고 안내한다. */
+  waitingToFinish: boolean;
   closeConfirm: {
     visible: boolean;
     onCancel: () => void;
@@ -38,10 +40,13 @@ export type StepForm = {
 export function useStepForm({
   total,
   isDirty,
+  busy = false,
   onStepChange,
 }: {
   total: number;
   isDirty: boolean;
+  /** 저장 요청을 보내는 중. 닫아도 저장은 되므로 끝날 때까지 뒤로·닫기를 막는다. */
+  busy?: boolean;
   /** 단계가 바뀔 때(앞·뒤 모두). 화면의 오류 문구를 지울 때 쓴다. */
   onStepChange?: () => void;
 }): StepForm {
@@ -55,12 +60,19 @@ export function useStepForm({
   );
   const [leaveTask, setLeaveTask] = useState<{ run: () => void } | null>(null);
 
+  const [closeBlocked, setCloseBlocked] = useState(false);
+  if (!busy && closeBlocked) setCloseBlocked(false);
+
   const moveTo = (target: number) => {
     setStep(Math.max(0, Math.min(total - 1, target)));
     onStepChange?.();
   };
 
-  usePreventRemove(!leaveTask && (step > 0 || isDirty), ({ data }) => {
+  usePreventRemove(!leaveTask && (busy || step > 0 || isDirty), ({ data }) => {
+    if (busy) {
+      setCloseBlocked(true);
+      return;
+    }
     if (step > 0 && BACK_ACTIONS.has(data.action.type)) {
       moveTo(step - 1);
       return;
@@ -81,6 +93,10 @@ export function useStepForm({
   const leave = useCallback((run: () => void) => setLeaveTask({ run }), []);
 
   const requestClose = () => {
+    if (busy) {
+      setCloseBlocked(true);
+      return;
+    }
     if (isDirty) {
       setPendingAction(null);
       setConfirmVisible(true);
@@ -95,9 +111,13 @@ export function useStepForm({
     isFirst: step === 0,
     isLast: step === total - 1,
     next: () => moveTo(step + 1),
-    back: () => moveTo(step - 1),
+    back: () => {
+      if (busy) setCloseBlocked(true);
+      else moveTo(step - 1);
+    },
     requestClose,
     leave,
+    waitingToFinish: closeBlocked,
     closeConfirm: {
       visible: confirmVisible,
       onCancel: () => {

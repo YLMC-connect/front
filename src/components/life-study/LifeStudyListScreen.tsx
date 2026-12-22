@@ -48,6 +48,7 @@ import {
 } from "./lifeStudyFormat";
 import { CohortTitle, MetaLine, SeatBar } from "./LifeStudyCardParts";
 import { MyCourseCard } from "./MyCourseCard";
+import { isQueryFailed } from "../../lib/queryState";
 
 export type LifeStudySegment = "open" | "all" | "mine";
 
@@ -108,7 +109,7 @@ export function LifeStudyListScreen() {
         <MyCourses query={mine} managed={managed.data ?? []} />
       ) : overview.isPending ? (
         <ListSkeleton rows={4} thumbnail={false} testID="life-study-skeleton" />
-      ) : overview.isError || !overview.data ? (
+      ) : isQueryFailed(overview) || !overview.data ? (
         <ErrorState
           message="삶공부 정보를 불러오지 못했어요. 다시 시도해주세요."
           error={overview.error}
@@ -546,7 +547,7 @@ function MyCourses({
       <ListSkeleton rows={3} thumbnail={false} testID="life-study-skeleton" />
     );
   }
-  if (query.isError) {
+  if (isQueryFailed(query)) {
     return (
       <ErrorState
         message="수강 내역을 불러오지 못했어요. 다시 시도해주세요."

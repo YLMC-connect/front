@@ -62,6 +62,7 @@ import {
   withBottomInset,
 } from "../../../src/hooks/useAndroidBottomInset";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 const TOAST_MS = 2400;
 const MINE_TONE = {
@@ -334,7 +335,7 @@ function LiveLifeStudyDetail({
                 <Skeleton width="100%" height={180} />
               </View>
             ) : null}
-            {overview.isError ? (
+            {isQueryFailed(overview) ? (
               <ErrorState
                 message="과정을 불러오지 못했어요. 다시 시도해주세요."
                 onRetry={() => void overview.refetch()}

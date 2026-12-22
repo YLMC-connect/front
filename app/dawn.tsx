@@ -20,6 +20,7 @@ import {
 } from "../src/hooks/useHome";
 import { PageScrollView } from "../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../src/hooks/usePullRefresh";
+import { isQueryFailed } from "../src/lib/queryState";
 
 function splitReaderParagraphs(body: string): string[] {
   if (!body) return [];
@@ -60,7 +61,7 @@ export default function DawnPrayerScreen() {
           <View style={[styles.loading, glass.belowBarStyle]}>
             <ListSkeleton rows={3} />
           </View>
-        ) : detail.isError || !detail.data ? (
+        ) : isQueryFailed(detail) || !detail.data ? (
           <View style={[styles.errorWrap, glass.belowBarStyle]}>
             <ErrorState
               message="새벽기도 말씀요약을 불러오지 못했어요. 다시 시도해주세요."

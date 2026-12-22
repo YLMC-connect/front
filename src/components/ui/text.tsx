@@ -9,7 +9,11 @@ import {
   type TextStyle,
 } from "react-native";
 import { fontFamilyForWeight } from "../../constants/fonts";
-import { scaledTextOverride, useAppFontScale } from "../../lib/fontScale";
+import {
+  MAX_FONT_SCALE,
+  scaledTextOverride,
+  useAppFontScale,
+} from "../../lib/fontScale";
 
 /**
  * 굵기(fontWeight)에 맞는 Pretendard 파일을 고른다. RN 은 글꼴 하나로 굵기를 만들지 못해
@@ -33,7 +37,14 @@ function withAppFont(
 /** react-native Text 와 같고, 글꼴만 Pretendard 로 맞춘다. */
 export function Text({ style, ...props }: TextProps) {
   const scale = useAppFontScale();
-  return <RNText {...props} style={withAppFont(style, scale)} />;
+  return (
+    <RNText
+      // 시스템 배율에만 걸리는 상한이라 앱 배율만큼 나눠, 곱한 값이 MAX_FONT_SCALE 을 넘지 않게 한다.
+      maxFontSizeMultiplier={MAX_FONT_SCALE / scale}
+      {...props}
+      style={withAppFont(style, scale)}
+    />
+  );
 }
 
 /** react-native TextInput 과 같고, 글꼴만 Pretendard 로 맞춘다. */
@@ -42,7 +53,13 @@ export function TextInput({
   ...props
 }: TextInputProps & { ref?: Ref<RNTextInput> }) {
   const scale = useAppFontScale();
-  return <RNTextInput {...props} style={withAppFont(style, scale)} />;
+  return (
+    <RNTextInput
+      maxFontSizeMultiplier={MAX_FONT_SCALE / scale}
+      {...props}
+      style={withAppFont(style, scale)}
+    />
+  );
 }
 
 /** ref 타입은 react-native TextInput 그대로(useRef<TextInput>). */

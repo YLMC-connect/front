@@ -42,6 +42,7 @@ import {
 } from "../../../src/components/prayer/detail/PrayerDetailParts";
 import { styles } from "../../../src/components/prayer/detail/prayerDetailStyles";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 /** 응답 탭에서 끝까지 이만큼 남으면 다음 응답을 받는다. */
 const ANSWERS_LOAD_MORE_DISTANCE = 400;
@@ -311,7 +312,7 @@ export default function PrayerDetailScreen() {
                 day={day}
                 period={period}
               />
-            ) : activeTab === "answers" && answers.isError ? (
+            ) : activeTab === "answers" && isQueryFailed(answers) ? (
               <ErrorState
                 message="기도 응답을 불러오지 못했어요. 다시 시도해주세요."
                 error={answers.error}

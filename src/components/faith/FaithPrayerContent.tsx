@@ -33,6 +33,7 @@ import {
   weekdayLabels,
 } from "./faithLabels";
 import { styles } from "./faithSectionsStyles";
+import { isQueryFailed } from "../../lib/queryState";
 
 /**
  * 기도 탭 세그먼트. 서버 목록 기준으로 나눈다.
@@ -72,10 +73,11 @@ export function PrayerContent({
   segment: PrayerSegment;
   onChangeSegment: (next: PrayerSegment) => void;
 }) {
-  const { data, isError, isPending, refetch } = usePrayerOverview();
+  const overview = usePrayerOverview();
+  const { data, isPending, refetch } = overview;
 
   if (isPending) return <OverviewLoading />;
-  if (isError || !data) {
+  if (isQueryFailed(overview) || !data) {
     return (
       <ErrorState
         message="기도 정보를 불러오지 못했어요. 다시 시도해주세요."
@@ -351,7 +353,7 @@ function PrayerApplySegment({ overview }: { overview: PrayerOverview }) {
         <View style={styles.stack}>
           {openQuery.isPending ? (
             <ListSkeleton rows={3} thumbnail={false} />
-          ) : openQuery.isError ? (
+          ) : isQueryFailed(openQuery) || !openQuery.data ? (
             <ErrorState
               size="section"
               error={openQuery.error}

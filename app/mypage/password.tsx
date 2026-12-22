@@ -92,7 +92,11 @@ export default function PasswordChangeScreen() {
       newPassword.length > 0 ||
       confirmPassword.length > 0);
   // 쓰던 비밀번호가 있으면 닫기(‹·뒤로·밀어 닫기) 전에 확인 창을 띄운다.
-  const form = useStepForm({ total: 1, isDirty });
+  const form = useStepForm({
+    total: 1,
+    isDirty,
+    busy: changePassword.isPending,
+  });
 
   useEffect(() => {
     return () => {

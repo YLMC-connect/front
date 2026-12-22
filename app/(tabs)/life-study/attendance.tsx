@@ -41,6 +41,7 @@ import {
 } from "../../../src/lib/lifeStudyAttendance";
 import type { LifeStudyAttendanceStudentDto } from "../../../src/types/lifeStudyApi";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+import { isQueryFailed } from "../../../src/lib/queryState";
 
 /**
  * 삶공부 출석체크 (팀장·삶공부 담당·관리자).
@@ -86,7 +87,7 @@ export default function LifeStudyAttendanceScreen() {
               thumbnail={false}
               testID="attendance-skeleton"
             />
-          ) : classesQuery.isError ? (
+          ) : isQueryFailed(classesQuery) ? (
             <ErrorState
               message={getApiErrorMessage(
                 classesQuery.error,
@@ -174,7 +175,7 @@ function Roster({
       <ListSkeleton rows={5} thumbnail={false} testID="attendance-skeleton" />
     );
   }
-  if (rosterQuery.isError || !rosterQuery.data) {
+  if (isQueryFailed(rosterQuery) || !rosterQuery.data) {
     return (
       <ErrorState
         message={getApiErrorMessage(

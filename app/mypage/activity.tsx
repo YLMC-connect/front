@@ -1,6 +1,5 @@
 import { BlurTargetView } from "expo-blur";
 import { AppIcon } from "@/components/ui/app-icon";
-import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, useRef } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
@@ -11,6 +10,7 @@ import {
   ErrorState,
   FadeInList,
   ListSkeleton,
+  LoadMoreFooter,
   ShareCard,
   ShareList,
   SHARE_ROW_PADDING_Y,
@@ -28,19 +28,22 @@ import {
   groupStatusTone,
 } from "../../src/services/groupMapper";
 import { theme } from "../../src/constants/theme";
-import { queryKeys } from "../../src/lib/queryKeys";
+import { isQueryFailed } from "../../src/lib/queryState";
+import {
+  useMyActivityComments,
+  useMyActivityGroups,
+  useMyActivityPosts,
+} from "../../src/hooks/useMyPageActivity";
 import type {
   MyPageActivityComment,
   MyPageActivityGroup,
   MyPageActivityPost,
 } from "../../src/types/mypage";
-import {
-  fetchMyPageActivityComments,
-  fetchMyPageActivityGroups,
-  fetchMyPageActivityPosts,
-} from "../../src/services/mypageService";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../src/hooks/usePullRefresh";
+
+/** 끝에서 이만큼 남으면 다음 쪽을 받는다. */
+const LOAD_MORE_DISTANCE = 240;
 
 type ActivityTab = "posts" | "comments" | "groups";
 
@@ -62,29 +65,25 @@ export default function ActivityScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [activeTab, setActiveTab] = useState<ActivityTab>(tabOf(params.tab));
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: queryKeys.mypage.activity(),
-    queryFn: async () => {
-      const [nextPosts, nextComments, nextGroups] = await Promise.all([
-        fetchMyPageActivityPosts(),
-        fetchMyPageActivityComments(),
-        fetchMyPageActivityGroups(),
-      ]);
-      return {
-        posts: nextPosts.items,
-        comments: nextComments.items,
-        groups: nextGroups.items,
-        counts: {
-          posts: nextPosts.totalElements,
-          comments: nextComments.totalElements,
-          groups: nextGroups.totalElements,
-        } satisfies Record<ActivityTab, number>,
-      };
-    },
-  });
-  const posts: readonly MyPageActivityPost[] = data?.posts ?? [];
-  const comments: readonly MyPageActivityComment[] = data?.comments ?? [];
-  const groups: readonly MyPageActivityGroup[] = data?.groups ?? [];
+  // 탭 이름 옆 개수를 함께 보이므로 세 목록의 첫 쪽을 모두 받는다. 나머지는 내리면 이어 받는다.
+  const postsQuery = useMyActivityPosts();
+  const commentsQuery = useMyActivityComments();
+  const groupsQuery = useMyActivityGroups();
+  const queries = {
+    posts: postsQuery,
+    comments: commentsQuery,
+    groups: groupsQuery,
+  };
+  const activeQuery = queries[activeTab];
+  const posts: readonly MyPageActivityPost[] = postsQuery.data?.items ?? [];
+  const comments: readonly MyPageActivityComment[] =
+    commentsQuery.data?.items ?? [];
+  const groups: readonly MyPageActivityGroup[] = groupsQuery.data?.items ?? [];
+  const loadMore = () => {
+    if (activeQuery.hasNextPage && !activeQuery.isFetchingNextPage) {
+      void activeQuery.fetchNextPage();
+    }
+  };
   // 소모임 카테고리 이름은 동행 탭과 같은 목록에서 찾는다(못 받으면 기본 이름).
   const groupCategories = useGroupCategories();
   const marketCategories = useMarketCategories();
@@ -93,7 +92,7 @@ export default function ActivityScreen() {
   const tabItems = tabs.map((tab) => ({
     key: tab.key,
     label: tab.label,
-    count: data ? data.counts[tab.key] : undefined,
+    count: queries[tab.key].data?.total,
   }));
   // 줄을 누르면 원래 글·원글·소모임 상세로 간다.
   const openPost = (id: string) => router.push(`/mypage/market/${id}`);
@@ -101,7 +100,9 @@ export default function ActivityScreen() {
   const blurTarget = useRef<View | null>(null);
   const pull = usePullRefresh(() =>
     Promise.all([
-      refetch(),
+      postsQuery.refetch(),
+      commentsQuery.refetch(),
+      groupsQuery.refetch(),
       groupCategories.refetch(),
       marketCategories.refetch(),
     ]),
@@ -117,6 +118,16 @@ export default function ActivityScreen() {
           <PageScrollView
             {...glass.scrollProps}
             contentContainerStyle={[styles.body, glass.contentStyle]}
+            onScroll={({ nativeEvent }) => {
+              const { contentOffset, contentSize, layoutMeasurement } =
+                nativeEvent;
+              const left =
+                contentSize.height - layoutMeasurement.height - contentOffset.y;
+              // 실패한 쪽은 아래 [다시 시도]로만 다시 부른다.
+              if (left < LOAD_MORE_DISTANCE && !activeQuery.isError) loadMore();
+            }}
+            scrollEventThrottle={100}
+            testID="activity-scroll"
             refreshControl={
               <RefreshControl
                 refreshing={pull.refreshing}
@@ -127,12 +138,13 @@ export default function ActivityScreen() {
               />
             }
           >
-            {isLoading ? (
+            {activeQuery.isPending ? (
               <ListSkeleton rows={4} />
-            ) : isError && !data ? (
+            ) : isQueryFailed(activeQuery) ? (
               <ErrorState
                 message="활동 내역을 불러오지 못했어요. 다시 시도해주세요."
-                onRetry={() => void refetch()}
+                error={activeQuery.error}
+                onRetry={() => void activeQuery.refetch()}
               />
             ) : activeTab === "posts" ? (
               posts.length === 0 ? (
@@ -216,6 +228,22 @@ export default function ActivityScreen() {
                 ))}
               </FadeInList>
             )}
+            {activeQuery.data && activeQuery.data.items.length > 0 ? (
+              <LoadMoreFooter
+                state={
+                  activeQuery.isFetchingNextPage
+                    ? "loading"
+                    : activeQuery.isFetchNextPageError
+                      ? "error"
+                      : activeQuery.hasNextPage
+                        ? "idle"
+                        : "end"
+                }
+                endText="마지막 활동이에요"
+                onRetry={loadMore}
+                testID="activity-load-more"
+              />
+            ) : null}
           </PageScrollView>
         </BlurTargetView>
         {/* 탭 줄은 상단바와 함께 유리 안에 고정하고, 목록이 그 아래로 지나간다. */}

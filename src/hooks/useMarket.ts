@@ -28,6 +28,7 @@ import type {
   MarketStatus,
   MarketUpdateInput,
 } from "../types/market";
+import { invalidateMyActivity } from "./useMyPageActivity";
 
 /** 서버가 정한 나눔 카테고리 목록(노출 순서). 자주 바뀌지 않아 10분 동안 다시 받지 않는다. */
 export function useMarketCategories() {
@@ -101,6 +102,7 @@ export function useCreateMarketPost() {
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.market.overview() });
       queryClient.invalidateQueries({ queryKey: queryKeys.market.mine() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -118,8 +120,7 @@ export function useUpdateMarketPost(marketId: string) {
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.market.overview() });
       queryClient.invalidateQueries({ queryKey: queryKeys.market.mine() });
-      // 마이페이지 활동 내역에 보이는 제목·사진도 새로 받는다.
-      queryClient.invalidateQueries({ queryKey: queryKeys.mypage.activity() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -137,6 +138,7 @@ export function useUpdateMarketStatus(marketId: string) {
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.market.overview() });
       queryClient.invalidateQueries({ queryKey: queryKeys.market.mine() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }
@@ -147,10 +149,12 @@ export function useUpdateMarketStatus(marketId: string) {
  */
 function useRefetchMarketComments(marketId: string) {
   const queryClient = useQueryClient();
-  return () =>
-    queryClient.invalidateQueries({
+  return () => {
+    void invalidateMyActivity(queryClient);
+    return queryClient.invalidateQueries({
       queryKey: queryKeys.market.detail(marketId),
     });
+  };
 }
 
 export function useUpdateMarketComment(marketId: string) {
@@ -209,6 +213,7 @@ export function useDeleteMarketPost(marketId: string) {
         queryKey: queryKeys.market.detail(marketId),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.market.mine() });
+      void invalidateMyActivity(queryClient);
     },
   });
 }

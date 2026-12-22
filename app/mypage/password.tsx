@@ -27,7 +27,7 @@ import {
 import { ModalFormTextInput } from "../../src/components/ui/modal-form-layout";
 import { theme } from "../../src/constants/theme";
 import { useChangePassword } from "../../src/hooks/useMember";
-import { useStepForm } from "../../src/hooks/useStepForm";
+import { SAVING_MESSAGE, useStepForm } from "../../src/hooks/useStepForm";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 
@@ -228,7 +228,14 @@ export default function PasswordChangeScreen() {
           testID="password-change-submit"
         />
         <Toast
-          message={changed ? "비밀번호를 바꿨어요" : undefined}
+          message={
+            form.waitingToFinish
+              ? SAVING_MESSAGE
+              : changed
+                ? "비밀번호를 바꿨어요"
+                : undefined
+          }
+          icon={form.waitingToFinish ? "schedule" : "check"}
           offset={FLOATING_BOTTOM_BAR_INSET}
         />
         <ConfirmDialog

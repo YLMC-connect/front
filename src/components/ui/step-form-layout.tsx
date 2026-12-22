@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { theme } from "../../constants/theme";
-import type { StepForm } from "../../hooks/useStepForm";
+import { SAVING_MESSAGE, type StepForm } from "../../hooks/useStepForm";
 import { AppText } from "./app-text";
 import { Button } from "./buttons";
 import { ConfirmDialog } from "./dialog";
@@ -174,7 +174,7 @@ export function StepFormLayout({
             style={styles.errorText}
             testID={testID ? `${testID}-waiting` : undefined}
           >
-            저장하고 있어요. 끝날 때까지 잠시만 기다려주세요.
+            {SAVING_MESSAGE}
           </AppText>
         ) : error ? (
           <AppText

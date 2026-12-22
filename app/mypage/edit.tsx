@@ -28,7 +28,7 @@ import {
 import { ModalFormTextInput } from "../../src/components/ui/modal-form-layout";
 import { theme } from "../../src/constants/theme";
 import { useMemberMe, useUpdateMemberMe } from "../../src/hooks/useMember";
-import { useStepForm } from "../../src/hooks/useStepForm";
+import { SAVING_MESSAGE, useStepForm } from "../../src/hooks/useStepForm";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
 
@@ -184,7 +184,14 @@ export default function EditProfileScreen() {
           testID="profile-edit-save"
         />
         <Toast
-          message={saved ? "프로필을 저장했어요" : undefined}
+          message={
+            form.waitingToFinish
+              ? SAVING_MESSAGE
+              : saved
+                ? "프로필을 저장했어요"
+                : undefined
+          }
+          icon={form.waitingToFinish ? "schedule" : "check"}
           offset={FLOATING_BOTTOM_BAR_INSET}
         />
         <ConfirmDialog

@@ -9,7 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnimatedSplash } from "../src/components/auth/AnimatedSplash";
 import { markSplashDone } from "../src/lib/splashState";
 import { AuthRouteNavigator } from "../src/components/auth/AuthRouteNavigator";
-import { appFontAssets } from "../src/constants/fonts";
+import { appFontAssets } from "../src/constants/fontAssets";
 import { theme } from "../src/constants/theme";
 import { queryClient } from "../src/lib/queryClient";
 import { reportTouchEnd, reportTouchMove } from "../src/lib/touchGaze";

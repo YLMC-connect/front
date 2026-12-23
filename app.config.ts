@@ -122,7 +122,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           microphonePermission: false,
         },
       ],
-      "expo-font",
+      [
+        "expo-font",
+        {
+          // 글꼴을 빌드할 때 앱에 넣는다. 파일 이름이 곧 글꼴 이름이다(src/constants/fonts.ts).
+          // 글꼴을 바꾸면 앱을 새로 빌드해야 보인다.
+          fonts: [
+            "./assets/fonts/Pretendard-Regular.otf",
+            "./assets/fonts/Pretendard-Medium.otf",
+            "./assets/fonts/Pretendard-SemiBold.otf",
+            "./assets/fonts/Pretendard-Bold.otf",
+          ],
+        },
+      ],
       "expo-image",
       "expo-status-bar",
       [

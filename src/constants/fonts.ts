@@ -10,14 +10,6 @@ export const appFont = {
   bold: "Pretendard-Bold",
 } as const;
 
-/** Metro requires for expo-font useFonts. */
-export const appFontAssets = {
-  [appFont.regular]: require("../../assets/fonts/Pretendard-Regular.otf"),
-  [appFont.medium]: require("../../assets/fonts/Pretendard-Medium.otf"),
-  [appFont.semibold]: require("../../assets/fonts/Pretendard-SemiBold.otf"),
-  [appFont.bold]: require("../../assets/fonts/Pretendard-Bold.otf"),
-} as const;
-
 /** Map RN fontWeight token strings to Pretendard family names. */
 export function fontFamilyForWeight(
   weight: string | number | undefined,

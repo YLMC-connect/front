@@ -32,6 +32,19 @@ describe("Text · TextInput (Pretendard)", () => {
     expect(flat("input")).toMatchObject({ fontFamily: appFont.medium });
   });
 
+  it("resets fontWeight on AppText too when the style sets one", () => {
+    render(
+      <AppText testID="app-bold" style={{ fontWeight: "700" }}>
+        고른 항목
+      </AppText>,
+    );
+
+    expect(flat("app-bold")).toMatchObject({
+      fontFamily: appFont.bold,
+      fontWeight: "normal",
+    });
+  });
+
   it("keeps a fontFamily the caller set", () => {
     render(
       <Text testID="custom" style={{ fontFamily: appFont.semibold }}>

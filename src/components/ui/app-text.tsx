@@ -80,8 +80,12 @@ export function AppText({
         },
         style,
         // Re-apply family after style so callers' fontWeight still maps correctly.
+        // 굵기를 남겨 두면 Android 가 "Pretendard-Bold_bold" 파일을 찾다 시스템 글꼴로 바꾼다.
         flatStyle?.fontWeight
-          ? { fontFamily: fontFamilyForWeight(flatStyle.fontWeight) }
+          ? {
+              fontFamily: fontFamilyForWeight(flatStyle.fontWeight),
+              fontWeight: "normal",
+            }
           : null,
         // 마이페이지 글씨 크기 설정 배율(기본이면 null).
         scaleWithSetting ? scaledTextOverride([role, style], appScale) : null,

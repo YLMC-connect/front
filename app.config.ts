@@ -63,7 +63,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: "ylmc-connect",
     scheme: "ylmc-connect",
     // 사용자에게 보이는 버전. 빌드 번호는 빌드 시각으로 정한다(위 buildTime, eas.json appVersionSource: local).
-    version: "0.1.0",
+    version: "0.1.1",
     // 앱 내부 업데이트는 같은 버전 빌드에만 내려간다. 네이티브 모듈을 바꾸면 version 을 올린다.
     runtimeVersion: { policy: "appVersion" },
     updates: easProjectId

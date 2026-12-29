@@ -1,15 +1,46 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { useRouter } from "expo-router";
-import { StyleSheet } from "react-native";
 import MoreScreen from "../more";
+import {
+  lifeStudyCardLine,
+  prayerCardState,
+} from "../../../src/components/more/moreCardText";
+import * as mypageService from "../../../src/services/mypageService";
+import * as prayerService from "../../../src/services/prayerService";
+import { mockTabServices } from "../../../src/test/mockTabServices";
 import { renderWithClient } from "../../../src/test/renderWithClient";
-import * as fontScale from "../../../src/lib/fontScale";
 import { useAuthStore } from "../../../src/store/authStore";
+import type { PrayerOverviewRoom } from "../../../src/types/prayer";
+
+const room = (over: Partial<PrayerOverviewRoom>): PrayerOverviewRoom => ({
+  id: "r1",
+  weekday: "mon",
+  period: "morning",
+  memberCount: 10,
+  completedCount: 6,
+  status: "joined",
+  ...over,
+});
+
+const ongoing = (name: string, nextClass: string | null) => ({
+  cohortId: name,
+  lifeStudyId: 1,
+  name,
+  cohortNumber: 3,
+  period: null,
+  progress: null,
+  week: null,
+  status: "ONGOING",
+  nextClass,
+  attendCount: null,
+  totalClassCount: null,
+});
 
 describe("더보기 화면", () => {
+  beforeEach(mockTabServices);
   afterEach(() => jest.restoreAllMocks());
 
-  it("이름을 누르면 내 정보, 아이콘을 누르면 각 화면을 연다", () => {
+  it("이름은 내 정보, 카드는 각 화면을 열고 내 상황을 보인다", async () => {
     const push = jest.fn();
     jest.mocked(useRouter).mockReturnValue({ push } as never);
     useAuthStore
@@ -17,33 +48,73 @@ describe("더보기 화면", () => {
       .setAuthenticated({ id: "member-001", name: "홍길동", role: "USER" });
     renderWithClient(<MoreScreen />);
 
+    expect(await screen.findByText("월요일 오전 기도방")).toBeTruthy();
+    expect(screen.getByText("67%")).toBeTruthy();
+    expect(await screen.findByText("새가족의 삶 · 신청 중")).toBeTruthy();
+
     fireEvent.press(screen.getByLabelText("홍길동, 내 정보"));
     expect(push).toHaveBeenLastCalledWith("/mypage");
+    fireEvent.press(screen.getByTestId("more-prayer"));
+    expect(push).toHaveBeenLastCalledWith("/prayer");
+    fireEvent.press(screen.getByTestId("more-life-study"));
+    expect(push).toHaveBeenLastCalledWith("/life-study");
 
-    const targets = [
-      ["기도", "/prayer"],
-      ["삶공부", "/life-study"],
-      ["활동 내역", "/mypage/activity"],
-      ["자주 묻는 질문", "/mypage/faq"],
-    ];
-    for (const [label, href] of targets) {
-      fireEvent.press(screen.getByLabelText(label));
-      expect(push).toHaveBeenLastCalledWith(href);
+    // 내 정보와 홈에서 여는 화면은 여기에 다시 두지 않는다.
+    for (const label of ["활동 내역", "자주 묻는 질문", "새벽기도", "캘린더"]) {
+      expect(screen.queryByText(label)).toBeNull();
     }
-    // 홈에서 바로 열리는 화면은 여기에 다시 두지 않는다.
-    expect(screen.queryByLabelText("새벽기도")).toBeNull();
-    expect(screen.queryByLabelText("캘린더")).toBeNull();
   });
 
-  it.each([
-    [1, "25%"],
-    [2, "50%"],
-  ])("글씨 배율 %s 이면 한 칸 폭은 %s", (scale, width) => {
-    jest.spyOn(fontScale, "useEffectiveFontScale").mockReturnValue(scale);
+  it("자료를 못 받아도 소개 문구와 함께 화면을 열 수 있다", async () => {
+    jest
+      .spyOn(prayerService, "fetchPrayerOverview")
+      .mockRejectedValue(new Error("fail"));
+    jest
+      .spyOn(mypageService, "fetchMyPageActivityLifeStudies")
+      .mockRejectedValue(new Error("fail"));
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
     renderWithClient(<MoreScreen />);
+
+    expect(screen.getByText("기도방에서 함께 기도해요")).toBeTruthy();
+    expect(screen.queryByTestId("more-prayer-progress")).toBeNull();
+    fireEvent.press(screen.getByTestId("more-prayer"));
+    expect(push).toHaveBeenCalledWith("/prayer");
+  });
+
+  it("기도 카드는 참여 중인 방을 먼저, 없으면 승인 대기를 보인다", () => {
+    expect(prayerCardState({ rooms: [room({})], requests: [] })).toEqual({
+      line: "월요일 오전 기도방",
+      rate: 60,
+    });
     expect(
-      StyleSheet.flatten(screen.getByTestId("more-cell-prayer").props.style)
-        .width,
-    ).toBe(width);
+      prayerCardState({
+        rooms: [room({}), room({ id: "r2", weekday: "thu" })],
+        requests: [],
+      }),
+    ).toEqual({ line: "월요일 오전 기도방 외 1개", rate: undefined });
+    expect(
+      prayerCardState({ rooms: [room({ status: "pending" })], requests: [] })
+        .line,
+    ).toBe("월요일 오전 기도방 · 승인 대기 중");
+  });
+
+  it("삶공부 카드는 다음 수업을 보이고, 지난 날짜는 보이지 않는다", () => {
+    const today = new Date(2026, 11, 29);
+    const line = (...rows: ReturnType<typeof ongoing>[]) =>
+      lifeStudyCardLine(
+        { completionCount: 0, applications: [], ongoing: rows, completed: [] },
+        today,
+      );
+    expect(line(ongoing("생명의 삶", "2027-01-09"))).toBe(
+      "생명의 삶 · 다음 수업 01.09 (토)",
+    );
+    expect(line(ongoing("생명의 삶", "2026-12-01"))).toBe(
+      "생명의 삶 · 수강 중",
+    );
+    expect(line(ongoing("생명의 삶", null), ongoing("말씀의 삶", null))).toBe(
+      "생명의 삶 외 1개 · 수강 중",
+    );
+    expect(line()).toBe("말씀으로 배우고 삶으로 자라가요");
   });
 });

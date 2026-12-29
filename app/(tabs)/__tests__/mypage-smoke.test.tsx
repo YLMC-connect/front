@@ -36,10 +36,11 @@ describe("mypage smoke screens", () => {
     renderWithClient(<MyPageScreen />);
 
     expect(screen.getByText("마이페이지")).toBeTruthy();
-    // 더보기에 있는 메뉴는 여기에 다시 두지 않는다.
-    expect(screen.queryByText("내 활동")).toBeNull();
-    expect(screen.queryByText("활동 내역")).toBeNull();
-    expect(screen.queryByText("자주 묻는 질문")).toBeNull();
+    // 더보기에 있는 기도·삶공부는 여기에 다시 두지 않는다.
+    expect(screen.queryByText("중보기도")).toBeNull();
+    expect(screen.queryByText("삶공부")).toBeNull();
+    expect(screen.getByText("활동 내역")).toBeTruthy();
+    expect(screen.getByText("자주 묻는 질문")).toBeTruthy();
     expect(screen.getByText("비밀번호 변경")).toBeTruthy();
     expect(screen.getByText("약관 · 정책")).toBeTruthy();
     expect(screen.queryByText("회원탈퇴")).toBeNull();

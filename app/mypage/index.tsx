@@ -30,9 +30,11 @@ type MenuItem = {
   href: Href;
 };
 
-/** 더보기에 있는 메뉴(활동 내역·기도·삶공부·자주 묻는 질문)는 여기에 다시 두지 않는다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼(연회색 채움). */
+/** 더보기에 있는 기도·삶공부는 여기에 다시 두지 않는다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼(연회색 채움). */
 const menuItems: readonly MenuItem[] = [
+  { label: "활동 내역", icon: "history", href: "/mypage/activity" },
   { label: "비밀번호 변경", icon: "verified-user", href: "/mypage/password" },
+  { label: "자주 묻는 질문", icon: "help-outline", href: "/mypage/faq" },
   { label: "약관 · 정책", icon: "description", href: "/mypage/terms" },
 ];
 

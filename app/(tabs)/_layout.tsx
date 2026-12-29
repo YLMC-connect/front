@@ -18,6 +18,7 @@ import {
   TabBlurTargetContext,
   useTabBlurTarget,
 } from "../../src/components/layout/TabBlurTargetContext";
+import { TabIcon, type TabIconName } from "../../src/components/layout/TabIcon";
 import { GlassBackdrop } from "../../src/components/ui/glass-backdrop";
 import { theme } from "../../src/constants/theme";
 import { useAndroidBottomInset } from "../../src/hooks/useAndroidBottomInset";
@@ -29,6 +30,7 @@ const rootTabs = [
     href: "/",
     testID: "tab-home",
     icon: "home-outline",
+    filledIcon: "home",
   },
   {
     name: "market",
@@ -36,6 +38,7 @@ const rootTabs = [
     href: "/market",
     testID: "tab-market",
     icon: "gift",
+    filledIcon: "market",
   },
   {
     name: "group",
@@ -43,6 +46,7 @@ const rootTabs = [
     href: "/group",
     testID: "tab-group",
     icon: "account-multiple-outline",
+    filledIcon: "group",
   },
   {
     name: "volunteer",
@@ -50,6 +54,7 @@ const rootTabs = [
     href: "/volunteer",
     testID: "tab-volunteer",
     icon: "volunteer",
+    filledIcon: "volunteer",
   },
   {
     name: "more",
@@ -57,6 +62,7 @@ const rootTabs = [
     href: "/more",
     testID: "tab-more",
     icon: "apps",
+    filledIcon: "more",
   },
 ] as const satisfies readonly {
   name: string;
@@ -64,6 +70,7 @@ const rootTabs = [
   href: "/" | "/market" | "/group" | "/volunteer" | "/more";
   testID: string;
   icon: AppIconName;
+  filledIcon: TabIconName;
 }[];
 
 type RootTab = (typeof rootTabs)[number];
@@ -379,14 +386,11 @@ function AppTabButton({
       style={styles.tabItem}
     >
       <Animated.View style={iconStyle}>
-        {tab ? (
-          <AppIcon
-            name={tab.icon}
-            size={22}
-            color={color}
-            weight={focused ? "bold" : "linear"}
-          />
-        ) : null}
+        {!tab ? null : focused ? (
+          <TabIcon name={tab.filledIcon} size={22} color={color} />
+        ) : (
+          <AppIcon name={tab.icon} size={22} color={color} />
+        )}
       </Animated.View>
       <Text
         numberOfLines={1}

@@ -1,3 +1,4 @@
+import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { LinearGradient } from "expo-linear-gradient";
 import { Tabs, usePathname } from "expo-router";
@@ -17,7 +18,6 @@ import {
   TabBlurTargetContext,
   useTabBlurTarget,
 } from "../../src/components/layout/TabBlurTargetContext";
-import { TabIcon, type TabIconName } from "../../src/components/layout/TabIcon";
 import { GlassBackdrop } from "../../src/components/ui/glass-backdrop";
 import { theme } from "../../src/constants/theme";
 import { useAndroidBottomInset } from "../../src/hooks/useAndroidBottomInset";
@@ -28,21 +28,21 @@ const rootTabs = [
     title: "홈",
     href: "/",
     testID: "tab-home",
-    icon: "home",
+    icon: "home-outline",
   },
   {
     name: "market",
     title: "나눔",
     href: "/market",
     testID: "tab-market",
-    icon: "market",
+    icon: "gift",
   },
   {
     name: "group",
     title: "소모임",
     href: "/group",
     testID: "tab-group",
-    icon: "group",
+    icon: "account-multiple-outline",
   },
   {
     name: "volunteer",
@@ -56,14 +56,14 @@ const rootTabs = [
     title: "더보기",
     href: "/more",
     testID: "tab-more",
-    icon: "more",
+    icon: "apps",
   },
 ] as const satisfies readonly {
   name: string;
   title: string;
   href: "/" | "/market" | "/group" | "/volunteer" | "/more";
   testID: string;
-  icon: TabIconName;
+  icon: AppIconName;
 }[];
 
 type RootTab = (typeof rootTabs)[number];
@@ -379,7 +379,14 @@ function AppTabButton({
       style={styles.tabItem}
     >
       <Animated.View style={iconStyle}>
-        {tab ? <TabIcon name={tab.icon} color={color} /> : null}
+        {tab ? (
+          <AppIcon
+            name={tab.icon}
+            size={22}
+            color={color}
+            weight={focused ? "bold" : "linear"}
+          />
+        ) : null}
       </Animated.View>
       <Text
         numberOfLines={1}

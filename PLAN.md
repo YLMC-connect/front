@@ -283,7 +283,7 @@ queryKeys.group.members(id); // ["group", "detail", id, "members"]
 
 - 상세는 각 탭의 중첩 Stack 에 push 된다. 기도(`/prayer`)·삶공부(`/life-study`)·MY(`/mypage`)·새벽기도 상세(`/dawn`)·등록 모달(`/modal/*`)은 탭 밖 루트 Stack 이다.
 - 기도·삶공부는 더보기의 아이콘, MY 는 더보기 맨 위 이름 줄에서 연다. 앞으로 늘어나는 기능은 더보기에 아이콘으로 더하고, 아직 쓸 수 없는 기능과 홈에서 바로 열리는 화면(새벽기도·캘린더)은 두지 않는다.
-- 탭 아이콘은 속을 채운 전용 그림(`TabIcon`)이고, 고른 탭은 색으로 구분한다. 그 밖의 아이콘은 `AppIcon`(Lucide)이다 (ADR 0007).
+- 아이콘은 `AppIcon`(Lucide) 선 모양이고, 고른 탭은 색과 굵기로 구분한다 (ADR 0007).
 
 ---
 

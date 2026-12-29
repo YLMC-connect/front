@@ -188,22 +188,6 @@ export default function HomeScreen() {
                       </View>
                     );
                   })}
-                  {/* 기도가 더보기 안에 있어, 홈에서 바로 가는 길을 둔다. */}
-                  <MotionPressable
-                    accessibilityRole="button"
-                    onPress={() => router.push("/prayer")}
-                    style={styles.dailyRoomLink}
-                    testID="home-open-prayer"
-                  >
-                    <AppText variant="label" weight="semibold" tone="brand">
-                      내 기도방 가기
-                    </AppText>
-                    <AppIcon
-                      name="chevron-right"
-                      size={20}
-                      color={theme.colors.primaryStrong}
-                    />
-                  </MotionPressable>
                 </Card>
               </FadeInList>
             ) : null}
@@ -408,17 +392,6 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing[4],
     borderTopWidth: 1,
     borderTopColor: theme.colors.primary200,
-  },
-  dailyRoomLink: {
-    marginTop: theme.spacing[4],
-    paddingTop: theme.spacing[2],
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.primary200,
-    minHeight: theme.layout.touchTarget,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.spacing[1],
   },
   // 주일 말씀은 사진·머리글이 각자 안쪽 여백을 가져 카드 안쪽 여백을 비운다.
   sermonCard: {

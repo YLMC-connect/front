@@ -35,15 +35,6 @@ describe("home smoke screens", () => {
     expect(screen.queryByText("내 활동 요약")).toBeNull();
   });
 
-  it("오늘의 기도 카드에서 기도 화면으로 바로 간다", async () => {
-    const push = jest.fn();
-    jest.mocked(useRouter).mockReturnValue({ push } as never);
-    renderWithClient(<HomeScreen />);
-
-    fireEvent.press(await screen.findByTestId("home-open-prayer"));
-    expect(push).toHaveBeenCalledWith("/prayer");
-  });
-
   it("opens prayer routes and youtube sermon link from home cards", async () => {
     const push = jest.fn();
     const openURLSpy = jest

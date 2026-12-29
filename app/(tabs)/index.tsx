@@ -357,7 +357,8 @@ const styles = StyleSheet.create({
   },
   body: {
     gap: theme.layout.screenX,
-    paddingTop: theme.spacing[1],
+    // 머리글과 첫 카드 사이도 카드끼리의 간격만큼 떨어져 보이게 한다.
+    paddingTop: theme.spacing[3],
   },
   cardsWrap: {
     gap: theme.layout.screenX,

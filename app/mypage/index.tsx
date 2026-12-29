@@ -98,10 +98,9 @@ export default function MyPageScreen() {
             }
           >
             {/* 프로필 줄 전체를 누르면 프로필 수정으로 간다. */}
-            <Card
-              // "수정" 이 누르는 곳을 알려 줘 화살표는 뺀다.
-              chevron={false}
-              style={styles.profileCard}
+            <MotionPressable
+              accessibilityRole="button"
+              style={styles.profile}
               onPress={() => router.push("/mypage/edit")}
               accessibilityLabel="프로필 수정"
               testID="mypage-profile"
@@ -128,7 +127,7 @@ export default function MyPageScreen() {
                   수정
                 </AppText>
               </View>
-            </Card>
+            </MotionPressable>
 
             {/* 노약자도 바로 찾도록 글씨 크기는 메뉴 목록에 숨기지 않고 그 자리에서 고른다. */}
             <View style={styles.section} testID="mypage-font-size">
@@ -243,10 +242,11 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing["8"],
     gap: theme.spacing["5"],
   },
-  profileCard: {
+  profile: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing["4"],
+    gap: theme.spacing["3"],
+    paddingVertical: theme.spacing["2"],
   },
   profileText: {
     flex: 1,

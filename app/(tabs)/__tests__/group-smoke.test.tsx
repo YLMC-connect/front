@@ -153,110 +153,125 @@ describe("group smoke screens", () => {
     ).toBe("auto");
   });
 
-  it("loads the remaining pages when a category is selected", async () => {
-    const group = (id: string, category: string) => ({
-      id,
-      name: `모임 ${id}`,
-      description: "",
-      category,
-      schedule: "",
-      location: "",
-      currentMembers: 1,
-      maxMembers: 10,
-      status: "open" as const,
-      isJoined: false,
-    });
-    const page = {
-      services: [],
-      myGroups: [],
-      hasNext: false,
-      nextCursor: null,
-    };
+  it("asks the server for the category and pages through its results", async () => {
     const fetchPage = jest
-      .spyOn(groupService, "fetchGroupOverviewPage")
-      .mockImplementation(async ({ lastId } = {}) => {
-        if (lastId == null) {
-          return {
-            ...page,
-            groups: [group("30", "OTHER")],
-            hasNext: true,
-            nextCursor: 30,
-          };
-        }
-        if (lastId === 30) {
-          return {
-            ...page,
-            groups: [group("20", "PRAYER")],
-            hasNext: true,
-            nextCursor: 20,
-          };
-        }
-        return { ...page, groups: [group("10", "PRAYER")] };
-      });
+      .spyOn(groupService, "fetchGroupFilteredPage")
+      .mockImplementation(async ({ lastId }) => ({
+        services: [],
+        groups: [
+          {
+            id: lastId == null ? "20" : "10",
+            name: "기도 모임",
+            description: "",
+            category: "PRAYER",
+            schedule: "",
+            location: "",
+            currentMembers: 1,
+            maxMembers: 10,
+            status: "open" as const,
+            isJoined: false,
+          },
+        ],
+        hasNext: lastId == null,
+        nextCursor: lastId == null ? 20 : null,
+      }));
     renderWithClient(<GroupScreen />);
-    await screen.findByTestId("group-card-30");
-    expect(fetchPage).toHaveBeenCalledTimes(1);
+    await screen.findByTestId("group-card-1");
+    expect(fetchPage).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByTestId("group-category-PRAYER"));
 
-    // 첫 페이지에 없던 모임도, 이미 하나 찾은 뒤의 페이지에 있는 모임도 보인다
     expect(await screen.findByTestId("group-card-20")).toBeTruthy();
+    expect(screen.queryByTestId("group-card-1")).toBeNull();
+    // 서버가 거르므로 남은 쪽을 미리 다 받지 않고, 끝까지 내렸을 때만 받는다
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+    expect(fetchPage).toHaveBeenLastCalledWith({
+      kind: "group",
+      category: "PRAYER",
+      lastId: undefined,
+      keyword: undefined,
+    });
+
+    fireEvent.scroll(screen.getByTestId("screen-group-scroll"), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 2300 },
+        contentSize: { width: 390, height: 3000 },
+        layoutMeasurement: { width: 390, height: 700 },
+      },
+    });
     expect(await screen.findByTestId("group-card-10")).toBeTruthy();
-    expect(screen.queryByTestId("group-card-30")).toBeNull();
-    expect(fetchPage).toHaveBeenCalledTimes(3);
+    expect(fetchPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: "PRAYER", lastId: 20 }),
+    );
   });
 
-  it("stops loading pages when the server repeats the same cursor", async () => {
+  it("shows an error instead of an empty list when the filtered list fails", async () => {
     const fetchPage = jest
-      .spyOn(groupService, "fetchGroupOverviewPage")
-      .mockImplementation(async () => {
-        // 막지 못하면 끝없이 돌지 않고 실패로 끝나게 한다
-        if (fetchPage.mock.calls.length > 5) throw new Error("too many pages");
-        return {
-          services: [],
-          myGroups: [],
-          groups: [],
-          hasNext: true,
-          nextCursor: 30,
-        };
-      });
+      .spyOn(groupService, "fetchGroupFilteredPage")
+      .mockRejectedValue(new Error("network"));
     renderWithClient(<GroupScreen />);
     fireEvent.press(await screen.findByTestId("group-category-PRAYER"));
 
-    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
-    expect(fetchPage).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not retry a failed page by itself while looking for a category", async () => {
-    let failNext = true;
-    const fetchPage = jest
-      .spyOn(groupService, "fetchGroupOverviewPage")
-      .mockImplementation(async ({ lastId } = {}) => {
-        if (lastId != null && failNext) throw new Error("network");
-        return {
-          services: [],
-          myGroups: [],
-          groups: [],
-          hasNext: lastId == null,
-          nextCursor: lastId == null ? 30 : null,
-        };
-      });
-    renderWithClient(<GroupScreen />);
-    fireEvent.press(await screen.findByTestId("group-category-PRAYER"));
-
-    // "없어요"가 아니라 오류로 보이고, 저절로 되풀이하지 않는다
     expect(await screen.findByText("다시 시도")).toBeTruthy();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
-    expect(fetchPage).toHaveBeenCalledTimes(2);
-
-    failNext = false;
+    const calls = fetchPage.mock.calls.length;
     fireEvent.press(screen.getByText("다시 시도"));
-    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(3));
+    await waitFor(() =>
+      expect(fetchPage.mock.calls.length).toBeGreaterThan(calls),
+    );
+  });
+
+  it("searches groups by keyword and returns to the full list when closed", async () => {
+    const fetchPage = jest.spyOn(groupService, "fetchGroupFilteredPage");
+    renderWithClient(<GroupScreen />);
+    await screen.findByTestId("group-card-1");
+
+    fireEvent.press(screen.getByLabelText("소모임 검색"));
+    // 검색하는 동안 세그먼트 자리에 검색칸이 놓인다
+    expect(screen.queryByTestId("group-section-mine")).toBeNull();
+    fireEvent.changeText(screen.getByTestId("group-search-input"), " 찬양 ");
+
+    await waitFor(() =>
+      expect(fetchPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ kind: "group", keyword: "찬양" }),
+      ),
+    );
+    expect(await screen.findByText("찬양 동아리")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByText("화요 새벽기도회")).toBeNull(),
+    );
+
+    fireEvent.changeText(screen.getByTestId("group-search-input"), "없는말");
+    expect(await screen.findByText("검색 결과가 없어요")).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText("검색 닫기"));
+    expect(await screen.findByText("화요 새벽기도회")).toBeTruthy();
+    expect(screen.getByTestId("group-section-mine")).toBeTruthy();
+  });
+
+  it("searches volunteers from the service tab", async () => {
+    const fetchPage = jest.spyOn(groupService, "fetchGroupFilteredPage");
+    jest.mocked(useLocalSearchParams).mockReturnValue({ section: "service" });
+    renderWithClient(<GroupScreen />);
+
+    fireEvent.press(screen.getByLabelText("봉사 검색"));
+    fireEvent.changeText(screen.getByTestId("group-search-input"), "없는말");
+
+    expect(await screen.findByText("검색 결과가 없어요")).toBeTruthy();
+    expect(fetchPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "service", keyword: "없는말" }),
+    );
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+  });
+
+  it("opens search on the public list from 내 모임", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ section: "mine" });
+    renderWithClient(<GroupScreen />);
+
+    fireEvent.press(screen.getByTestId("group-search-toggle"));
+    expect(
+      screen.getByPlaceholderText("소모임 이름이나 내용으로 찾기"),
+    ).toBeTruthy();
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
   it("resets the existing group list without remounting it for detail", async () => {
@@ -347,7 +362,7 @@ describe("group smoke screens", () => {
 
     fireEvent.press(screen.getByTestId("group-category-PRAYER"));
 
-    expect(screen.getByText("화요 새벽기도회")).toBeTruthy();
+    expect(await screen.findByText("화요 새벽기도회")).toBeTruthy();
     expect(screen.queryByText("찬양 동아리")).toBeNull();
     await waitFor(() =>
       expect(setParams).toHaveBeenCalledWith({ category: "PRAYER" }),

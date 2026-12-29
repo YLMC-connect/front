@@ -90,6 +90,18 @@ describe("httpMarketDataSource", () => {
     );
   });
 
+  it("sends the search keyword to the share list API", async () => {
+    const { request, dataSource } = setup();
+    request.mockResolvedValue({ content: [], hasNext: false });
+
+    await dataSource.getOverviewPage({ keyword: "아이 책상" });
+
+    const path = String(request.mock.calls[0]?.[0]);
+    expect(new URLSearchParams(path.split("?")[1]).get("keyword")).toBe(
+      "아이 책상",
+    );
+  });
+
   it("loads my shares from /api/share/my and marks them as mine", async () => {
     const { request, dataSource } = setup();
     request.mockResolvedValue({

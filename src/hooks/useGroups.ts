@@ -14,6 +14,7 @@ import {
   deleteGroupNotice,
   fetchGroupCategories,
   fetchGroupDetail,
+  fetchGroupFilteredPage,
   fetchGroupOverviewPage,
   joinGroup,
   kickGroupMember,
@@ -24,6 +25,7 @@ import {
   updateGroupNotice,
   updateGroupMemberStatus,
   updateGroupStatus,
+  type GroupListKind,
 } from "../services/groupService";
 import type {
   GroupDetail,
@@ -37,18 +39,25 @@ import type {
 import { useFirstPageRefresh } from "./useFirstPageRefresh";
 import { invalidateMyActivity } from "./useMyPageActivity";
 
+/** 다음 쪽 커서. 서버가 같은 커서를 되풀이하면 끝으로 본다. */
+function nextCursorOf(
+  lastPage: { hasNext: boolean; nextCursor?: number | null },
+  lastCursor: number | undefined,
+) {
+  return lastPage.hasNext &&
+    lastPage.nextCursor != null &&
+    lastPage.nextCursor !== lastCursor
+    ? lastPage.nextCursor
+    : undefined;
+}
+
 export function useGroupOverview() {
   const query = useInfiniteQuery({
     queryKey: queryKeys.group.overview(),
     queryFn: ({ pageParam }) => fetchGroupOverviewPage({ lastId: pageParam }),
     initialPageParam: undefined as number | undefined,
-    // 카테고리를 고르면 남은 페이지를 자동으로 이어 받으므로, 같은 cursor 가 되풀이되면 멈춘다.
     getNextPageParam: (lastPage, _pages, lastCursor) =>
-      lastPage.hasNext &&
-      lastPage.nextCursor != null &&
-      lastPage.nextCursor !== lastCursor
-        ? lastPage.nextCursor
-        : undefined,
+      nextCursorOf(lastPage, lastCursor),
   });
 
   const allGroups = useMemo(
@@ -82,6 +91,40 @@ export function useGroupOverview() {
         }
       : undefined,
   };
+}
+
+/** 카테고리·검색어로 거른 소모임·봉사 목록. 서버가 거르므로 받은 순서 그대로 보인다. */
+export function useGroupFilteredList({
+  kind,
+  category,
+  keyword,
+  enabled,
+}: {
+  kind: GroupListKind;
+  category?: string;
+  keyword?: string;
+  enabled: boolean;
+}) {
+  const queryKey = queryKeys.group.filteredList(kind, category, keyword);
+  const query = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) =>
+      fetchGroupFilteredPage({ kind, lastId: pageParam, category, keyword }),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (lastPage, _pages, lastCursor) =>
+      nextCursorOf(lastPage, lastCursor),
+    enabled,
+  });
+  const data = useMemo(
+    () =>
+      query.data && {
+        groups: query.data.pages.flatMap((page) => page.groups),
+        services: query.data.pages.flatMap((page) => page.services),
+      },
+    [query.data],
+  );
+  const refresh = useFirstPageRefresh(queryKey, query.refetch);
+  return { ...query, refresh, data };
 }
 
 /** 희망 담당자 검색. [검색] 버튼을 누를 때만 보내므로 mutation 으로 둔다(입력마다 묻지 않는다). */

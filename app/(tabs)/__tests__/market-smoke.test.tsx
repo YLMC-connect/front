@@ -206,6 +206,29 @@ describe("market smoke screens", () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
+  it("searches all posts by keyword from 내 나눔 and restores the list when closed", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ status: "mine" });
+    const fetchPage = jest.spyOn(marketService, "fetchMarketOverviewPage");
+    renderWithClient(<MarketScreen />);
+
+    fireEvent.press(screen.getByLabelText("나눔 검색"));
+    expect(screen.queryByTestId("market-status-mine")).toBeNull();
+    fetchPage.mockResolvedValue({ items: [], hasNext: false });
+    fireEvent.changeText(screen.getByTestId("market-search-input"), " 책상 ");
+
+    expect(await screen.findByText("검색 결과가 없어요")).toBeTruthy();
+    expect(fetchPage).toHaveBeenLastCalledWith({
+      lastId: undefined,
+      category: undefined,
+      keyword: "책상",
+    });
+
+    fireEvent.press(screen.getByLabelText("검색 닫기"));
+    expect(screen.getByTestId("market-status-mine")).toBeTruthy();
+    expect(screen.queryByText("검색 결과가 없어요")).toBeNull();
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+  });
+
   it("shows only owned posts in the my market segment", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ status: "mine" });
     renderWithClient(<MarketScreen />);

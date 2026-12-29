@@ -40,12 +40,20 @@ export function useMarketCategories() {
   });
 }
 
-export function useMarketOverview(category?: MarketCategoryCode) {
+export function useMarketOverview(
+  category?: MarketCategoryCode,
+  keyword?: string,
+) {
+  // 카테고리·검색어는 서버에서 거른다. 조건마다 목록 캐시를 따로 둔다
+  const queryKey = [
+    ...queryKeys.market.overview(),
+    category ?? "all",
+    ...(keyword ? [keyword] : []),
+  ];
   const query = useInfiniteQuery({
-    // 카테고리는 서버에서 거른다(categoryCode). 카테고리마다 목록 캐시를 따로 둔다
-    queryKey: [...queryKeys.market.overview(), category ?? "all"],
+    queryKey,
     queryFn: ({ pageParam }) =>
-      fetchMarketOverviewPage({ lastId: pageParam, category }),
+      fetchMarketOverviewPage({ lastId: pageParam, category, keyword }),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (lastPage) =>
       lastPage.hasNext && lastPage.nextCursor != null
@@ -58,10 +66,7 @@ export function useMarketOverview(category?: MarketCategoryCode) {
     [query.data],
   );
 
-  const refresh = useFirstPageRefresh(
-    [...queryKeys.market.overview(), category ?? "all"],
-    query.refetch,
-  );
+  const refresh = useFirstPageRefresh(queryKey, query.refetch);
 
   return {
     ...query,

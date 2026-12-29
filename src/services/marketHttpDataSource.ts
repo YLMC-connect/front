@@ -76,14 +76,17 @@ export function createHttpMarketDataSource({
       lastId,
       size = 20,
       category,
+      keyword,
     }: {
       lastId?: number | null;
       size?: number;
       category?: MarketCategoryCode;
+      keyword?: string;
     } = {}) {
       const query = new URLSearchParams({ size: String(size) });
       if (lastId != null) query.set("lastId", String(lastId));
       if (category) query.set("categoryCode", category);
+      if (keyword) query.set("keyword", keyword);
       const data = await client.request<ShareListResponseDto>(
         `/api/share?${query.toString()}`,
       );

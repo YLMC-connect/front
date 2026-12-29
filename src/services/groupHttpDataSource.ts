@@ -1,6 +1,6 @@
 import { apiClient, type ApiRequestOptions } from "../lib/apiClient";
 import { useAuthStore } from "../store/authStore";
-import type { GroupDataSource } from "./groupService";
+import type { GroupDataSource, GroupFilteredPageParams } from "./groupService";
 import type { GroupInput } from "../types/group";
 import {
   mapCommunionDetail,
@@ -54,6 +54,21 @@ function desiredManagerBody(manager: GroupInput["desiredManager"]) {
   if (manager.kind === "member") return { desiredManagerId: manager.userId };
   const name = manager.name.trim();
   return name ? { desiredManagerName: name } : {};
+}
+
+/** 공개 목록에 보일 소모임. 승인 전·반려된 모임은 뺀다. */
+function mapPublicGroups(content: unknown[]) {
+  return content.flatMap((item) => {
+    const mapped = mapCommunionOverviewItem(item);
+    return mapped && isApprovedGroupStatus(mapped.status) ? [mapped] : [];
+  });
+}
+
+function mapServices(content: unknown[]) {
+  return content.flatMap((item) => {
+    const mapped = mapCommunionServiceItem(item);
+    return mapped ? [mapped] : [];
+  });
 }
 
 function optionalText(key: "schedule" | "location", value: string) {
@@ -118,14 +133,6 @@ export function createHttpGroupDataSource({
           ? fetchCommunionPages(client, "/api/communion/my?type=VOLUNTEER")
           : Promise.resolve([]),
       ]);
-      const groups = (groupsData?.content ?? []).flatMap((item) => {
-        const mapped = mapCommunionOverviewItem(item);
-        return mapped && isApprovedGroupStatus(mapped.status) ? [mapped] : [];
-      });
-      const mappedServices = services.flatMap((item) => {
-        const mapped = mapCommunionServiceItem(item);
-        return mapped ? [mapped] : [];
-      });
       const mappedMyGroups = myGroups.flatMap((item) => {
         const mapped = mapCommunionOverviewItem(item);
         return mapped ? [mapped] : [];
@@ -136,11 +143,37 @@ export function createHttpGroupDataSource({
         return mapped && !isApprovedGroupStatus(mapped.status) ? [mapped] : [];
       });
       return {
-        groups,
-        services: mappedServices,
+        groups: mapPublicGroups(groupsData?.content ?? []),
+        services: mapServices(services),
         myGroups: [...mappedMyGroups, ...pendingMyServices],
         hasNext: Boolean(groupsData?.hasNext),
         nextCursor: groupsData?.nextCursor ?? null,
+      };
+    },
+
+    async getFilteredPage({
+      kind,
+      lastId,
+      size = 20,
+      category,
+      keyword,
+    }: GroupFilteredPageParams) {
+      const query = new URLSearchParams({
+        size: String(size),
+        type: kind === "service" ? "VOLUNTEER" : "SMALL_GROUP",
+      });
+      if (lastId != null) query.set("lastId", String(lastId));
+      if (category) query.set("categoryCode", category);
+      if (keyword) query.set("keyword", keyword);
+      const data = await client.request<CommunionListResponseDto>(
+        `/api/communion?${query.toString()}`,
+      );
+      const content = data?.content ?? [];
+      return {
+        groups: kind === "group" ? mapPublicGroups(content) : [],
+        services: kind === "service" ? mapServices(content) : [],
+        hasNext: Boolean(data?.hasNext),
+        nextCursor: data?.nextCursor ?? null,
       };
     },
 

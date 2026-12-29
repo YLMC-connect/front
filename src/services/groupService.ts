@@ -25,11 +25,31 @@ export interface GroupOverviewPage {
   nextCursor?: number | null;
 }
 
+export type GroupListKind = "group" | "service";
+
+/** 카테고리·검색어로 거른 소모임 또는 봉사 목록 한 쪽. 찾지 않은 종류는 빈 배열이다. */
+export interface GroupFilteredPage {
+  groups: GroupOverview["groups"];
+  services: GroupOverview["services"];
+  hasNext: boolean;
+  nextCursor?: number | null;
+}
+
+export interface GroupFilteredPageParams {
+  kind: GroupListKind;
+  lastId?: number | null;
+  size?: number;
+  category?: string;
+  /** 제목·내용에서 찾을 말. */
+  keyword?: string;
+}
+
 export interface GroupDataSource {
   getOverviewPage(params?: {
     lastId?: number | null;
     size?: number;
   }): Promise<GroupOverviewPage>;
+  getFilteredPage(params: GroupFilteredPageParams): Promise<GroupFilteredPage>;
   getDetail(id: string): Promise<GroupDetail>;
   /** 사용 중인 소모임 카테고리(노출 순서). */
   getCategories(): Promise<GroupCategoryOption[]>;
@@ -104,6 +124,8 @@ export function createGroupService(dataSource: GroupDataSource) {
   return {
     fetchOverviewPage: (params?: { lastId?: number | null; size?: number }) =>
       dataSource.getOverviewPage(params),
+    fetchFilteredPage: (params: GroupFilteredPageParams) =>
+      dataSource.getFilteredPage(params),
     fetchDetail: (id: string) => dataSource.getDetail(id),
     fetchCategories: () => dataSource.getCategories(),
     searchManagerCandidates: (name: string) => {
@@ -188,6 +210,7 @@ export function createGroupService(dataSource: GroupDataSource) {
 const groupService = createGroupService(httpGroupDataSource);
 
 export const fetchGroupOverviewPage = groupService.fetchOverviewPage;
+export const fetchGroupFilteredPage = groupService.fetchFilteredPage;
 export const fetchGroupDetail = groupService.fetchDetail;
 export const fetchGroupCategories = groupService.fetchCategories;
 export const createGroup = groupService.createGroup;

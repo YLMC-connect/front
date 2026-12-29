@@ -26,6 +26,8 @@ export interface MarketDataSource {
     lastId?: number | null;
     size?: number;
     category?: MarketCategoryCode;
+    /** 제목·내용에서 찾을 말. */
+    keyword?: string;
   }): Promise<MarketOverviewPage>;
   getMyOverviewPage(params?: {
     lastId?: number | null;
@@ -60,6 +62,7 @@ export function createMarketService(dataSource: MarketDataSource) {
       lastId?: number | null;
       size?: number;
       category?: MarketCategoryCode;
+      keyword?: string;
     }) => dataSource.getOverviewPage(params),
     fetchMyOverviewPage: (params?: {
       lastId?: number | null;

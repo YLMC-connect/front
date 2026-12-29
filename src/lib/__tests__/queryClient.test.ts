@@ -101,6 +101,10 @@ describe("shouldPersistQuery", () => {
     ["market.mine", queryKeys.market.mine("all")],
     ["market.overview", queryKeys.market.overview()],
     ["market.detail", queryKeys.market.detail("1")],
+    [
+      "group.filteredList",
+      queryKeys.group.filteredList("group", undefined, "기도"),
+    ],
     ["group.detail", queryKeys.group.detail("1")],
     ["prayer.overview", queryKeys.prayer.overview()],
     ["prayer.myTopics", queryKeys.prayer.myTopics()],

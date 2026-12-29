@@ -11,6 +11,8 @@ const PRAYER_INTRO = "기도방에서 함께 기도해요";
 const LIFE_STUDY_INTRO = "말씀으로 배우고 삶으로 자라가요";
 const PRAYER_EMPTY = "아직 참여 중인 기도방이 없어요";
 const LIFE_STUDY_EMPTY = "아직 신청한 과정이 없어요";
+/** 수료한 과정만 있을 때. "아직 신청한 과정이 없어요"는 사실과 다르다. */
+const LIFE_STUDY_IDLE = "지금 수강 중인 과정이 없어요";
 
 function withRest(text: string, count: number) {
   return count > 1 ? `${text} 외 ${count - 1}개` : text;
@@ -31,12 +33,13 @@ export function prayerCardState(overview?: PrayerOverview): {
     };
   }
   const pending = rooms.filter((room) => room.status === "pending");
-  return {
-    line:
-      pending.length > 0
-        ? `${withRest(roomTitle(pending[0]), pending.length)} · 승인 대기 중`
-        : PRAYER_EMPTY,
-  };
+  if (pending.length > 0) {
+    return {
+      line: `${withRest(roomTitle(pending[0]), pending.length)} · 승인 대기 중`,
+    };
+  }
+  // 기도방 목록만 못 받았으면 비어 있어도 "없어요"라고 하지 않는다.
+  return { line: overview.roomsFailed ? PRAYER_INTRO : PRAYER_EMPTY };
 }
 
 /** 다음 수업 글. 지난 날짜는 보이지 않는다. */
@@ -89,7 +92,13 @@ export function lifeStudyCardState(
       right: row.start,
     })),
   ];
-  if (all.length === 0) return { rows: [], line: LIFE_STUDY_EMPTY };
+  if (all.length === 0) {
+    const hasCompleted = (data.completed?.length ?? 0) > 0;
+    return {
+      rows: [],
+      line: hasCompleted ? LIFE_STUDY_IDLE : LIFE_STUDY_EMPTY,
+    };
+  }
   const rest = all.length - MAX_COURSES;
   return {
     rows: all.slice(0, MAX_COURSES),

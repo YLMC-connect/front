@@ -110,6 +110,10 @@ describe("더보기 화면", () => {
       line: "아직 참여 중인 기도방이 없어요",
     });
     expect(prayerCardState(undefined).line).toBe("기도방에서 함께 기도해요");
+    // 기도방 목록만 못 받았으면 없다고 하지 않는다
+    expect(
+      prayerCardState({ rooms: [], requests: [], roomsFailed: true }).line,
+    ).toBe("기도방에서 함께 기도해요");
   });
 
   it("삶공부 카드는 과정마다 주차·진도·다음 수업을 두 개까지 보인다", () => {
@@ -143,6 +147,15 @@ describe("더보기 화면", () => {
     expect(three.line).toBe("과정 1개 더 있어요");
     // 신청한 과정이 없는 것과 아직 모르는 것을 구분한다
     expect(state()).toEqual({ rows: [], line: "아직 신청한 과정이 없어요" });
+    // 수료한 과정만 있으면 신청한 적이 없다고 하지 않는다
+    expect(
+      lifeStudyCardState({
+        completionCount: 1,
+        applications: [],
+        ongoing: [],
+        completed: [{ ...ongoing("가", null), completedAt: null }],
+      }),
+    ).toEqual({ rows: [], line: "지금 수강 중인 과정이 없어요" });
     expect(lifeStudyCardState(undefined, today).line).toBe(
       "말씀으로 배우고 삶으로 자라가요",
     );

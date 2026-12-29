@@ -224,7 +224,7 @@ export default function LifeStudyApplyScreenRoute() {
                     </View>
                   ))}
                   <AppText variant="label" tone="muted" style={styles.hint}>
-                    신청자 정보는 마이페이지 › 프로필 수정에서 바꿀 수 있어요.
+                    신청자 정보는 내 정보 › 프로필 수정에서 바꿀 수 있어요.
                   </AppText>
                 </Card>
 

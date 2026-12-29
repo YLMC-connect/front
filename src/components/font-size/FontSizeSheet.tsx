@@ -8,7 +8,7 @@ export function FontSizeSheet({
   visible,
   onClose,
   title = "글씨 크기",
-  message = "누르면 바로 바뀌어요. 마이페이지에서 언제든 다시 바꿀 수 있어요.",
+  message = "누르면 바로 바뀌어요. 내 정보에서 언제든 다시 바꿀 수 있어요.",
   confirmText = "확인",
   testID = "font-size-sheet",
   pickerLayout = "grid",

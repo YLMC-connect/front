@@ -54,7 +54,7 @@ export default function MoreScreen() {
     >
       <View style={styles.body}>
         <MotionPressable
-          accessibilityHint="마이페이지로 이동해요"
+          accessibilityHint="내 정보로 이동해요"
           accessibilityLabel={`${name}, 내 정보`}
           accessibilityRole="button"
           onPress={() => router.push("/mypage")}

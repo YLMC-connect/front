@@ -1,13 +1,13 @@
 import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter, type Href } from "expo-router";
-import { useRef, useState, type ComponentProps } from "react";
+import Constants from "expo-constants";
+import { useRef, useState } from "react";
 import { BlurTargetView } from "expo-blur";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
   Avatar,
-  Button,
   Card,
   ConfirmDialog,
   GlassTopBar,
@@ -22,21 +22,31 @@ import { FontSizePicker } from "../../src/components/font-size";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
-type IconName = ComponentProps<typeof AppIcon>["name"];
-
 type MenuItem = {
   label: string;
-  icon: IconName;
   href: Href;
 };
 
-/** 더보기에 있는 기도·삶공부는 여기에 다시 두지 않는다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼(연회색 채움). */
-const menuItems: readonly MenuItem[] = [
-  { label: "활동 내역", icon: "history", href: "/mypage/activity" },
-  { label: "비밀번호 변경", icon: "verified-user", href: "/mypage/password" },
-  { label: "자주 묻는 질문", icon: "help-outline", href: "/mypage/faq" },
-  { label: "약관 · 정책", icon: "description", href: "/mypage/terms" },
+/** 더보기에 있는 기도·삶공부는 여기에 다시 두지 않는다. */
+const menuSections: readonly { title: string; items: readonly MenuItem[] }[] = [
+  {
+    title: "내 활동",
+    items: [{ label: "활동 내역", href: "/mypage/activity" }],
+  },
+  {
+    title: "계정",
+    items: [{ label: "비밀번호 변경", href: "/mypage/password" }],
+  },
+  {
+    title: "도움말",
+    items: [
+      { label: "자주 묻는 질문", href: "/mypage/faq" },
+      { label: "약관 · 정책", href: "/mypage/terms" },
+    ],
+  },
 ];
+
+const appVersion = Constants.expoConfig?.version;
 
 export default function MyPageScreen() {
   const router = useRouter();
@@ -88,13 +98,14 @@ export default function MyPageScreen() {
           >
             {/* 프로필 줄 전체를 누르면 프로필 수정으로 간다. */}
             <Card
-              variant="press"
+              // "수정" 이 누르는 곳을 알려 줘 화살표는 뺀다.
+              chevron={false}
               style={styles.profileCard}
               onPress={() => router.push("/mypage/edit")}
               accessibilityLabel="프로필 수정"
               testID="mypage-profile"
             >
-              <Avatar name={memberName} size={56} />
+              <Avatar name={memberName} size={48} seed={memberName} />
               <View style={styles.profileText}>
                 {member ? (
                   <AppText variant="heading">{memberName}</AppText>
@@ -110,49 +121,59 @@ export default function MyPageScreen() {
                     ? "아래로 당겨 새로고침해주세요"
                     : churchLabel}
                 </AppText>
+              </View>
+              <View style={styles.editPill}>
                 <AppText variant="label" weight="semibold" tone="brand">
-                  프로필 수정
+                  수정
                 </AppText>
               </View>
             </Card>
 
             {/* 노약자도 바로 찾도록 글씨 크기는 메뉴 목록에 숨기지 않고 그 자리에서 고른다. */}
             <View style={styles.section} testID="mypage-font-size">
-              <AppText variant="heading" style={styles.sectionTitle}>
-                글씨 크기
-              </AppText>
-              <Card style={styles.fontSizeCard}>
-                <FontSizePicker testIDPrefix="mypage-font-size" />
-              </Card>
+              <SectionTitle>글씨 크기</SectionTitle>
+              <FontSizePicker
+                layout="segment"
+                testIDPrefix="mypage-font-size"
+              />
             </View>
 
-            <Card style={styles.menuCard}>
-              {menuItems.map((item, index) => (
-                <MenuRow
-                  key={item.label}
-                  item={item}
-                  last={index === menuItems.length - 1}
-                  onPress={() => router.push(item.href)}
-                />
-              ))}
-            </Card>
+            {menuSections.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <SectionTitle>{section.title}</SectionTitle>
+                <Card style={styles.menuCard}>
+                  {section.items.map((item, index) => (
+                    <MenuRow
+                      key={item.label}
+                      label={item.label}
+                      first={index === 0}
+                      onPress={() => router.push(item.href)}
+                    />
+                  ))}
+                </Card>
+              </View>
+            ))}
 
-            <Button
-              variant="secondary"
-              onPress={() => setShowLogoutConfirm(true)}
-              testID="mypage-logout"
-            >
-              로그아웃
-            </Button>
-
-            <AppText variant="caption" tone="muted" style={styles.version}>
-              v 1.0.2 · 열린문커넥트
-            </AppText>
+            <View style={styles.footer}>
+              <MotionPressable
+                accessibilityRole="button"
+                onPress={() => setShowLogoutConfirm(true)}
+                style={styles.logout}
+                testID="mypage-logout"
+              >
+                <AppText variant="label" weight="medium" tone="muted">
+                  로그아웃
+                </AppText>
+              </MotionPressable>
+              <AppText variant="caption" tone="muted" testID="mypage-version">
+                {appVersion ? `열린문커넥트 ${appVersion}` : "열린문커넥트"}
+              </AppText>
+            </View>
           </PageScrollView>
         </BlurTargetView>
         {/* 탭 머리글처럼 본문이 아래로 지나가며 흐려 보이는 반투명 상단바 */}
         <GlassTopBar
-          title="마이페이지"
+          title="내 정보"
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
@@ -172,24 +193,36 @@ export default function MyPageScreen() {
   );
 }
 
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <AppText
+      variant="label"
+      tone="muted"
+      accessibilityRole="header"
+      style={styles.sectionTitle}
+    >
+      {children}
+    </AppText>
+  );
+}
+
 function MenuRow({
-  item,
-  last,
+  label,
+  first,
   onPress,
 }: {
-  item: MenuItem;
-  last: boolean;
+  label: string;
+  first: boolean;
   onPress: () => void;
 }) {
   return (
     <MotionPressable
       accessibilityRole="button"
       onPress={onPress}
-      style={[styles.menuRow, last ? styles.menuRowLast : null]}
+      style={[styles.menuRow, first ? null : styles.menuRowDivider]}
     >
-      <AppIcon name={item.icon} size={20} color={theme.colors.textMuted} />
-      <AppText variant="label" weight="medium" style={styles.menuLabel}>
-        {item.label}
+      <AppText variant="body" style={styles.menuLabel}>
+        {label}
       </AppText>
       <AppIcon
         name="chevron-right"
@@ -217,14 +250,18 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
+  editPill: {
+    justifyContent: "center",
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.primarySubtle,
+    paddingHorizontal: theme.spacing["3"],
+    paddingVertical: theme.spacing["2"],
+  },
   section: {
     gap: theme.spacing["2"],
   },
   sectionTitle: {
     paddingHorizontal: theme.spacing["1"],
-  },
-  fontSizeCard: {
-    padding: theme.spacing["3"],
   },
   menuCard: {
     overflow: "hidden",
@@ -235,19 +272,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing["4"],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
     paddingHorizontal: theme.spacing["5"],
-    paddingVertical: theme.spacing["4"],
+    paddingVertical: theme.spacing["3"],
   },
-  menuRowLast: {
-    borderBottomWidth: 0,
+  menuRowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
   },
   menuLabel: {
     flex: 1,
   },
-  version: {
-    paddingVertical: theme.spacing["1"],
-    textAlign: "center",
+  footer: {
+    alignItems: "center",
+  },
+  logout: {
+    minHeight: theme.layout.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing["5"],
   },
 });

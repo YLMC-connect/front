@@ -296,7 +296,8 @@ tags:
     id: screen-more
 - tapOn:
     id: more-open-mypage
-- assertVisible: 마이페이지
+- assertVisible:
+    id: mypage-top-bar
 - scrollUntilVisible:
     element:
       id: mypage-logout

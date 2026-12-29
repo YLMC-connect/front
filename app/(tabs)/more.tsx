@@ -1,4 +1,4 @@
-import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
+import { AppIcon } from "@/components/ui/app-icon";
 import { BlurTargetView } from "expo-blur";
 import { useRouter, useScrollToTop, type Href } from "expo-router";
 import { useRef } from "react";
@@ -6,6 +6,10 @@ import { type ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Screen } from "../../src/components/layout/Screen";
 import { useTabBlurTarget } from "../../src/components/layout/TabBlurTargetContext";
+import {
+  MoreIcon,
+  type MoreIconName,
+} from "../../src/components/more/MoreIcon";
 import { AppText, Avatar, MotionPressable } from "../../src/components/ui";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { theme } from "../../src/constants/theme";
@@ -17,65 +21,44 @@ import { useEffectiveFontScale } from "../../src/lib/fontScale";
 import { useAuthStore } from "../../src/store/authStore";
 
 type MoreItem = {
-  key: string;
+  key: MoreIconName;
   label: string;
-  icon: AppIconName;
   href: Href;
-  background: string;
-  color: string;
 };
 
 const { colors } = theme;
 
-/** 새 기능은 여기에 한 줄 더한다. 아직 쓸 수 없는 기능은 넣지 않는다. */
+/** 새 기능은 여기에 한 줄, MoreIcon 에 그림 하나를 더한다. 아직 쓸 수 없는 기능은 넣지 않는다. */
 const items: readonly MoreItem[] = [
   {
     key: "prayer",
     label: "기도",
-    icon: "hands-pray",
     href: "/prayer",
-    background: colors.primary,
-    color: colors.onPrimary,
   },
   {
     key: "life-study",
     label: "삶공부",
-    icon: "menu-book",
     href: "/life-study",
-    background: colors.success600,
-    color: colors.onPrimary,
   },
   {
     key: "dawn",
     label: "새벽기도",
-    icon: "sunrise",
     href: "/dawn",
-    background: colors.warning100,
-    color: colors.warningText,
   },
   {
     key: "calendar",
     label: "캘린더",
-    icon: "calendar",
     href: "/calendar",
-    background: colors.primarySubtle,
-    color: colors.primaryStrong,
   },
   {
     key: "activity",
     label: "활동 내역",
-    icon: "history",
     href: "/mypage/activity",
-    background: colors.primarySubtle,
-    color: colors.primaryStrong,
   },
   {
     key: "faq",
     label: "자주 묻는 질문",
-    icon: "help-outline",
     href: "/mypage/faq",
-    background: colors.surfaceSubtle,
-    color: colors.textMuted,
   },
 ];
 
@@ -121,7 +104,7 @@ export default function MoreScreen() {
             style={styles.profile}
             testID="more-open-mypage"
           >
-            <Avatar name={name} size={48} seed={name} />
+            <Avatar name={name} size={56} seed={name} />
             <View style={styles.profileText}>
               <AppText variant="heading">{name}</AppText>
               <View style={styles.profileLink}>
@@ -152,14 +135,7 @@ export default function MoreScreen() {
                     style={styles.item}
                     testID={`more-${item.key}`}
                   >
-                    <View
-                      style={[
-                        styles.itemIcon,
-                        { backgroundColor: item.background },
-                      ]}
-                    >
-                      <AppIcon name={item.icon} size={28} color={item.color} />
-                    </View>
+                    <MoreIcon name={item.key} />
                     <AppText
                       variant="label"
                       numberOfLines={2}
@@ -211,19 +187,12 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    rowGap: theme.spacing[5],
+    rowGap: theme.spacing[6],
   },
   item: {
     alignItems: "center",
     gap: theme.spacing[2],
     paddingHorizontal: theme.spacing[1],
-  },
-  itemIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: theme.radius.lg,
-    alignItems: "center",
-    justifyContent: "center",
   },
   itemLabel: {
     textAlign: "center",

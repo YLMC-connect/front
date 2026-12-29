@@ -8,6 +8,7 @@ import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
   Avatar,
+  Button,
   Card,
   ConfirmDialog,
   GlassTopBar,
@@ -155,17 +156,19 @@ export default function MyPageScreen() {
             ))}
 
             <View style={styles.footer}>
-              <MotionPressable
-                accessibilityRole="button"
+              <Button
+                variant="secondary"
                 onPress={() => setShowLogoutConfirm(true)}
-                style={styles.logout}
                 testID="mypage-logout"
               >
-                <AppText variant="label" weight="medium" tone="muted">
-                  로그아웃
-                </AppText>
-              </MotionPressable>
-              <AppText variant="caption" tone="muted" testID="mypage-version">
+                로그아웃
+              </Button>
+              <AppText
+                variant="caption"
+                tone="muted"
+                style={styles.version}
+                testID="mypage-version"
+              >
                 {appVersion ? `열린문커넥트 ${appVersion}` : "열린문커넥트"}
               </AppText>
             </View>
@@ -283,11 +286,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   footer: {
-    alignItems: "center",
+    gap: theme.spacing["3"],
+    marginTop: theme.spacing["2"],
   },
-  logout: {
-    minHeight: theme.layout.touchTarget,
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing["5"],
+  version: {
+    textAlign: "center",
   },
 });

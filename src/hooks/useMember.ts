@@ -50,3 +50,8 @@ export function useWithdrawMember() {
     },
   });
 }
+
+/** 승인대기 화면에서 지금 승인 상태를 다시 받는다. 받은 값은 authStore 에 저장돼 화면이 바로 바뀐다. */
+export function useCheckApproval() {
+  return useMutation({ mutationFn: () => getCurrentMember() });
+}

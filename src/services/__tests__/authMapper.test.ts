@@ -34,7 +34,19 @@ describe("authMapper", () => {
       name: "열린문",
       department: "1목장",
       role: "USER",
+      approval: "approved",
     });
+  });
+
+  it.each([
+    ["0", "pending"],
+    ["2", "rejected"],
+    ["1", "approved"],
+    [null, "approved"],
+  ])("maps userStatus %s to %s", (userStatus, approval) => {
+    expect(
+      mapMemberFromMe({ id: "ylmc", userName: "열린문", userStatus }).approval,
+    ).toBe(approval);
   });
 
   it("maps duplicate availability without extra fields", () => {

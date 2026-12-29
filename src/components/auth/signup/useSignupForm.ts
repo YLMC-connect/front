@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useStepForm } from "@/hooks/useStepForm";
 import { getApiErrorMessage } from "@/lib/apiErrorMessage";
 import { isValidLoginId, sanitizeLoginId } from "@/lib/authValidation";
+import { homeHrefFor } from "@/lib/memberApproval";
 import { SignupCompletedError } from "@/services/authAdapter";
 import {
   emailPattern,
@@ -304,7 +305,8 @@ export function useSignupForm() {
     const { passwordConfirm: _passwordConfirm, ...signupInput } = values;
 
     signup.mutate(signupInput, {
-      onSuccess: () => form.leave(() => router.replace("/")),
+      onSuccess: (session) =>
+        form.leave(() => router.replace(homeHrefFor(session.member))),
       onError: (error) => {
         // 계정은 만들어졌다. 여기 두면 다시 가입하다 "이미 사용 중"에 막히므로 로그인 화면에서 이어 가게 한다.
         if (error instanceof SignupCompletedError)

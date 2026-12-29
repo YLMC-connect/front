@@ -304,7 +304,7 @@ function PostRow({
   categoryName?: string;
   onPress: () => void;
 }) {
-  // 나눔 탭 목록과 같은 줄: 상태(예약중·나눔완료)는 사진 왼쪽 위 배지, 나눔완료는 흐리게.
+  // 나눔 탭 목록과 같은 줄: 상태(예약중·나눔완료)는 사진 위에 보인다.
   return (
     <ShareCard
       title={post.title}
@@ -314,7 +314,6 @@ function PostRow({
       photo={post.thumbnailUri}
       thumbSeed={post.thumb}
       onPress={onPress}
-      style={post.state === "done" ? styles.rowDone : null}
       testID={`activity-post-${post.id}`}
     />
   );
@@ -424,9 +423,6 @@ const styles = StyleSheet.create({
   },
   groupList: {
     gap: theme.spacing[3],
-  },
-  rowDone: {
-    opacity: theme.opacity.soft,
   },
   body: {
     flexGrow: 1,

@@ -7,7 +7,7 @@ import { theme } from "../../constants/theme";
 import { AppText } from "./app-text";
 import { MotionPressable } from "./motion";
 
-/** 나눔 상태. 나눔중(open)은 표시 없음, 예약중·나눔완료는 사진 왼쪽 위 배지. */
+/** 나눔 상태. 나눔중(open)은 표시 없음, 예약중은 사진 아래 파란 띠, 나눔완료는 사진 전체 어두운 덮개. */
 export type ShareCardState = "open" | "reserved" | "done";
 
 const PHOTO_RADIUS = 10;
@@ -83,7 +83,6 @@ export function ShareCard({
   /** 사진이 없을 때 thumb1~6 중 고르는 값. */
   thumbSeed?: number;
   onPress?: () => void;
-  /** 끝난 항목 흐림(opacity-soft) 같은 모양은 부르는 쪽이 정한다. */
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
@@ -117,24 +116,30 @@ export function ShareCard({
           />
         )}
         <View pointerEvents="none" style={styles.photoLine} />
-        {/* 당근처럼 상태는 사진 안 왼쪽 위 작은 배지 하나로만 보인다. */}
+        {/* 글자를 읽기 전에 모양으로 갈리게, 예약중은 띠·나눔완료는 덮개로 다르게 덮는다. */}
         {state !== "open" ? (
           <View
-            style={styles.stateBadge}
+            style={done ? styles.doneCover : styles.reservedStrip}
             testID={testID ? `${testID}-${state}` : undefined}
           >
             <AppText
+              numberOfLines={1}
               variant="caption"
               weight="bold"
               tone="inverse"
-              style={styles.smallText}
             >
               {STATE_LABEL[state]}
             </AppText>
           </View>
         ) : null}
         {photoCount && photoCount >= 2 ? (
-          <View style={styles.countPill}>
+          <View
+            style={[
+              styles.countPill,
+              // 예약중 띠와 겹치지 않게 위로 올린다.
+              state === "open" ? null : styles.countPillTop,
+            ]}
+          >
             <AppText
               variant="caption"
               weight="semibold"
@@ -149,7 +154,11 @@ export function ShareCard({
 
       <View style={styles.body}>
         {category ? (
-          <AppText variant="caption" weight="semibold" tone="brand">
+          <AppText
+            variant="caption"
+            weight="semibold"
+            tone={done ? "muted" : "brand"}
+          >
             {category}
           </AppText>
         ) : null}
@@ -230,15 +239,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: PHOTO_INNER_LINE,
   },
-  // 사진 위 상태 배지: 반투명 어두운 바탕(photo-badge) + 흰 글자.
-  stateBadge: {
+  // 예약중: 사진은 그대로 보이고 아래에 파란 띠.
+  reservedStrip: {
     position: "absolute",
-    left: 5,
-    top: 5,
-    borderRadius: 6,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 3,
+  },
+  // 나눔완료: 사진 전체를 어둡게 덮고 가운데에 글자.
+  doneCover: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: theme.colors.photoBadge,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
   },
   countPill: {
     position: "absolute",
@@ -248,6 +264,10 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.photoBadge,
     paddingHorizontal: 6,
     paddingVertical: 1,
+  },
+  countPillTop: {
+    top: 5,
+    bottom: "auto",
   },
   // 사진 위 작은 라벨은 ShareCard 규격대로 11/16.
   smallText: {

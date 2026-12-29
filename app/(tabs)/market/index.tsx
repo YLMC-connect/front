@@ -154,8 +154,6 @@ export default function MarketScreen() {
       photo={post.thumbnailUrl}
       thumbSeed={post.thumbSeed}
       onPress={() => router.push(`/market/${post.id}`)}
-      // 나눔완료는 일부러 덜 보이게 흐린다(디자인 시스템 opacity-soft).
-      style={post.status === "done" ? styles.rowDone : null}
       testID={`market-post-${post.id}`}
     />
   );
@@ -440,8 +438,5 @@ const styles = StyleSheet.create({
     marginHorizontal: theme.layout.screenX,
     marginTop: theme.spacing[6],
     marginBottom: theme.spacing[2],
-  },
-  rowDone: {
-    opacity: theme.opacity.soft,
   },
 });

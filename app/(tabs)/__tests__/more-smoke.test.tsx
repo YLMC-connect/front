@@ -2,7 +2,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { useRouter } from "expo-router";
 import MoreScreen from "../more";
 import {
-  lifeStudyCardLine,
+  lifeStudyCardState,
   prayerCardState,
 } from "../../../src/components/more/moreCardText";
 import * as mypageService from "../../../src/services/mypageService";
@@ -22,14 +22,18 @@ const room = (over: Partial<PrayerOverviewRoom>): PrayerOverviewRoom => ({
   ...over,
 });
 
-const ongoing = (name: string, nextClass: string | null) => ({
+const ongoing = (
+  name: string,
+  nextClass: string | null,
+  week: string | null = null,
+) => ({
   cohortId: name,
   lifeStudyId: 1,
   name,
   cohortNumber: 3,
   period: null,
   progress: null,
-  week: null,
+  week,
   status: "ONGOING",
   nextClass,
   attendCount: null,
@@ -50,7 +54,9 @@ describe("더보기 화면", () => {
 
     expect(await screen.findByText("월요일 오전 기도방")).toBeTruthy();
     expect(screen.getByText("67%")).toBeTruthy();
-    expect(await screen.findByText("새가족의 삶 · 신청 중")).toBeTruthy();
+    expect(await screen.findByText(/새가족의 삶/)).toBeTruthy();
+    expect(screen.getByText("신청 중")).toBeTruthy();
+    expect(screen.getByText("07.08 개강")).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText("홍길동, 내 정보"));
     expect(push).toHaveBeenLastCalledWith("/mypage");
@@ -99,22 +105,38 @@ describe("더보기 화면", () => {
     ).toBe("월요일 오전 기도방 · 승인 대기 중");
   });
 
-  it("삶공부 카드는 다음 수업을 보이고, 지난 날짜는 보이지 않는다", () => {
+  it("삶공부 카드는 과정마다 주차·진도·다음 수업을 두 개까지 보인다", () => {
     const today = new Date(2026, 11, 29);
-    const line = (...rows: ReturnType<typeof ongoing>[]) =>
-      lifeStudyCardLine(
+    const state = (...rows: ReturnType<typeof ongoing>[]) =>
+      lifeStudyCardState(
         { completionCount: 0, applications: [], ongoing: rows, completed: [] },
         today,
       );
-    expect(line(ongoing("생명의 삶", "2027-01-09"))).toBe(
-      "생명의 삶 · 다음 수업 01.09 (토)",
+    const two = state(
+      ongoing("새로운 삶", "2027-01-02", "3/12주차"),
+      // 지난 수업 날짜는 보이지 않는다
+      ongoing("생명의 삶", "2026-12-01"),
     );
-    expect(line(ongoing("생명의 삶", "2026-12-01"))).toBe(
-      "생명의 삶 · 수강 중",
+    expect(two.line).toBeUndefined();
+    expect(two.rows[0]).toMatchObject({
+      cohort: "3기",
+      name: "새로운 삶",
+      progress: 25,
+      left: "3 / 12주차",
+      right: "다음 수업 01.02 (토)",
+    });
+    expect(two.rows[1]).toMatchObject({ left: "수강 중", right: undefined });
+
+    const three = state(
+      ongoing("가", null),
+      ongoing("나", null),
+      ongoing("다", null),
     );
-    expect(line(ongoing("생명의 삶", null), ongoing("말씀의 삶", null))).toBe(
-      "생명의 삶 외 1개 · 수강 중",
-    );
-    expect(line()).toBe("말씀으로 배우고 삶으로 자라가요");
+    expect(three.rows).toHaveLength(2);
+    expect(three.line).toBe("과정 1개 더 있어요");
+    expect(state()).toEqual({
+      rows: [],
+      line: "말씀으로 배우고 삶으로 자라가요",
+    });
   });
 });

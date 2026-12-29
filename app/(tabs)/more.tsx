@@ -1,16 +1,19 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { AppIcon } from "../../src/components/ui/app-icon";
+import { CohortTitle } from "../../src/components/life-study/LifeStudyCardParts";
 import { StickyHeaderScreen } from "../../src/components/layout/StickyHeaderScreen";
 import {
-  lifeStudyCardLine,
+  lifeStudyCardState,
   prayerCardState,
 } from "../../src/components/more/moreCardText";
 import {
   AppText,
   Avatar,
+  BarFooter,
   Card,
   MotionPressable,
+  ThinBar,
 } from "../../src/components/ui";
 import { ProgressBar } from "../../src/components/ui/progress-bar";
 import { theme } from "../../src/constants/theme";
@@ -22,7 +25,7 @@ import { useMyLifeStudies } from "../../src/hooks/useLifeStudyCourses";
 import { usePrayerOverview } from "../../src/hooks/usePrayers";
 import { useAuthStore } from "../../src/store/authStore";
 
-/** 기능마다 카드 하나. 이름 아래 한 줄에 내 상황을 보인다. 홈에서 바로 열리는 화면과 아직 쓸 수 없는 기능은 넣지 않는다. */
+/** 기능마다 카드 하나. 이름 아래에 내 상황을 보인다. 홈에서 바로 열리는 화면과 아직 쓸 수 없는 기능은 넣지 않는다. */
 export default function MoreScreen() {
   const router = useRouter();
   const androidBottomInset = useAndroidBottomInset();
@@ -31,6 +34,7 @@ export default function MoreScreen() {
   const prayers = usePrayerOverview();
   const courses = useMyLifeStudies();
   const prayer = prayerCardState(prayers.data);
+  const lifeStudy = lifeStudyCardState(courses.data);
 
   return (
     <StickyHeaderScreen
@@ -100,9 +104,26 @@ export default function MoreScreen() {
           testID="more-life-study"
         >
           <AppText variant="heading">삶공부</AppText>
-          <AppText variant="body" tone="muted">
-            {lifeStudyCardLine(courses.data)}
-          </AppText>
+          {lifeStudy.rows.map((row) => (
+            <View
+              key={row.key}
+              style={styles.course}
+              testID={`more-life-study-${row.key}`}
+            >
+              <CohortTitle cohort={row.cohort} title={row.name} />
+              {row.progress != null ? (
+                <View style={styles.courseBar}>
+                  <ThinBar value={row.progress} label={row.left} />
+                </View>
+              ) : null}
+              <BarFooter left={row.left} right={row.right} />
+            </View>
+          ))}
+          {lifeStudy.line ? (
+            <AppText variant="body" tone="muted">
+              {lifeStudy.line}
+            </AppText>
+          ) : null}
         </Card>
       </View>
     </StickyHeaderScreen>
@@ -136,6 +157,12 @@ const styles = StyleSheet.create({
   card: {
     gap: theme.spacing[1],
     marginHorizontal: theme.layout.screenX,
+  },
+  course: {
+    marginTop: theme.spacing[3],
+  },
+  courseBar: {
+    marginTop: theme.spacing[2],
   },
   progress: {
     marginTop: theme.spacing[3],

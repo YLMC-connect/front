@@ -3,7 +3,6 @@ import type { PrayerOverview } from "../../types/prayer";
 import { roomRate, roomTitle } from "../faith/faithLabels";
 import {
   buildMyLifeStudySections,
-  joinParts,
   nextClassInfo,
 } from "../life-study/lifeStudyFormat";
 
@@ -44,26 +43,51 @@ function upcomingClass(text?: string, today?: Date) {
   return hasDate && !info.dday ? undefined : info.label;
 }
 
-/** 더보기 삶공부 카드 한 줄. 수강 중 → 신청 중 → 소개 순서로 고른다. */
-export function lifeStudyCardLine(
+/** 카드에 보일 과정 수. 넘치면 "과정 N개 더 있어요". */
+const MAX_COURSES = 2;
+
+export type LifeStudyCardRow = {
+  key: string;
+  cohort?: string;
+  name: string;
+  /** 진도율(0~100). 모르면 막대를 그리지 않는다. */
+  progress?: number;
+  /** "4 / 12주차" 또는 상태 */
+  left: string;
+  /** "다음 수업 01.02 (토)" 또는 개강일 */
+  right?: string;
+};
+
+/** 더보기 삶공부 카드. 수강 중인 과정부터, 그다음 신청 중인 과정을 보인다. 없으면 소개 문구를 쓴다. */
+export function lifeStudyCardState(
   data?: MyPageLifeStudyHistoryDto,
   today?: Date,
-) {
+): { rows: LifeStudyCardRow[]; line?: string } {
   const sections = buildMyLifeStudySections(data);
   const rowsOf = (key: "ongoing" | "applications") =>
     sections.find((section) => section.key === key)?.rows ?? [];
 
-  const ongoing = rowsOf("ongoing");
-  if (ongoing.length > 0) {
-    return joinParts([
-      withRest(ongoing[0].name, ongoing.length),
-      ongoing.length === 1
-        ? (upcomingClass(ongoing[0].nextClass, today) ?? "수강 중")
-        : "수강 중",
-    ]);
-  }
-  const applications = rowsOf("applications");
-  return applications.length > 0
-    ? `${withRest(applications[0].name, applications.length)} · 신청 중`
-    : LIFE_STUDY_INTRO;
+  const all: LifeStudyCardRow[] = [
+    ...rowsOf("ongoing").map((row) => ({
+      key: row.key,
+      cohort: row.cohort,
+      name: row.name,
+      progress: row.progress,
+      left: row.week?.replace(/(\d+)\s*\/\s*(\d+)/, "$1 / $2") ?? "수강 중",
+      right: upcomingClass(row.nextClass, today),
+    })),
+    ...rowsOf("applications").map((row) => ({
+      key: row.key,
+      cohort: row.cohort,
+      name: row.name,
+      left: "신청 중",
+      right: row.start,
+    })),
+  ];
+  if (all.length === 0) return { rows: [], line: LIFE_STUDY_INTRO };
+  const rest = all.length - MAX_COURSES;
+  return {
+    rows: all.slice(0, MAX_COURSES),
+    line: rest > 0 ? `과정 ${rest}개 더 있어요` : undefined,
+  };
 }

@@ -84,9 +84,20 @@ describe("mypage history screens", () => {
 
   it("shows an empty state when there is no prayer history", async () => {
     jest.spyOn(prayerService, "fetchMyPrayerHistory").mockResolvedValue([]);
+    const router = {
+      back: jest.fn(),
+      canGoBack: () => true,
+      push: jest.fn(),
+      replace: jest.fn(),
+    };
+    jest.mocked(useRouter).mockReturnValue(router as never);
     renderWithClient(<PrayerHistoryScreen />);
 
     expect(await screen.findByTestId("prayer-history-empty")).toBeTruthy();
+    // 기도 화면 위에 기도 화면을 또 쌓지 않는다
+    fireEvent.press(screen.getByText("기도방 보러 가기"));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("shows applied courses before they start", async () => {

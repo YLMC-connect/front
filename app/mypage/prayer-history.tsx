@@ -101,7 +101,10 @@ export default function PrayerHistoryScreen() {
                 title="중보기도 활동이 없어요"
                 description="기도방에 참여하면 활동 기간이 여기에 보여요."
                 actionLabel="기도방 보러 가기"
-                onAction={() => router.push("/prayer")}
+                // 기도 화면에서 들어오므로 돌아간다. 위에 또 쌓으면 뒤로 누를 때 이 빈 화면이 다시 나온다.
+                onAction={() =>
+                  router.canGoBack() ? router.back() : router.replace("/prayer")
+                }
                 testID="prayer-history-empty"
               />
             ) : null}

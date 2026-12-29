@@ -6,19 +6,23 @@ import {
   nextClassInfo,
 } from "../life-study/lifeStudyFormat";
 
+// 자료를 아직 모를 때(받는 중·실패)만 소개 문구를 쓴다. 신청한 것이 없으면 그렇다고 알린다.
 const PRAYER_INTRO = "기도방에서 함께 기도해요";
 const LIFE_STUDY_INTRO = "말씀으로 배우고 삶으로 자라가요";
+const PRAYER_EMPTY = "아직 참여 중인 기도방이 없어요";
+const LIFE_STUDY_EMPTY = "아직 신청한 과정이 없어요";
 
 function withRest(text: string, count: number) {
   return count > 1 ? `${text} 외 ${count - 1}개` : text;
 }
 
-/** 더보기 기도 카드. 참여 중인 방 → 승인 대기 → 소개 순서로 고른다. 참여율은 참여 중인 방이 하나일 때만 보인다. */
+/** 더보기 기도 카드. 참여 중인 방 → 승인 대기 → 없음 순서로 고른다. 참여율은 참여 중인 방이 하나일 때만 보인다. */
 export function prayerCardState(overview?: PrayerOverview): {
   line: string;
   rate?: number;
 } {
-  const rooms = overview?.rooms ?? [];
+  if (!overview) return { line: PRAYER_INTRO };
+  const rooms = overview.rooms;
   const joined = rooms.filter((room) => room.status === "joined");
   if (joined.length > 0) {
     return {
@@ -31,7 +35,7 @@ export function prayerCardState(overview?: PrayerOverview): {
     line:
       pending.length > 0
         ? `${withRest(roomTitle(pending[0]), pending.length)} · 승인 대기 중`
-        : PRAYER_INTRO,
+        : PRAYER_EMPTY,
   };
 }
 
@@ -58,11 +62,12 @@ export type LifeStudyCardRow = {
   right?: string;
 };
 
-/** 더보기 삶공부 카드. 수강 중인 과정부터, 그다음 신청 중인 과정을 보인다. 없으면 소개 문구를 쓴다. */
+/** 더보기 삶공부 카드. 수강 중인 과정부터, 그다음 신청 중인 과정을 보인다. 없으면 없다고 알린다. */
 export function lifeStudyCardState(
   data?: MyPageLifeStudyHistoryDto,
   today?: Date,
 ): { rows: LifeStudyCardRow[]; line?: string } {
+  if (!data) return { rows: [], line: LIFE_STUDY_INTRO };
   const sections = buildMyLifeStudySections(data);
   const rowsOf = (key: "ongoing" | "applications") =>
     sections.find((section) => section.key === key)?.rows ?? [];
@@ -84,7 +89,7 @@ export function lifeStudyCardState(
       right: row.start,
     })),
   ];
-  if (all.length === 0) return { rows: [], line: LIFE_STUDY_INTRO };
+  if (all.length === 0) return { rows: [], line: LIFE_STUDY_EMPTY };
   const rest = all.length - MAX_COURSES;
   return {
     rows: all.slice(0, MAX_COURSES),

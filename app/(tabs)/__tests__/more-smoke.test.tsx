@@ -58,6 +58,9 @@ describe("더보기 화면", () => {
     expect(screen.getByText("신청 중")).toBeTruthy();
     expect(screen.getByText("07.08 개강")).toBeTruthy();
 
+    expect(screen.getByText("기도방 보기")).toBeTruthy();
+    expect(screen.getByText("과정 보기")).toBeTruthy();
+
     fireEvent.press(screen.getByLabelText("홍길동, 내 정보"));
     expect(push).toHaveBeenLastCalledWith("/mypage");
     fireEvent.press(screen.getByTestId("more-prayer"));
@@ -103,6 +106,10 @@ describe("더보기 화면", () => {
       prayerCardState({ rooms: [room({ status: "pending" })], requests: [] })
         .line,
     ).toBe("월요일 오전 기도방 · 승인 대기 중");
+    expect(prayerCardState({ rooms: [], requests: [] })).toEqual({
+      line: "아직 참여 중인 기도방이 없어요",
+    });
+    expect(prayerCardState(undefined).line).toBe("기도방에서 함께 기도해요");
   });
 
   it("삶공부 카드는 과정마다 주차·진도·다음 수업을 두 개까지 보인다", () => {
@@ -134,9 +141,10 @@ describe("더보기 화면", () => {
     );
     expect(three.rows).toHaveLength(2);
     expect(three.line).toBe("과정 1개 더 있어요");
-    expect(state()).toEqual({
-      rows: [],
-      line: "말씀으로 배우고 삶으로 자라가요",
-    });
+    // 신청한 과정이 없는 것과 아직 모르는 것을 구분한다
+    expect(state()).toEqual({ rows: [], line: "아직 신청한 과정이 없어요" });
+    expect(lifeStudyCardState(undefined, today).line).toBe(
+      "말씀으로 배우고 삶으로 자라가요",
+    );
   });
 });

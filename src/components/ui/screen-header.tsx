@@ -4,7 +4,9 @@ import { theme } from "../../constants/theme";
 import { useScaleHeightForFont } from "../../lib/fontScale";
 import { AnimatedLogoMark } from "../brand/AnimatedLogoMark";
 import { AppText } from "./app-text";
+import { AppIcon } from "./app-icon";
 import { GlassBackdrop } from "./glass-backdrop";
+import { MotionPressable } from "./motion";
 
 /** 머리글 로고 높이. 홈 머리줄과 같다. */
 export const HEADER_LOGO_HEIGHT = 30;
@@ -38,6 +40,7 @@ export function ScreenHeader({
   titleContent,
   subtitle,
   right,
+  onBack,
   blurTarget,
   topInset = 0,
   compact = false,
@@ -49,6 +52,8 @@ export function ScreenHeader({
   titleContent?: ReactNode;
   subtitle?: string;
   right?: ReactNode;
+  /** 주면 로고 자리에 뒤로 버튼을 둔다(더보기에서 여는 기도·삶공부처럼 탭이 아닌 화면). */
+  onBack?: () => void;
   blurTarget?: RefObject<View | null>;
   topInset?: number;
   compact?: boolean;
@@ -94,8 +99,25 @@ export function ScreenHeader({
           </View>
         ) : (
           // 탭 머리글은 홈처럼 왼쪽에 로고를 두고 제목을 잇는다.
-          <View style={styles.titleContent}>
-            <AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />
+          <View style={[styles.titleContent, onBack ? styles.withBack : null]}>
+            {onBack ? (
+              <MotionPressable
+                accessibilityLabel="뒤로"
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={onBack}
+                style={styles.back}
+                testID={`${testID}-back`}
+              >
+                <AppIcon
+                  name="chevron-left"
+                  size={28}
+                  color={theme.colors.text}
+                />
+              </MotionPressable>
+            ) : (
+              <AnimatedLogoMark height={HEADER_LOGO_HEIGHT} />
+            )}
             <AppText
               accessibilityRole="header"
               variant="title"
@@ -138,13 +160,24 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   textWithAction: {
-    // Room for home "내 정보" chip (avatar + label), not icon-only 44px.
+    // 오른쪽 버튼(글자 포함)이 들어갈 자리.
     paddingRight: 120,
   },
   titleContent: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
+  },
+  withBack: {
+    gap: theme.spacing[1],
+  },
+  // 아이콘 안쪽 여백만큼 왼쪽으로 당겨, 화살표가 본문 시작 줄에 맞게 보인다.
+  back: {
+    width: 32,
+    height: SCREEN_HEADER_TITLE_ROW_HEIGHT,
+    marginLeft: -theme.spacing[2],
+    alignItems: "center",
+    justifyContent: "center",
   },
   subtitle: {
     marginTop: 2,

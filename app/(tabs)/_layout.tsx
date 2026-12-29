@@ -47,26 +47,16 @@ const rootTabs = [
     icon: { off: "account-multiple-outline", on: "account-multiple" },
   },
   {
-    name: "prayer",
-    title: "기도",
-    href: "/prayer",
-    testID: "tab-prayer",
-    icon: { off: "hands-pray", on: "hands-pray" },
-  },
-  {
-    name: "life-study",
-    title: "삶공부",
-    href: "/life-study",
-    testID: "tab-life-study",
-    icon: {
-      off: "book-open-page-variant-outline",
-      on: "book-open-page-variant",
-    },
+    name: "more",
+    title: "더보기",
+    href: "/more",
+    testID: "tab-more",
+    icon: { off: "apps", on: "apps" },
   },
 ] as const satisfies readonly {
   name: string;
   title: string;
-  href: "/" | "/market" | "/group" | "/prayer" | "/life-study";
+  href: "/" | "/market" | "/group" | "/more";
   testID: string;
   icon: { off: IconName; on: IconName };
 }[];

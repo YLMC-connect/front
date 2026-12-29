@@ -6,10 +6,10 @@ import {
   useRouter,
 } from "expo-router";
 import { Alert } from "react-native";
-import PrayerDetailScreen from "../prayer/[id]";
-import PrayerApplyScreenRoute from "../prayer/apply";
-import PrayerScreen from "../prayer";
-import PrayerRequestScreenRoute from "../prayer/request";
+import PrayerDetailScreen from "../../prayer/[id]";
+import PrayerApplyScreenRoute from "../../prayer/apply";
+import PrayerScreen from "../../prayer";
+import PrayerRequestScreenRoute from "../../prayer/request";
 import { ApiError } from "../../../src/lib/apiClient";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import * as memberHooks from "../../../src/hooks/useMember";

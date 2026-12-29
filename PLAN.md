@@ -264,7 +264,7 @@ queryKeys.group.members(id); // ["group", "detail", id, "members"]
 | E2E           | Maestro (`.maestro/smoke.yml`)      | 로컬에서 `maestro test .maestro/smoke.yml` |
 
 - PR CI 는 `npm ci` + `npm run validate`(typecheck · lint · format:check · test:scripts · test). Maestro 는 PR CI 에서 돌리지 않는다 ([ADR 0005](docs/adr/0005-mobile-e2e-maestro-first.md)).
-- Maestro smoke 는 `com.ylmc.connect.dev` 개발 빌드에서 가입 → 로그인 → 5개 탭 진입을 `testID` 기준으로 확인한다.
+- Maestro smoke 는 `com.ylmc.connect.dev` 개발 빌드에서 가입 → 로그인 → 4개 탭 진입을 `testID` 기준으로 확인한다.
 - 훅 테스트는 `renderHook` + 테스트마다 새 `QueryClientProvider`. 서버 응답은 테스트 안의 fixture 로 만든다.
 
 ---
@@ -273,16 +273,15 @@ queryKeys.group.members(id); // ["group", "detail", id, "members"]
 
 `app/(tabs)/_layout.tsx` 기준.
 
-| 순서 | 탭명   | route         | 아이콘 (off / on)                                           | 주요 화면                        |
-| ---- | ------ | ------------- | ----------------------------------------------------------- | -------------------------------- |
-| 1    | 홈     | `/`           | `home-outline` / `home`                                     | 주일 말씀, 오늘의 기도, 새벽기도 |
-| 2    | 나눔   | `/market`     | `shopping-outline` / `shopping`                             | 목록 / 상세                      |
-| 3    | 동행   | `/group`      | `account-multiple-outline` / `account-multiple`             | 소모임·봉사 / 상세 / 공지 / 멤버 |
-| 4    | 기도   | `/prayer`     | `hands-pray` / `hands-pray`                                 | 기도방 / 신청 / 내 기도제목      |
-| 5    | 삶공부 | `/life-study` | `book-open-page-variant-outline` / `book-open-page-variant` | 과정 목록 / 상세 / 신청          |
+| 순서 | 탭명   | route     | 아이콘 (off / on)                               | 주요 화면                                |
+| ---- | ------ | --------- | ----------------------------------------------- | ---------------------------------------- |
+| 1    | 홈     | `/`       | `home-outline` / `home`                         | 주일 말씀, 오늘의 기도, 새벽기도         |
+| 2    | 나눔   | `/market` | `shopping-outline` / `shopping`                 | 목록 / 상세                              |
+| 3    | 동행   | `/group`  | `account-multiple-outline` / `account-multiple` | 소모임·봉사 / 상세 / 공지 / 멤버         |
+| 4    | 더보기 | `/more`   | `apps` / `apps`                                 | 내 정보 진입, 기도·삶공부 등 기능 아이콘 |
 
-- 상세는 각 탭의 중첩 Stack 에 push 된다. MY(`/mypage`)·새벽기도 상세(`/dawn`)·등록 모달(`/modal/*`)은 탭 밖 루트 Stack 이다.
-- MY 는 하단 탭이 아니라 홈의 `내 정보` 진입점에서 연다.
+- 상세는 각 탭의 중첩 Stack 에 push 된다. 기도(`/prayer`)·삶공부(`/life-study`)·MY(`/mypage`)·새벽기도 상세(`/dawn`)·등록 모달(`/modal/*`)은 탭 밖 루트 Stack 이다.
+- 기도·삶공부는 더보기의 아이콘, MY 는 더보기 맨 위 이름 줄에서 연다. 앞으로 늘어나는 기능은 더보기에 아이콘으로 더하고, 아직 쓸 수 없는 기능은 두지 않는다.
 - 아이콘은 `AppIcon`(Lucide) 이름이다 (ADR 0007).
 
 ---

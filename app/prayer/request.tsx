@@ -1,12 +1,12 @@
-import { useTimedMessage } from "../../../src/hooks/useTimedMessage";
-import { alertApiError } from "../../../src/lib/alertApiError";
+import { useTimedMessage } from "../../src/hooks/useTimedMessage";
+import { alertApiError } from "../../src/lib/alertApiError";
 import { BlurTargetView } from "expo-blur";
 import { InfoBox } from "@/components/ui/info-box";
-import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
+import { prayerApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { router } from "expo-router";
 import { useState, useRef } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
-import { Screen } from "../../../src/components/layout/Screen";
+import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
   Badge,
@@ -21,20 +21,20 @@ import {
   Toast,
   GlassTopBar,
   useGlassTopBarScroll,
-} from "../../../src/components/ui";
-import { theme } from "../../../src/constants/theme";
-import { SAVING_MESSAGE, useStepForm } from "../../../src/hooks/useStepForm";
+} from "../../src/components/ui";
+import { theme } from "../../src/constants/theme";
+import { SAVING_MESSAGE, useStepForm } from "../../src/hooks/useStepForm";
 import {
   useMyPrayerTopics,
   useRequestPrayerTopicAnswer,
-} from "../../../src/hooks/usePrayers";
+} from "../../src/hooks/usePrayers";
 import type {
   PrayerTopicDto,
   PrayerTopicStatus,
-} from "../../../src/types/prayerApi";
-import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
-import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
-import { isQueryFailed, isQueryOffline } from "../../../src/lib/queryState";
+} from "../../src/types/prayerApi";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { usePullRefresh } from "../../src/hooks/usePullRefresh";
+import { isQueryFailed, isQueryOffline } from "../../src/lib/queryState";
 
 type RequestStatusTone = "info" | "neutral" | "warning" | "danger";
 

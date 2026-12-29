@@ -1,12 +1,12 @@
-import { alertApiError } from "../../../src/lib/alertApiError";
+import { alertApiError } from "../../src/lib/alertApiError";
 import { BlurTargetView } from "expo-blur";
 import { RadioRow } from "@/components/ui/checkbox";
-import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
+import { prayerApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { InfoBox } from "@/components/ui/info-box";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import { Screen } from "../../../src/components/layout/Screen";
+import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
   ConfirmDialog,
@@ -17,21 +17,21 @@ import {
   GlassTopBar,
   ListSkeleton,
   useGlassTopBarScroll,
-} from "../../../src/components/ui";
-import { theme } from "../../../src/constants/theme";
+} from "../../src/components/ui";
+import { theme } from "../../src/constants/theme";
 import {
   useAndroidBottomInset,
   withBottomInset,
-} from "../../../src/hooks/useAndroidBottomInset";
-import { useMemberMe } from "../../../src/hooks/useMember";
+} from "../../src/hooks/useAndroidBottomInset";
+import { useMemberMe } from "../../src/hooks/useMember";
 import {
   useCreatePrayerApplication,
   usePrayerOpenCohorts,
   usePrayerOverview,
-} from "../../../src/hooks/usePrayers";
-import { isQueryFailed, isQueryOffline } from "../../../src/lib/queryState";
-import type { PrayerPeriod, PrayerWeekday } from "../../../src/types/prayer";
-import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+} from "../../src/hooks/usePrayers";
+import { isQueryFailed, isQueryOffline } from "../../src/lib/queryState";
+import type { PrayerPeriod, PrayerWeekday } from "../../src/types/prayer";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 /** 신청을 마치면 토스트를 이만큼 보인 뒤 이전 화면으로 돌아간다. */
 const LEAVE_AFTER_TOAST_MS = 1500;

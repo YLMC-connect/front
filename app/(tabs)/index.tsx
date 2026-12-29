@@ -9,7 +9,6 @@ import { StickyHeaderScreen } from "../../src/components/layout/StickyHeaderScre
 import { HEADER_LOGO_HEIGHT } from "../../src/components/ui/screen-header";
 import {
   AppText,
-  Avatar,
   Badge,
   Card,
   ConfirmDialog,
@@ -24,7 +23,6 @@ import {
   withBottomInset,
 } from "../../src/hooks/useAndroidBottomInset";
 import { useHomeCards } from "../../src/hooks/useHome";
-import { useAuthStore } from "../../src/store/authStore";
 import { isQueryFailed } from "../../src/lib/queryState";
 
 function resolveCategoryAndDate(
@@ -40,12 +38,10 @@ function resolveCategoryAndDate(
 export default function HomeScreen() {
   const androidBottomInset = useAndroidBottomInset();
   const router = useRouter();
-  const currentUser = useAuthStore((state) => state.currentUser);
   const cards = useHomeCards();
   const [sermonThumbFallback, setSermonThumbFallback] = useState(false);
   // 잘못 눌러 유튜브 앱으로 넘어가지 않게, 열기 전에 한 번 묻는다
   const [sermonConfirmOpen, setSermonConfirmOpen] = useState(false);
-  const fullName = currentUser?.name?.trim() || "성도";
   const sundaySermon = cards.sermon.data ?? null;
   const dawnPrayer = cards.dawnPrayer.data ?? null;
   const dailyPrayer = cards.dailyPrayer.data ?? null;
@@ -98,33 +94,6 @@ export default function HomeScreen() {
       onRefresh={() => void cards.refetch()}
     >
       <View style={styles.body}>
-        {/* 이름·아바타·"내 정보" 어디를 눌러도 마이페이지로 간다(한 줄 전체가 버튼). */}
-        <MotionPressable
-          accessibilityHint="마이페이지로 이동해요"
-          accessibilityLabel={`${fullName}, 내 정보`}
-          accessibilityRole="button"
-          onPress={() => router.push("/mypage")}
-          style={styles.greetingCard}
-          testID="home-greeting"
-        >
-          <View style={styles.userRow}>
-            <Avatar name={fullName} size={36} seed={fullName} />
-            <AppText variant="heading" style={styles.userName}>
-              {fullName}
-            </AppText>
-          </View>
-          <View style={styles.profileButton} testID="home-open-mypage">
-            <AppText variant="caption" tone="brand" style={styles.profileLabel}>
-              내 정보
-            </AppText>
-            <AppIcon
-              name="chevron-right"
-              size={16}
-              color={theme.colors.primaryStrong}
-            />
-          </View>
-        </MotionPressable>
-
         <UpcomingScheduleCard />
 
         {isError ? (
@@ -219,6 +188,22 @@ export default function HomeScreen() {
                       </View>
                     );
                   })}
+                  {/* 기도가 더보기 안에 있어, 홈에서 바로 가는 길을 둔다. */}
+                  <MotionPressable
+                    accessibilityRole="button"
+                    onPress={() => router.push("/prayer")}
+                    style={styles.dailyRoomLink}
+                    testID="home-open-prayer"
+                  >
+                    <AppText variant="label" weight="semibold" tone="brand">
+                      내 기도방 가기
+                    </AppText>
+                    <AppIcon
+                      name="chevron-right"
+                      size={20}
+                      color={theme.colors.primaryStrong}
+                    />
+                  </MotionPressable>
                 </Card>
               </FadeInList>
             ) : null}
@@ -378,16 +363,6 @@ const styles = StyleSheet.create({
   content: {
     paddingBottom: 112,
   },
-  profileButton: {
-    minHeight: theme.layout.touchTarget,
-    paddingVertical: theme.spacing[1],
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  profileLabel: {
-    fontWeight: theme.fontWeight.semibold,
-  },
   loading: {
     paddingHorizontal: theme.layout.screenX,
     paddingTop: theme.spacing[2],
@@ -402,24 +377,6 @@ const styles = StyleSheet.create({
   },
   cardsWrap: {
     gap: theme.layout.screenX,
-  },
-  greetingCard: {
-    marginHorizontal: theme.layout.screenX,
-    paddingVertical: theme.spacing[1],
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  userRow: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  userName: {
-    flexShrink: 1,
   },
   // 오늘의 기도는 홈의 강조 카드(accent, primary-subtle 바탕) 하나.
   dailyCard: {
@@ -451,6 +408,17 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing[4],
     borderTopWidth: 1,
     borderTopColor: theme.colors.primary200,
+  },
+  dailyRoomLink: {
+    marginTop: theme.spacing[4],
+    paddingTop: theme.spacing[2],
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.primary200,
+    minHeight: theme.layout.touchTarget,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing[1],
   },
   // 주일 말씀은 사진·머리글이 각자 안쪽 여백을 가져 카드 안쪽 여백을 비운다.
   sermonCard: {

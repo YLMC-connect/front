@@ -1,11 +1,11 @@
 import { Stack } from "expo-router";
-import { theme } from "../../../src/constants/theme";
-import { useStackAnimation } from "../../../src/hooks/useStackAnimation";
-import { NO_SCROLL_EDGE_EFFECTS } from "../../../src/constants/scrollEdge";
+import { theme } from "../../src/constants/theme";
+import { useStackAnimation } from "../../src/hooks/useStackAnimation";
+import { NO_SCROLL_EDGE_EFFECTS } from "../../src/constants/scrollEdge";
 
 /**
- * 링크·알림으로 상세(/market/1 등)를 바로 열어도 아래에 목록을 깐다.
- * 없으면 탭 스택에 상세만 남아 뒤로가기가 홈으로 가고, 탭을 다시 눌러도 상세가 보인다.
+ * 기도는 탭이 아니라 더보기에서 여는 루트 화면이다(탭 막대 위에 쌓이고 뒤로 누르면 온 곳으로 간다).
+ * 링크·알림으로 상세(/prayer/1 등)를 바로 열어도 아래에 목록을 깐다.
  */
 export const unstable_settings = { initialRouteName: "index" };
 

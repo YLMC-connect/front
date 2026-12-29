@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import LifeStudyAttendanceScreen from "../life-study/attendance";
+import LifeStudyAttendanceScreen from "../../life-study/attendance";
 import { toDateKey } from "../../../src/lib/calendar";
 import * as lifeStudyService from "../../../src/services/lifeStudyService";
 import { renderWithClient } from "../../../src/test/renderWithClient";

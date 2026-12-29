@@ -93,6 +93,8 @@ describe("root auth route guard", () => {
 
     expect(screen.queryByTestId("route-(auth)")).toBeNull();
     expect(screen.getByTestId("route-(tabs)")).toBeTruthy();
+    expect(screen.getByTestId("route-prayer")).toBeTruthy();
+    expect(screen.getByTestId("route-life-study")).toBeTruthy();
     expect(screen.getByTestId("route-modal/market-new")).toBeTruthy();
     expect(screen.getByTestId("route-modal/group-new")).toBeTruthy();
     expect(screen.getByTestId("route-modal/prayer-new")).toBeTruthy();

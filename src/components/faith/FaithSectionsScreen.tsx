@@ -1,13 +1,10 @@
 import { useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   usePrayerOpenCohorts,
   usePrayerOverview,
 } from "../../hooks/usePrayers";
-import {
-  useAndroidBottomInset,
-  withBottomInset,
-} from "../../hooks/useAndroidBottomInset";
-import { useTabReselect } from "../../hooks/useTabReselect";
+import { useBackToMore } from "../../hooks/useBackToMore";
 import { useScaleHeightForFont } from "../../lib/fontScale";
 import { StickyHeaderScreen } from "../layout/StickyHeaderScreen";
 import { SegmentedTabs } from "../ui";
@@ -17,26 +14,29 @@ import {
   type PrayerSegment,
 } from "./FaithPrayerContent";
 import { PrayerFloatingMenu } from "./FaithParts";
-import { styles } from "./faithSectionsStyles";
+import { PRAYER_BODY_BOTTOM, styles } from "./faithSectionsStyles";
 
 const SEGMENT_STICKY_HEIGHT = 60;
 
-/** 기도 탭 화면. 삶공부 탭은 `LifeStudyListScreen` 을 쓴다. */
+/** 기도 첫 화면(더보기에서 연다). 삶공부는 `LifeStudyListScreen` 을 쓴다. */
 export function FaithSectionsScreen() {
-  const androidBottomInset = useAndroidBottomInset();
   const scaleForFont = useScaleHeightForFont();
   const [segment, setSegment] = useState<PrayerSegment>("mine");
   const prayerQuery = usePrayerOverview();
   // 신청 가능한 기도방은 '기도방 신청' 세그먼트를 볼 때만 받는다
   const openQuery = usePrayerOpenCohorts({ enabled: segment === "apply" });
-  // 기도 탭을 다시 누르면 첫 세그먼트(내 기도)로 돌아간다
-  useTabReselect(() => setSegment("mine"));
+  const goBack = useBackToMore();
+  const insets = useSafeAreaInsets();
 
   return (
     <StickyHeaderScreen
-      contentContainerStyle={withBottomInset(styles.body, androidBottomInset)}
+      contentContainerStyle={[
+        styles.body,
+        { paddingBottom: PRAYER_BODY_BOTTOM + insets.bottom },
+      ]}
       testID="screen-faith"
       title="기도"
+      onBack={goBack}
       subtitle="함께 기도하고 응답을 나눠요"
       refreshing={
         prayerQuery.isRefetching ||

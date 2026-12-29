@@ -2,18 +2,15 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useRouteBase } from "../../lib/routeBase";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../constants/theme";
 import {
   useLifeStudyOverview,
   useManagedLifeStudyCohorts,
   useMyLifeStudies,
 } from "../../hooks/useLifeStudyCourses";
-import {
-  useAndroidBottomInset,
-  withBottomInset,
-} from "../../hooks/useAndroidBottomInset";
 import { useMotionRouteParam } from "../../hooks/useMotionRouteParam";
-import { useTabReselect } from "../../hooks/useTabReselect";
+import { useBackToMore } from "../../hooks/useBackToMore";
 import { useScaleHeightForFont } from "../../lib/fontScale";
 import type {
   LifeStudyOverview,
@@ -76,16 +73,16 @@ export function LifeStudyListScreen() {
       router.setParams({ segment: next === "open" ? undefined : next });
     },
   );
-  // 삶공부 탭을 다시 누르면 첫 세그먼트(신청 가능)로 돌아간다
-  useTabReselect(() => setSegment("open"));
+  const goBack = useBackToMore();
 
   const current = segment === "mine" ? mine : overview;
-  const androidBottomInset = useAndroidBottomInset();
+  const insets = useSafeAreaInsets();
 
   return (
     <StickyHeaderScreen
       testID="screen-faith"
       title="삶공부"
+      onBack={goBack}
       subtitle="말씀으로 배우고 삶으로 자라가요"
       refreshing={current.isRefetching}
       onRefresh={() => {
@@ -103,7 +100,10 @@ export function LifeStudyListScreen() {
       }
       stickyControlsHeight={scaleForFont(SEGMENT_STICKY_HEIGHT)}
       stickyControlsHideMode="direction"
-      contentContainerStyle={withBottomInset(styles.body, androidBottomInset)}
+      contentContainerStyle={[
+        styles.body,
+        { paddingBottom: theme.spacing[8] + insets.bottom },
+      ]}
     >
       {segment === "mine" ? (
         <MyCourses
@@ -622,7 +622,6 @@ const styles = StyleSheet.create({
   // 떠 있는 탭바에 마지막 카드가 가리지 않게 홈 탭과 같은 아래 여백을 둔다
   body: {
     flexGrow: 1,
-    paddingBottom: 112,
   },
   fill: {
     flexGrow: 1,

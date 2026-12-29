@@ -1,4 +1,4 @@
-import { alertApiError } from "../../../src/lib/alertApiError";
+import { alertApiError } from "../../src/lib/alertApiError";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -7,10 +7,10 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Screen } from "../../../src/components/layout/Screen";
-import { routeId } from "../../../src/components/life-study/detail/lifeStudyDetailData";
-import { formatMonthDay } from "../../../src/components/life-study/lifeStudyFormat";
-import { AppIcon } from "../../../src/components/ui/app-icon";
+import { Screen } from "../../src/components/layout/Screen";
+import { routeId } from "../../src/components/life-study/detail/lifeStudyDetailData";
+import { formatMonthDay } from "../../src/components/life-study/lifeStudyFormat";
+import { AppIcon } from "../../src/components/ui/app-icon";
 import {
   AppText,
   Avatar,
@@ -22,26 +22,26 @@ import {
   MotionPressable,
   GlassTopBar,
   useGlassTopBarScroll,
-} from "../../../src/components/ui";
-import { lifeStudyApiErrorMessages } from "../../../src/constants/apiErrorMessages";
-import { theme } from "../../../src/constants/theme";
+} from "../../src/components/ui";
+import { lifeStudyApiErrorMessages } from "../../src/constants/apiErrorMessages";
+import { theme } from "../../src/constants/theme";
 import {
   useLifeStudyAttendanceRoster,
   useLifeStudyClasses,
   useSetLifeStudyAttendance,
-} from "../../../src/hooks/useLifeStudyCourses";
-import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
-import { toDateKey } from "../../../src/lib/calendar";
+} from "../../src/hooks/useLifeStudyCourses";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
+import { toDateKey } from "../../src/lib/calendar";
 import {
   attendableClasses,
   attendanceClassLabel,
   defaultAttendanceClass,
   firstRegularClass,
   sortStudentsByName,
-} from "../../../src/lib/lifeStudyAttendance";
-import type { LifeStudyAttendanceStudentDto } from "../../../src/types/lifeStudyApi";
-import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
-import { isQueryFailed } from "../../../src/lib/queryState";
+} from "../../src/lib/lifeStudyAttendance";
+import type { LifeStudyAttendanceStudentDto } from "../../src/types/lifeStudyApi";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { isQueryFailed } from "../../src/lib/queryState";
 
 /**
  * 삶공부 출석체크 (팀장·삶공부 담당·관리자).

@@ -77,6 +77,8 @@ export function AuthRouteNavigator() {
           <Stack.Screen name="calendar" options={stackAnimation} />
           <Stack.Screen name="schedule/[id]" options={stackAnimation} />
           <Stack.Screen name="mypage" options={stackAnimation} />
+          <Stack.Screen name="prayer" options={stackAnimation} />
+          <Stack.Screen name="life-study" options={stackAnimation} />
           <Stack.Screen
             name="modal/market-new"
             options={{ presentation: "modal" }}

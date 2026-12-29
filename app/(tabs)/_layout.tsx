@@ -1,4 +1,3 @@
-import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { LinearGradient } from "expo-linear-gradient";
 import { Tabs, usePathname } from "expo-router";
@@ -18,11 +17,10 @@ import {
   TabBlurTargetContext,
   useTabBlurTarget,
 } from "../../src/components/layout/TabBlurTargetContext";
+import { TabIcon, type TabIconName } from "../../src/components/layout/TabIcon";
 import { GlassBackdrop } from "../../src/components/ui/glass-backdrop";
 import { theme } from "../../src/constants/theme";
 import { useAndroidBottomInset } from "../../src/hooks/useAndroidBottomInset";
-
-type IconName = AppIconName;
 
 const rootTabs = [
   {
@@ -30,42 +28,42 @@ const rootTabs = [
     title: "홈",
     href: "/",
     testID: "tab-home",
-    icon: { off: "home-outline", on: "home" },
+    icon: "home",
   },
   {
     name: "market",
     title: "나눔",
     href: "/market",
     testID: "tab-market",
-    icon: { off: "shopping-outline", on: "shopping" },
+    icon: "market",
   },
   {
     name: "group",
     title: "소모임",
     href: "/group",
     testID: "tab-group",
-    icon: { off: "account-multiple-outline", on: "account-multiple" },
+    icon: "group",
   },
   {
     name: "volunteer",
     title: "봉사",
     href: "/volunteer",
     testID: "tab-volunteer",
-    icon: { off: "volunteer", on: "volunteer" },
+    icon: "volunteer",
   },
   {
     name: "more",
     title: "더보기",
     href: "/more",
     testID: "tab-more",
-    icon: { off: "apps", on: "apps" },
+    icon: "more",
   },
 ] as const satisfies readonly {
   name: string;
   title: string;
   href: "/" | "/market" | "/group" | "/volunteer" | "/more";
   testID: string;
-  icon: { off: IconName; on: IconName };
+  icon: TabIconName;
 }[];
 
 type RootTab = (typeof rootTabs)[number];
@@ -84,20 +82,10 @@ export default function TabsLayout() {
     <TabBlurTargetContext.Provider value={blurTarget}>
       <Tabs
         tabBar={(props) => <AppTabBar {...props} />}
-        screenOptions={({ route }) => ({
+        screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: theme.colors.bg },
-          tabBarIcon: ({ color, size }) => {
-            const tab = findRootTab(route.name);
-            return (
-              <AppIcon
-                name={tab?.icon.off ?? "circle-outline"}
-                size={size}
-                color={typeof color === "string" ? color : undefined}
-              />
-            );
-          },
-        })}
+        }}
       >
         {rootTabs.map((tab) => (
           <Tabs.Screen
@@ -391,16 +379,7 @@ function AppTabButton({
       style={styles.tabItem}
     >
       <Animated.View style={iconStyle}>
-        <AppIcon
-          name={
-            focused
-              ? (tab?.icon.on ?? "circle")
-              : (tab?.icon.off ?? "circle-outline")
-          }
-          size={20}
-          color={color}
-          weight={focused ? "bold" : "linear"}
-        />
+        {tab ? <TabIcon name={tab.icon} color={color} /> : null}
       </Animated.View>
       <Text
         numberOfLines={1}

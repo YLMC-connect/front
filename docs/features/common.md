@@ -12,7 +12,7 @@
 - API origin 은 로컬 `.env` 의 `EXPO_PUBLIC_API_URL`. 없으면 `app.config.ts` 가 실패한다. 처음 실행 안내는 `docs/GETTING_STARTED.md`, `.env.example`.
 - `apiClient` 는 `{ code, message, data }` envelope 에서 `data` 만 돌려주고, Authorization 헤더와 401 시 토큰 재발급 후 1회 재시도를 맡는다.
 - 루트 탭은 홈/나눔/소모임/봉사/더보기 5개, 상세는 각 탭의 중첩 Stack(`slide_from_right`, 배경 `theme.colors.bg`). MY(`app/mypage`)·`dawn`·등록 모달은 탭 밖 루트 Stack 에 있다.
-- 루트 탭 목록은 glass sticky 헤더 + `StickyHeaderScreen`. 당겨서 새로고침 표시(`RefreshIndicator`)는 사용자가 직접 끌어내렸을 때만 보이고, 인터넷이 끊기면 `OfflineBanner` 를 띄운다.
+- 루트 탭 목록은 glass sticky 헤더 + `StickyHeaderScreen`. 당겨서 새로고침 표시는 사용자가 직접 끌어내렸을 때만 보이고(iOS 는 `RefreshIndicator`, Android 는 기본 스피너를 앱 색으로. Android 는 기본 스피너를 투명 색으로 숨길 수 없어 함께 쓰면 둘이 겹친다), 인터넷이 끊기면 `OfflineBanner` 를 띄운다.
 - 하단 고정 CTA 는 `FloatingBottomBar`(그라데이션 배경, Safe Area 바닥 인셋 자동 계산, 본문은 `FLOATING_BOTTOM_BAR_INSET` 만큼 비움)로 통일.
 - React Query 캐시는 AsyncStorage 에 24시간 저장한다. 로그아웃·새 로그인 때 메모리·기기 캐시를 모두 지운다.
 - 오류 리포트는 Sentry. `app/_layout.tsx` 가 `initSentry()` 를 부르고, 서버 응답 형식 오류(`INVALID_RESPONSE`)는 `queryClient` 의 Query/MutationCache `onError` 가 보고한다.
@@ -53,7 +53,7 @@
 - **글꼴·아이콘은 공통 컴포넌트가 고른다** — 글자는 `AppText` 나 `@/components/ui/text` 의 `Text`·`TextInput` 으로 그려야 굵기에 맞는 Pretendard 파일이 쓰인다(react-native `Text` 를 바로 쓰면 시스템 글꼴). 글꼴 파일은 iOS·Android 는 빌드할 때 앱에 넣고(`app.config.ts` 의 `expo-font`), 웹만 켤 때 읽는다(`fontAssets.web.ts`). 글꼴을 바꾸거나 더하면 앱을 새로 빌드해야 하고, 그 전 빌드에서는 시스템 글꼴로 보인다. 한국어 줄바꿈은 `AppText` 기본값 `lineBreakStrategyIOS="hangul-word"`. 아이콘은 `AppIcon`(Lucide).
 - **스타일은 React Native StyleSheet + `theme` 단일 표준 (ADR 0006)** — Gluestack UI·NativeWind 는 쓰지 않는다. 공통 UI 는 `src/components/ui` 에 있고 `index.tsx` 가 barrel export 한다.
 - **카드는 역할별 3가지만 쓴다** — `Card variant` 로 고르고 style 덧쓰기는 여백·안쪽 배치만 둔다. 모서리 16·안쪽 20(`theme.layout.cardPadding`) 은 셋 다 같다. view(기본, `onPress` 없음): 흰 바탕 + 1px `border`, 그림자 없음. press(기본, `onPress` 있음): 흰 바탕 + `shadow.md` + 오른쪽 › 20, 누르면 바탕 `surfaceSubtle`·0.97 축소 — 화면에 이미 화살표가 있으면 `chevron={false}`. accent: `primarySubtle` 바탕, 테두리·그림자 없음, 화면당 하나(홈은 오늘의 기도). 홈 큰 카드를 radius-xl + primary 바탕으로 두던 규칙은 없앴다. (#407)
-- **끝난 항목은 일부러 흐리게 둔다** — 모집완료 카드는 `theme.opacity.disabled`(0.5), 나눔완료는 `theme.opacity.soft`(0.8). 대비가 4.5:1 아래로 내려가는 것은 접근성 점검(#237)에서 확인 후 의도적으로 유지했고, 배지 글자로 상태를 함께 알린다.
+- **끝난 항목은 일부러 흐리게 둔다** — 모집완료 카드는 `theme.opacity.disabled`(0.5), 나눔완료는 상세 본문만 `theme.opacity.soft`(0.8). 나눔 목록은 흐리지 않고 사진 덮개와 회색 글자로 알린다. 대비가 4.5:1 아래로 내려가는 것은 접근성 점검(#237)에서 확인 후 의도적으로 유지했고, 배지 글자로 상태를 함께 알린다.
 - **날짜·달 넘김은 `PeriodStepper`** — "‹ 2026년 12월 ›" 처럼 둥근 테두리 화살표(44)를 글자와 함께 가운데에 모은다. 화면 끝 상단바 `‹ 뒤로` 와 헷갈리지 않게 하려는 모양. 넘길 곳이 없으면 그 화살표를 흐리게 막는다. 캘린더 달·말씀요약 날짜·날짜 선택기 달이 쓴다.
 - **버튼은 역할 3단계 + 위험** — 높이·글자는 `variant` 가 정한다. 주(`primary`): 파랑 꽉 참 52·body 17, 화면당 하나. 보조(`secondary`·`outline`): 연한 파랑 채움(primary-subtle, 눌림 primary-200, 글자 primary-strong), 테두리 없음 48·label 15 — 테두리(outline) 모양 버튼은 쓰지 않는다. 바텀시트 취소 버튼도 같은 채움. 글자(`ghost`·`text`): 바탕 없이 파랑 15 + ›, 누름 영역 44 — 상세의 작은 행동(`DetailMiniAction`)·전체보기 류. 위험(`danger`)과 처리 중(점 세 개) 모습은 예전 그대로이고 `size`(md 44·dialog 48·lg 52)는 위험 버튼에만 쓰인다. 비활성은 모양 그대로 50% 흐림(`theme.opacity.disabled`, 위험은 예전 덮개). 비활성 이유는 Button 이 받지 않고, 화면이 알맞은 자리(입력칸 아래·섹션 위 안내)에 적는다.
 - **확인 다이얼로그는 버튼을 세로로 쌓는다** — 폭 최대 320, 주 버튼(52, 꽉 참) 위 · 바탕 없는 취소 글자 버튼(44, › 없음, 보조 글자색) 아래. 위험 동작은 제목 위 경고 원 아이콘(48, danger-subtle) + 빨강 주 버튼. 제목 heading 20, 본문 body 17 본문색. 바텀시트(`RadioSheet`)는 버튼 두 개를 가로로 두고 둘 다 52 로 맞춘다.

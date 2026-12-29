@@ -1,6 +1,7 @@
 import { AppIcon } from "@/components/ui/app-icon";
 import { useRouter, type Href } from "expo-router";
-import { useRef, useState, type ComponentProps } from "react";
+import Constants from "expo-constants";
+import { useRef, useState } from "react";
 import { BlurTargetView } from "expo-blur";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
@@ -22,46 +23,31 @@ import { FontSizePicker } from "../../src/components/font-size";
 import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
-type IconName = ComponentProps<typeof AppIcon>["name"];
-
 type MenuItem = {
   label: string;
-  icon: IconName;
   href: Href;
 };
 
-/** 내 활동: 가장 자주 여는 세 가지라 3칸 큰 타일로 올린다. */
-const activityTiles: readonly (MenuItem & { short: string; testID: string })[] =
-  [
-    {
-      label: "활동 내역",
-      short: "활동 내역",
-      icon: "history",
-      href: "/mypage/activity",
-      testID: "mypage-tile-activity",
-    },
-    {
-      label: "중보기도 활동",
-      short: "중보기도",
-      icon: "hands-pray",
-      href: "/mypage/prayer-history",
-      testID: "mypage-tile-prayer",
-    },
-    {
-      label: "삶공부 수강 내역",
-      short: "삶공부",
-      icon: "menu-book",
-      href: "/mypage/life-study-history",
-      testID: "mypage-tile-life-study",
-    },
-  ];
-
-/** 나머지 메뉴는 한 목록에 모은다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼(연회색 채움). */
-const menuItems: readonly MenuItem[] = [
-  { label: "비밀번호 변경", icon: "verified-user", href: "/mypage/password" },
-  { label: "자주 묻는 질문", icon: "help-outline", href: "/mypage/faq" },
-  { label: "약관 · 정책", icon: "description", href: "/mypage/terms" },
+/** 더보기에 있는 기도·삶공부는 여기에 다시 두지 않는다. */
+const menuSections: readonly { title: string; items: readonly MenuItem[] }[] = [
+  {
+    title: "내 활동",
+    items: [{ label: "활동 내역", href: "/mypage/activity" }],
+  },
+  {
+    title: "계정",
+    items: [{ label: "비밀번호 변경", href: "/mypage/password" }],
+  },
+  {
+    title: "도움말",
+    items: [
+      { label: "자주 묻는 질문", href: "/mypage/faq" },
+      { label: "약관 · 정책", href: "/mypage/terms" },
+    ],
+  },
 ];
+
+const appVersion = Constants.expoConfig?.version;
 
 export default function MyPageScreen() {
   const router = useRouter();
@@ -112,14 +98,14 @@ export default function MyPageScreen() {
             }
           >
             {/* 프로필 줄 전체를 누르면 프로필 수정으로 간다. */}
-            <Card
-              variant="press"
-              style={styles.profileCard}
+            <MotionPressable
+              accessibilityRole="button"
+              style={styles.profile}
               onPress={() => router.push("/mypage/edit")}
               accessibilityLabel="프로필 수정"
               testID="mypage-profile"
             >
-              <Avatar name={memberName} size={56} />
+              <Avatar name={memberName} size={48} seed={memberName} />
               <View style={styles.profileText}>
                 {member ? (
                   <AppText variant="heading">{memberName}</AppText>
@@ -135,85 +121,61 @@ export default function MyPageScreen() {
                     ? "아래로 당겨 새로고침해주세요"
                     : churchLabel}
                 </AppText>
+              </View>
+              <View style={styles.editPill}>
                 <AppText variant="label" weight="semibold" tone="brand">
-                  프로필 수정
+                  수정
                 </AppText>
               </View>
-            </Card>
-
-            <View style={styles.section}>
-              <AppText variant="heading" style={styles.sectionTitle}>
-                내 활동
-              </AppText>
-              <View style={styles.tiles}>
-                {activityTiles.map((tile) => (
-                  <View key={tile.label} style={styles.tileCell}>
-                    <Card
-                      variant="press"
-                      chevron={false}
-                      style={styles.tile}
-                      onPress={() => router.push(tile.href)}
-                      accessibilityLabel={tile.label}
-                      testID={tile.testID}
-                    >
-                      <View style={styles.tileIcon}>
-                        <AppIcon
-                          name={tile.icon}
-                          size={24}
-                          color={theme.colors.primaryStrong}
-                        />
-                      </View>
-                      <AppText
-                        variant="label"
-                        weight="semibold"
-                        numberOfLines={2}
-                        style={styles.tileLabel}
-                      >
-                        {tile.short}
-                      </AppText>
-                    </Card>
-                  </View>
-                ))}
-              </View>
-            </View>
+            </MotionPressable>
 
             {/* 노약자도 바로 찾도록 글씨 크기는 메뉴 목록에 숨기지 않고 그 자리에서 고른다. */}
             <View style={styles.section} testID="mypage-font-size">
-              <AppText variant="heading" style={styles.sectionTitle}>
-                글씨 크기
-              </AppText>
-              <Card style={styles.fontSizeCard}>
-                <FontSizePicker testIDPrefix="mypage-font-size" />
-              </Card>
+              <SectionTitle>글씨 크기</SectionTitle>
+              <FontSizePicker
+                layout="segment"
+                testIDPrefix="mypage-font-size"
+              />
             </View>
 
-            <Card style={styles.menuCard}>
-              {menuItems.map((item, index) => (
-                <MenuRow
-                  key={item.label}
-                  item={item}
-                  last={index === menuItems.length - 1}
-                  onPress={() => router.push(item.href)}
-                />
-              ))}
-            </Card>
+            {menuSections.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <SectionTitle>{section.title}</SectionTitle>
+                <Card style={styles.menuCard}>
+                  {section.items.map((item, index) => (
+                    <MenuRow
+                      key={item.label}
+                      label={item.label}
+                      first={index === 0}
+                      onPress={() => router.push(item.href)}
+                    />
+                  ))}
+                </Card>
+              </View>
+            ))}
 
-            <Button
-              variant="secondary"
-              onPress={() => setShowLogoutConfirm(true)}
-              testID="mypage-logout"
-            >
-              로그아웃
-            </Button>
-
-            <AppText variant="caption" tone="muted" style={styles.version}>
-              v 1.0.2 · 열린문커넥트
-            </AppText>
+            <View style={styles.footer}>
+              <Button
+                variant="secondary"
+                onPress={() => setShowLogoutConfirm(true)}
+                testID="mypage-logout"
+              >
+                로그아웃
+              </Button>
+              <AppText
+                variant="caption"
+                tone="muted"
+                style={styles.version}
+                testID="mypage-version"
+              >
+                {appVersion ? `열린문커넥트 ${appVersion}` : "열린문커넥트"}
+              </AppText>
+            </View>
           </PageScrollView>
         </BlurTargetView>
         {/* 탭 머리글처럼 본문이 아래로 지나가며 흐려 보이는 반투명 상단바 */}
         <GlassTopBar
-          title="마이페이지"
+          title="내 정보"
           back
           onBack={() => router.back()}
           blurTarget={blurTarget}
@@ -233,24 +195,36 @@ export default function MyPageScreen() {
   );
 }
 
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <AppText
+      variant="label"
+      tone="muted"
+      accessibilityRole="header"
+      style={styles.sectionTitle}
+    >
+      {children}
+    </AppText>
+  );
+}
+
 function MenuRow({
-  item,
-  last,
+  label,
+  first,
   onPress,
 }: {
-  item: MenuItem;
-  last: boolean;
+  label: string;
+  first: boolean;
   onPress: () => void;
 }) {
   return (
     <MotionPressable
       accessibilityRole="button"
       onPress={onPress}
-      style={[styles.menuRow, last ? styles.menuRowLast : null]}
+      style={[styles.menuRow, first ? null : styles.menuRowDivider]}
     >
-      <AppIcon name={item.icon} size={20} color={theme.colors.textMuted} />
-      <AppText variant="label" weight="medium" style={styles.menuLabel}>
-        {item.label}
+      <AppText variant="body" style={styles.menuLabel}>
+        {label}
       </AppText>
       <AppIcon
         name="chevron-right"
@@ -268,51 +242,29 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing["8"],
     gap: theme.spacing["5"],
   },
-  profileCard: {
+  profile: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing["4"],
+    gap: theme.spacing["3"],
+    paddingVertical: theme.spacing["2"],
   },
   profileText: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
+  editPill: {
+    justifyContent: "center",
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.primarySubtle,
+    paddingHorizontal: theme.spacing["3"],
+    paddingVertical: theme.spacing["2"],
+  },
   section: {
     gap: theme.spacing["2"],
   },
   sectionTitle: {
     paddingHorizontal: theme.spacing["1"],
-  },
-  fontSizeCard: {
-    padding: theme.spacing["3"],
-  },
-  tiles: {
-    flexDirection: "row",
-    gap: theme.spacing["3"],
-  },
-  tileCell: {
-    flex: 1,
-  },
-  tile: {
-    flexGrow: 1,
-    minHeight: 104,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing["2"],
-    paddingHorizontal: theme.spacing["2"],
-    paddingVertical: theme.spacing["4"],
-  },
-  tileIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primarySubtle,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tileLabel: {
-    textAlign: "center",
   },
   menuCard: {
     overflow: "hidden",
@@ -323,19 +275,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing["4"],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
     paddingHorizontal: theme.spacing["5"],
-    paddingVertical: theme.spacing["4"],
+    paddingVertical: theme.spacing["3"],
   },
-  menuRowLast: {
-    borderBottomWidth: 0,
+  menuRowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
   },
   menuLabel: {
     flex: 1,
   },
+  footer: {
+    gap: theme.spacing["3"],
+    marginTop: theme.spacing["2"],
+  },
   version: {
-    paddingVertical: theme.spacing["1"],
     textAlign: "center",
   },
 });

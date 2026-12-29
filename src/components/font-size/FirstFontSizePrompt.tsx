@@ -26,7 +26,7 @@ export function FirstFontSizePrompt() {
       visible={isAuthenticated && hydrated && splashDone && !promptSeen}
       onClose={markPromptSeen}
       title="글씨 크기를 골라 주세요"
-      message="마이페이지에서 언제든 다시 바꿀 수 있어요."
+      message="내 정보에서 언제든 다시 바꿀 수 있어요."
       pickerLayout="list"
       testID="first-font-size"
     />

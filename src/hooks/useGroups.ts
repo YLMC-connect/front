@@ -75,6 +75,11 @@ export function useGroupOverview() {
     [query.data],
   );
 
+  const myServices = useMemo(
+    () => query.data?.pages[0]?.myServices ?? [],
+    [query.data],
+  );
+
   const refresh = useFirstPageRefresh(
     queryKeys.group.overview(),
     query.refetch,
@@ -88,6 +93,7 @@ export function useGroupOverview() {
           groups: allGroups,
           services,
           myGroups,
+          myServices,
         }
       : undefined,
   };

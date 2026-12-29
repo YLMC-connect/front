@@ -8,9 +8,9 @@
 
 ## 현재 동작
 
-- `/prayer` 는 하단 `기도` 탭 루트. 상세·신청·내 기도제목은 기도 탭 Stack 에 push 되고 뒤로가면 `/prayer` 로 온다.
+- `/prayer` 는 더보기에서 여는 루트 Stack 화면(뒤로가기는 온 곳). 상세·신청·내 기도제목은 기도 Stack 에 push 되고 뒤로가면 `/prayer` 로 온다.
 - 루트 overview 는 `GET /api/prayer/cohorts/my`·`topics/my`·`applications/my` 를 `Promise.allSettled` 로 함께 받아, 일부가 실패해도 나머지로 그린다 (#185). 못 받은 목록은 `roomsFailed`·`requestsFailed` 로 표시해 "없어요" 대신 다시 시도를 보이고, 셋 다 실패하면 오류로 던진다.
-- 루트는 위에 고정된 세그먼트 `내 기도` / `기도방 신청` 으로 나눈다. 탭을 다시 누르면 `내 기도` 로 돌아온다.
+- 루트는 위에 고정된 세그먼트 `내 기도` / `기도방 신청` 으로 나눈다.
   - `내 기도`: 참여 중인 기도방(`cohorts/my`)과 내 기도제목. 첫 기도방은 강조 카드 하나에 참여율과 `기도방 보기` 글자 버튼을 둔다(완료 버튼 없음). 나머지 기도방은 누르기 카드로 상세에 간다.
 - 기도 탭은 두 세그먼트 모두 떠 있는 버튼 `기도 신청·작성` 을 둔다. 누르면 `기도방 신청`(`/prayer/apply`)·`기도제목 작성`(`/modal/prayer-new`) 메뉴가 펼쳐지고, 바깥 덮개를 누르면 닫힌다.
   - `기도방 신청`: 승인 대기 신청(`applications/my` 의 PENDING)과 신청 가능한 기도방(`GET /api/prayer/cohorts/open`, 이 세그먼트를 볼 때만 받음). 승인 대기는 `신청 취소` 보조 버튼 → 확인 후 `DELETE /api/prayer/applications/{id}`. 신청 가능한 방을 누르면 그 요일·시간을 미리 고른 신청 화면을 연다. 이미 멤버이거나 같은 요일·시간으로 승인 대기인 방은 배지만 달고 누르지 않는다. 신청할 수 있는 방이 있으면 맨 위에 `요일·시간 골라 신청하기` 버튼을 두고, 없으면 버튼 없이 `지금은 신청 기간이 아니에요` 빈 상자를 보인다. 서버는 운영 중이고 오늘이 시작일~종료일 안인 방만 신청을 받으며(`cohorts/open`), 따로 신청 기간 값을 주지 않아 다음 신청 기간은 보이지 않는다(#528).
@@ -52,7 +52,7 @@
 
 ## 코드 위치
 
-- 화면: `app/(tabs)/prayer/`, `app/modal/prayer-new.tsx`
+- 화면: `app/prayer/`, `app/modal/prayer-new.tsx`
 - 목록 렌더러: `src/components/faith/` (삶공부와 공유)
 - 상세 부품: `src/components/prayer/detail/`
 - 데이터: `src/services/prayer*`, `src/hooks/usePrayers.ts`, `src/types/prayer*`

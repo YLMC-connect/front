@@ -28,10 +28,10 @@ import {
 import { ProgressBar } from "../ui/progress-bar";
 import { OverviewLoading, PrayerDayBadge } from "./FaithParts";
 import {
-  periodLabels,
   requestStatusLabels,
   requestStatusTones,
-  weekdayLabels,
+  roomRate,
+  roomTitle,
 } from "./faithLabels";
 import { styles } from "./faithSectionsStyles";
 import { isQueryFailed, isQueryOffline } from "../../lib/queryState";
@@ -48,24 +48,6 @@ export const prayerSegments: readonly { key: PrayerSegment; label: string }[] =
     { key: "mine", label: "내 기도" },
     { key: "apply", label: "기도방 신청" },
   ];
-
-function roomTitle(
-  room: { title?: string } & Pick<PrayerOpenRoom, "weekday" | "period">,
-) {
-  return (
-    room.title ||
-    `${weekdayLabels[room.weekday].long} ${periodLabels[room.period]} 기도방`
-  );
-}
-
-function roomRate(room: PrayerOverviewRoom) {
-  return (
-    room.participationRate ??
-    (room.completedCount && room.memberCount
-      ? Math.round((room.completedCount / room.memberCount) * 100)
-      : 0)
-  );
-}
 
 export function PrayerContent({
   segment,
@@ -115,9 +97,13 @@ function PrayerMineSegment({
   return (
     <FadeInList style={styles.contentFill}>
       <View style={styles.section}>
-        <AppText variant="heading" style={styles.sectionTitle}>
-          내 기도방
-        </AppText>
+        {/* 지난 기도방까지 보는 활동 이력. 내 정보에서 빼고 여기서 연다. */}
+        <SectionHeader
+          title="내 기도방"
+          onViewAll={() => router.push("/mypage/prayer-history")}
+          style={styles.sectionHeader}
+          testID="prayer-rooms-section-header"
+        />
         <View style={styles.stack}>
           {firstRoom ? (
             <>

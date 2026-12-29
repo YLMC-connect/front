@@ -1,10 +1,10 @@
-import { alertApiError } from "../../../src/lib/alertApiError";
+import { alertApiError } from "../../src/lib/alertApiError";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { prayerApiErrorMessages } from "../../../src/constants/apiErrorMessages";
+import { prayerApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
-import { Screen } from "../../../src/components/layout/Screen";
+import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
   Badge,
@@ -17,18 +17,18 @@ import {
   Skeleton,
   useGlassTopBarScroll,
   UnderlineTabs,
-} from "../../../src/components/ui";
-import { theme } from "../../../src/constants/theme";
+} from "../../src/components/ui";
+import { theme } from "../../src/constants/theme";
 import {
   usePrayerAnswers,
   usePrayerCohortStatus,
   usePrayerTopicBoard,
   useTogglePrayerCompletion,
-} from "../../../src/hooks/usePrayers";
+} from "../../src/hooks/usePrayers";
 import {
   formatPrayerDate,
   formatPrayerRoomDayPeriod,
-} from "../../../src/services/prayerMapper";
+} from "../../src/services/prayerMapper";
 import {
   AnswerItem,
   AnswersEmpty,
@@ -37,10 +37,10 @@ import {
   toAnswerItem,
   type PrayerItemData,
   type TabKey,
-} from "../../../src/components/prayer/detail/PrayerDetailParts";
-import { styles } from "../../../src/components/prayer/detail/prayerDetailStyles";
-import { NoScrollEdge } from "../../../src/components/ui/no-scroll-edge";
-import { isQueryFailed } from "../../../src/lib/queryState";
+} from "../../src/components/prayer/detail/PrayerDetailParts";
+import { styles } from "../../src/components/prayer/detail/prayerDetailStyles";
+import { NoScrollEdge } from "../../src/components/ui/no-scroll-edge";
+import { isQueryFailed } from "../../src/lib/queryState";
 
 /** 응답 탭에서 끝까지 이만큼 남으면 다음 응답을 받는다. */
 const ANSWERS_LOAD_MORE_DISTANCE = 400;

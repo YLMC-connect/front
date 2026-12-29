@@ -64,6 +64,14 @@ function mapPublicGroups(content: unknown[]) {
   });
 }
 
+/** 내 소모임·내 봉사. 승인 전·반려된 것도 상태 배지와 함께 보인다. */
+function mapMine(content: unknown[]) {
+  return content.flatMap((item) => {
+    const mapped = mapCommunionOverviewItem(item);
+    return mapped ? [mapped] : [];
+  });
+}
+
 function mapServices(content: unknown[]) {
   return content.flatMap((item) => {
     const mapped = mapCommunionServiceItem(item);
@@ -125,7 +133,7 @@ export function createHttpGroupDataSource({
         lastId == null
           ? fetchCommunionPages(client, "/api/communion?type=VOLUNTEER")
           : Promise.resolve([]),
-        // 내 모임은 첫 쪽에서만 받는다(쪽마다 다시 받지 않는다).
+        // 내 소모임·내 봉사는 첫 쪽에서만 받는다(쪽마다 다시 받지 않는다).
         lastId == null
           ? fetchCommunionPages(client, "/api/communion/my?type=SMALL_GROUP")
           : Promise.resolve([]),
@@ -133,19 +141,11 @@ export function createHttpGroupDataSource({
           ? fetchCommunionPages(client, "/api/communion/my?type=VOLUNTEER")
           : Promise.resolve([]),
       ]);
-      const mappedMyGroups = myGroups.flatMap((item) => {
-        const mapped = mapCommunionOverviewItem(item);
-        return mapped ? [mapped] : [];
-      });
-      // 승인 전·반려된 내 봉사는 봉사 목록에 없으므로 내 모임에서 보인다
-      const pendingMyServices = myServices.flatMap((item) => {
-        const mapped = mapCommunionOverviewItem(item);
-        return mapped && !isApprovedGroupStatus(mapped.status) ? [mapped] : [];
-      });
       return {
         groups: mapPublicGroups(groupsData?.content ?? []),
         services: mapServices(services),
-        myGroups: [...mappedMyGroups, ...pendingMyServices],
+        myGroups: mapMine(myGroups),
+        myServices: mapMine(myServices),
         hasNext: Boolean(groupsData?.hasNext),
         nextCursor: groupsData?.nextCursor ?? null,
       };

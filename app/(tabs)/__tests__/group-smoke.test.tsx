@@ -5,11 +5,17 @@ import {
   waitFor,
   within,
 } from "@testing-library/react-native";
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import {
+  useLocalSearchParams,
+  useNavigation,
+  usePathname,
+  useRouter,
+} from "expo-router";
 import { Alert, StyleSheet } from "react-native";
 import GroupDetailScreen from "../group/[id]";
 import GroupMembersScreen from "../group/members";
 import GroupScreen from "../group";
+import VolunteerScreen from "../volunteer";
 import GroupNoticesScreen from "../group/notices";
 import { ApiError } from "../../../src/lib/apiClient";
 import { renderWithClient } from "../../../src/test/renderWithClient";
@@ -41,31 +47,28 @@ describe("group smoke screens", () => {
       .mockReturnValue({ push, setParams: jest.fn() } as never);
     renderWithClient(<GroupScreen />);
 
-    expect(screen.getByText("동행")).toBeTruthy();
-    expect(screen.getByText("소모임과 봉사로 함께 걸어가요")).toBeTruthy();
-    expect(screen.getAllByText("소모임").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("봉사").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("내 모임").length).toBeGreaterThan(0);
+    expect(screen.getByText("소모임")).toBeTruthy();
+    expect(screen.getByText("함께 모여 삶을 나눠요")).toBeTruthy();
+    expect(screen.getByText("내 소모임")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("소모임 개설"));
     expect(push).toHaveBeenCalledWith("/modal/group-new");
   });
 
-  it("opens the volunteer form from the service tab", async () => {
+  it("opens the volunteer form from the volunteer tab", async () => {
     const push = jest.fn();
     jest
       .mocked(useRouter)
       .mockReturnValue({ push, setParams: jest.fn() } as never);
-    jest
-      .mocked(useLocalSearchParams)
-      .mockReturnValue({ section: "service" } as never);
-    renderWithClient(<GroupScreen />);
+    renderWithClient(<VolunteerScreen />);
 
+    // 봉사는 카테고리를 고르지 않는다
+    expect(screen.queryByTestId("group-category-PRAYER")).toBeNull();
     fireEvent.press(await screen.findByLabelText("봉사 개설"));
     expect(push).toHaveBeenCalledWith("/modal/volunteer-new");
   });
 
   it("shows schedule, location and remaining seats on each group card", async () => {
-    renderWithClient(<GroupScreen />);
+    const groupTab = renderWithClient(<GroupScreen />);
     await screen.findByTestId("group-card-1");
 
     // 일정·장소가 있으면 한 줄로, 없으면 줄을 그리지 않는다
@@ -92,7 +95,8 @@ describe("group smoke screens", () => {
       }),
     ).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId("group-section-service"));
+    groupTab.unmount();
+    renderWithClient(<VolunteerScreen />);
     expect(
       await screen.findByTestId("group-service-card-service-1-where"),
     ).toHaveTextContent("주일 10:30 · 교회 식당");
@@ -103,7 +107,7 @@ describe("group smoke screens", () => {
 
   it("renders the joined groups when mine segment is selected", async () => {
     renderWithClient(<GroupScreen />);
-    await screen.findByText("내 모임");
+    await screen.findByText("내 소모임");
 
     fireEvent.press(screen.getByTestId("group-section-mine"));
 
@@ -248,22 +252,64 @@ describe("group smoke screens", () => {
     expect(screen.getByTestId("group-section-mine")).toBeTruthy();
   });
 
-  it("searches volunteers from the service tab", async () => {
+  it("받은 쪽이 비어도 다음 쪽이 있으면 이어 받아 보인다", async () => {
     const fetchPage = jest.spyOn(groupService, "fetchGroupFilteredPage");
-    jest.mocked(useLocalSearchParams).mockReturnValue({ section: "service" });
+    const real = await groupService.fetchGroupFilteredPage({ kind: "group" });
+    fetchPage.mockImplementation(async ({ lastId }) =>
+      lastId == null
+        ? { ...real, groups: [], services: [], hasNext: true, nextCursor: 9 }
+        : { ...real, hasNext: false },
+    );
     renderWithClient(<GroupScreen />);
 
+    fireEvent.press(screen.getByLabelText("소모임 검색"));
+    fireEvent.changeText(screen.getByTestId("group-search-input"), "기도");
+
+    await waitFor(() =>
+      expect(fetchPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ lastId: 9, keyword: "기도" }),
+      ),
+    );
+    expect(await screen.findByText(real.groups[0].name)).toBeTruthy();
+    expect(screen.queryByText("검색 결과가 없어요")).toBeNull();
+  });
+
+  it("목록을 내려 컨트롤이 숨은 상태에서도 검색을 열면 검색칸이 보인다", async () => {
+    renderWithClient(<GroupScreen />);
+    const controls = () =>
+      screen.getByTestId("screen-group-sticky-controls", {
+        includeHiddenElements: true,
+      }).props.pointerEvents;
+
+    fireEvent.scroll(screen.getByTestId("screen-group-scroll"), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 200 },
+        contentSize: { width: 390, height: 3000 },
+        layoutMeasurement: { width: 390, height: 800 },
+      },
+    });
+    expect(controls()).toBe("none");
+    fireEvent.press(screen.getByLabelText("소모임 검색"));
+    expect(controls()).toBe("auto");
+  });
+
+  it("searches volunteers from the volunteer tab", async () => {
+    const fetchPage = jest.spyOn(groupService, "fetchGroupFilteredPage");
+    renderWithClient(<VolunteerScreen />);
+
     fireEvent.press(screen.getByLabelText("봉사 검색"));
-    fireEvent.changeText(screen.getByTestId("group-search-input"), "없는말");
+    fireEvent.changeText(
+      screen.getByTestId("volunteer-search-input"),
+      "없는말",
+    );
 
     expect(await screen.findByText("검색 결과가 없어요")).toBeTruthy();
     expect(fetchPage).toHaveBeenLastCalledWith(
       expect.objectContaining({ kind: "service", keyword: "없는말" }),
     );
-    jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
-  it("opens search on the public list from 내 모임", async () => {
+  it("opens search on the public list from 내 소모임", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ section: "mine" });
     renderWithClient(<GroupScreen />);
 
@@ -382,7 +428,61 @@ describe("group smoke screens", () => {
     await waitFor(() => expect(screen.getByText("찬양 동아리")).toBeTruthy());
   });
 
-  it("updates the group segment without replacing the screen", async () => {
+  it("shows my volunteers with their approval state in 내 봉사", async () => {
+    const overview = await groupService.fetchGroupOverviewPage();
+    jest.spyOn(groupService, "fetchGroupOverviewPage").mockResolvedValue({
+      ...overview,
+      myServices: [
+        {
+          id: "31",
+          name: "주차 안내 봉사",
+          description: "",
+          category: "OTHER",
+          schedule: "",
+          location: "",
+          currentMembers: 3,
+          maxMembers: 6,
+          status: "pending",
+        },
+      ],
+    });
+    renderWithClient(<VolunteerScreen />);
+    fireEvent.press(await screen.findByText("내 봉사"));
+
+    // 개설자를 빼고 세고, 승인 전이면 배지로 알린다
+    expect(
+      (await screen.findByLabelText(/주차 안내 봉사/)).props,
+    ).toMatchObject({
+      accessibilityLabel: expect.stringMatching(/승인대기.*신청 2 \/ 5명/),
+    });
+  });
+
+  it("moves inside the volunteer tab when opened from it", async () => {
+    const push = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ push } as never);
+    jest.mocked(usePathname).mockReturnValue("/volunteer/1");
+    jest.spyOn(groupService, "fetchGroupDetail").mockResolvedValue({
+      ...volunteerDetail,
+      isLeader: true,
+      pendingMembers: [
+        {
+          id: "u9",
+          name: "김신청",
+          role: "member",
+          status: "pending",
+        } as never,
+      ],
+    });
+    try {
+      renderWithClient(<GroupDetailScreen />);
+      fireEvent.press(await screen.findByLabelText("신청 1명 확인하기"));
+      expect(push).toHaveBeenCalledWith("/volunteer/members?id=1&tab=requests");
+    } finally {
+      jest.mocked(usePathname).mockReturnValue("/");
+    }
+  });
+
+  it("opens the volunteer detail in the volunteer stack", async () => {
     const dispatch = jest.fn();
     const setParams = jest.fn();
     jest.mocked(useNavigation).mockReturnValue({
@@ -393,14 +493,14 @@ describe("group smoke screens", () => {
       getParent: () => undefined,
     } as never);
     jest.mocked(useRouter).mockReturnValue({ setParams } as never);
-    renderWithClient(<GroupScreen />);
+    const groupTab = renderWithClient(<GroupScreen />);
     await screen.findByTestId("group-card-1");
     const groupCardStyle = StyleSheet.flatten(
       screen.getByTestId("group-card-1").props.style,
     );
 
-    fireEvent.press(screen.getByTestId("group-section-service"));
-
+    groupTab.unmount();
+    renderWithClient(<VolunteerScreen />);
     const serviceCard = await screen.findByTestId(
       "group-service-card-service-1",
     );
@@ -421,16 +521,13 @@ describe("group smoke screens", () => {
       type: "PUSH",
       payload: { name: "[id]", params: { id: "5" } },
     });
-    await waitFor(() =>
-      expect(setParams).toHaveBeenCalledWith({ section: "service" }),
-    );
   });
 
   it("renders the group detail screen", async () => {
     renderWithClient(<GroupDetailScreen />);
 
     expect(await screen.findByText("토요 산악회")).toBeTruthy();
-    // 동행에는 사진이 없어 대표 사진 자리 없이 상단 바 + 본문. 모집중은 진행 중(success) 배지.
+    // 소모임에는 사진이 없어 대표 사진 자리 없이 상단 바 + 본문. 모집중은 진행 중(success) 배지.
     expect(screen.queryByTestId("group-detail-hero")).toBeNull();
     expect(screen.getByTestId("group-detail-sheet")).toBeTruthy();
     expect(screen.getByText("소모임")).toBeTruthy();

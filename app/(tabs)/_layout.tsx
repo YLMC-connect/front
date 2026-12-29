@@ -18,11 +18,10 @@ import {
   TabBlurTargetContext,
   useTabBlurTarget,
 } from "../../src/components/layout/TabBlurTargetContext";
+import { TabIcon, type TabIconName } from "../../src/components/layout/TabIcon";
 import { GlassBackdrop } from "../../src/components/ui/glass-backdrop";
 import { theme } from "../../src/constants/theme";
 import { useAndroidBottomInset } from "../../src/hooks/useAndroidBottomInset";
-
-type IconName = AppIconName;
 
 const rootTabs = [
   {
@@ -30,45 +29,48 @@ const rootTabs = [
     title: "홈",
     href: "/",
     testID: "tab-home",
-    icon: { off: "home-outline", on: "home" },
+    icon: "home-outline",
+    filledIcon: "home",
   },
   {
     name: "market",
     title: "나눔",
     href: "/market",
     testID: "tab-market",
-    icon: { off: "shopping-outline", on: "shopping" },
+    icon: "gift",
+    filledIcon: "market",
   },
   {
     name: "group",
-    title: "동행",
+    title: "소모임",
     href: "/group",
     testID: "tab-group",
-    icon: { off: "account-multiple-outline", on: "account-multiple" },
+    icon: "account-multiple-outline",
+    filledIcon: "group",
   },
   {
-    name: "prayer",
-    title: "기도",
-    href: "/prayer",
-    testID: "tab-prayer",
-    icon: { off: "hands-pray", on: "hands-pray" },
+    name: "volunteer",
+    title: "봉사",
+    href: "/volunteer",
+    testID: "tab-volunteer",
+    icon: "volunteer",
+    filledIcon: "volunteer",
   },
   {
-    name: "life-study",
-    title: "삶공부",
-    href: "/life-study",
-    testID: "tab-life-study",
-    icon: {
-      off: "book-open-page-variant-outline",
-      on: "book-open-page-variant",
-    },
+    name: "more",
+    title: "더보기",
+    href: "/more",
+    testID: "tab-more",
+    icon: "apps",
+    filledIcon: "more",
   },
 ] as const satisfies readonly {
   name: string;
   title: string;
-  href: "/" | "/market" | "/group" | "/prayer" | "/life-study";
+  href: "/" | "/market" | "/group" | "/volunteer" | "/more";
   testID: string;
-  icon: { off: IconName; on: IconName };
+  icon: AppIconName;
+  filledIcon: TabIconName;
 }[];
 
 type RootTab = (typeof rootTabs)[number];
@@ -87,20 +89,10 @@ export default function TabsLayout() {
     <TabBlurTargetContext.Provider value={blurTarget}>
       <Tabs
         tabBar={(props) => <AppTabBar {...props} />}
-        screenOptions={({ route }) => ({
+        screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: theme.colors.bg },
-          tabBarIcon: ({ color, size }) => {
-            const tab = findRootTab(route.name);
-            return (
-              <AppIcon
-                name={tab?.icon.off ?? "circle-outline"}
-                size={size}
-                color={typeof color === "string" ? color : undefined}
-              />
-            );
-          },
-        })}
+        }}
       >
         {rootTabs.map((tab) => (
           <Tabs.Screen
@@ -394,16 +386,11 @@ function AppTabButton({
       style={styles.tabItem}
     >
       <Animated.View style={iconStyle}>
-        <AppIcon
-          name={
-            focused
-              ? (tab?.icon.on ?? "circle")
-              : (tab?.icon.off ?? "circle-outline")
-          }
-          size={20}
-          color={color}
-          weight={focused ? "bold" : "linear"}
-        />
+        {!tab ? null : focused ? (
+          <TabIcon name={tab.filledIcon} size={22} color={color} />
+        ) : (
+          <AppIcon name={tab.icon} size={22} color={color} />
+        )}
       </Animated.View>
       <Text
         numberOfLines={1}

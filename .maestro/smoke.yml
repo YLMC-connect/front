@@ -215,6 +215,10 @@ tags:
     id: screen-market
 - assertNotVisible: 아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)
 - tapOn:
+    id: tab-volunteer
+- assertVisible:
+    id: screen-volunteer
+- tapOn:
     id: tab-group
 - assertVisible:
     id: screen-group
@@ -270,23 +274,30 @@ tags:
 - assertVisible:
     id: screen-home
 - tapOn:
-    id: tab-prayer
+    id: tab-more
+- assertVisible:
+    id: screen-more
+- tapOn:
+    id: more-prayer
 - assertVisible:
     id: screen-faith
 - tapOn:
-    id: tab-life-study
+    id: screen-header-back
+- tapOn:
+    id: more-life-study
 - assertVisible:
     id: screen-faith
 - extendedWaitUntil:
     visible: 지금 신청 가능한 과정
     timeout: 5000
 - tapOn:
-    id: tab-home
+    id: screen-header-back
 - assertVisible:
-    id: screen-home
+    id: screen-more
 - tapOn:
-    id: home-open-mypage
-- assertVisible: 마이페이지
+    id: more-open-mypage
+- assertVisible:
+    id: mypage-top-bar
 - scrollUntilVisible:
     element:
       id: mypage-logout

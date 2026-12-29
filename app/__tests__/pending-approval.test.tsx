@@ -30,7 +30,7 @@ describe("승인대기 화면", () => {
 
     check.mockRejectedValue(new Error("offline"));
     fireEvent.press(screen.getByTestId("pending-approval-check"));
-    expect(await screen.findByText(/확인하지 못했어요/)).toBeTruthy();
+    expect(await screen.findByText(/지금은 확인하지 못했어요/)).toBeTruthy();
   });
 
   it("거절된 회원에게는 문의하라고 알리고, 로그아웃과 탈퇴를 할 수 있다", async () => {
@@ -43,6 +43,11 @@ describe("승인대기 화면", () => {
     renderWithClient(<PendingApprovalScreen />);
 
     expect(screen.getByText("가입이 승인되지 않았어요")).toBeTruthy();
+    jest
+      .spyOn(authService, "getCurrentMember")
+      .mockResolvedValue(member("rejected"));
+    fireEvent.press(screen.getByTestId("pending-approval-check"));
+    expect(await screen.findByText(/아직 승인되지 않았어요/)).toBeTruthy();
     fireEvent.press(screen.getByTestId("pending-approval-withdraw"));
     expect(push).toHaveBeenCalledWith("/pending-approval/withdraw");
 

@@ -6,10 +6,10 @@ import {
   useRouter,
 } from "expo-router";
 import { Alert } from "react-native";
-import PrayerDetailScreen from "../prayer/[id]";
-import PrayerApplyScreenRoute from "../prayer/apply";
-import PrayerScreen from "../prayer";
-import PrayerRequestScreenRoute from "../prayer/request";
+import PrayerDetailScreen from "../../prayer/[id]";
+import PrayerApplyScreenRoute from "../../prayer/apply";
+import PrayerScreen from "../../prayer";
+import PrayerRequestScreenRoute from "../../prayer/request";
 import { ApiError } from "../../../src/lib/apiClient";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import * as memberHooks from "../../../src/hooks/useMember";
@@ -501,6 +501,9 @@ describe("prayer smoke screens", () => {
 
     expect(screen.getByText("함께 기도하고 응답을 나눠요")).toBeTruthy();
     expect(await screen.findByText("내 기도방")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("내 기도방 전체보기"));
+    expect(router.push).toHaveBeenCalledWith("/mypage/prayer-history");
+    jest.mocked(router.push).mockClear();
     // 기도방은 세그먼트로 나눈다: 내 기도 / 기도방 신청
     expect(screen.getByTestId("prayer-segment-mine")).toBeTruthy();
     expect(screen.getByTestId("prayer-segment-apply")).toBeTruthy();

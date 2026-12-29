@@ -2,20 +2,19 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { router, useIsFocused } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui/text";
 import { theme } from "../../constants/theme";
-import { useAndroidBottomInset } from "../../hooks/useAndroidBottomInset";
 import type { PrayerPeriod, PrayerWeekday } from "../../types/prayer";
 import {
   AppText,
-  FAB_BOTTOM,
   FloatingActionButton,
   ListSkeleton,
   MotionEnter,
   MotionPressable,
 } from "../ui";
 import { periodLabels, weekdayLabels } from "./faithLabels";
-import { styles } from "./faithSectionsStyles";
+import { PRAYER_FAB_BOTTOM, styles } from "./faithSectionsStyles";
 
 export function OverviewLoading() {
   return (
@@ -46,8 +45,8 @@ export function PrayerDayBadge({
  */
 export function PrayerFloatingMenu() {
   const [open, setOpen] = useState(false);
-  const androidBottomInset = useAndroidBottomInset();
-  // 다른 탭·화면으로 나가면 펼친 메뉴를 닫는다. 돌아왔을 때 닫힌 상태로 보인다.
+  const insets = useSafeAreaInsets();
+  // 다른 화면으로 나가면 펼친 메뉴를 닫는다. 돌아왔을 때 닫힌 상태로 보인다.
   const isFocused = useIsFocused();
   if (!isFocused && open) {
     setOpen(false);
@@ -68,9 +67,7 @@ export function PrayerFloatingMenu() {
         pointerEvents="box-none"
         style={[
           styles.fabContainer,
-          androidBottomInset
-            ? { bottom: FAB_BOTTOM + androidBottomInset }
-            : null,
+          { bottom: PRAYER_FAB_BOTTOM + insets.bottom },
         ]}
       >
         {open ? (

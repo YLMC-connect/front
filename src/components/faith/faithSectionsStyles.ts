@@ -1,6 +1,11 @@
 import { StyleSheet } from "react-native";
 import { theme } from "../../constants/theme";
-import { FAB_BOTTOM } from "../ui/buttons";
+
+/** 기도 화면엔 탭 막대가 없어 떠 있는 버튼을 바닥(안전 영역) 바로 위에 둔다. */
+export const PRAYER_FAB_BOTTOM = theme.spacing[4];
+/** 떠 있는 버튼에 마지막 줄이 가리지 않게 비우는 높이. 안전 영역은 화면에서 더한다. */
+export const PRAYER_BODY_BOTTOM =
+  PRAYER_FAB_BOTTOM + theme.size.fabHeight + theme.spacing[6];
 
 export const styles = StyleSheet.create({
   segmented: {
@@ -10,10 +15,8 @@ export const styles = StyleSheet.create({
     marginTop: theme.spacing[1],
     marginBottom: theme.spacing[3],
   },
-  // 탭바에 가리지 않게 아래를 비운다
-  // 떠 있는 버튼(FAB)에 마지막 줄이 가리지 않게 버튼 높이만큼 더 띄운다
   body: {
-    paddingBottom: FAB_BOTTOM + theme.size.fabHeight + theme.spacing[6],
+    paddingBottom: PRAYER_BODY_BOTTOM,
   },
   contentFill: {
     flex: 1,
@@ -106,7 +109,7 @@ export const styles = StyleSheet.create({
   fabContainer: {
     position: "absolute",
     right: theme.layout.screenX,
-    bottom: FAB_BOTTOM,
+    bottom: PRAYER_FAB_BOTTOM,
     zIndex: theme.zIndex.sheet,
     alignItems: "flex-end",
   },

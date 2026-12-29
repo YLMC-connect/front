@@ -84,7 +84,7 @@ export default function ActivityScreen() {
       void activeQuery.fetchNextPage();
     }
   };
-  // 소모임 카테고리 이름은 동행 탭과 같은 목록에서 찾는다(못 받으면 기본 이름).
+  // 소모임 카테고리 이름은 소모임 탭과 같은 목록에서 찾는다(못 받으면 기본 이름).
   const groupCategories = useGroupCategories();
   const marketCategories = useMarketCategories();
   // 탭 이름 옆 개수는 서버가 주는 전체 개수(totalElements)다. 이름의 일부처럼 읽히지 않게
@@ -221,7 +221,7 @@ export default function ActivityScreen() {
               />
             ) : (
               <FadeInList style={[styles.cardSection, styles.groupList]}>
-                {/* 동행 탭 목록과 같은 카드 */}
+                {/* 소모임·봉사 탭 목록과 같은 카드 */}
                 {groups.map((group) => (
                   <GroupRow
                     key={group.id}

@@ -433,6 +433,7 @@ export function mockTabServices() {
     myGroups: groupOverviewData.groups.filter((group) =>
       ["1", "2", "3"].includes(group.id),
     ),
+    myServices: [],
     hasNext: false,
     nextCursor: null,
   });

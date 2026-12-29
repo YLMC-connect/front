@@ -206,6 +206,25 @@ describe("market smoke screens", () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
+  it("목록을 내려 컨트롤이 숨은 상태에서도 검색을 열면 검색칸이 보인다", async () => {
+    renderWithClient(<MarketScreen />);
+    const controls = () =>
+      screen.getByTestId("screen-market-sticky-controls", {
+        includeHiddenElements: true,
+      }).props.pointerEvents;
+
+    fireEvent.scroll(screen.getByTestId("screen-market-scroll"), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 200 },
+        contentSize: { width: 390, height: 3000 },
+        layoutMeasurement: { width: 390, height: 800 },
+      },
+    });
+    expect(controls()).toBe("none");
+    fireEvent.press(screen.getByLabelText("나눔 검색"));
+    expect(controls()).toBe("auto");
+  });
+
   it("searches all posts by keyword from 내 나눔 and restores the list when closed", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ status: "mine" });
     const fetchPage = jest.spyOn(marketService, "fetchMarketOverviewPage");

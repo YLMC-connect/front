@@ -1,4 +1,4 @@
-import { routeBaseOf } from "../routeBase";
+import { groupBaseOf, routeBaseOf } from "../routeBase";
 
 describe("routeBaseOf", () => {
   it("마이페이지 안에서는 /mypage 를 붙여 마이페이지 스택에 쌓는다", () => {
@@ -11,5 +11,15 @@ describe("routeBaseOf", () => {
     expect(routeBaseOf("/market/3")).toBe("");
     expect(routeBaseOf("/group/1")).toBe("");
     expect(routeBaseOf("/mypages")).toBe("");
+  });
+});
+
+describe("groupBaseOf", () => {
+  it.each([
+    ["/group/1", "/group"],
+    ["/volunteer/1", "/volunteer"],
+    ["/mypage/group/1", "/mypage/group"],
+  ])("%s 에서 연 상세는 %s 아래에 쌓는다", (pathname, base) => {
+    expect(groupBaseOf(pathname)).toBe(base);
   });
 });

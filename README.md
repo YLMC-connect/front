@@ -75,7 +75,7 @@ npm run test:api:contract
 npm run test:api:contract -- market group
 ```
 
-Jest + React Native Testing Library로 공통 UI, 도메인 옵션, 홈/나눔/동행/기도/삶공부 핵심 화면 렌더링을 확인합니다. 테스트에서는 API 호출을 `jest.setup.ts` 의 테스트 대역으로 바꿉니다.
+Jest + React Native Testing Library로 공통 UI, 도메인 옵션, 홈/나눔/소모임/봉사/기도/삶공부 핵심 화면 렌더링을 확인합니다. 테스트에서는 API 호출을 `jest.setup.ts` 의 테스트 대역으로 바꿉니다.
 
 `test:api:contract`는 `scripts/check-api-contract.mjs`로 도메인별 계약을 확인합니다. 인자가 없으면 전체(auth·market·group·life-study·home·prayer·mypage)를, `--` 뒤에 도메인을 주면 그 도메인만 검사하며 Swagger는 한 번만 받습니다. 도메인별 검사 목록은 `scripts/api-contract/<도메인>.mjs`에 있습니다.
 

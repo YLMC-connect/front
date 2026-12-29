@@ -51,7 +51,7 @@ import {
   useUpdateGroupStatus,
 } from "../../../src/hooks/useGroups";
 import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
-import { useRouteBase } from "../../../src/lib/routeBase";
+import { useGroupBase, useRouteBase } from "../../../src/lib/routeBase";
 import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
 import { isQueryFailed } from "../../../src/lib/queryState";
 
@@ -59,6 +59,7 @@ export default function GroupDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const routeBase = useRouteBase();
+  const groupBase = useGroupBase();
   const id = params.id ?? "1";
   const detail = useGroupDetail(id);
   const categoriesQuery = useGroupCategories();
@@ -175,7 +176,7 @@ export default function GroupDetailScreen() {
         : group.requiresApproval
           ? "가입 신청하기"
           : "참여 신청하기");
-  const openMembers = () => router.push(`${routeBase}/group/members?id=${id}`);
+  const openMembers = () => router.push(`${groupBase}/members?id=${id}`);
   const openNotices = () => router.push(`${routeBase}/group/notices?id=${id}`);
   // 소모임장 동작은 '소모임 관리' 시트 하나로 묶는다. 삭제는 맨 아래 빨간색.
   // 봉사는 한 번 모이고 끝나 공지·소모임장 이관이 없다. 신청자 명단만 관리한다.
@@ -228,7 +229,7 @@ export default function GroupDetailScreen() {
             label: "소모임장 이관",
             icon: "person-outline",
             onPress: () =>
-              router.push(`${routeBase}/group/members?id=${id}&mode=transfer`),
+              router.push(`${groupBase}/members?id=${id}&mode=transfer`),
           } satisfies GroupSheetAction,
         ]),
     {
@@ -321,9 +322,7 @@ export default function GroupDetailScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${isService ? "" : "가입 "}신청 ${group.pendingMembers.length}명 확인하기`}
                   onPress={() =>
-                    router.push(
-                      `${routeBase}/group/members?id=${id}&tab=requests`,
-                    )
+                    router.push(`${groupBase}/members?id=${id}&tab=requests`)
                   }
                   style={styles.pendingBanner}
                   testID="group-pending-members"
@@ -348,7 +347,7 @@ export default function GroupDetailScreen() {
             </View>
           </PageScrollView>
         </BlurTargetView>
-        {/* 동행에는 사진이 없다(서버에 이미지 필드 없음). 대표 사진 자리 없이 일반 상단 바로 둔다. */}
+        {/* 소모임·봉사에는 사진이 없다(서버에 이미지 필드 없음). 대표 사진 자리 없이 일반 상단 바로 둔다. */}
         <GlassTopBar
           title={kindLabel}
           back
@@ -542,6 +541,8 @@ export default function GroupDetailScreen() {
               await deleteGroupMutation.mutateAsync();
               setShowDeleteConfirm(false);
               if (routeBase) router.back();
+              else if (groupBase === "/volunteer")
+                router.replace("/(tabs)/volunteer");
               else router.replace("/(tabs)/group");
             } catch (error) {
               setShowDeleteConfirm(false);

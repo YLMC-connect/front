@@ -11,9 +11,9 @@ import {
   usePathname,
   useRouter,
 } from "expo-router";
-import LifeStudyDetailScreen from "../life-study/[id]";
-import LifeStudyApplyScreenRoute from "../life-study/apply";
-import LifeStudyScreen from "../life-study";
+import LifeStudyDetailScreen from "../../life-study/[id]";
+import LifeStudyApplyScreenRoute from "../../life-study/apply";
+import LifeStudyScreen from "../../life-study";
 import { renderWithClient } from "../../../src/test/renderWithClient";
 import * as lifeStudyService from "../../../src/services/lifeStudyService";
 import * as mypageService from "../../../src/services/mypageService";

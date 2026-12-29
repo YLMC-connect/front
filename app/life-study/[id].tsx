@@ -1,9 +1,9 @@
 import { BlurTargetView } from "expo-blur";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRouteBase } from "../../../src/lib/routeBase";
+import { useRouteBase } from "../../src/lib/routeBase";
 import { useEffect, useRef } from "react";
 import { RefreshControl, View } from "react-native";
-import { Screen } from "../../../src/components/layout/Screen";
+import { Screen } from "../../src/components/layout/Screen";
 import {
   ApplyBarInfo,
   DetailCurriculum,
@@ -12,16 +12,13 @@ import {
   DetailPeople,
   type DetailBadge,
   type DetailRow,
-} from "../../../src/components/life-study/detail/LifeStudyDetailSections";
-import {
-  findOpenCohort,
-  openCohortKey,
-} from "../../../src/lib/lifeStudyCohort";
+} from "../../src/components/life-study/detail/LifeStudyDetailSections";
+import { findOpenCohort, openCohortKey } from "../../src/lib/lifeStudyCohort";
 import {
   lifeStudyStatusLabel,
   routeId,
-} from "../../../src/components/life-study/detail/lifeStudyDetailData";
-import { styles } from "../../../src/components/life-study/detail/lifeStudyDetailStyles";
+} from "../../src/components/life-study/detail/lifeStudyDetailData";
+import { styles } from "../../src/components/life-study/detail/lifeStudyDetailStyles";
 import {
   buildMyLifeStudySections,
   courseDayLabel,
@@ -34,9 +31,9 @@ import {
   nextClassInfo,
   seatsLeft,
   weekProgress,
-} from "../../../src/components/life-study/lifeStudyFormat";
+} from "../../src/components/life-study/lifeStudyFormat";
 import { InfoBox } from "@/components/ui/info-box";
-import { overviewCourseFromCohort } from "../../../src/services/lifeStudyMapper";
+import { overviewCourseFromCohort } from "../../src/services/lifeStudyMapper";
 import {
   AppText,
   Button,
@@ -47,22 +44,22 @@ import {
   Toast,
   GlassTopBar,
   useGlassTopBarScroll,
-} from "../../../src/components/ui";
+} from "../../src/components/ui";
 import {
   useLifeStudyCohortDetail,
   useLifeStudyCourseLessons,
   useLifeStudyOverview,
   useManagedLifeStudyCohorts,
   useMyLifeStudies,
-} from "../../../src/hooks/useLifeStudyCourses";
-import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
-import { theme } from "../../../src/constants/theme";
+} from "../../src/hooks/useLifeStudyCourses";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
+import { theme } from "../../src/constants/theme";
 import {
   useAndroidBottomInset,
   withBottomInset,
-} from "../../../src/hooks/useAndroidBottomInset";
-import { usePullRefresh } from "../../../src/hooks/usePullRefresh";
-import { isQueryFailed } from "../../../src/lib/queryState";
+} from "../../src/hooks/useAndroidBottomInset";
+import { usePullRefresh } from "../../src/hooks/usePullRefresh";
+import { isQueryFailed } from "../../src/lib/queryState";
 
 const TOAST_MS = 2400;
 const MINE_TONE = {

@@ -35,18 +35,22 @@ describe("mypage smoke screens", () => {
     jest.mocked(useRouter).mockReturnValue({ back } as never);
     renderWithClient(<MyPageScreen />);
 
-    expect(screen.getByText("마이페이지")).toBeTruthy();
-    expect(screen.getByText("내 활동")).toBeTruthy();
-    // 내 활동 세 가지는 3칸 타일, 나머지는 한 목록이다.
-    expect(screen.getByTestId("mypage-tile-activity")).toBeTruthy();
-    expect(screen.getByTestId("mypage-tile-prayer")).toBeTruthy();
-    expect(screen.getByTestId("mypage-tile-life-study")).toBeTruthy();
+    expect(screen.getByText("내 정보")).toBeTruthy();
+    // 더보기에 있는 기도·삶공부는 여기에 다시 두지 않는다.
+    expect(screen.queryByText("중보기도")).toBeNull();
+    expect(screen.queryByText("삶공부")).toBeNull();
+    expect(screen.getByText("활동 내역")).toBeTruthy();
     expect(screen.getByText("자주 묻는 질문")).toBeTruthy();
     expect(screen.getByText("비밀번호 변경")).toBeTruthy();
     expect(screen.getByText("약관 · 정책")).toBeTruthy();
+    // 주제별로 묶고, 버전은 앱 설정값을 쓴다(글자로 적어 두지 않는다).
+    expect(screen.getByText("내 활동")).toBeTruthy();
+    expect(screen.getByText("계정")).toBeTruthy();
+    expect(screen.getByText("도움말")).toBeTruthy();
+    expect(screen.queryByText(/1\.0\.2/)).toBeNull();
     expect(screen.queryByText("회원탈퇴")).toBeNull();
     expect(screen.queryByText("차단 사용자")).toBeNull();
-    // 글씨 크기는 메뉴가 아니라 맨 위 3칸에서 바로 고른다.
+    // 글씨 크기는 메뉴가 아니라 맨 위 한 줄에서 바로 고른다.
     expect(screen.getByTestId("mypage-font-size")).toBeTruthy();
     expect(screen.getByTestId("mypage-font-size-large")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("뒤로"));
@@ -81,21 +85,6 @@ describe("mypage smoke screens", () => {
 
     fireEvent.press(screen.getByText("취소"));
     expect(screen.queryByText("로그아웃할까요?")).toBeNull();
-  });
-
-  it("opens activity screens from the mypage tiles", () => {
-    const push = jest.fn();
-    jest.mocked(useRouter).mockReturnValue({ push } as never);
-    renderWithClient(<MyPageScreen />);
-
-    fireEvent.press(screen.getByTestId("mypage-tile-activity"));
-    fireEvent.press(screen.getByTestId("mypage-tile-prayer"));
-    fireEvent.press(screen.getByTestId("mypage-tile-life-study"));
-    expect(push.mock.calls).toEqual([
-      ["/mypage/activity"],
-      ["/mypage/prayer-history"],
-      ["/mypage/life-study-history"],
-    ]);
   });
 
   it("renders the profile edit screen", () => {
@@ -203,7 +192,7 @@ describe("mypage smoke screens", () => {
     expect(push).toHaveBeenCalledWith("/mypage/market/post-1");
 
     fireEvent.press(screen.getByText("소모임"));
-    // 동행 탭과 같은 카드: 상태·카테고리 배지, 가입일, 인원 막대
+    // 소모임 탭과 같은 카드: 상태·카테고리 배지, 가입일, 인원 막대
     const groupCard = await screen.findByTestId("activity-group-group-1");
     expect(within(groupCard).getByText("모집중")).toBeTruthy();
     expect(within(groupCard).getByText("2026.10.21 가입")).toBeTruthy();

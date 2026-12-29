@@ -1,9 +1,4 @@
-import {
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { useRouter } from "expo-router";
 import { Linking } from "react-native";
 import * as homeService from "../../../src/services/homeService";
@@ -26,12 +21,8 @@ describe("home smoke screens", () => {
     // 머리줄은 글자 대신 로고를 보여 주고, 읽어 주기로 앱 이름을 알린다.
     expect(screen.getByLabelText("열린문커넥트")).toBeTruthy();
     expect(screen.queryByText("홈")).toBeNull();
-    expect(screen.getByLabelText(/내 정보/)).toBeTruthy();
-    expect(screen.getByTestId("home-open-mypage")).toBeTruthy();
-    expect(await screen.findByTestId("home-greeting")).toBeTruthy();
-    expect(
-      within(screen.getByTestId("home-greeting")).getAllByText("성도").length,
-    ).toBeGreaterThanOrEqual(1);
+    // 내 정보로 가는 줄은 더보기로 옮겼다.
+    expect(screen.queryByLabelText(/내 정보/)).toBeNull();
     expect(await screen.findByTestId("home-daily-prayer")).toBeTruthy();
     expect(screen.getByTestId("home-dawn-prayer")).toBeTruthy();
     expect(screen.getByText("새벽기도 말씀요약")).toBeTruthy();
@@ -42,28 +33,6 @@ describe("home smoke screens", () => {
     expect(screen.getByText("11월 1일")).toBeTruthy();
     expect(screen.getByText("넘쳐 흐르는 위로(고후1:1~11)")).toBeTruthy();
     expect(screen.queryByText("내 활동 요약")).toBeNull();
-  });
-
-  it("opens mypage from the home profile action", async () => {
-    const push = jest.fn();
-    jest.mocked(useRouter).mockReturnValue({ push } as never);
-    renderWithClient(<HomeScreen />);
-
-    await screen.findByTestId("home-daily-prayer");
-    fireEvent.press(screen.getByTestId("home-open-mypage"));
-    expect(push).toHaveBeenCalledWith("/mypage");
-  });
-
-  it("opens mypage when the home name or avatar is pressed", async () => {
-    const push = jest.fn();
-    jest.mocked(useRouter).mockReturnValue({ push } as never);
-    renderWithClient(<HomeScreen />);
-
-    await screen.findByTestId("home-daily-prayer");
-    fireEvent.press(
-      within(screen.getByTestId("home-greeting")).getAllByText("성도")[0],
-    );
-    expect(push).toHaveBeenCalledWith("/mypage");
   });
 
   it("opens prayer routes and youtube sermon link from home cards", async () => {

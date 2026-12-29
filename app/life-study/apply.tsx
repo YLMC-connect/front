@@ -2,15 +2,15 @@ import { BlurTargetView } from "expo-blur";
 import { AppText } from "@/components/ui/app-text";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRouteBase } from "../../../src/lib/routeBase";
+import { useRouteBase } from "../../src/lib/routeBase";
 import { useState, useRef } from "react";
 import { Alert, type ScrollView, StyleSheet, View } from "react-native";
-import { Screen } from "../../../src/components/layout/Screen";
+import { Screen } from "../../src/components/layout/Screen";
 import {
   formatMonthDay,
   formatPeriod,
   joinParts,
-} from "../../../src/components/life-study/lifeStudyFormat";
+} from "../../src/components/life-study/lifeStudyFormat";
 import {
   Card,
   Empty,
@@ -18,26 +18,23 @@ import {
   FloatingBottomBar,
   GlassTopBar,
   useGlassTopBarScroll,
-} from "../../../src/components/ui";
-import { lifeStudyApiErrorMessages } from "../../../src/constants/apiErrorMessages";
-import { theme } from "../../../src/constants/theme";
+} from "../../src/components/ui";
+import { lifeStudyApiErrorMessages } from "../../src/constants/apiErrorMessages";
+import { theme } from "../../src/constants/theme";
 import {
   useAndroidBottomInset,
   withBottomInset,
-} from "../../../src/hooks/useAndroidBottomInset";
+} from "../../src/hooks/useAndroidBottomInset";
 import {
   useApplyLifeStudyCohort,
   useLifeStudyOverview,
-} from "../../../src/hooks/useLifeStudyCourses";
-import { useMemberMe } from "../../../src/hooks/useMember";
-import { getApiErrorMessage } from "../../../src/lib/apiErrorMessage";
-import { useScaleHeightForFont } from "../../../src/lib/fontScale";
-import { isQueryFailed, isQueryOffline } from "../../../src/lib/queryState";
-import {
-  findOpenCohort,
-  openCohortKey,
-} from "../../../src/lib/lifeStudyCohort";
-import { PageScrollView } from "../../../src/components/ui/no-scroll-edge";
+} from "../../src/hooks/useLifeStudyCourses";
+import { useMemberMe } from "../../src/hooks/useMember";
+import { getApiErrorMessage } from "../../src/lib/apiErrorMessage";
+import { useScaleHeightForFont } from "../../src/lib/fontScale";
+import { isQueryFailed, isQueryOffline } from "../../src/lib/queryState";
+import { findOpenCohort, openCohortKey } from "../../src/lib/lifeStudyCohort";
+import { PageScrollView } from "../../src/components/ui/no-scroll-edge";
 
 export default function LifeStudyApplyScreenRoute() {
   const router = useRouter();
@@ -227,7 +224,7 @@ export default function LifeStudyApplyScreenRoute() {
                     </View>
                   ))}
                   <AppText variant="label" tone="muted" style={styles.hint}>
-                    신청자 정보는 마이페이지 › 프로필 수정에서 바꿀 수 있어요.
+                    신청자 정보는 내 정보 › 프로필 수정에서 바꿀 수 있어요.
                   </AppText>
                 </Card>
 

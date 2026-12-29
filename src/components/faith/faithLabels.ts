@@ -1,4 +1,6 @@
 import type {
+  PrayerOpenRoom,
+  PrayerOverviewRoom,
   PrayerPeriod,
   PrayerRequestStatus,
   PrayerWeekday,
@@ -20,6 +22,26 @@ export const periodLabels: Record<PrayerPeriod, string> = {
   morning: "오전",
   afternoon: "오후",
 };
+
+/** 기도방 이름. 서버 이름이 없으면 "월요일 오전 기도방". */
+export function roomTitle(
+  room: { title?: string } & Pick<PrayerOpenRoom, "weekday" | "period">,
+) {
+  return (
+    room.title ||
+    `${weekdayLabels[room.weekday].long} ${periodLabels[room.period]} 기도방`
+  );
+}
+
+/** 이번 주 기도 참여율(%). */
+export function roomRate(room: PrayerOverviewRoom) {
+  return (
+    room.participationRate ??
+    (room.completedCount && room.memberCount
+      ? Math.round((room.completedCount / room.memberCount) * 100)
+      : 0)
+  );
+}
 
 /** 기도제목 상태 배지 색. 내 기도제목 화면과 같은 색을 쓴다. */
 export const requestStatusTones: Record<

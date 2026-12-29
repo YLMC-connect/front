@@ -78,6 +78,7 @@ export function StickyHeaderScreen<T = never>({
   titleContent,
   subtitle,
   right,
+  onBack,
   compact = false,
   children,
   overlay,
@@ -107,6 +108,8 @@ export function StickyHeaderScreen<T = never>({
   titleContent?: ReactNode;
   subtitle?: string;
   right?: ReactNode;
+  /** 주면 머리글 로고 자리에 뒤로 버튼을 둔다. */
+  onBack?: () => void;
   compact?: boolean;
   children: ReactNode;
   overlay?: ReactNode;
@@ -424,6 +427,7 @@ export function StickyHeaderScreen<T = never>({
           blurTarget={blurTarget}
           compact={compact}
           right={right}
+          onBack={onBack}
           subtitle={subtitle}
           title={title}
           titleContent={titleContent}

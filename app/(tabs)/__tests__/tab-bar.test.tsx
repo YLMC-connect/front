@@ -8,14 +8,14 @@ import { renderWithClient } from "../../../src/test/renderWithClient";
 const rootRoutes = [
   { key: "home", name: "index", title: "홈", testID: "tab-home" },
   { key: "market", name: "market", title: "나눔", testID: "tab-market" },
-  { key: "group", name: "group", title: "동행", testID: "tab-group" },
-  { key: "prayer", name: "prayer", title: "기도", testID: "tab-prayer" },
+  { key: "group", name: "group", title: "소모임", testID: "tab-group" },
   {
-    key: "life-study",
-    name: "life-study",
-    title: "삶공부",
-    testID: "tab-life-study",
+    key: "volunteer",
+    name: "volunteer",
+    title: "봉사",
+    testID: "tab-volunteer",
   },
+  { key: "more", name: "more", title: "더보기", testID: "tab-more" },
 ] as const;
 
 function renderTabBar(index: number, pathname: string) {
@@ -53,8 +53,8 @@ describe("root tab bar", () => {
     const cases = [
       { index: 1, pathname: "/market", testID: "tab-market" },
       { index: 2, pathname: "/group", testID: "tab-group" },
-      { index: 3, pathname: "/prayer", testID: "tab-prayer" },
-      { index: 4, pathname: "/life-study", testID: "tab-life-study" },
+      { index: 3, pathname: "/volunteer", testID: "tab-volunteer" },
+      { index: 4, pathname: "/more", testID: "tab-more" },
     ] as const;
 
     for (const item of cases) {
@@ -74,9 +74,9 @@ describe("root tab bar", () => {
   it("opens a different root tab keeping its previous state", () => {
     const { navigate, unmount } = renderTabBar(1, "/market");
 
-    fireEvent.press(screen.getByTestId("tab-prayer"));
+    fireEvent.press(screen.getByTestId("tab-more"));
 
-    expect(navigate).toHaveBeenCalledWith("prayer", undefined);
+    expect(navigate).toHaveBeenCalledWith("more", undefined);
     unmount();
   });
 

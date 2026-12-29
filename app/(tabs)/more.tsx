@@ -79,12 +79,11 @@ export default function MoreScreen() {
 
         <Card
           variant="accent"
-          chevron
           onPress={() => router.push("/prayer")}
           style={styles.card}
           testID="more-prayer"
         >
-          <AppText variant="heading">기도</AppText>
+          <CardHeader title="기도" link="기도방 보기" />
           <AppText variant="body" tone="muted">
             {prayer.line}
           </AppText>
@@ -99,11 +98,12 @@ export default function MoreScreen() {
         </Card>
 
         <Card
+          chevron={false}
           onPress={() => router.push("/life-study")}
           style={styles.card}
           testID="more-life-study"
         >
-          <AppText variant="heading">삶공부</AppText>
+          <CardHeader title="삶공부" link="과정 보기" />
           {lifeStudy.rows.map((row) => (
             <View
               key={row.key}
@@ -127,6 +127,30 @@ export default function MoreScreen() {
         </Card>
       </View>
     </StickyHeaderScreen>
+  );
+}
+
+/**
+ * 카드 제목 줄. 누르면 열리는 곳을 오른쪽 끝에 홈의 "캘린더 ›" 와 같은 모양으로 적는다.
+ * 카드 전체가 버튼이라 글자는 따로 눌리지 않는다. 화살표가 옆 칸을 차지하지 않아 내용이 카드 끝까지 간다.
+ */
+function CardHeader({ title, link }: { title: string; link: string }) {
+  return (
+    <View style={styles.cardHeader}>
+      <AppText variant="heading" style={styles.cardTitle}>
+        {title}
+      </AppText>
+      <View style={styles.cardLink}>
+        <AppText variant="label" weight="semibold" tone="brand">
+          {link}
+        </AppText>
+        <AppIcon
+          name="chevron-right"
+          size={16}
+          color={theme.colors.primaryStrong}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -157,6 +181,20 @@ const styles = StyleSheet.create({
   card: {
     gap: theme.spacing[1],
     marginHorizontal: theme.layout.screenX,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[3],
+  },
+  cardTitle: {
+    flex: 1,
+    minWidth: 0,
+  },
+  cardLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
   },
   course: {
     marginTop: theme.spacing[3],

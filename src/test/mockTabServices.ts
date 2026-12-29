@@ -436,6 +436,26 @@ export function mockTabServices() {
     hasNext: false,
     nextCursor: null,
   });
+  jest
+    .spyOn(groupService, "fetchGroupFilteredPage")
+    .mockImplementation(async ({ kind, category, keyword = "" }) => ({
+      groups:
+        kind === "group"
+          ? groupOverviewData.groups.filter(
+              (group) =>
+                (!category || group.category === category) &&
+                group.name.includes(keyword),
+            )
+          : [],
+      services:
+        kind === "service"
+          ? groupOverviewData.services.filter((item) =>
+              item.name.includes(keyword),
+            )
+          : [],
+      hasNext: false,
+      nextCursor: null,
+    }));
   jest.spyOn(groupService, "fetchGroupDetail").mockImplementation(async () => ({
     ...groupDetailState,
     notices: groupDetailState.notices.map((n) => ({ ...n })),

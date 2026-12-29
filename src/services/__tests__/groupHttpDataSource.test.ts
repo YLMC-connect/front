@@ -144,6 +144,65 @@ describe("httpGroupDataSource", () => {
     ]);
   });
 
+  it("filters groups and volunteers on the server (#313)", async () => {
+    const { request, dataSource } = setup();
+    const item = (id: number, type: string, status: string) => ({
+      id,
+      type,
+      title: `모임 ${id}`,
+      categoryCode: "PRAYER",
+      maxParticipants: 5,
+      currentParticipants: 1,
+      status,
+      leaderName: "프론트점검",
+      createdAt: "2026-11-19T10:00:00",
+    });
+    request.mockResolvedValueOnce({
+      content: [
+        item(1, "SMALL_GROUP", "RECRUITING"),
+        item(2, "SMALL_GROUP", "PENDING"),
+      ],
+      hasNext: true,
+      nextCursor: 1,
+    });
+    const groups = await dataSource.getFilteredPage({
+      kind: "group",
+      category: "PRAYER",
+      keyword: "새벽",
+      lastId: 9,
+    });
+    expect(groups.groups.map((group) => group.id)).toEqual(["1"]);
+    expect(groups).toMatchObject({
+      services: [],
+      hasNext: true,
+      nextCursor: 1,
+    });
+
+    request.mockResolvedValueOnce({
+      content: [item(3, "VOLUNTEER", "RECRUITING")],
+      hasNext: false,
+    });
+    const services = await dataSource.getFilteredPage({
+      kind: "service",
+      keyword: "주차",
+    });
+    expect(services.services.map((service) => service.id)).toEqual(["3"]);
+
+    const queries = request.mock.calls.map(([path]) =>
+      Object.fromEntries(new URLSearchParams(String(path).split("?")[1])),
+    );
+    expect(queries).toEqual([
+      {
+        size: "20",
+        type: "SMALL_GROUP",
+        lastId: "9",
+        categoryCode: "PRAYER",
+        keyword: "새벽",
+      },
+      { size: "20", type: "VOLUNTEER", keyword: "주차" },
+    ]);
+  });
+
   it("asks only for the next page of groups after the first page", async () => {
     const { request, dataSource } = setup();
     request.mockResolvedValue({

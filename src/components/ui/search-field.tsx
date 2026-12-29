@@ -10,8 +10,10 @@ type SearchFieldProps = Pick<
   TextInputProps,
   | "accessibilityLabel"
   | "autoFocus"
+  | "maxLength"
   | "onChangeText"
   | "placeholder"
+  | "returnKeyType"
   | "testID"
   | "value"
 >;

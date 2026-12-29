@@ -28,6 +28,15 @@ export const queryKeys = {
   group: {
     all: ["group"] as const,
     overview: () => [...queryKeys.group.all, "overview"] as const,
+    /** 카테고리·검색어로 거른 목록. overview 를 다시 읽을 때 함께 읽히도록 그 아래에 둔다. */
+    filteredLists: () => [...queryKeys.group.overview(), "filtered"] as const,
+    filteredList: (kind: string, category?: string, keyword?: string) =>
+      [
+        ...queryKeys.group.filteredLists(),
+        kind,
+        category ?? "all",
+        keyword ?? "",
+      ] as const,
     categories: () => [...queryKeys.group.all, "categories"] as const,
     detail: (id: string) => [...queryKeys.group.all, "detail", id] as const,
   },

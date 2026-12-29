@@ -29,6 +29,7 @@ function groupDataSource(
 ): GroupDataSource {
   return {
     getOverviewPage: notUsed(),
+    getFilteredPage: notUsed(),
     getDetail: notUsed(),
     getCategories: notUsed(),
     searchManagerCandidates: notUsed(),

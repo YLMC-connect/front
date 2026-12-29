@@ -13,8 +13,10 @@ import {
   FAB_BOTTOM,
   FilterChips,
   FloatingActionButton,
+  ListSearchBar,
   ListSkeleton,
   LoadMoreFooter,
+  SearchToggleButton,
   SegmentedTabs,
 } from "../../../src/components/ui";
 import { theme } from "../../../src/constants/theme";
@@ -31,8 +33,10 @@ import {
 } from "../../../src/services/groupMapper";
 import {
   useGroupCategories,
+  useGroupFilteredList,
   useGroupOverview,
 } from "../../../src/hooks/useGroups";
+import { useListSearch } from "../../../src/hooks/useListSearch";
 import { useMotionRouteParam } from "../../../src/hooks/useMotionRouteParam";
 import { useTabReselect } from "../../../src/hooks/useTabReselect";
 import type {
@@ -124,41 +128,33 @@ export default function GroupScreen() {
       });
     },
   );
-  // 동행 탭을 다시 누르면 세그먼트·카테고리를 기본값(소모임·전체)으로 되돌린다
+  const search = useListSearch();
+  // 동행 탭을 다시 누르면 검색을 닫고 세그먼트·카테고리를 기본값(소모임·전체)으로 되돌린다
   useTabReselect(() => {
+    search.close();
     setSection("groups");
     setCategory("all");
   });
-  const groups = (overview.data?.groups ?? []).filter(
-    (group) => category === "all" || group.category === category,
-  );
+  // 카테고리·검색어를 고르면 서버가 거른 목록을, 아니면 기본 목록을 보인다
+  const categoryFilter =
+    section === "groups" && category !== "all" ? category : undefined;
+  const isFiltered =
+    section !== "mine" && Boolean(categoryFilter || search.keyword);
+  const filtered = useGroupFilteredList({
+    kind: section === "service" ? "service" : "group",
+    category: categoryFilter,
+    keyword: search.keyword,
+    enabled: isFiltered,
+  });
+  const list = isFiltered ? filtered : overview;
   // 보던 목록이 있으면 새로고침·다음 쪽 받기가 실패해도 그대로 둔다(실패는 목록 끝에서 알린다).
-  // 맞는 모임을 찾던 중에 실패했을 때만 "없어요" 대신 오류로 보인다.
-  const isError =
-    isQueryFailed(overview) ||
-    (section === "groups" &&
-      overview.isFetchNextPageError &&
-      groups.length === 0);
-  const serviceItems = overview.data?.services ?? [];
-  const myGroups = isError ? [] : (overview.data?.myGroups ?? []);
-  // 서버 목록에 카테고리 조건이 없어 받은 페이지 안에서만 걸린다. 카테고리를 고르면
-  // 남은 페이지를 끝까지 이어 받아, 뒤 페이지에 있는 모임이 빠지지 않게 한다.
-  const needsMore =
-    section === "groups" &&
-    category !== "all" &&
-    !isError &&
-    // 실패한 쪽을 저절로 다시 부르면 끝없이 되풀이된다. 다시 시도는 사용자가 누른다.
-    !overview.isFetchNextPageError &&
-    overview.hasNextPage;
-  const { fetchNextPage, isFetching } = overview;
-  const loadedGroups = overview.data?.groups;
-  useEffect(() => {
-    if (needsMore && !isFetching) void fetchNextPage();
-    // 응답이 빠르면 isFetching 이 바뀐 것을 못 보고 지나가므로, 페이지가 붙을 때마다(loadedGroups) 다시 본다.
-  }, [needsMore, isFetching, fetchNextPage, loadedGroups]);
-  // 아직 맞는 모임을 못 찾았으면 다 받을 때까지 빈 화면 대신 불러오는 중으로 보인다.
-  const isLoading =
-    !isError && (overview.isPending || (needsMore && groups.length === 0));
+  const isError = isQueryFailed(list);
+  const groups = list.data?.groups ?? [];
+  const serviceItems = list.data?.services ?? [];
+  const myGroups = overview.data?.myGroups ?? [];
+  const isLoading = !isError && list.isPending;
+  // 봉사 기본 목록은 한 번에 다 받는다. 이어 받는 것은 소모임과 거른 목록이다
+  const isPaged = section === "groups" || isFiltered;
 
   useEffect(() => {
     const unsubscribeBlur = navigation.addListener("blur", () => {
@@ -234,16 +230,38 @@ export default function GroupScreen() {
       title="동행"
       subtitle="소모임과 봉사로 함께 걸어가요"
       scrollStateResetKey={scrollStateResetKey}
-      refreshing={overview.isRefetching}
-      onRefresh={() => void overview.refresh()}
+      right={
+        <SearchToggleButton
+          accessibilityLabel={
+            search.open
+              ? "검색 닫기"
+              : section === "service"
+                ? "봉사 검색"
+                : "소모임 검색"
+          }
+          open={search.open}
+          onPress={() => {
+            if (search.open) {
+              search.close();
+              return;
+            }
+            // 서버 검색은 공개 목록에서만 된다
+            if (section === "mine") setSection("groups");
+            search.show();
+          }}
+          testID="group-search-toggle"
+        />
+      }
+      refreshing={list.isRefetching}
+      onRefresh={() => void list.refresh()}
       onEndReached={() => {
         if (
-          section === "groups" &&
-          overview.hasNextPage &&
-          !overview.isFetchingNextPage &&
-          !overview.isFetchNextPageError
+          isPaged &&
+          list.hasNextPage &&
+          !list.isFetchingNextPage &&
+          !list.isFetchNextPageError
         ) {
-          void overview.fetchNextPage();
+          void list.fetchNextPage();
         }
       }}
       list={{
@@ -272,19 +290,23 @@ export default function GroupScreen() {
             <View
               style={withBottomInset(styles.listFooter, androidBottomInset)}
             >
-              {section === "groups" ? (
+              {isPaged ? (
                 <LoadMoreFooter
                   state={
-                    overview.isFetchingNextPage
+                    list.isFetchingNextPage
                       ? "loading"
-                      : overview.isFetchNextPageError
+                      : list.isFetchNextPageError
                         ? "error"
-                        : overview.hasNextPage
+                        : list.hasNextPage
                           ? "idle"
                           : "end"
                   }
-                  endText="마지막 소모임이에요"
-                  onRetry={() => void overview.fetchNextPage()}
+                  endText={
+                    section === "service"
+                      ? "마지막 봉사예요"
+                      : "마지막 소모임이에요"
+                  }
+                  onRetry={() => void list.fetchNextPage()}
                   testID="group-load-more"
                 />
               ) : null}
@@ -293,13 +315,26 @@ export default function GroupScreen() {
       }}
       stickyControls={
         <View testID="group-sticky-controls-content">
-          <SegmentedTabs
-            items={sections}
-            active={section}
-            onChange={setSection}
-            style={[styles.segmented, { height: scaleForFont(40) }]}
-            testIDPrefix="group-section"
-          />
+          {search.open ? (
+            <ListSearchBar
+              placeholder={
+                section === "service"
+                  ? "봉사 이름이나 내용으로 찾기"
+                  : "소모임 이름이나 내용으로 찾기"
+              }
+              value={search.text}
+              onChangeText={search.setText}
+              testID="group-search-input"
+            />
+          ) : (
+            <SegmentedTabs
+              items={sections}
+              active={section}
+              onChange={setSection}
+              style={[styles.segmented, { height: scaleForFont(40) }]}
+              testIDPrefix="group-section"
+            />
+          )}
           {hasCategoryFilter ? (
             <FilterChips
               items={categoryChips}
@@ -345,12 +380,22 @@ export default function GroupScreen() {
             </View>
           ) : isError ? (
             <ErrorState
-              message="소모임을 불러오지 못했어요. 다시 시도해주세요."
-              error={overview.error}
-              onRetry={() =>
-                overview.isFetchNextPageError
-                  ? overview.fetchNextPage()
-                  : overview.refetch()
+              message={
+                section === "service"
+                  ? "봉사를 불러오지 못했어요. 다시 시도해주세요."
+                  : "소모임을 불러오지 못했어요. 다시 시도해주세요."
+              }
+              error={list.error}
+              onRetry={() => list.refetch()}
+            />
+          ) : isFiltered && search.keyword ? (
+            <Empty
+              icon="search"
+              title="검색 결과가 없어요"
+              description={
+                section === "service"
+                  ? "다른 검색어로 다시 찾아보세요."
+                  : "다른 검색어나 카테고리로 다시 찾아보세요."
               }
             />
           ) : section === "service" ? (

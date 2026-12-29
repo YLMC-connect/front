@@ -77,6 +77,7 @@ export const NON_PERSISTED_QUERY_KEY_PREFIXES: readonly (readonly string[])[] =
     ["market", "mine"], // 내 나눔 목록
     ["market", "overview"], // 나눔 목록: 글쓴이 실명
     ["market", "detail"], // 나눔 상세: 글쓴이·댓글 쓴 사람 실명, 댓글 내용
+    ["group", "overview", "filtered"], // 동행 검색 결과: 내가 찾은 검색어
     ["group", "detail"], // 소모임 상세·회원 목록: 회원 실명, 내 가입 여부
     ["prayer"], // 중보기도 전체: 내 기도방·신청 내역·기도 제목·응답 간증(건강·가정 등 민감한 내용)
     ["mypage"], // 내 활동 내역(글·댓글·소모임)·내 수강 내역

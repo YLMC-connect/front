@@ -9,8 +9,10 @@ import {
   FAB_BOTTOM,
   FilterChips,
   FloatingActionButton,
+  ListSearchBar,
   ListSkeleton,
   LoadMoreFooter,
+  SearchToggleButton,
   SegmentedTabs,
 } from "../../../src/components/ui";
 import {
@@ -32,6 +34,7 @@ import type {
   MarketCategoryOption,
   MarketOverviewItem,
 } from "../../../src/types/market";
+import { useListSearch } from "../../../src/hooks/useListSearch";
 import { useMotionRouteParam } from "../../../src/hooks/useMotionRouteParam";
 import { useTabReselect } from "../../../src/hooks/useTabReselect";
 import { useScaleHeightForFont } from "../../../src/lib/fontScale";
@@ -92,12 +95,14 @@ export default function MarketScreen() {
       : selectedCategory;
   const categoryFilter =
     category === "all" ? undefined : (category as MarketCategoryCode);
-  // 나눔 탭을 다시 누르면 세그먼트·카테고리를 기본값(전체·전체)으로 되돌린다
+  const search = useListSearch();
+  // 나눔 탭을 다시 누르면 검색을 닫고 세그먼트·카테고리를 기본값(전체·전체)으로 되돌린다
   useTabReselect(() => {
+    search.close();
     setActiveStatus("all");
     setCategory("all");
   });
-  const overview = useMarketOverview(categoryFilter);
+  const overview = useMarketOverview(categoryFilter, search.keyword);
   const mine = useMyMarketOverview(categoryFilter, activeStatus === "mine");
   const list = activeStatus === "mine" ? mine : overview;
   const sourceItems = list.data?.items ?? [];
@@ -160,6 +165,22 @@ export default function MarketScreen() {
       testID="screen-market"
       title="나눔"
       subtitle="필요한 물건을 나누고 받아요"
+      right={
+        <SearchToggleButton
+          accessibilityLabel={search.open ? "검색 닫기" : "나눔 검색"}
+          open={search.open}
+          onPress={() => {
+            if (search.open) {
+              search.close();
+              return;
+            }
+            // 서버 검색은 전체 나눔에서만 된다
+            setActiveStatus("all");
+            search.show();
+          }}
+          testID="market-search-toggle"
+        />
+      }
       refreshing={list.isRefetching}
       onRefresh={() => void list.refresh()}
       list={{
@@ -221,13 +242,22 @@ export default function MarketScreen() {
       }}
       stickyControls={
         <View testID="market-sticky-controls-content">
-          <SegmentedTabs
-            items={statusTabs}
-            active={activeStatus}
-            onChange={setActiveStatus}
-            style={[styles.statusTabs, { height: scaleForFont(40) }]}
-            testIDPrefix="market-status"
-          />
+          {search.open ? (
+            <ListSearchBar
+              placeholder="제목이나 내용으로 찾기"
+              value={search.text}
+              onChangeText={search.setText}
+              testID="market-search-input"
+            />
+          ) : (
+            <SegmentedTabs
+              items={statusTabs}
+              active={activeStatus}
+              onChange={setActiveStatus}
+              style={[styles.statusTabs, { height: scaleForFont(40) }]}
+              testIDPrefix="market-status"
+            />
+          )}
 
           <FilterChips
             items={categoryChips}
@@ -276,7 +306,10 @@ export default function MarketScreen() {
               }
             />
           ) : (
-            <MarketEmptyState status={activeStatus} isSearching={false} />
+            <MarketEmptyState
+              status={activeStatus}
+              isSearching={Boolean(search.keyword)}
+            />
           )}
         </View>
       )}

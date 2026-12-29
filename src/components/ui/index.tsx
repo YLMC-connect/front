@@ -17,6 +17,7 @@ export {
 } from "./step-form-layout";
 export { ScreenHeader } from "./screen-header";
 export { SearchField, SEARCH_FIELD_STICKY_HEIGHT } from "./search-field";
+export { ListSearchBar } from "./list-search-bar";
 export { SearchToggleButton } from "./search-toggle-button";
 export { BarFooter, ThinBar } from "./thin-bar";
 export { SectionHeader } from "./section-header";

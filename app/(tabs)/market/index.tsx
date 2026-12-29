@@ -269,7 +269,7 @@ export default function MarketScreen() {
         </View>
       }
       stickyControlsHeight={scaleForFont(MARKET_STICKY_CONTROLS_HEIGHT)}
-      // 동행과 동일: 내릴 때 숨김 · 위로 살짝 올리면 세그먼트·필터 다시 표시.
+      // 소모임·봉사와 동일: 내릴 때 숨김 · 위로 살짝 올리면 세그먼트·필터 다시 표시.
       stickyControlsHideMode="direction"
       overlay={
         <FloatingActionButton

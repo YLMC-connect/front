@@ -21,6 +21,8 @@ export interface GroupOverviewPage {
   services: GroupOverview["services"];
   /** 내 모임 탭은 페이지에 실린 목록이 아니라 `/my` 전체 결과를 쓴다. */
   myGroups: GroupOverview["groups"];
+  /** 내가 열거나 신청한 봉사(승인 전·반려 포함). */
+  myServices: GroupOverview["groups"];
   hasNext: boolean;
   nextCursor?: number | null;
 }

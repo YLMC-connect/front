@@ -215,6 +215,10 @@ tags:
     id: screen-market
 - assertNotVisible: 아이 장난감 정리하면서 나눔합니다 (블록·인형 30점)
 - tapOn:
+    id: tab-volunteer
+- assertVisible:
+    id: screen-volunteer
+- tapOn:
     id: tab-group
 - assertVisible:
     id: screen-group

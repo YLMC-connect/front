@@ -30,36 +30,9 @@ type MenuItem = {
   href: Href;
 };
 
-/** 내 활동: 가장 자주 여는 세 가지라 3칸 큰 타일로 올린다. */
-const activityTiles: readonly (MenuItem & { short: string; testID: string })[] =
-  [
-    {
-      label: "활동 내역",
-      short: "활동 내역",
-      icon: "history",
-      href: "/mypage/activity",
-      testID: "mypage-tile-activity",
-    },
-    {
-      label: "중보기도 활동",
-      short: "중보기도",
-      icon: "hands-pray",
-      href: "/mypage/prayer-history",
-      testID: "mypage-tile-prayer",
-    },
-    {
-      label: "삶공부 수강 내역",
-      short: "삶공부",
-      icon: "menu-book",
-      href: "/mypage/life-study-history",
-      testID: "mypage-tile-life-study",
-    },
-  ];
-
-/** 나머지 메뉴는 한 목록에 모은다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼(연회색 채움). */
+/** 더보기에 있는 메뉴(활동 내역·기도·삶공부·자주 묻는 질문)는 여기에 다시 두지 않는다. 로그아웃은 목록과 떨어진 맨 아래 보조 버튼(연회색 채움). */
 const menuItems: readonly MenuItem[] = [
   { label: "비밀번호 변경", icon: "verified-user", href: "/mypage/password" },
-  { label: "자주 묻는 질문", icon: "help-outline", href: "/mypage/faq" },
   { label: "약관 · 정책", icon: "description", href: "/mypage/terms" },
 ];
 
@@ -140,42 +113,6 @@ export default function MyPageScreen() {
                 </AppText>
               </View>
             </Card>
-
-            <View style={styles.section}>
-              <AppText variant="heading" style={styles.sectionTitle}>
-                내 활동
-              </AppText>
-              <View style={styles.tiles}>
-                {activityTiles.map((tile) => (
-                  <View key={tile.label} style={styles.tileCell}>
-                    <Card
-                      variant="press"
-                      chevron={false}
-                      style={styles.tile}
-                      onPress={() => router.push(tile.href)}
-                      accessibilityLabel={tile.label}
-                      testID={tile.testID}
-                    >
-                      <View style={styles.tileIcon}>
-                        <AppIcon
-                          name={tile.icon}
-                          size={24}
-                          color={theme.colors.primaryStrong}
-                        />
-                      </View>
-                      <AppText
-                        variant="label"
-                        weight="semibold"
-                        numberOfLines={2}
-                        style={styles.tileLabel}
-                      >
-                        {tile.short}
-                      </AppText>
-                    </Card>
-                  </View>
-                ))}
-              </View>
-            </View>
 
             {/* 노약자도 바로 찾도록 글씨 크기는 메뉴 목록에 숨기지 않고 그 자리에서 고른다. */}
             <View style={styles.section} testID="mypage-font-size">
@@ -286,33 +223,6 @@ const styles = StyleSheet.create({
   },
   fontSizeCard: {
     padding: theme.spacing["3"],
-  },
-  tiles: {
-    flexDirection: "row",
-    gap: theme.spacing["3"],
-  },
-  tileCell: {
-    flex: 1,
-  },
-  tile: {
-    flexGrow: 1,
-    minHeight: 104,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing["2"],
-    paddingHorizontal: theme.spacing["2"],
-    paddingVertical: theme.spacing["4"],
-  },
-  tileIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primarySubtle,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tileLabel: {
-    textAlign: "center",
   },
   menuCard: {
     overflow: "hidden",

@@ -28,7 +28,7 @@ type MoreItem = {
 
 const { colors } = theme;
 
-/** 새 기능은 여기에 한 줄, MoreIcon 에 그림 하나를 더한다. 아직 쓸 수 없는 기능은 넣지 않는다. */
+/** 새 기능은 여기에 한 줄, MoreIcon 에 그림 하나를 더한다. 홈에서 바로 열리는 화면(새벽기도·캘린더)과 아직 쓸 수 없는 기능은 넣지 않는다. */
 const items: readonly MoreItem[] = [
   {
     key: "prayer",
@@ -39,16 +39,6 @@ const items: readonly MoreItem[] = [
     key: "life-study",
     label: "삶공부",
     href: "/life-study",
-  },
-  {
-    key: "dawn",
-    label: "새벽기도",
-    href: "/dawn",
-  },
-  {
-    key: "calendar",
-    label: "캘린더",
-    href: "/calendar",
   },
   {
     key: "activity",
@@ -105,18 +95,18 @@ export default function MoreScreen() {
             testID="more-open-mypage"
           >
             <Avatar name={name} size={56} seed={name} />
-            <View style={styles.profileText}>
-              <AppText variant="heading">{name}</AppText>
-              <View style={styles.profileLink}>
-                <AppText variant="label" tone="muted">
-                  내 정보
-                </AppText>
-                <AppIcon
-                  name="chevron-right"
-                  size={16}
-                  color={colors.textMuted}
-                />
-              </View>
+            <AppText variant="heading" style={styles.profileName}>
+              {name}
+            </AppText>
+            <View style={styles.profileLink}>
+              <AppText variant="label" tone="muted">
+                내 정보
+              </AppText>
+              <AppIcon
+                name="chevron-right"
+                size={16}
+                color={colors.textMuted}
+              />
             </View>
           </MotionPressable>
 
@@ -165,7 +155,7 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing[3],
     paddingBottom: theme.spacing[5],
   },
-  profileText: {
+  profileName: {
     flex: 1,
     minWidth: 0,
   },

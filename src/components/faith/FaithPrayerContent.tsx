@@ -115,9 +115,13 @@ function PrayerMineSegment({
   return (
     <FadeInList style={styles.contentFill}>
       <View style={styles.section}>
-        <AppText variant="heading" style={styles.sectionTitle}>
-          내 기도방
-        </AppText>
+        {/* 지난 기도방까지 보는 활동 이력. 내 정보에서 빼고 여기서 연다. */}
+        <SectionHeader
+          title="내 기도방"
+          onViewAll={() => router.push("/mypage/prayer-history")}
+          style={styles.sectionHeader}
+          testID="prayer-rooms-section-header"
+        />
         <View style={styles.stack}>
           {firstRoom ? (
             <>

@@ -467,7 +467,9 @@ describe("modal smoke screens", () => {
         /^\d{4}\.\d{2}\.\d{2} \(.\) 오후 2:00 ~ 오후 5:30$/,
       ),
     });
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/group/77"));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/volunteer/77"),
+    );
   });
 
   it("shows every server category as a big tile and sends the chosen code (BUG-43)", async () => {

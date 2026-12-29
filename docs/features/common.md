@@ -11,7 +11,7 @@
 - Expo SDK 57(React Native 0.86) + Dev Client. 서버 데이터는 TanStack Query, 인증·UI 상태는 Zustand. 모든 도메인이 실제 HTTP API 를 쓴다(런타임 mock 없음).
 - API origin 은 로컬 `.env` 의 `EXPO_PUBLIC_API_URL`. 없으면 `app.config.ts` 가 실패한다. 처음 실행 안내는 `docs/GETTING_STARTED.md`, `.env.example`.
 - `apiClient` 는 `{ code, message, data }` envelope 에서 `data` 만 돌려주고, Authorization 헤더와 401 시 토큰 재발급 후 1회 재시도를 맡는다.
-- 루트 탭은 홈/나눔/동행/기도/삶공부 5개, 상세는 각 탭의 중첩 Stack(`slide_from_right`, 배경 `theme.colors.bg`). MY(`app/mypage`)·`dawn`·등록 모달은 탭 밖 루트 Stack 에 있다.
+- 루트 탭은 홈/나눔/소모임/봉사/더보기 5개, 상세는 각 탭의 중첩 Stack(`slide_from_right`, 배경 `theme.colors.bg`). MY(`app/mypage`)·`dawn`·등록 모달은 탭 밖 루트 Stack 에 있다.
 - 루트 탭 목록은 glass sticky 헤더 + `StickyHeaderScreen`. 당겨서 새로고침 표시(`RefreshIndicator`)는 사용자가 직접 끌어내렸을 때만 보이고, 인터넷이 끊기면 `OfflineBanner` 를 띄운다.
 - 하단 고정 CTA 는 `FloatingBottomBar`(그라데이션 배경, Safe Area 바닥 인셋 자동 계산, 본문은 `FLOATING_BOTTOM_BAR_INSET` 만큼 비움)로 통일.
 - React Query 캐시는 AsyncStorage 에 24시간 저장한다. 로그아웃·새 로그인 때 메모리·기기 캐시를 모두 지운다.
@@ -40,7 +40,7 @@
 - **앱 내부 업데이트는 expo-updates (ADR 0008)** — runtimeVersion 은 `appVersion` 정책이라 네이티브 모듈을 바꾸면 `version` 을 올린다. channel 은 development·preview·production. 빌드 번호는 빌드한 한국 시각(iOS `YYMMDDHHmm`, Android `YYMMDDHH`)으로 `app.config.ts` 가 정한다. `BUILD_TIME=YYMMDDHHmm` 으로 고정할 수 있다.
 - **기본 검증은 `npm run validate`** — Maestro smoke(`maestro test .maestro/smoke.yml`)는 로컬에서 필요할 때만 돌리고 CI 에는 없다.
 - **도메인 목록은 `.task-flow.conf`** — GitHub 라벨·`docs/features/` 파일 이름과 같은 이름을 쓴다.
-- **탭 IA 는 홈/나눔/동행/더보기** — MY 는 더보기의 이름 줄에서 진입. 보고 있는 탭을 다시 누르면 이동하지 않고 맨 위로 스크롤하고, 나눔·동행은 세그먼트·카테고리 필터도 기본값(나눔중·전체 / 소모임·전체)으로 되돌린다(`useTabReselect`). 상세 화면에서 누르면 먼저 목록으로 돌아가고, 한 번 더 누르면 초기화된다. 다른 탭은 떠날 때 상태 그대로 연다 (#136).
+- **탭 IA 는 홈/나눔/소모임/봉사/더보기** — MY 는 더보기의 이름 줄에서 진입. 보고 있는 탭을 다시 누르면 이동하지 않고 맨 위로 스크롤하고, 나눔·소모임·봉사는 세그먼트·카테고리 필터도 기본값(전체)으로 되돌린다(`useTabReselect`). 상세 화면에서 누르면 먼저 목록으로 돌아가고, 한 번 더 누르면 초기화된다. 다른 탭은 떠날 때 상태 그대로 연다 (#136).
 - **늘어나는 기능은 더보기에** — 앞으로 늘어나는 기능은 더보기(`app/(tabs)/more.tsx`)에 아이콘으로 더한다. 아이콘은 선 아이콘 대신 속을 채운 전용 그림(`MoreIcon`)이고 기능마다 바탕색을 달리한다. 준비 중인 기능은 보이지 않는다. 설정 버튼은 따로 두지 않고 이름 줄에서 마이페이지로 간다. 기도·삶공부는 탭 없는 탭 화면으로 두면 활성 탭과 뒤로가기가 어긋나 루트 Stack 으로 옮겼고, 머리글 로고 자리에 뒤로 버튼을 둔다.
 - **디자인 토큰은 디자인 시스템 v2 (ADR 0007)** — `design-system/tokens.json` 을 고치고 `node scripts/sync-design-tokens.mjs` 로 `src/constants/designTokens.json` 을 만든다(`test:scripts` 가 어긋남을 잡음). 색은 `theme.colors` v2 이름만, 글자는 `theme.typography` 6단계(display/title/heading/body/label/caption)만, 그림자는 `sm`·`md`·`lg`·`sheet`(+ Fab 전용 `fab`)만. 옛 이름 별칭은 없다.
 - **화면 코드에 색을 직접 쓰지 않는다** — hex/rgba 를 쓰면 `no-raw-colors` 테스트가 실패한다. 토큰이 없는 반투명 오버레이만 사유와 개수를 적어 허용 목록에 둔다.
@@ -65,15 +65,15 @@
 - **화면 상태·알림 통일 규칙** — 처음 불러오는 중은 목록 `ListSkeleton`·상세 `Skeleton`(스피너는 버튼 안·짧은 동작만). 상세 화면은 로딩·오류·정상 모두 같은 `GlassTopBar`. 성공은 `Toast`, 실패는 제목 "{동작} 실패" 의 알림. 삭제·되돌릴 수 없는 동작은 `ConfirmDialog` danger, 확인 창 제목은 "~할까요?". 쓰던 내용이 사라질 수 있는 입력 화면은 닫을 때 확인. 글쓴이 관리 동작이 여러 개면 아래에서 올라오는 메뉴, 하나면 버튼 하나. 상세 제목에 "상세" 를 붙이지 않는다. 바텀 모달은 ×, 밀려 들어오는 화면은 ‹.
 - **본문 세로 스크롤은 `PageScrollView`(FlatList 는 `NoScrollEdge` 로 감쌈)** — iOS 26+ 스크롤 가장자리 효과가 상단 바 유리 아래에 가로선처럼 비쳐 끈다. 화면 옵션 `scrollEdgeEffects` 는 화면이 열릴 때 이미 있던 스크롤에만 적용돼, 로딩 뒤에 그리는 스크롤에는 효과가 남는다. 그래서 스크롤마다 react-native-screens `ScrollViewMarker` 로 직접 끈다(실험 API 라 `src/components/ui/no-scroll-edge.tsx` 한 곳에서만 쓴다, Android 는 감싸지 않음). 새 화면도 유리 상단 바·탭 머리글 아래 본문 스크롤은 `ScrollView` 대신 이것을 쓴다.
 - **화면 이동은 0.5초 잠금(앞으로·뒤로 따로)** — 빠르게 두 번 누르면 같은 화면이 두 번 쌓이던 문제를 막는다. `src/lib/navigationGuard.ts` 가 앱 시작 때 expo-router `router` 의 `push`·`navigate`(앞으로)와 `back`(뒤로)을 감싸, 잠금 중 호출은 무시한다. `useRouter()` 도 같은 `router` 라 화면마다 따로 막지 않는다. `replace`·`dismiss`·`navigation.dispatch` 는 로그인 전환·모달 닫기처럼 이어서 불러야 하는 경우가 있어 잠그지 않는다.
-- **마이페이지에서 여는 탭 상세는 마이페이지 스택에** — 마이페이지에서 탭 경로(`/market/1`)로 바로 가면 마이페이지가 닫히고 탭 스택에 상세만 남아, 뒤로가기가 홈으로 가고 그 탭을 다시 눌러도 상세가 보인다. 그래서 나눔·동행·기도방 상세(동행 멤버·공지, 기도 응답 포함)와 삶공부 과정 소개·수강 신청·출석체크는 `app/mypage/<탭>/…` 에서 같은 화면을 다시 내보내 `/mypage/market/1` 처럼 마이페이지 스택에 쌓는다. 상세 안의 이동은 `useRouteBase()`(`src/lib/routeBase.ts`)로 앞부분을 붙이고, 삭제 뒤에는 마이페이지면 뒤로 간다. 탭 첫 화면(`/life-study` 등)으로 가는 것은 탭 전환이라 그대로 둔다.
-- **탭 스택 첫 화면은 목록(`unstable_settings.initialRouteName = "index"`)** — 나눔·동행 탭과 루트의 기도·삶공부 스택. 링크·알림으로 상세를 바로 열어도 아래에 목록이 깔려 뒤로가기가 목록으로 가고, 탭을 다시 눌러도 상세에 갇히지 않는다. 마이페이지 스택에는 두지 않는다(마이페이지는 더보기의 이름 줄로 첫 화면부터 들어가고, 바깥에서 하위 화면으로 바로 가는 길이 없다).
+- **마이페이지에서 여는 탭 상세는 마이페이지 스택에** — 마이페이지에서 탭 경로(`/market/1`)로 바로 가면 마이페이지가 닫히고 탭 스택에 상세만 남아, 뒤로가기가 홈으로 가고 그 탭을 다시 눌러도 상세가 보인다. 그래서 나눔·소모임·봉사·기도방 상세(소모임 멤버·공지, 기도 응답 포함)와 삶공부 과정 소개·수강 신청·출석체크는 `app/mypage/<탭>/…` 에서 같은 화면을 다시 내보내 `/mypage/market/1` 처럼 마이페이지 스택에 쌓는다. 상세 안의 이동은 `useRouteBase()`(`src/lib/routeBase.ts`)로 앞부분을 붙이고, 삭제 뒤에는 마이페이지면 뒤로 간다. 탭 첫 화면(`/life-study` 등)으로 가는 것은 탭 전환이라 그대로 둔다.
+- **탭 스택 첫 화면은 목록(`unstable_settings.initialRouteName = "index"`)** — 나눔·소모임·봉사 탭과 루트의 기도·삶공부 스택. 링크·알림으로 상세를 바로 열어도 아래에 목록이 깔려 뒤로가기가 목록으로 가고, 탭을 다시 눌러도 상세에 갇히지 않는다. 마이페이지 스택에는 두지 않는다(더보기·기도에서 활동 내역 같은 하위 화면을 바로 열면 뒤로가기가 열었던 화면으로 가야 한다).
 - **서버 사진 주소는 `resolveImageUrl`(`src/lib/imageUrl.ts`)로** — 서버는 사진을 `/images/share/…` 처럼 앞부분 없는 경로로 준다(서버 저장·삭제가 이 경로 기준이라 바꾸지 않는다). 사진을 그리는 매퍼는 모두 이 함수로 API 주소를 붙인다. 빠뜨리면 사진이 빈 칸으로 보인다.
 - **글쓰기 창은 단계형** — 나눔 등록(사진·제목 → 카테고리·물품 상태 → 수령 장소·설명), 소모임 개설(어떤 모임 → 어떻게 모이나, 일정·장소는 "비워도 돼요"), 기도제목 등록(분류 → 제목·내용 → 이름 표시)은 한 화면에 한 가지씩 묻는다. 뼈대는 `StepFormLayout`(상단 바 오른쪽 "n/전체" + 진행 막대 + 단계 제목 + 주 버튼 "다음" → 마지막만 등록 문구), 상태는 `useStepForm`. "다음" 은 그 단계 입력만 확인하고(서비스 검사와 같은 기준), 보내는 값·API 는 단계 전과 같다. 수정 화면도 같은 단계를 쓴다. 노약자가 긴 폼에서 길을 잃지 않게 하려는 결정이다. 검사에 걸리면 글자 수처럼 입력칸 오류는 그 칸 바로 아래(`error`)에, 사진·카테고리·등록 실패처럼 칸이 없는 오류는 아래 주 버튼 바로 위에 보인다. 폼 맨 아래에 두면 버튼·키보드에 가려 "다음"이 아무 반응 없는 것처럼 보인다.
 - **글쓰기 창 닫기 — 첫 단계 ×, 그다음 ‹ 뒤로, 닫히기 전 경고** — 2단계부터 상단 ‹ 와 안드로이드 뒤로·iOS 밀어 닫기는 창을 닫지 않고 이전 단계로 간다. 첫 단계에서 창이 닫히려 할 때(×·뒤로·밀어 닫기) 입력이 있으면 위험 확인 창 "작성 중인 내용이 사라져요"(닫기 / 계속 쓰기)를 먼저 띄우고, 입력이 없으면 바로 닫는다. 막기는 `usePreventRemove`(`expo-router/react-navigation`)로 해 iOS 밀어 닫기도 붙잡는다. 등록·수정이 끝나 떠날 때는 `form.leave()` 로 막기를 풀고 이동한다.
 - **작성 입력은 `ModalFormTextInput` 소유** — 화면은 값·제약만 넘긴다. 검색은 `SearchField`.
 - **글쓰기 카테고리는 큰 칸** — 목록 필터는 가로 스크롤 칩, 개설·등록 화면(소모임·나눔·기도) 카테고리는 두 줄 큰 칸 `CategoryTiles` 로 모두 보이고 미리 골라 두지 않는다.
 - **섹션 제목은 heading(20)** — 탭·상세·마이페이지의 목록 묶음 제목은 모두 같은 크기로 쓴다.
-- **인원·진도 막대가 있는 카드에는 › 를 두지 않는다** — 동행·삶공부 카드. › 자리 때문에 막대와 남은 자리가 안쪽에서 끊긴다.
+- **인원·진도 막대가 있는 카드에는 › 를 두지 않는다** — 소모임·봉사·삶공부 카드. › 자리 때문에 막대와 남은 자리가 안쪽에서 끊긴다.
 - **글자 수 안내는 입력칸 아래 한 곳** — 왼쪽에 규칙("2~20자"), 오른쪽에 지금 글자 수("3/20"). 안내 글(placeholder)이나 제목 옆에는 적지 않는다.
 - **새로 나타난 문구는 소리로도 알린다** — 완료 알림·오류 글자는(오류는 `ErrorText`·`InputErrorText`) iOS 는 `useAnnounce`, Android 는 `accessibilityLiveRegion="polite"` 로 읽는다(iOS 에는 뒤의 속성이 없다).
 - **체크 모양** — 여러 개 고르기·동의는 둥근 네모(`Checkbox`, 직접 그리면 `CheckboxMark`), 하나만 고르기는 동그라미(`Radio`).

@@ -349,7 +349,7 @@ function VolunteerForm({
         });
         form.leave(() => {
           router.back();
-          router.push(`/group/${created.id}`);
+          router.push(`/volunteer/${created.id}`);
         });
       }
     } catch (submitError) {

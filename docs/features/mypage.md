@@ -9,13 +9,13 @@
 ## 현재 동작
 
 - 하단 탭이 아니라 더보기 맨 위 이름 줄에서 `/mypage` 루트 Stack 으로 push 되고, 모든 하위 화면도 같은 Stack 에서 우측 슬라이드로 열린다. 루트에도 뒤로가기를 둔다.
-- 루트는 프로필 카드 → 글씨 크기 3칸 → 내 활동 3칸 타일(활동 내역·중보기도·삶공부) → 나머지 메뉴 한 목록(비밀번호 변경·자주 묻는 질문·약관 · 정책) → 로그아웃 보조 버튼 순서다. 글씨 크기는 노약자가 바로 찾도록 프로필 바로 아래에 둔다. 프로필 카드 전체를 누르면 프로필 수정으로 간다. 내 정보는 `GET /api/member/me`.
+- 루트는 프로필 카드 → 글씨 크기 3칸 → 메뉴 한 목록(비밀번호 변경·약관 · 정책) → 로그아웃 보조 버튼 순서다. 글씨 크기는 노약자가 바로 찾도록 프로필 바로 아래에 둔다. 더보기에 있는 메뉴(활동 내역·기도·삶공부·자주 묻는 질문)는 여기에 다시 두지 않는다. 프로필 카드 전체를 누르면 프로필 수정으로 간다. 내 정보는 `GET /api/member/me`.
 - 프로필 수정(`/mypage/edit`)은 연락처 입력을 맨 위에 두고 `PUT /api/member/me` 로 바꾼다. 이름은 '바꿀 수 없는 정보' 카드에 글자로만 보이고(바꾸려면 교회 사무실 안내), 소속 교회는 바꿀 일이 없어 수정 화면에 두지 않고 마이페이지 프로필 카드에만 보인다. `회원 탈퇴` 는 저장 버튼과 떨어진 화면 맨 끝 작은 글자 버튼이다.
 - 비밀번호 변경(`/mypage/password`)은 현재·새·확인 입력 후 `PUT /api/member/password`.
 - 회원 탈퇴(`/mypage/withdraw`)는 안내 확인 체크 후에만 버튼이 켜지고, 확인 팝업을 한 번 더 거쳐 `DELETE /api/member/me` 후 `/login` 으로 간다. 서버는 탈퇴 후 30일 동안 계정을 보관하고(교회에 요청하면 복구) 그 뒤 개인정보를 파기하므로, 안내 문구도 "즉시 삭제"가 아니라 30일 기준으로 쓴다.
 - 활동 내역(`/mypage/activity`)은 `GET /api/mypage/activities/posts`·`comments`·`groups` 의 첫 쪽(20개씩)을 한꺼번에 받아 나눔 글·댓글·소모임 탭으로 보이고, 내리면 탭마다 다음 쪽을 이어 받는다(`useMyPageActivity`). 탭 이름 옆 작은 숫자 배지에 `totalElements` 를 적는다. 탭 전환은 로컬 상태라 히스토리가 쌓이지 않는다. 나눔 줄은 `/market/{id}`, 댓글 줄은 `shareId` 가 있을 때만 `/market/{shareId}`, 소모임 줄은 `/group/{id}` 로 간다.
-- 중보기도 활동(`/mypage/prayer-history`)은 `GET /api/prayer/me/history` 로 활동 중 기도방을 강조 카드(이름·기간·역할·`기도방 가기` → `/prayer/{cohortId}`)로, 지난 기도방을 보기 카드 목록으로 그린다. 날짜는 `yyyy.MM.dd`.
-- 삶공부 수강 내역(`/mypage/life-study-history`)은 `GET /api/mypage/activities/life-studies` 의 `applications`/`ongoing`/`completed` 를 신청 중(있을 때만)/수강 중/수료로 나눈다. 빈 묶음은 섹션용 회색 한 줄 + `과정 보기` 로 줄인다. 과정 줄을 누르면 그 기수의 과정 소개 `/mypage/life-study/[id]?cohortId=` 로 간다(마이페이지 스택, 뒤로가기는 수강 내역).
+- 중보기도 활동(`/mypage/prayer-history`)은 기도 화면 `내 기도방` 의 `전체보기` 로 열고, `GET /api/prayer/me/history` 로 활동 중 기도방을 강조 카드(이름·기간·역할·`기도방 가기` → `/prayer/{cohortId}`)로, 지난 기도방을 보기 카드 목록으로 그린다. 날짜는 `yyyy.MM.dd`.
+- 삶공부 수강 내역(`/mypage/life-study-history`)은 삶공부 화면의 `내 수강` 이 같은 내용을 보여 앱 안에 여는 버튼을 두지 않는다. `GET /api/mypage/activities/life-studies` 의 `applications`/`ongoing`/`completed` 를 신청 중(있을 때만)/수강 중/수료로 나눈다. 빈 묶음은 섹션용 회색 한 줄 + `과정 보기` 로 줄인다. 과정 줄을 누르면 그 기수의 과정 소개 `/mypage/life-study/[id]?cohortId=` 로 간다(마이페이지 스택, 뒤로가기는 수강 내역).
 - FAQ 는 `GET /api/faqs`(카테고리 칩은 응답에서 만든다), 약관 · 정책은 이용약관/개인정보 처리방침 탭 한 화면으로 `GET /api/site-policies/{policyType}`(1=이용약관, 2=개인정보). `/mypage/privacy` 는 개인정보 탭으로 연다.
 - 로그아웃은 확인 다이얼로그 뒤 `useAuth().logout()` 을 부르고, 성공·실패와 관계없이 `/login` 으로 간다 (#191).
 
@@ -24,7 +24,7 @@
 - 활동 화면 행은 `MyPageActivityPost`·`MyPageActivityComment`·`MyPageActivityGroup`, DTO(`src/types/mypageApi.ts`)는 Notion 에 적힌 필드만 가진다.
 - 페이지: 요청 `page` 는 0부터, 응답 `currentPage` 는 1부터라 다음 요청 page 는 `currentPage` 다. `currentPage` 가 1 미만이면 잘못된 응답. 기본 `size` 10, 정렬은 글·댓글 `id,desc`, 소모임 `joinedAt,desc`.
 - 나눔 행: `status` `AVAILABLE`/`RESERVED`/`COMPLETED` 를 사진 배지 상태 `open`(배지 없음)/`reserved`(예약중)/`done`(나눔완료)로. 댓글 행은 원글 이동용 `shareId`(없으면 null)를 가진다. 날짜는 `yyyy-MM-dd` → `yyyy.MM.dd`. 댓글 출처는 `shareTitle`. 썸네일 상대 경로는 나눔 탭과 같이 API 주소를 붙인다.
-- 소모임 행: 인원 `currentParticipants`, 정원 `maxParticipants`(0 이하·없으면 null → 진행 막대 없이 인원만), 상태 `status` 는 동행과 같은 `GroupStatus` 로(모르는 값은 배지 없음), 카테고리는 봉사(`type` VOLUNTEER)면 "봉사", 아니면 `categoryCode` 를 동행 카테고리 목록 이름으로. 카드는 동행 탭과 같은 `GroupSummaryCard`, 나눔 글은 나눔 탭과 같은 `ShareCard` 를 쓴다.
+- 소모임 행: 인원 `currentParticipants`, 정원 `maxParticipants`(0 이하·없으면 null → 진행 막대 없이 인원만), 상태 `status` 는 소모임 목록과 같은 `GroupStatus` 로(모르는 값은 배지 없음), 카테고리는 봉사(`type` VOLUNTEER)면 "봉사", 아니면 `categoryCode` 를 동행 카테고리 목록 이름으로. 카드는 동행 탭과 같은 `GroupSummaryCard`, 나눔 글은 나눔 탭과 같은 `ShareCard` 를 쓴다.
 - 삶공부 이력 원소는 이름만 있고 값 타입이 없어 `unknown` 으로 읽는다.
 
 ## 결정 사항 (지금 유효한 것만)

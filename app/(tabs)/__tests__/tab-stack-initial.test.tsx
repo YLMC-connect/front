@@ -2,6 +2,7 @@ import { act } from "@testing-library/react-native";
 import { router, Stack, Tabs, type Href } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { unstable_settings as groupSettings } from "../group/_layout";
+import { unstable_settings as volunteerSettings } from "../volunteer/_layout";
 import { unstable_settings as lifeStudySettings } from "../../life-study/_layout";
 import { unstable_settings as marketSettings } from "../market/_layout";
 import { unstable_settings as prayerSettings } from "../../prayer/_layout";
@@ -28,6 +29,7 @@ describe("탭 스택 첫 화면", () => {
   it.each([
     ["market", marketSettings],
     ["group", groupSettings],
+    ["volunteer", volunteerSettings],
   ])("%s 상세를 링크로 바로 열어도 아래에 목록이 깔린다", (tab, settings) => {
     const result = renderRouter(
       {

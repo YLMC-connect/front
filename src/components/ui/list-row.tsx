@@ -73,7 +73,7 @@ export function ListRow({
   /** 사진이 없을 때 thumb-1~6 중 고를 번호. */
   thumbnailSeed?: number;
   thumbnailIcon?: AppIconName;
-  /** false 면 썸네일 자리를 그리지 않는다(사진이 없는 목록, 예: 동행). */
+  /** false 면 썸네일 자리를 그리지 않는다(사진이 없는 목록, 예: 소모임). */
   thumbnail?: boolean;
   /** 메타 아래 덧붙일 내용(배지 줄 등). */
   children?: ReactNode;

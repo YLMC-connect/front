@@ -20,7 +20,7 @@ import {
 import { SCREEN_HEADER_VERTICAL_PADDING } from "../ui/screen-header";
 import { PageScrollView } from "../ui/no-scroll-edge";
 
-const rootTabPaths = new Set(["/", "/market", "/group", "/more"]);
+const rootTabPaths = new Set(["/", "/market", "/group", "/volunteer", "/more"]);
 export function Screen({
   children,
   scroll = true,

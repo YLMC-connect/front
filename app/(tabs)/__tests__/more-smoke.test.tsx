@@ -23,8 +23,6 @@ describe("더보기 화면", () => {
     const targets = [
       ["기도", "/prayer"],
       ["삶공부", "/life-study"],
-      ["새벽기도", "/dawn"],
-      ["캘린더", "/calendar"],
       ["활동 내역", "/mypage/activity"],
       ["자주 묻는 질문", "/mypage/faq"],
     ];
@@ -32,6 +30,9 @@ describe("더보기 화면", () => {
       fireEvent.press(screen.getByLabelText(label));
       expect(push).toHaveBeenLastCalledWith(href);
     }
+    // 홈에서 바로 열리는 화면은 여기에 다시 두지 않는다.
+    expect(screen.queryByLabelText("새벽기도")).toBeNull();
+    expect(screen.queryByLabelText("캘린더")).toBeNull();
   });
 
   it.each([

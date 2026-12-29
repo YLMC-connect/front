@@ -41,10 +41,17 @@ const rootTabs = [
   },
   {
     name: "group",
-    title: "동행",
+    title: "소모임",
     href: "/group",
     testID: "tab-group",
     icon: { off: "account-multiple-outline", on: "account-multiple" },
+  },
+  {
+    name: "volunteer",
+    title: "봉사",
+    href: "/volunteer",
+    testID: "tab-volunteer",
+    icon: { off: "volunteer", on: "volunteer" },
   },
   {
     name: "more",
@@ -56,7 +63,7 @@ const rootTabs = [
 ] as const satisfies readonly {
   name: string;
   title: string;
-  href: "/" | "/market" | "/group" | "/more";
+  href: "/" | "/market" | "/group" | "/volunteer" | "/more";
   testID: string;
   icon: { off: IconName; on: IconName };
 }[];

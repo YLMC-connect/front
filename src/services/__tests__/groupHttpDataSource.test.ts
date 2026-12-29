@@ -92,7 +92,7 @@ describe("httpGroupDataSource", () => {
     });
   });
 
-  it("keeps pending/rejected communions out of public lists and shows them in my groups", async () => {
+  it("keeps pending/rejected communions out of public lists and shows them in my lists", async () => {
     const { request, dataSource } = setup();
     const item = (id: number, type: string, status: string) => ({
       id,
@@ -140,6 +140,9 @@ describe("httpGroupDataSource", () => {
     expect(overview.myGroups.map((g) => [g.id, g.status])).toEqual([
       ["3", "pending"],
       ["4", "rejected"],
+    ]);
+    expect(overview.myServices.map((g) => [g.id, g.status])).toEqual([
+      ["5", "open"],
       ["6", "pending"],
     ]);
   });

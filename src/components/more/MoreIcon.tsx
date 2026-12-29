@@ -1,15 +1,9 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import { theme } from "../../constants/theme";
 
-export type MoreIconName =
-  | "prayer"
-  | "life-study"
-  | "dawn"
-  | "calendar"
-  | "activity"
-  | "faq";
+export type MoreIconName = "prayer" | "life-study" | "activity" | "faq";
 
 const c = theme.colors;
 const white = c.onPrimary;
@@ -56,49 +50,6 @@ const icons: Record<MoreIconName, { background: string; glyph: ReactNode }> = {
           strokeWidth={2.8}
           strokeLinecap="round"
         />
-      </>
-    ),
-  },
-  // 언덕 위로 떠오르는 해
-  dawn: {
-    background: c.primary800,
-    glyph: (
-      <>
-        <Path
-          d="M24 4V8.5M8.4 11.4L11.6 14.6M39.6 11.4L36.4 14.6"
-          stroke={c.warning200}
-          strokeWidth={3.4}
-          strokeLinecap="round"
-        />
-        <Circle cx={24} cy={26} r={11.5} fill={c.warning200} />
-        <Path
-          d="M3 33C10 27.5 17 27.5 24 31.5C31 35.5 38 35 45 30V38C45 40.2 43.2 42 41 42H7C4.8 42 3 40.2 3 38Z"
-          fill={c.primary400}
-        />
-      </>
-    ),
-  },
-  // 넘기는 달력
-  calendar: {
-    background: c.surfaceSubtle,
-    glyph: (
-      <>
-        <Rect x={6} y={8} width={36} height={35} rx={7} fill={white} />
-        <Path
-          d="M13 8H35C38.9 8 42 11.1 42 15V19H6V15C6 11.1 9.1 8 13 8Z"
-          fill={c.danger500}
-        />
-        <Path
-          d="M15.5 5V11M32.5 5V11"
-          stroke={c.danger700}
-          strokeWidth={3.6}
-          strokeLinecap="round"
-        />
-        <Circle cx={15} cy={26.5} r={2.6} fill={c.neutral300} />
-        <Circle cx={24} cy={26.5} r={2.6} fill={c.neutral300} />
-        <Circle cx={33} cy={26.5} r={2.6} fill={c.neutral300} />
-        <Circle cx={15} cy={35} r={2.6} fill={c.neutral300} />
-        <Circle cx={24} cy={35} r={3.6} fill={c.danger500} />
       </>
     ),
   },

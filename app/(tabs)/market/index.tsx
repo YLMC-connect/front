@@ -270,6 +270,8 @@ export default function MarketScreen() {
       }
       stickyControlsHeight={scaleForFont(MARKET_STICKY_CONTROLS_HEIGHT)}
       // 소모임·봉사와 동일: 내릴 때 숨김 · 위로 살짝 올리면 세그먼트·필터 다시 표시.
+      // 내려서 숨은 상태에서 검색을 열어도 검색칸이 바로 보이게 한다.
+      stickyControlsRevealKey={search.open ? "search" : "list"}
       stickyControlsHideMode="direction"
       overlay={
         <FloatingActionButton

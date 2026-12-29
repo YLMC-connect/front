@@ -18,6 +18,13 @@ export const queryKeys = {
   market: {
     all: ["market"] as const,
     overview: () => [...queryKeys.market.all, "overview"] as const,
+    /** 카테고리·검색어 조건마다 따로 두는 목록. overview 아래에 둬 함께 다시 읽힌다. */
+    overviewList: (category?: string, keyword?: string) =>
+      [
+        ...queryKeys.market.overview(),
+        category ?? "all",
+        ...(keyword ? [keyword] : []),
+      ] as const,
     categories: () => [...queryKeys.market.all, "categories"] as const,
     mine: (category?: string) =>
       category

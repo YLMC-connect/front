@@ -24,10 +24,12 @@ export default function PendingApprovalScreen() {
   const rejected = currentUser?.approval === "rejected";
 
   const result = check.isError
-    ? "확인하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."
+    ? "지금은 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요."
     : check.data?.approval === "pending"
       ? "아직 확인하고 있어요. 조금 뒤에 다시 눌러 주세요."
-      : undefined;
+      : check.data?.approval === "rejected"
+        ? "아직 승인되지 않았어요. 교회 사무실에 문의해 주세요."
+        : undefined;
 
   return (
     <Screen

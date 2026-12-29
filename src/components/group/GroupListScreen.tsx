@@ -176,8 +176,22 @@ export function GroupListScreen({ kind }: { kind: GroupListKind }) {
   });
   const list = isFiltered ? filtered : overview;
   // 보던 목록이 있으면 새로고침·다음 쪽 받기가 실패해도 그대로 둔다(실패는 목록 끝에서 알린다).
-  const isError = isQueryFailed(list);
-  const isLoading = !isError && list.isPending;
+  // 다음 쪽을 이어 받다가 실패했을 때만 "없어요" 대신 오류로 보인다.
+  const listItems = (isService ? list.data?.services : list.data?.groups) ?? [];
+  const isError =
+    isQueryFailed(list) ||
+    (isFiltered && list.isFetchNextPageError && listItems.length === 0);
+  // 승인 전 모임은 화면에서 빼므로 받은 쪽이 비어도 다음 쪽에 있을 수 있다. "없어요" 전에 이어 받는다.
+  const needsMore =
+    isFiltered &&
+    !isError &&
+    !list.isPending &&
+    listItems.length === 0 &&
+    list.hasNextPage;
+  useEffect(() => {
+    if (needsMore && !list.isFetchingNextPage) void list.fetchNextPage();
+  }, [needsMore, list]);
+  const isLoading = !isError && (list.isPending || needsMore);
   // 봉사 기본 목록은 한 번에 다 받는다. 이어 받는 것은 소모임과 거른 목록이다
   const isPaged = section === "all" && (!isService || isFiltered);
 
@@ -240,7 +254,7 @@ export function GroupListScreen({ kind }: { kind: GroupListKind }) {
     section === "mine"
       ? ((isService ? overview.data?.myServices : overview.data?.myGroups) ??
         [])
-      : ((isService ? list.data?.services : list.data?.groups) ?? []);
+      : listItems;
   const rows = isLoading || isError ? [] : items;
 
   return (
@@ -359,6 +373,8 @@ export function GroupListScreen({ kind }: { kind: GroupListKind }) {
           ? GROUP_STICKY_CONTROLS_HEIGHT
           : GROUP_SEGMENT_STICKY_HEIGHT,
       )}
+      // 내려서 숨은 상태에서 검색을 열어도 검색칸이 바로 보이게 한다.
+      stickyControlsRevealKey={search.open ? "search" : "list"}
       stickyControlsHideMode="direction"
       overlay={
         <FloatingActionButton

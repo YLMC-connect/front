@@ -252,6 +252,47 @@ describe("group smoke screens", () => {
     expect(screen.getByTestId("group-section-mine")).toBeTruthy();
   });
 
+  it("받은 쪽이 비어도 다음 쪽이 있으면 이어 받아 보인다", async () => {
+    const fetchPage = jest.spyOn(groupService, "fetchGroupFilteredPage");
+    const real = await groupService.fetchGroupFilteredPage({ kind: "group" });
+    fetchPage.mockImplementation(async ({ lastId }) =>
+      lastId == null
+        ? { ...real, groups: [], services: [], hasNext: true, nextCursor: 9 }
+        : { ...real, hasNext: false },
+    );
+    renderWithClient(<GroupScreen />);
+
+    fireEvent.press(screen.getByLabelText("소모임 검색"));
+    fireEvent.changeText(screen.getByTestId("group-search-input"), "기도");
+
+    await waitFor(() =>
+      expect(fetchPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ lastId: 9, keyword: "기도" }),
+      ),
+    );
+    expect(await screen.findByText(real.groups[0].name)).toBeTruthy();
+    expect(screen.queryByText("검색 결과가 없어요")).toBeNull();
+  });
+
+  it("목록을 내려 컨트롤이 숨은 상태에서도 검색을 열면 검색칸이 보인다", async () => {
+    renderWithClient(<GroupScreen />);
+    const controls = () =>
+      screen.getByTestId("screen-group-sticky-controls", {
+        includeHiddenElements: true,
+      }).props.pointerEvents;
+
+    fireEvent.scroll(screen.getByTestId("screen-group-scroll"), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 200 },
+        contentSize: { width: 390, height: 3000 },
+        layoutMeasurement: { width: 390, height: 800 },
+      },
+    });
+    expect(controls()).toBe("none");
+    fireEvent.press(screen.getByLabelText("소모임 검색"));
+    expect(controls()).toBe("auto");
+  });
+
   it("searches volunteers from the volunteer tab", async () => {
     const fetchPage = jest.spyOn(groupService, "fetchGroupFilteredPage");
     renderWithClient(<VolunteerScreen />);

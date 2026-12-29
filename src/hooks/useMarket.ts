@@ -45,11 +45,7 @@ export function useMarketOverview(
   keyword?: string,
 ) {
   // 카테고리·검색어는 서버에서 거른다. 조건마다 목록 캐시를 따로 둔다
-  const queryKey = [
-    ...queryKeys.market.overview(),
-    category ?? "all",
-    ...(keyword ? [keyword] : []),
-  ];
+  const queryKey = queryKeys.market.overviewList(category, keyword);
   const query = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) =>

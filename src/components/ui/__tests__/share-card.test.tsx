@@ -54,18 +54,19 @@ describe("ShareCard", () => {
     expect(screen.getByText("1/3")).toBeTruthy();
   });
 
-  it("puts a small dark badge on the photo's top-left while reserved", () => {
+  it("예약중은 사진 아래 파란 띠로 보인다", () => {
     render(<ShareCard title="의자" state="reserved" testID="card" />);
 
     expect(screen.getByText("예약중")).toBeTruthy();
-    expect(
-      StyleSheet.flatten(screen.getByTestId("card-reserved").props.style),
-    ).toMatchObject({
-      position: "absolute",
-      left: 5,
-      top: 5,
-      backgroundColor: theme.colors.photoBadge,
+    const strip = StyleSheet.flatten(
+      screen.getByTestId("card-reserved").props.style,
+    );
+    expect(strip).toMatchObject({
+      bottom: 0,
+      backgroundColor: theme.colors.primary,
     });
+    // 사진이 보이게 위쪽은 덮지 않는다
+    expect(strip.top).toBeUndefined();
     expect(screen.queryByText("나눔완료")).toBeNull();
   });
 
@@ -77,31 +78,24 @@ describe("ShareCard", () => {
     expect(screen.queryByText("나눔완료")).toBeNull();
   });
 
-  it("uses the same top-left photo badge when done and mutes the title, leaving dimming to the caller", () => {
+  it("나눔완료는 사진 전체를 어둡게 덮고 글자를 회색으로 보인다", () => {
     render(
-      <ShareCard
-        title="의자"
-        state="done"
-        style={{ opacity: theme.opacity.soft }}
-        testID="card"
-      />,
+      <ShareCard title="의자" category="가구" state="done" testID="card" />,
     );
 
     expect(screen.getByText("나눔완료")).toBeTruthy();
     expect(
       StyleSheet.flatten(screen.getByTestId("card-done").props.style),
     ).toMatchObject({
-      position: "absolute",
-      left: 5,
-      top: 5,
+      top: 0,
+      bottom: 0,
       backgroundColor: theme.colors.photoBadge,
     });
-    expect(
-      StyleSheet.flatten(screen.getByText("의자").props.style),
-    ).toMatchObject({ color: theme.colors.textMuted });
-    expect(
-      StyleSheet.flatten(screen.getByTestId("card").props.style),
-    ).toMatchObject({ opacity: theme.opacity.soft });
+    for (const text of ["의자", "가구"]) {
+      expect(
+        StyleSheet.flatten(screen.getByText(text).props.style),
+      ).toMatchObject({ color: theme.colors.textMuted });
+    }
   });
 });
 

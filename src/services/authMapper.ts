@@ -6,13 +6,24 @@ import type {
   MemberDuplicateResponse,
   MemberMeResponse,
 } from "../types/authApi";
-import { USER_ROLES, type Member, type UserRole } from "../types/common";
+import {
+  USER_ROLES,
+  type Member,
+  type MemberApproval,
+  type UserRole,
+} from "../types/common";
 
 function mapMemberRole(role: string | undefined): UserRole {
   const normalizedRole = role?.trim().toUpperCase();
   return USER_ROLES.includes(normalizedRole as UserRole)
     ? (normalizedRole as UserRole)
     : "USER";
+}
+
+/** 서버 `userStatus`: 0 승인대기, 2 승인거부. 그 밖(1 승인, 값이 없는 옛 회원)은 막지 않는다. */
+export function mapMemberApproval(userStatus: unknown): MemberApproval {
+  if (userStatus === "0") return "pending";
+  return userStatus === "2" ? "rejected" : "approved";
 }
 
 export function mapMemberFromMe(data: unknown): Member {
@@ -49,6 +60,7 @@ export function mapMemberFromMe(data: unknown): Member {
     ...(email ? { email } : {}),
     ...(typeof dto.point === "number" ? { point: dto.point } : {}),
     role: mapMemberRole(readString(dto.role) ?? undefined),
+    approval: mapMemberApproval(dto.userStatus),
   };
 }
 

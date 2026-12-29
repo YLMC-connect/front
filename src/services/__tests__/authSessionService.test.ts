@@ -82,6 +82,43 @@ describe("authSessionService", () => {
     expect(state.setAuthenticated).toHaveBeenCalledWith(TEST_USER);
   });
 
+  it("로그인하면 승인 상태까지 받은 뒤 로그인으로 바꾼다", async () => {
+    const { adapter, state, manager } = setup();
+    const pending: Member = { ...TEST_USER, approval: "pending" };
+    adapter.getCurrentMember.mockResolvedValue(pending);
+
+    const result = await manager.login({ id: "admin", password: "admin" });
+
+    expect(result.member.approval).toBe("pending");
+    expect(state.setAuthenticated).toHaveBeenCalledTimes(1);
+    expect(state.setAuthenticated).toHaveBeenCalledWith(pending);
+  });
+
+  it("회원 정보를 못 받아도 가입 응답의 승인 상태로 로그인한다", async () => {
+    const { adapter, state, manager } = setup();
+    const pending: Member = { ...TEST_USER, approval: "pending" };
+    adapter.signup.mockResolvedValue({ ...session, member: pending });
+    adapter.getCurrentMember.mockRejectedValue({ status: 0 });
+
+    await manager.signup({} as never);
+
+    expect(state.setAuthenticated).toHaveBeenCalledWith(pending);
+  });
+
+  it("앱을 켜며 토큰을 다시 받을 때도 승인 상태를 받기 전에 홈을 열지 않는다", async () => {
+    const { adapter, tokenStore, state, manager } = setup();
+    const pending: Member = { ...TEST_USER, approval: "pending" };
+    tokenStore.getTokens.mockResolvedValue({
+      accessToken: null,
+      refreshToken: "refresh-token",
+    });
+    adapter.getCurrentMember.mockResolvedValue(pending);
+
+    await manager.restore();
+
+    expect(state.setAuthenticated.mock.calls).toEqual([[pending]]);
+  });
+
   it("cleans a partial session when token persistence fails", async () => {
     const { tokenStore, state, manager } = setup();
     tokenStore.setTokens.mockRejectedValue(new Error("keystore write failed"));

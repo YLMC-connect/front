@@ -25,6 +25,7 @@ import {
   MotionPressable,
   MotionShake,
 } from "../../src/components/ui";
+import { homeHrefFor } from "../../src/lib/memberApproval";
 import { theme } from "../../src/constants/theme";
 import { authApiErrorMessages } from "../../src/constants/apiErrorMessages";
 import { useAuth } from "../../src/hooks/useAuth";
@@ -128,7 +129,7 @@ export default function LoginScreen() {
     }
 
     login.mutate(values, {
-      onSuccess: () => router.replace("/"),
+      onSuccess: (session) => router.replace(homeHrefFor(session.member)),
     });
   };
 

@@ -157,7 +157,7 @@ describe("httpAuthAdapter", () => {
       }),
     ).resolves.toMatchObject({
       accessToken: "access",
-      member: { id: "ylmc", name: "열린문" },
+      member: { id: "ylmc", name: "열린문", approval: "pending" },
     });
     expect(request).toHaveBeenNthCalledWith(
       1,
@@ -284,6 +284,7 @@ describe("httpAuthAdapter", () => {
       id: "ylmc",
       name: "열린문",
       role: "USER",
+      approval: "approved",
     });
     expect(request).toHaveBeenCalledWith("/api/member/me");
   });
@@ -308,6 +309,7 @@ describe("httpAuthAdapter", () => {
       point: 100,
       department: "믿음목장",
       role: "USER",
+      approval: "approved",
     });
     expect(request).toHaveBeenCalledWith("/api/member/me");
   });
@@ -328,6 +330,7 @@ describe("httpAuthAdapter", () => {
       name: "열린문",
       phone: "010-9999-8888",
       role: "USER",
+      approval: "approved",
     });
     expect(request).toHaveBeenCalledWith("/api/member/me", {
       method: "PUT",

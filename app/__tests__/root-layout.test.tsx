@@ -18,6 +18,8 @@ const TEST_USER: Member = {
 describe("root auth route guard", () => {
   beforeEach(() => {
     jest.mocked(restoreAuthSession).mockClear();
+    // 앞 테스트의 회원(승인 상태)이 남지 않게 비운다.
+    useAuthStore.getState().setAnonymous();
     useAuthStore.getState().setRestoring();
   });
 
@@ -67,6 +69,22 @@ describe("root auth route guard", () => {
 
     expect(logout).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["pending", "rejected"] as const)(
+    "승인 상태가 %s 이면 안내 화면만 연다",
+    (approval) => {
+      useAuthStore.getState().setAuthenticated({ ...TEST_USER, approval });
+      // 토큰 재발급 응답에는 승인 상태가 없어도 계속 막는다.
+      useAuthStore.getState().setAuthenticated(TEST_USER);
+
+      render(<AuthRouteNavigator />);
+
+      expect(screen.getByTestId("route-pending-approval")).toBeTruthy();
+      expect(screen.queryByTestId("route-(tabs)")).toBeNull();
+      expect(screen.queryByTestId("route-mypage")).toBeNull();
+      expect(screen.queryByTestId("route-(auth)")).toBeNull();
+    },
+  );
 
   it("allows app and modal routes only after authentication", () => {
     useAuthStore.getState().setAuthenticated(TEST_USER);

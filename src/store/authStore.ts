@@ -22,12 +22,20 @@ export const useAuthStore = create<AuthState>((set) => ({
   loginNotice: null,
   setRestoring: () => set({ status: "restoring" }),
   setAuthenticated: (member) =>
-    set({
-      currentUser: member,
+    set((state) => ({
+      currentUser: {
+        ...member,
+        // 토큰 재발급 응답에는 승인 상태가 없다. 같은 사람이면 알던 값을 지킨다.
+        ...(member.approval === undefined &&
+        state.currentUser?.id === member.id &&
+        state.currentUser.approval
+          ? { approval: state.currentUser.approval }
+          : {}),
+      },
       isLoggedIn: true,
       status: "authenticated",
       loginNotice: null,
-    }),
+    })),
   setAnonymous: (notice) =>
     set({
       currentUser: null,

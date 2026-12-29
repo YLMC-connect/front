@@ -87,6 +87,8 @@ export function createAuthSessionManager({
   let generation = 0;
   /** 로그인·가입 응답을 기다리는 세션 번호. 그동안 늦게 온 지난 요청이 로그인을 취소하지 않게 한다. */
   let startingGeneration: number | null = null;
+  /** 앱을 켜며 로그인을 되살리는 세션 번호. 승인 상태까지 받은 뒤 restore 가 직접 로그인으로 바꾼다. */
+  let restoringGeneration: number | null = null;
   /** 토큰 저장·삭제는 부른 순서대로 하나씩 한다. 저장과 삭제가 엇갈려 지운 토큰이 되살아나지 않게 한다. */
   let tokenWrites: Promise<unknown> = Promise.resolve();
 
@@ -106,8 +108,17 @@ export function createAuthSessionManager({
       await tokenStore.setTokens(session.accessToken, session.refreshToken);
     });
     assertCurrent(expected);
-    state.setAuthenticated(session.member);
+    if (restoringGeneration !== expected) {
+      state.setAuthenticated(session.member);
+    }
     return session;
+  };
+
+  /** 로그인·재발급 응답에는 승인 상태가 없어 회원 정보를 따로 받는다. 못 받으면 받은 만큼만 쓴다. */
+  const loadMember = async (session: AuthSession, expected: number) => {
+    const member = await adapter.getCurrentMember().catch(() => session.member);
+    assertCurrent(expected);
+    return member;
   };
 
   const endSession = async (notice?: LoginNotice) => {
@@ -130,7 +141,14 @@ export function createAuthSessionManager({
       assertCurrent(mine);
       // 다른 사용자가 로그인해도 이전 사용자의 데이터가 보이지 않게 새 세션 시작 전에 비운다.
       await clearUserData().catch(() => undefined);
-      return await persistSession(session, mine);
+      await enqueueTokenWrite(async () => {
+        assertCurrent(mine);
+        await tokenStore.setTokens(session.accessToken, session.refreshToken);
+      });
+      assertCurrent(mine);
+      const member = await loadMember(session, mine);
+      state.setAuthenticated(member);
+      return { ...session, member };
     } catch (error) {
       if (generation === mine) {
         await endSession(
@@ -217,26 +235,38 @@ export function createAuthSessionManager({
       }
 
       // 재발급이 거절되면 refresh 가 익명으로 바꾼다. 그 밖의 실패는 토큰을 둔 채 연결 불가로 둔다.
-      const restoreByRefresh = () =>
-        refresh().catch((error: unknown) => {
+      const restoreByRefresh = async () => {
+        try {
+          const session = await refresh();
+          const member = await loadMember(session, mine);
+          state.setAuthenticated(member);
+          return { ...session, member };
+        } catch (error) {
           if (generation === mine && !endsSession(error)) {
             state.setUnavailable();
           }
           throw error;
-        });
+        }
+      };
 
-      if (!accessToken) return restoreByRefresh();
-
+      restoringGeneration = mine;
       try {
-        const member = await adapter.getCurrentMember();
-        assertCurrent(mine);
+        if (!accessToken) return await restoreByRefresh();
+
+        let member: Member;
+        try {
+          member = await adapter.getCurrentMember();
+          assertCurrent(mine);
+        } catch (error) {
+          assertCurrent(mine);
+          if (isUnauthorized(error)) return await restoreByRefresh();
+          state.setUnavailable();
+          throw error;
+        }
         state.setAuthenticated(member);
         return member;
-      } catch (error) {
-        assertCurrent(mine);
-        if (isUnauthorized(error)) return restoreByRefresh();
-        state.setUnavailable();
-        throw error;
+      } finally {
+        if (restoringGeneration === mine) restoringGeneration = null;
       }
     },
 

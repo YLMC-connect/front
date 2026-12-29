@@ -9,7 +9,7 @@
 ## 현재 동작
 
 - 앱 시작 시 `authSessionService.restore()` 가 저장된 토큰으로 `GET /api/member/me` 를 불러 세션을 복원한다. 복원 중에는 화면 대신 로딩만 보인다.
-- `AuthRouteNavigator` 가 `Stack.Protected` 로 route 를 나눈다. 인증 전에는 `(auth)` 만, 인증 후에는 탭·`mypage`·`dawn`·등록 모달만 열린다.
+- `AuthRouteNavigator` 가 `Stack.Protected` 로 route 를 나눈다. 인증 전에는 `(auth)` 만, 인증 후에는 탭·`mypage`·`dawn`·등록 모달만 열린다. 승인대기·승인거부 회원에게는 `pending-approval`(안내·승인 확인·로그아웃·회원 탈퇴)만 열린다.
 - 로그인은 `POST /api/auth/login` (아이디·비밀번호). 성공하면 홈(`/`)으로 `router.replace`. "아이디 저장" 을 체크하면 아이디만 AsyncStorage(`ylmc.saved_login_id`)에 두고 다음 진입 때 채운다. 자동 로그인은 토큰으로 항상 유지된다.
 - 로그인 실패: `AUTH001`(401)은 아이디·비밀번호 불일치와 탈퇴 회원을 구분하지 않으므로 "아이디 또는 비밀번호를 확인해주세요."를 보인다. `AUTH002`(403)는 이용정지 회원이라 "이용이 정지된 계정이에요. 교회에 문의해 주세요."를 보인다. 그 밖의 실패(연결 끊김·서버 오류)는 비밀번호를 탓하지 않고 "지금은 로그인할 수 없어요…" 로 알린다. 정지·탈퇴 회원은 토큰 재발급도 막혀 열려 있던 세션이 로그아웃된다.
 - 회원가입은 한 화면에서 카드 3장(아이디·비밀번호 → 이름·연락처·이메일 → 약관 동의)을 차례로 연다. 앞 카드가 유효하면 다음 카드가 위에 나타나고, 끝난 카드도 펼친 채 둔다. 비밀번호 확인 입력은 없다. 상단 바 아래 진행 막대가 지금 단계(`2 / 3단계 · 기본 정보`)와 마친 단계 수를 보인다.
@@ -26,11 +26,13 @@
 - `src/types/auth.ts`: `LoginInput`, `SignupInput`(email 은 타입상 선택), `MemberDuplicateInput`(`searchType: id | phone | email`), `MemberAvailability`, `AuthSession`, `AuthStatus`(`restoring / authenticated / anonymous / unavailable`).
 - 서버 DTO 는 `src/types/authApi.ts`. 공통 envelope 의 `data` 만 쓴다.
 - login/refresh 의 `accessToken`, `refreshToken`, `userId`, `userName` 중 하나라도 없으면 `INVALID_RESPONSE`. `/api/member/me` 는 `id`·`userName` 이 필수이고 `mokjangName` 은 `Member.department` 로 옮긴다.
+- 승인 상태는 `Member.approval`: 서버 `userStatus` `0` → `pending`, `2` → `rejected`, 그 밖(값이 없는 옛 회원 포함) → `approved`. 가입 응답과 `/api/member/me` 에만 있고 login/refresh 응답에는 없다.
 - 역할은 `src/types/common.ts` 의 `UserRole`(`ADMIN`, `USER`, `MANAGER_*`). 대문자로 맞춰 읽고 모르는 값은 `USER` 로 둔다.
 
 ## 결정 사항 (지금 유효한 것만)
 
 - **세션 상태 전이는 session manager 가 단독 소유한다** — 화면/hook 은 토큰을 직접 다루지 않는다. 토큰 저장이 끝나야 `authenticated`. refresh 가 서버에 거절(400·401·403)되거나 refresh token 이 없을 때만 토큰을 지우고 `anonymous`. 네트워크 오류·5xx·알 수 없는 응답은 토큰을 남기고(앱 시작 중이면 `unavailable`) 로그인을 유지한다. 잠깐 끊긴 연결로 로그인이 풀리던 문제 때문이다.
+- **승인 전에는 앱을 쓸 수 없다** — 승인 여부는 서버와 관리자가 정하고 앱은 상태만 읽는다. login/refresh 응답에 승인 상태가 없어 로그인·앱 시작 때 `/api/member/me` 까지 받은 뒤 화면을 연다. 상태를 받지 못하면 막지 않는다. 승인은 사용자가 `승인됐는지 확인` 을 누르거나 앱을 다시 켤 때 반영된다. 승인 전에도 스스로 탈퇴할 수 있게 탈퇴 화면은 연다.
 - **로그인마다 번호를 매겨 늦은 응답을 버린다** — 로그아웃하거나 다시 로그인한 뒤에 도착한 이전 로그인의 토큰·회원 정보는 저장하지 않는다(`SessionChangedError`). 토큰 쓰기는 한 줄로 세운다. 로그아웃한 계정이 되살아나는 것을 막기 위해서다.
 - **`/api/auth/refresh` 응답은 envelope 가 아니다** — login 은 `{ code, message, data }` 이지만 refresh 는 성공 시 토큰 본문을, 실패 시 `{ message }`(401)를 그대로 준다(connect-api `AuthController#refresh`). 앱은 `format: "json"` 으로 받고 envelope 로 바뀌어도 읽히게 `data` 가 있으면 꺼낸다.
 - **세션이 바뀌면 이전 사용자 데이터를 지운다** — 새 로그인·가입·로그아웃 때 쿼리 캐시와 기기 저장분을 비워 다른 사용자의 화면 데이터가 보이지 않게 한다.

@@ -5,11 +5,15 @@ import { useStackAnimation } from "../../hooks/useStackAnimation";
 import { useAuthStore } from "../../store/authStore";
 import { FirstFontSizePrompt } from "../font-size/FirstFontSizePrompt";
 import { NO_SCROLL_EDGE_EFFECTS } from "../../constants/scrollEdge";
+import { isApprovalBlocked } from "../../lib/memberApproval";
 import { logout, restoreAuthSession } from "../../services/authService";
 import { Button, ErrorState } from "../ui";
 
 export function AuthRouteNavigator() {
   const status = useAuthStore((state) => state.status);
+  const approvalBlocked = useAuthStore((state) =>
+    isApprovalBlocked(state.currentUser),
+  );
   const stackAnimation = useStackAnimation();
 
   if (status === "restoring") {
@@ -45,11 +49,16 @@ export function AuthRouteNavigator() {
   }
 
   const isAuthenticated = status === "authenticated";
+  // 교회가 승인하기 전이거나 거절했으면 안내 화면만 연다.
+  const isBlocked = isAuthenticated && approvalBlocked;
+  const canUseApp = isAuthenticated && !isBlocked;
 
   return (
     <>
       <Stack
-        initialRouteName={isAuthenticated ? "(tabs)" : "(auth)"}
+        initialRouteName={
+          canUseApp ? "(tabs)" : isBlocked ? "pending-approval" : "(auth)"
+        }
         screenOptions={{
           headerShown: false,
           scrollEdgeEffects: NO_SCROLL_EDGE_EFFECTS,
@@ -59,7 +68,10 @@ export function AuthRouteNavigator() {
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
-        <Stack.Protected guard={isAuthenticated}>
+        <Stack.Protected guard={isBlocked}>
+          <Stack.Screen name="pending-approval" />
+        </Stack.Protected>
+        <Stack.Protected guard={canUseApp}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="dawn" options={stackAnimation} />
           <Stack.Screen name="calendar" options={stackAnimation} />
@@ -84,7 +96,7 @@ export function AuthRouteNavigator() {
         </Stack.Protected>
         <Stack.Screen name="+not-found" options={{ title: "Not Found" }} />
       </Stack>
-      {isAuthenticated ? <FirstFontSizePrompt /> : null}
+      {canUseApp ? <FirstFontSizePrompt /> : null}
     </>
   );
 }

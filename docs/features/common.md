@@ -12,7 +12,7 @@
 - API origin 은 로컬 `.env` 의 `EXPO_PUBLIC_API_URL`. 없으면 `app.config.ts` 가 실패한다. 처음 실행 안내는 `docs/GETTING_STARTED.md`, `.env.example`.
 - `apiClient` 는 `{ code, message, data }` envelope 에서 `data` 만 돌려주고, Authorization 헤더와 401 시 토큰 재발급 후 1회 재시도를 맡는다.
 - 루트 탭은 홈/나눔/소모임/봉사/더보기 5개, 상세는 각 탭의 중첩 Stack(`slide_from_right`, 배경 `theme.colors.bg`). MY(`app/mypage`)·`dawn`·등록 모달은 탭 밖 루트 Stack 에 있다.
-- 루트 탭 목록은 glass sticky 헤더 + `StickyHeaderScreen`. 당겨서 새로고침 표시(`RefreshIndicator`)는 사용자가 직접 끌어내렸을 때만 보이고, 인터넷이 끊기면 `OfflineBanner` 를 띄운다.
+- 루트 탭 목록은 glass sticky 헤더 + `StickyHeaderScreen`. 당겨서 새로고침 표시는 사용자가 직접 끌어내렸을 때만 보이고(iOS 는 `RefreshIndicator`, Android 는 기본 스피너를 앱 색으로. Android 는 기본 스피너를 투명 색으로 숨길 수 없어 함께 쓰면 둘이 겹친다), 인터넷이 끊기면 `OfflineBanner` 를 띄운다.
 - 하단 고정 CTA 는 `FloatingBottomBar`(그라데이션 배경, Safe Area 바닥 인셋 자동 계산, 본문은 `FLOATING_BOTTOM_BAR_INSET` 만큼 비움)로 통일.
 - React Query 캐시는 AsyncStorage 에 24시간 저장한다. 로그아웃·새 로그인 때 메모리·기기 캐시를 모두 지운다.
 - 오류 리포트는 Sentry. `app/_layout.tsx` 가 `initSentry()` 를 부르고, 서버 응답 형식 오류(`INVALID_RESPONSE`)는 `queryClient` 의 Query/MutationCache `onError` 가 보고한다.

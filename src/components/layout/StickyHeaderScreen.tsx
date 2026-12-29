@@ -323,10 +323,11 @@ export function StickyHeaderScreen<T = never>({
       <RefreshControl
         refreshing={isPullRefreshVisible}
         onRefresh={handlePullRefresh}
-        // 기본 스피너는 숨기고 디자인 시스템 RefreshIndicator 를 위에 띄운다.
+        // iOS 는 기본 스피너를 숨기고 디자인 시스템 RefreshIndicator 를 위에 띄운다.
         tintColor="transparent"
-        colors={["transparent"]}
-        progressBackgroundColor="transparent"
+        // Android 는 투명 색을 줘도 불투명한 검정으로 그려 숨길 수 없다. 기본 스피너만 앱 색으로 쓴다.
+        colors={[theme.colors.primary]}
+        progressBackgroundColor={theme.colors.surface}
         progressViewOffset={totalTopPadding + 10}
       />
     ) : undefined,
@@ -399,7 +400,7 @@ export function StickyHeaderScreen<T = never>({
             </PageScrollView>
           )}
         </BlurTargetView>
-        {onRefresh ? (
+        {onRefresh && Platform.OS !== "android" ? (
           <PullRefreshLayer
             dragging={isDragging}
             pullDistance={pullDistance}

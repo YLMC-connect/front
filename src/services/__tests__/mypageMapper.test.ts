@@ -139,7 +139,6 @@ describe("mypageMapper", () => {
           id: "3",
           name: "토요 산악회",
           members: 18,
-          maxMembers: 20,
           // 앱이 모르는 상태(PAUSED)는 배지를 그리지 않게 null
           status: null,
           categoryCode: "HOBBY",

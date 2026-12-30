@@ -9,6 +9,7 @@ import { useRouter } from "expo-router";
 import { StyleSheet } from "react-native";
 import MyPageScreen from "../../mypage";
 import ActivityScreen from "../../mypage/activity";
+import { groupStatusLabel } from "../../../src/services/groupMapper";
 import EditProfileScreen from "../../mypage/edit";
 import FaqScreen from "../../mypage/faq";
 import PasswordChangeScreen from "../../mypage/password";
@@ -140,7 +141,7 @@ describe("mypage smoke screens", () => {
     ).toHaveTextContent("0");
   });
 
-  it("shows activity comments in one grouped card, with the original post title above each", async () => {
+  it("shows activity comments in one grouped card, with my comment first and the original post below", async () => {
     jest.spyOn(mypageService, "fetchMyPageActivityComments").mockResolvedValue({
       items: [
         {
@@ -172,15 +173,22 @@ describe("mypage smoke screens", () => {
     });
     const row = await screen.findByTestId("activity-comment-c-1");
     const source = within(row).getByTestId("activity-comment-c-1-source");
-    // 원글 제목은 작은 회색 한 줄로 맨 위에
+    // 내 댓글이 먼저, 원글 제목은 아래 작은 회색 한 줄
     expect(source).toHaveTextContent("유아용 카시트 나눔해요");
     expect(StyleSheet.flatten(source.props.style)).toMatchObject({
       fontSize: theme.typography.caption.fontSize,
       color: theme.colors.textMuted,
     });
     expect(source.props.numberOfLines).toBe(1);
-    expect(within(row).getByText("혹시 아직 나눔 가능할까요?")).toBeTruthy();
+    expect(
+      StyleSheet.flatten(
+        within(row).getByText("혹시 아직 나눔 가능할까요?").props.style,
+      ),
+    ).toMatchObject({ fontSize: theme.typography.body.fontSize });
+    expect(within(row).getByText("글에 남김")).toBeTruthy();
     expect(within(row).getByText("2시간 전")).toBeTruthy();
+    // 한 개뿐이면 끝 문구를 붙이지 않는다
+    expect(screen.queryByText("마지막 활동이에요")).toBeNull();
   });
 
   it("opens the original post and group from activity rows", async () => {
@@ -191,14 +199,57 @@ describe("mypage smoke screens", () => {
     fireEvent.press(await screen.findByTestId("activity-post-post-1"));
     expect(push).toHaveBeenCalledWith("/mypage/market/post-1");
 
-    fireEvent.press(screen.getByText("소모임"));
-    // 소모임 탭과 같은 카드: 상태·카테고리 배지, 가입일, 인원 막대
+    fireEvent.press(screen.getByText("소모임·봉사"));
+    // 이미 참여한 모임이라 참여 인원·가입일만 보이고 모집 정보는 없다
     const groupCard = await screen.findByTestId("activity-group-group-1");
-    expect(within(groupCard).getByText("모집중")).toBeTruthy();
-    expect(within(groupCard).getByText("2026.10.21 가입")).toBeTruthy();
-    expect(groupCard.props.accessibilityLabel).toContain("6 / 10명");
+    expect(
+      within(groupCard).getByText("6명 참여 · 2026.10.21 가입"),
+    ).toBeTruthy();
+    expect(within(groupCard).queryByText("모집중")).toBeNull();
     fireEvent.press(groupCard);
     expect(push).toHaveBeenCalledWith("/mypage/group/group-1");
+  });
+
+  it("marks only groups waiting for approval or rejected", async () => {
+    const group = (id: string, status: "closed" | "pending" | "rejected") => ({
+      id,
+      name: `모임 ${id}`,
+      members: 1,
+      status,
+      categoryCode: null,
+      isVolunteer: true,
+      joined: "2026.12.03",
+      seed: 0,
+    });
+    jest.spyOn(mypageService, "fetchMyPageActivityGroups").mockResolvedValue({
+      items: [
+        group("a", "closed"),
+        group("b", "pending"),
+        group("c", "rejected"),
+      ],
+      currentPage: 1,
+      size: 20,
+      totalElements: 3,
+      totalPages: 1,
+      hasNext: false,
+      nextPage: null,
+    });
+    renderWithClient(<ActivityScreen />);
+    fireEvent.press(await screen.findByText("소모임·봉사"));
+
+    const closed = await screen.findByTestId("activity-group-a");
+    expect(within(closed).queryByText(groupStatusLabel("closed"))).toBeNull();
+    for (const [id, status] of [
+      ["b", "pending"],
+      ["c", "rejected"],
+    ] as const) {
+      expect(
+        within(screen.getByTestId(`activity-group-${id}`)).getByText(
+          groupStatusLabel(status),
+        ),
+      ).toBeTruthy();
+    }
+    expect(screen.getByText("마지막 활동이에요")).toBeTruthy();
   });
 
   it("shows an error with retry instead of an empty list when activity fails", async () => {

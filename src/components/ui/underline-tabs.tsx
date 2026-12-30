@@ -145,7 +145,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // 이름 길이가 달라도(예: 소모임·봉사) 잘리지 않게 글자 폭에 맞춰 나눈다.
   borderTab: {
+    flexBasis: "auto",
     minHeight: 0,
     paddingVertical: 12,
     borderBottomWidth: 2,

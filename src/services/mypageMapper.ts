@@ -232,10 +232,6 @@ export function mapMyPageGroupRow(group: MyPageGroupDto): MyPageActivityGroup {
     id: String(group.id),
     name: group.title,
     members: group.currentParticipants,
-    maxMembers:
-      typeof group.maxParticipants === "number" && group.maxParticipants > 0
-        ? group.maxParticipants
-        : null,
     status: toGroupStatus(group.status),
     categoryCode: group.type === "VOLUNTEER" ? null : group.categoryCode,
     isVolunteer: group.type === "VOLUNTEER",

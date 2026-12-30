@@ -13,10 +13,12 @@ import {
   BarFooter,
   Card,
   MotionPressable,
+  Skeleton,
   ThinBar,
 } from "../../src/components/ui";
 import { ProgressBar } from "../../src/components/ui/progress-bar";
 import { theme } from "../../src/constants/theme";
+import { isQueryOffline } from "../../src/lib/queryState";
 import {
   useAndroidBottomInset,
   withBottomInset,
@@ -35,6 +37,9 @@ export default function MoreScreen() {
   const courses = useMyLifeStudies();
   const prayer = prayerCardState(prayers.data);
   const lifeStudy = lifeStudyCardState(courses.data);
+  // 인터넷이 끊겨 멈춰 있으면 자리만 계속 보이지 않게 소개 문구를 쓴다.
+  const prayerLoading = prayers.isPending && !isQueryOffline(prayers);
+  const lifeStudyLoading = courses.isPending && !isQueryOffline(courses);
 
   return (
     <StickyHeaderScreen
@@ -84,10 +89,19 @@ export default function MoreScreen() {
           testID="more-prayer"
         >
           <CardHeader title="기도" link="기도방 보기" />
-          <AppText variant="body" tone="muted">
-            {prayer.line}
-          </AppText>
-          {prayer.rate != null ? (
+          {prayerLoading ? (
+            <LoadingLines
+              gap={theme.spacing[2]}
+              barHeight={8}
+              barLast
+              testID="more-prayer-loading"
+            />
+          ) : (
+            <AppText variant="body" tone="muted">
+              {prayer.line}
+            </AppText>
+          )}
+          {!prayerLoading && prayer.rate != null ? (
             <ProgressBar
               label="이번 주 기도 참여율"
               value={prayer.rate}
@@ -104,6 +118,15 @@ export default function MoreScreen() {
           testID="more-life-study"
         >
           <CardHeader title="삶공부" link="과정 보기" />
+          {lifeStudyLoading ? (
+            <View style={styles.course}>
+              <LoadingLines
+                gap={theme.spacing[1]}
+                barHeight={4}
+                testID="more-life-study-loading"
+              />
+            </View>
+          ) : null}
           {lifeStudy.rows.map((row) => (
             <View
               key={row.key}
@@ -119,7 +142,7 @@ export default function MoreScreen() {
               <BarFooter left={row.left} right={row.right} />
             </View>
           ))}
-          {lifeStudy.line ? (
+          {!lifeStudyLoading && lifeStudy.line ? (
             <AppText variant="body" tone="muted">
               {lifeStudy.line}
             </AppText>
@@ -150,6 +173,64 @@ function CardHeader({ title, link }: { title: string; link: string }) {
           color={theme.colors.primaryStrong}
         />
       </View>
+    </View>
+  );
+}
+
+/**
+ * 받는 동안의 자리. 다 받은 뒤와 높이가 같게 같은 글자 줄과 막대 높이로 잡아 카드가 늘어나지 않는다.
+ * barLast: 기도(참여율 글 → 막대), 아니면 삶공부(막대 → 주차 글).
+ */
+function LoadingLines({
+  gap,
+  barHeight,
+  barLast = false,
+  testID,
+}: {
+  gap: number;
+  barHeight: number;
+  barLast?: boolean;
+  testID: string;
+}) {
+  const bar = <Skeleton height={barHeight} radius={theme.radius.full} />;
+  const caption = <LoadingText variant="caption" width="40%" />;
+  return (
+    <View
+      accessible
+      accessibilityLabel="불러오는 중"
+      accessibilityRole="progressbar"
+      testID={testID}
+    >
+      <LoadingText variant="body" width="64%" />
+      <View
+        style={{
+          gap,
+          marginTop: barLast ? theme.spacing[4] : theme.spacing[2],
+        }}
+      >
+        {barLast ? caption : bar}
+        {barLast ? bar : caption}
+      </View>
+    </View>
+  );
+}
+
+/** 글자 한 줄 자리. 보이지 않는 글자가 높이를 잡아 글씨 크기를 키워도 맞는다. */
+function LoadingText({
+  variant,
+  width,
+}: {
+  variant: "body" | "caption";
+  width: `${number}%`;
+}) {
+  return (
+    <View style={styles.loadingText}>
+      <AppText variant={variant}> </AppText>
+      <Skeleton
+        height={theme.typography[variant].fontSize}
+        style={styles.loadingBox}
+        width={width}
+      />
     </View>
   );
 }
@@ -201,6 +282,12 @@ const styles = StyleSheet.create({
   },
   courseBar: {
     marginTop: theme.spacing[2],
+  },
+  loadingText: {
+    justifyContent: "center",
+  },
+  loadingBox: {
+    position: "absolute",
   },
   progress: {
     marginTop: theme.spacing[3],

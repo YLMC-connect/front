@@ -98,7 +98,12 @@ export default function TabsLayout() {
           <Tabs.Screen
             key={tab.name}
             name={tab.name}
-            options={{ title: tab.title, tabBarButtonTestID: tab.testID }}
+            options={{
+              title: tab.title,
+              tabBarButtonTestID: tab.testID,
+              // 더보기는 미리 열어 둔다. 처음 누를 때 받기 시작하면 카드가 뒤늦게 채워지며 늘어난다.
+              lazy: tab.name !== "more",
+            }}
           />
         ))}
       </Tabs>

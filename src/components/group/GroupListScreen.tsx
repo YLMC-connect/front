@@ -431,7 +431,7 @@ function scheduleLocationLabel(schedule: string, location: string) {
   return [schedule.trim(), location.trim()].filter(Boolean).join(" · ");
 }
 
-/** 목록 카드. 모양은 `GroupSummaryCard`(마이페이지 활동 내역과 같은 카드). */
+/** 목록 카드. 모양은 `GroupSummaryCard`. */
 function CompanionCard({
   isService,
   item,

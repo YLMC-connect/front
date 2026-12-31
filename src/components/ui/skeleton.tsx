@@ -115,10 +115,13 @@ export function Skeleton({
 export function ListSkeleton({
   rows = 3,
   thumbnail = true,
+  card = false,
   testID = "list-skeleton",
 }: {
   rows?: number;
   thumbnail?: boolean;
+  /** 흰 묶음 카드(ShareList) 안의 줄이면 true. 다 받은 뒤 모양이 바뀌지 않는다. */
+  card?: boolean;
   testID?: string;
 }) {
   const reduceMotion = useReducedMotion();
@@ -131,12 +134,16 @@ export function ListSkeleton({
         accessibilityLabel="콘텐츠 불러오는 중"
         accessibilityRole="progressbar"
         testID={testID}
-        style={styles.list}
+        style={[styles.list, card ? styles.cardList : null]}
       >
         {Array.from({ length: rows }, (_, index) => (
           <View
             key={index}
-            style={[styles.row, index < rows - 1 ? styles.divider : null]}
+            style={[
+              styles.row,
+              card ? styles.cardRow : null,
+              index < rows - 1 ? styles.divider : null,
+            ]}
             testID={`${testID}-row`}
           >
             {thumbnail ? (
@@ -175,6 +182,15 @@ const styles = StyleSheet.create({
     left: 0,
   },
   list: { width: "100%" },
+  cardList: {
+    width: "auto",
+    marginHorizontal: theme.layout.screenX,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surface,
+  },
+  cardRow: {
+    paddingHorizontal: theme.spacing["4"],
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",

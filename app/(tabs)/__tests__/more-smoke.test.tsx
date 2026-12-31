@@ -74,6 +74,19 @@ describe("더보기 화면", () => {
     }
   });
 
+  it("받는 동안에는 소개 문구 대신 카드 높이만큼 자리를 보인다", async () => {
+    renderWithClient(<MoreScreen />);
+
+    expect(screen.getByTestId("more-prayer-loading")).toBeTruthy();
+    expect(screen.getByTestId("more-life-study-loading")).toBeTruthy();
+    expect(screen.queryByText("기도방에서 함께 기도해요")).toBeNull();
+
+    expect(await screen.findByText("월요일 오전 기도방")).toBeTruthy();
+    expect(await screen.findByText(/새가족의 삶/)).toBeTruthy();
+    expect(screen.queryByTestId("more-prayer-loading")).toBeNull();
+    expect(screen.queryByTestId("more-life-study-loading")).toBeNull();
+  });
+
   it("자료를 못 받아도 소개 문구와 함께 화면을 열 수 있다", async () => {
     jest
       .spyOn(prayerService, "fetchPrayerOverview")
@@ -85,7 +98,7 @@ describe("더보기 화면", () => {
     jest.mocked(useRouter).mockReturnValue({ push } as never);
     renderWithClient(<MoreScreen />);
 
-    expect(screen.getByText("기도방에서 함께 기도해요")).toBeTruthy();
+    expect(await screen.findByText("기도방에서 함께 기도해요")).toBeTruthy();
     expect(screen.queryByTestId("more-prayer-progress")).toBeNull();
     fireEvent.press(screen.getByTestId("more-prayer"));
     expect(push).toHaveBeenCalledWith("/prayer");

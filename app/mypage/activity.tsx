@@ -1,11 +1,11 @@
 import { BlurTargetView } from "expo-blur";
-import { AppIcon } from "@/components/ui/app-icon";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState, useRef } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "../../src/components/layout/Screen";
 import {
   AppText,
+  Badge,
   Empty,
   ErrorState,
   FadeInList,
@@ -19,13 +19,13 @@ import {
   UnderlineTabs,
 } from "../../src/components/ui";
 import { MotionPressable } from "../../src/components/ui/motion";
-import { GroupSummaryCard } from "../../src/components/group/GroupSummaryCard";
 import { useGroupCategories } from "../../src/hooks/useGroups";
 import { useMarketCategories } from "../../src/hooks/useMarket";
 import {
   groupCategoryName,
   groupStatusLabel,
   groupStatusTone,
+  isApprovedGroupStatus,
 } from "../../src/services/groupMapper";
 import { theme } from "../../src/constants/theme";
 import { isQueryFailed, isQueryOffline } from "../../src/lib/queryState";
@@ -44,13 +44,15 @@ import { usePullRefresh } from "../../src/hooks/usePullRefresh";
 
 /** 끝에서 이만큼 남으면 다음 쪽을 받는다. */
 const LOAD_MORE_DISTANCE = 240;
+/** 이보다 적으면 한눈에 다 보여 "마지막 활동이에요" 를 붙이지 않는다. */
+const END_TEXT_MIN_ITEMS = 3;
 
 type ActivityTab = "posts" | "comments" | "groups";
 
 const tabs: readonly { key: ActivityTab; label: string }[] = [
   { key: "posts", label: "나눔 글" },
   { key: "comments", label: "댓글" },
-  { key: "groups", label: "소모임" },
+  { key: "groups", label: "소모임·봉사" },
 ];
 
 function tabOf(value: string | string[] | undefined): ActivityTab {
@@ -143,7 +145,7 @@ export default function ActivityScreen() {
             }
           >
             {activeQuery.isPending && !isQueryOffline(activeQuery) ? (
-              <ListSkeleton rows={4} />
+              <ListSkeleton rows={4} thumbnail={activeTab === "posts"} card />
             ) : isQueryOffline(activeQuery) || isQueryFailed(activeQuery) ? (
               <ErrorState
                 message="활동 내역을 불러오지 못했어요. 다시 시도해주세요."
@@ -194,7 +196,6 @@ export default function ActivityScreen() {
                 />
               ) : (
                 <FadeInList style={styles.cardSection}>
-                  {/* 나눔 글 탭과 같은 흰 묶음 카드, 줄 사이는 얇은 선 */}
                   <ShareList testID="activity-comment-list">
                     {comments.map((comment) => (
                       <CommentRow
@@ -213,35 +214,39 @@ export default function ActivityScreen() {
             ) : groups.length === 0 ? (
               <Empty
                 icon="groups"
-                title="참여 중인 소모임이 없어요"
-                description="관심 있는 소모임에 참여해보세요."
+                title="참여 중인 소모임·봉사가 없어요"
+                description="관심 있는 모임에 참여해보세요."
                 actionLabel="소모임 보러 가기"
                 onAction={() => router.push("/group")}
                 testID="activity-groups-empty"
               />
             ) : (
-              <FadeInList style={[styles.cardSection, styles.groupList]}>
-                {/* 소모임·봉사 탭 목록과 같은 카드 */}
-                {groups.map((group) => (
-                  <GroupRow
-                    key={group.id}
-                    group={group}
-                    categoryName={
-                      group.isVolunteer
-                        ? "봉사"
-                        : group.categoryCode
-                          ? groupCategoryName(
-                              group.categoryCode,
-                              groupCategories.data,
-                            )
-                          : undefined
-                    }
-                    onPress={() => openGroup(group.id)}
-                  />
-                ))}
+              <FadeInList style={styles.cardSection}>
+                <ShareList testID="activity-group-list">
+                  {groups.map((group) => (
+                    <GroupRow
+                      key={group.id}
+                      group={group}
+                      categoryName={
+                        group.isVolunteer
+                          ? "봉사"
+                          : group.categoryCode
+                            ? groupCategoryName(
+                                group.categoryCode,
+                                groupCategories.data,
+                              )
+                            : undefined
+                      }
+                      onPress={() => openGroup(group.id)}
+                    />
+                  ))}
+                </ShareList>
               </FadeInList>
             )}
-            {activeQuery.data && activeQuery.data.items.length > 0 ? (
+            {activeQuery.data &&
+            activeQuery.data.items.length > 0 &&
+            (activeQuery.hasNextPage ||
+              activeQuery.data.items.length >= END_TEXT_MIN_ITEMS) ? (
               <LoadMoreFooter
                 state={
                   activeQuery.isFetchingNextPage
@@ -281,19 +286,6 @@ export default function ActivityScreen() {
   );
 }
 
-/** 줄 오른쪽 › (누르면 이동한다는 표시). 누름은 줄 전체가 받는다. */
-function RowChevron() {
-  return (
-    <View pointerEvents="none" style={styles.chevron}>
-      <AppIcon
-        name="chevron-right"
-        size={20}
-        color={theme.colors.borderStrong}
-      />
-    </View>
-  );
-}
-
 function PostRow({
   post,
   categoryName,
@@ -319,6 +311,39 @@ function PostRow({
   );
 }
 
+/** 댓글·소모임 탭의 한 줄. 나눔 글 탭과 같은 ShareList 흰 카드 안에 그린다. */
+function TextRow({
+  onPress,
+  accessibilityLabel,
+  testID,
+  children,
+}: {
+  /** 없으면 이동할 곳이 없어 누를 수 없는 줄이다. */
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  testID: string;
+  children: ReactNode;
+}) {
+  if (!onPress) {
+    return (
+      <View style={styles.textRow} testID={testID}>
+        {children}
+      </View>
+    );
+  }
+  return (
+    <MotionPressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={styles.textRow}
+      testID={testID}
+    >
+      {children}
+    </MotionPressable>
+  );
+}
+
 function CommentRow({
   comment,
   onPress,
@@ -327,56 +352,36 @@ function CommentRow({
   /** 원글 id 가 없으면 이동할 곳이 없어 누를 수 없는 줄이다. */
   onPress?: () => void;
 }) {
-  // 어느 글에 단 댓글인지 먼저 보이게 원글 제목을 위에 작게, 그 아래 댓글과 시간.
-  // 나눔 글 탭과 같은 ShareList 흰 카드 안의 한 줄이다(줄 사이 구분선은 ShareList 가 그린다).
-  const body = (
-    <>
-      <AppText
-        variant="caption"
-        tone="muted"
-        weight="regular"
-        numberOfLines={1}
-        testID={`activity-comment-${comment.id}-source`}
-      >
-        {comment.src}
-      </AppText>
-      <AppText
-        variant="label"
-        weight="regular"
-        numberOfLines={2}
-        style={styles.commentText}
-      >
-        {comment.content}
-      </AppText>
-      <AppText
-        variant="caption"
-        tone="muted"
-        weight="regular"
-        style={styles.date}
-      >
-        {comment.date}
-      </AppText>
-    </>
-  );
-  const rowStyle = [
-    styles.commentRow,
-    onPress ? styles.commentRowPressable : null,
-  ];
-
-  if (!onPress) {
-    return <View style={rowStyle}>{body}</View>;
-  }
+  // 내가 쓴 댓글을 굵게, 원글 제목은 아래에 "○○ 글에 남김" 으로. 둘이 헷갈리지 않게 한다.
   return (
-    <MotionPressable
-      accessibilityRole="button"
-      accessibilityLabel={`${comment.src} 글의 댓글 보기`}
+    <TextRow
+      accessibilityLabel={`${comment.content}, ${comment.src} 글에 남김, ${comment.date}`}
       onPress={onPress}
-      style={rowStyle}
       testID={`activity-comment-${comment.id}`}
     >
-      {body}
-      <RowChevron />
-    </MotionPressable>
+      <AppText variant="body" weight="semibold" numberOfLines={2}>
+        {comment.content}
+      </AppText>
+      {/* 제목이 길면 제목만 줄이고 "글에 남김" 은 늘 보인다. */}
+      <View style={styles.sourceRow}>
+        <AppText
+          variant="caption"
+          tone="muted"
+          weight="regular"
+          numberOfLines={1}
+          style={styles.sourceTitle}
+          testID={`activity-comment-${comment.id}-source`}
+        >
+          {comment.src}
+        </AppText>
+        <AppText variant="caption" tone="muted" weight="regular">
+          글에 남김
+        </AppText>
+      </View>
+      <AppText variant="caption" tone="muted" weight="regular">
+        {comment.date}
+      </AppText>
+    </TextRow>
   );
 }
 
@@ -389,21 +394,32 @@ function GroupRow({
   categoryName?: string;
   onPress: () => void;
 }) {
+  // 이미 참여한 모임이라 모집 정보(자리·모집중/완료)는 두지 않는다. 개설 승인대기·반려만 알린다.
+  const approval =
+    group.status && !isApprovedGroupStatus(group.status) ? group.status : null;
   return (
-    <GroupSummaryCard
-      testID={`activity-group-${group.id}`}
-      name={group.name}
-      statusLabel={group.status ? groupStatusLabel(group.status) : undefined}
-      statusTone={group.status ? groupStatusTone(group.status) : "neutral"}
-      categoryName={categoryName}
-      info={`${group.joined} 가입`}
-      currentMembers={group.members}
-      maxMembers={group.maxMembers}
-      memberPrefix={group.isVolunteer ? "참여 " : ""}
-      showSeats={!group.status || group.status === "open"}
-      dimmed={group.status === "closed" || group.status === "rejected"}
-      onPress={onPress}
-    />
+    <TextRow onPress={onPress} testID={`activity-group-${group.id}`}>
+      {categoryName || approval ? (
+        <View style={styles.groupTop}>
+          {categoryName ? (
+            <AppText variant="caption" weight="semibold" tone="brand">
+              {categoryName}
+            </AppText>
+          ) : null}
+          {approval ? (
+            <Badge tone={groupStatusTone(approval)}>
+              {groupStatusLabel(approval)}
+            </Badge>
+          ) : null}
+        </View>
+      ) : null}
+      <AppText variant="body" weight="semibold" numberOfLines={2}>
+        {group.name}
+      </AppText>
+      <AppText variant="caption" tone="muted" weight="regular">
+        {`${group.members}명 참여 · ${group.joined} 가입`}
+      </AppText>
+    </TextRow>
   );
 }
 
@@ -411,35 +427,29 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  chevron: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    right: theme.spacing[4],
-    justifyContent: "center",
-  },
   cardSection: {
     marginHorizontal: theme.layout.screenX,
-  },
-  groupList: {
-    gap: theme.spacing[3],
   },
   body: {
     flexGrow: 1,
     paddingBottom: theme.spacing["4"],
   },
   // 나눔 글 탭 묶음 카드의 줄과 같은 안쪽 여백
-  commentRow: {
+  textRow: {
+    gap: 2,
     paddingHorizontal: theme.spacing[4],
     paddingVertical: SHARE_ROW_PADDING_Y,
   },
-  commentRowPressable: {
-    paddingRight: theme.spacing[4] + 20 + theme.spacing["2"],
+  sourceRow: {
+    flexDirection: "row",
+    gap: theme.spacing["1"],
   },
-  commentText: {
-    marginTop: theme.spacing["1"],
+  sourceTitle: {
+    flexShrink: 1,
   },
-  date: {
-    marginTop: theme.spacing["1"],
+  groupTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing["2"],
   },
 });

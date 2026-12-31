@@ -31,9 +31,7 @@ export interface MyPageActivityGroup {
   id: string;
   name: string;
   members: number;
-  /** 정원. 서버가 주지 않으면 null(인원 막대 대신 인원만). */
-  maxMembers: number | null;
-  /** 모집 상태. 앱이 모르는 값이면 null(배지 없음). */
+  /** 모임 상태. 화면은 개설 승인대기·반려만 알린다. 앱이 모르는 값이면 null. */
   status: GroupStatus | null;
   /** 소모임 카테고리 코드(이름은 화면이 카테고리 목록에서 찾는다). 봉사·없음은 null. */
   categoryCode: string | null;

@@ -645,7 +645,6 @@ export function mockTabServices() {
         id: "group-1",
         name: "토요 산악회",
         members: 6,
-        maxMembers: 10,
         status: "open",
         categoryCode: "HOBBY",
         isVolunteer: false,
